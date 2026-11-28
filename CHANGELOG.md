@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **Life → Housing:** `.shimport` layouts that leave a material slot empty can now be imported; they were reported as damaged.
+- **Life → Housing:** imported `.shimport` layouts no longer put room wallpaper on outside walls, a ceiling over open terraces or floor openings away from the stairs.
+
 ## [1.10.0]
 
 Updated to work with Crimson Desert 2.06.00.

@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## [Unreleased]
+
+### Correcciones
+
+- **Vida → Vivienda:** los diseños `.shimport` con una ranura de material vacía ya se pueden importar; antes se daban por dañados.
+- **Vida → Vivienda:** los diseños `.shimport` importados ya no ponen papel pintado de habitación en las paredes exteriores, techo sobre terrazas abiertas ni huecos en el suelo lejos de las escaleras.
+
 ## [1.10.0]
 
 Actualizado para Crimson Desert 2.06.00.

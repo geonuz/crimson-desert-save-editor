@@ -1,5 +1,12 @@
 # Registro de alterações
 
+## [Unreleased]
+
+### Correções
+
+- **Vida → Habitação:** layouts `.shimport` com um espaço de material vazio agora podem ser importados; antes apareciam como danificados.
+- **Vida → Habitação:** layouts `.shimport` importados não colocam mais papel de parede de cômodo nas paredes externas, teto sobre terraços abertos nem aberturas no piso longe das escadas.
+
 ## [1.10.0]
 
 Atualizado para Crimson Desert 2.06.00.

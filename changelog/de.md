@@ -1,5 +1,12 @@
 # Änderungsprotokoll
 
+## [Unreleased]
+
+### Behoben
+
+- **Alltag → Wohn-System:** `.shimport`-Layouts mit leerem Materialplatz lassen sich jetzt importieren; sie galten als beschädigt.
+- **Alltag → Wohn-System:** importierte `.shimport`-Layouts haben keine Zimmertapete mehr an Außenwänden, keine Decke über offenen Terrassen und keine Bodenöffnungen abseits der Treppen.
+
 ## [1.10.0]
 
 An Crimson Desert 2.06.00 angepasst.

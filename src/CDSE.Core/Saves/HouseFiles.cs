@@ -144,12 +144,14 @@ public static class HouseFiles
 }
 
 /// <summary>
-/// An SHPACK01 layout, read from its JSON part: "SHPACK01", u32 JSON length, four u32, the JSON at 0x1C, then a
-/// binary section this reader does not use. Parts are in the editor's plot frame, which editorToSavedQuarterTurns turns into
+/// An SHPACK01 layout: "SHPACK01", u32 JSON length, u32 copy length (four times), the JSON at 0x1C, then four binary copies.
+/// The JSON is the main source. Parts are in the editor's plot frame, which editorToSavedQuarterTurns turns into
 /// the saved frame: each quarter turn maps (x, z) to (z, -x), swaps the x- and z-running placements (1 and 2, 3 and 4), and
-/// adds a 90 degree yaw. Rooms, stairs and path tiles carry their saved grid already. Pieces the rooms generate (editorKind
-/// other than 0) have no save rows and are left out; path parts are the path tiles again. Curved walls and floor openings are left
-/// out too (HouseLeftOut): no save that holds them has been seen, so their rows are unknown.
+/// adds a 90 degree yaw; a stair's rotation step turns with it. Rooms, stairs and path tiles carry their saved grid already.
+/// Pieces the rooms generate (editorKind other than 0) have no save rows and are left out; path parts are the path tiles again.
+/// Curved walls and floor openings are left out too (HouseLeftOut): no save that holds them has been seen, so their rows are
+/// unknown. Only the material slots come from the first binary copy (NativeMaterials). The room ceiling and fence boundary
+/// flags are left for the game, which writes them false.
 /// </summary>
 internal static class LayoutFile
 {
@@ -165,6 +167,8 @@ internal static class LayoutFile
             throw new InvalidDataException("Unsupported house file format.");
         int turns = root.GetProperty("editorToSavedQuarterTurns").GetInt32();
         if (turns is < 0 or > 3) throw new InvalidDataException("Unsupported house file rotation.");
+        uint? plot = root.TryGetProperty("plotCandidate", out var candidate) && candidate.ValueKind == JsonValueKind.Number ? candidate.GetUInt32() : null;
+        var native = NativeMaterials(file, (int)length, plot);
         // Floor openings and curved walls come only in the binary section, whose save rows are not known yet: the rest goes in
         // without them, and the import says so.
         bool holes = root.TryGetProperty("hasNativeHoleData", out var openings) && openings.ValueKind == JsonValueKind.True;
@@ -178,15 +182,14 @@ internal static class LayoutFile
             int category = p.GetProperty("nativeCategory").GetInt32();
             if (category == 14) continue;
             if (category is 1 or 12) throw new InvalidDataException("The house file is damaged.");
-            if (p.TryGetProperty("nativeFenceBoundary", out var boundary))
+            if (p.TryGetProperty("nativeFenceBoundary", out _))
             {
-                var fence = Typed("FenceHousingObjectSaveData"); fence["_housingObjectSaveData"] = Part(p, turns);
-                if (boundary.ValueKind == JsonValueKind.True || boundary.ValueKind == JsonValueKind.Number && boundary.GetInt32() != 0) fence["_isUsedForRoomBoundary"] = true;
+                var fence = Typed("FenceHousingObjectSaveData"); fence["_housingObjectSaveData"] = Part(p, turns, native);
                 fences.Add(fence);
             }
             else if (category == 8)
             {
-                var roof = Typed("RoofHousingObjectSaveData"); roof["_housingObjectSaveData"] = Part(p, turns);
+                var roof = Typed("RoofHousingObjectSaveData"); roof["_housingObjectSaveData"] = Part(p, turns, native);
                 float deform = BitConverter.Int32BitsToSingle(unchecked((int)p.GetProperty("roofDeformBits").GetUInt32()));
                 if (deform != 0) roof["_roofDeformCurveKeyR"] = deform;
                 roofs.Add(roof);
@@ -194,7 +197,7 @@ internal static class LayoutFile
             else if (category == 10)
             {
                 var s = p.GetProperty("stair");
-                var stair = Typed("StairHousingObjectSaveData"); stair["_housingObjectSaveData"] = Part(p, turns);
+                var stair = Typed("StairHousingObjectSaveData"); stair["_housingObjectSaveData"] = Part(p, turns, native, stair: true);
                 PutInts(stair, "_stairLocalLowerLandingIndex", s.GetProperty("lowerSavedGrid"));
                 PutInts(stair, "_stairLocalUpperLandingIndex", s.GetProperty("upperSavedGrid"));
                 Put(stair, "_stairLowerFloor", s.GetProperty("lowerFloor").GetInt32());
@@ -206,7 +209,7 @@ internal static class LayoutFile
                 if (s.GetProperty("rightRailing").ValueKind == JsonValueKind.True) stair["_hasRightStairRailing"] = true;
                 stairs.Add(stair);
             }
-            else objects.Add(Part(p, turns));
+            else objects.Add(Part(p, turns, native));
         }
 
         var rooms = new JsonArray();
@@ -217,7 +220,6 @@ internal static class LayoutFile
             PutInts(room, "_localAnchorIndex", r.GetProperty("anchorSavedGrid"));
             Put(room, "_wallScaleY", r.GetProperty("wallScaleY").GetInt32());
             Put(room, "_floorOffsetIndexY", r.GetProperty("nativeFloorOffset").GetInt32());
-            if (r.TryGetProperty("ceilingPartIndices", out var ceiling) && ceiling.GetArrayLength() > 0) room["_hasCeiling"] = true;
             Put(room, "_floorTextureHousingObjectKey", Key(r, "floorMaterialKey"));
             Put(room, "_ceilingTextureHousingObjectKey", Key(r, "ceilingMaterialKey"));
             var moldings = new JsonArray();
@@ -263,7 +265,6 @@ internal static class LayoutFile
         List("_stairHousingObjectSaveDataList", stairs);
         List("_customHouseRoomSaveDataList", rooms);
         List("_housingPlacedPathSubGridSaveDataList", paths);
-        uint? plot = root.TryGetProperty("plotCandidate", out var candidate) && candidate.ValueKind == JsonValueKind.Number ? candidate.GetUInt32() : null;
         // Through text, so values read back the way a parsed .suhouse reads.
         return new((JsonObject)JsonNode.Parse(house.ToJsonString())!, plot, null, "layout", null, new(curved, holes));
     }
@@ -280,20 +281,61 @@ internal static class LayoutFile
 
     private static (int X, int Z) Turn(int x, int z, int turns) { for (int i = 0; i < turns; i++) (x, z) = (z, -x); return (x, z); }
 
-    private static JsonObject Part(JsonElement p, int turns)
+    // A part as the save holds it: key, floor and grid box. The binary records and the JSON parts are matched by it.
+    private readonly record struct PartAt(int Key, int Floor, int MinX, int MinY, int MinZ, int MaxX, int MaxY, int MaxZ);
+
+    private const int CopyHeader = 0x24, RecordSize = 172;
+
+    /// <summary>
+    /// The material slots of each part, from the first binary copy, which holds the parts as the save does: after the
+    /// copy's header ("SHINT002", u32 plot, u32, u32 record count, ...) come 172-byte records with the grid box at +4 and +16,
+    /// the floor at +37, the part key at +38 and the two slots at +84 (FFFF empty). On a turned plot the JSON lists some walls'
+    /// two faces the other way round, with nothing in the JSON to tell which. Anything that does not fit gives null, and the
+    /// JSON slots are used.
+    /// </summary>
+    private static Dictionary<PartAt, Queue<int[]>>? NativeMaterials(byte[] file, int json, uint? plot)
+    {
+        var all = file.AsSpan();
+        int start = 0x1C + json;
+        uint size = BinaryPrimitives.ReadUInt32LittleEndian(all[0x0C..]);
+        if (plot is null || size < CopyHeader || size > file.Length - start) return null;
+        var copy = all.Slice(start, (int)size);
+        if (!copy.StartsWith("SHINT002"u8) || BinaryPrimitives.ReadUInt32LittleEndian(copy[8..]) != plot) return null;
+        uint count = BinaryPrimitives.ReadUInt32LittleEndian(copy[16..]);
+        if (count > HouseFiles.MaxRows || CopyHeader + (long)count * RecordSize > size) return null;
+        var parts = new Dictionary<PartAt, Queue<int[]>>();
+        for (int i = 0; i < count; i++)
+        {
+            var r = copy.Slice(CopyHeader + i * RecordSize, RecordSize);
+            var at = new PartAt(BinaryPrimitives.ReadUInt16LittleEndian(r[38..]), r[37], Int(r, 4), Int(r, 8), Int(r, 12), Int(r, 16), Int(r, 20), Int(r, 24));
+            if (!parts.TryGetValue(at, out var slots)) parts[at] = slots = new();
+            slots.Enqueue([Slot(r, 84), Slot(r, 86)]);
+        }
+        return parts;
+
+        static int Int(ReadOnlySpan<byte> r, int at) => BinaryPrimitives.ReadInt32LittleEndian(r[at..]);
+        static int Slot(ReadOnlySpan<byte> r, int at) { int v = BinaryPrimitives.ReadUInt16LittleEndian(r[at..]); return v == 0xFFFF ? 0 : v; }
+    }
+
+    private static JsonObject Part(JsonElement p, int turns, Dictionary<PartAt, Queue<int[]>>? native, bool stair = false)
     {
         var part = Typed("HousingObjectSaveData");
-        Put(part, "_housingObjectKey", p.GetProperty("partKey").GetInt32());
-        Put(part, "_floor", p.GetProperty("floorIndex").GetInt32());
-        Put(part, "_rotationStep", p.GetProperty("rotationStep").GetInt32());
+        int key = p.GetProperty("partKey").GetInt32(), floor = p.GetProperty("floorIndex").GetInt32();
+        Put(part, "_housingObjectKey", key);
+        Put(part, "_floor", floor);
+        // A stair turns in quarter steps, so its step turns with the plot. Other parts keep the file's step, as the game did
+        // when the same layout was set up in it; their Transform places them.
+        int step = p.GetProperty("rotationStep").GetInt32();
+        Put(part, "_rotationStep", stair ? (step + turns) % 4 : step);
         int placement = p.GetProperty("placementType").GetInt32();
         if (turns % 2 == 1) placement = placement switch { 1 => 2, 2 => 1, 3 => 4, 4 => 3, _ => placement };
         Put(part, "_placementType", placement);
         int[] min = p.GetProperty("minGrid").EnumerateArray().Select(v => v.GetInt32()).ToArray();
         int[] max = p.GetProperty("maxGrid").EnumerateArray().Select(v => v.GetInt32()).ToArray();
         var (ax, az) = Turn(min[0], min[2], turns); var (bx, bz) = Turn(max[0], max[2], turns);
-        PutGrid(part, "_minLocalIndex", [Math.Min(ax, bx), min[1], Math.Min(az, bz)]);
-        PutGrid(part, "_maxLocalIndex", [Math.Max(ax, bx), max[1], Math.Max(az, bz)]);
+        int[] low = [Math.Min(ax, bx), min[1], Math.Min(az, bz)], high = [Math.Max(ax, bx), max[1], Math.Max(az, bz)];
+        PutGrid(part, "_minLocalIndex", low);
+        PutGrid(part, "_maxLocalIndex", high);
         PutGrid(part, "_overridedHalfMeterSize", p.GetProperty("halfMeterSize").EnumerateArray().Select(v => v.GetInt32()).ToArray());
         var t = p.GetProperty("plotRelativeTransform");
         float[] scale = Floats(t.GetProperty("scaleXYZ")), rotation = Floats(t.GetProperty("rotationXYZW")), position = Floats(t.GetProperty("translationXYZ"));
@@ -308,10 +350,12 @@ internal static class LayoutFile
             rotation = [(float)(c * rx + s * rz), (float)(c * ry + s * rw), (float)(c * rz - s * rx), (float)(c * rw - s * ry)];
         }
         part["_localTransform"] = new JsonArray(scale.Concat(rotation).Concat(position).Select(v => (JsonNode)v).ToArray());
-        // A saved row always holds two material slots; this format drops trailing empty ones.
-        var materials = p.GetProperty("materialKeys").EnumerateArray().Select(v => v.GetInt32()).ToList();
+        // A saved row always holds two material slots; the JSON drops trailing empty ones or writes an empty one as null.
+        var materials = p.GetProperty("materialKeys").EnumerateArray().Select(v => v.ValueKind == JsonValueKind.Null ? 0 : v.GetInt32()).ToList();
         if (materials.Count > 2) throw new InvalidDataException("The house file is damaged.");
         while (materials.Count < 2) materials.Add(0);
+        if (native != null && native.TryGetValue(new(key, floor, low[0], low[1], low[2], high[0], high[1], high[2]), out var slots) && slots.TryDequeue(out var saved))
+            materials = [.. saved];
         part["_textureHousingObjectKeyList"] = new JsonArray(materials.Select(v => (JsonNode)v).ToArray());
         return part;
     }

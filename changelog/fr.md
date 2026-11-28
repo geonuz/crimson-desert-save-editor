@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## [Unreleased]
+
+### Corrections
+
+- **Vie quotidienne → Décoration :** les plans `.shimport` dont un emplacement de matériau est vide peuvent désormais être importés ; ils étaient signalés comme endommagés.
+- **Vie quotidienne → Décoration :** les plans `.shimport` importés ne mettent plus de papier peint de pièce sur les murs extérieurs, de plafond au-dessus des terrasses ouvertes ni d'ouvertures dans le sol loin des escaliers.
+
 ## [1.10.0]
 
 Mis à jour pour Crimson Desert 2.06.00.
