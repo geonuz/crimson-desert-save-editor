@@ -95,6 +95,7 @@ public partial class MainViewModel
         if (Management is not null && changed.Contains("FactionSaveData")) Management = await Task.Run(() => document!.ReadManagement());
         // Activation and switching a house to free construction change the house list in ContentsMiscSaveData.
         if (Housing is not null && (changed.Contains("CustomHouseSaveData") || changed.Contains("ContentsMiscSaveData"))) Housing = await Task.Run(() => document!.ReadHousing());
+        if (Furniture is not null && changed.Contains("ContentsMiscSaveData")) Furniture = await Task.Run(() => document!.ReadFurniture());
         if (Clock is not null && changed.Contains("TransformSaveData")) Clock = await Task.Run(() => document!.ReadFieldTime());
         Refresh(); Status = Tr.Text(done);
     });

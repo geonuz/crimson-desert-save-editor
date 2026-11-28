@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Neu
+
+- **Alltag → Möbelkatalog:** Ein neuer Tab zeigt alle Möbel des Möbelkatalogs im Spiel (2.06) mit Platzierungskosten in Lagerwährungen und Werten (Kundenbedienung, Holzfällen, Schmiedekunst usw.). Filtern Sie nach Tab, Registrierung oder Wert und registrieren Sie Möbel einzeln oder alle angezeigten. Der Gegenstand wird nicht benötigt.
+
 ### Behoben
 
 - **Alltag → Wohn-System:** `.shimport`-Layouts mit leerem Materialplatz lassen sich jetzt importieren; sie galten als beschädigt.

@@ -243,6 +243,18 @@ gear.SetAction(result =>
     Console.WriteLine($"{catalog["dye"]!.AsObject().Count} dyeable items, {catalog["mounts"]!.AsObject().Count} companions, {catalog["wearables"]!.AsObject().Count} wearable items");
 });
 root.Subcommands.Add(gear);
+var furniture = new Command("catalog-furniture", "Build the catalog of furniture the housing book lists (groups, placement costs, life stats) from an installed game");
+var furnitureGame = new Argument<string>("game");
+var furnitureOutput = new Argument<string>("output");
+furniture.Arguments.Add(furnitureGame); furniture.Arguments.Add(furnitureOutput);
+furniture.SetAction(result =>
+{
+    var catalog = FurnitureCatalogBuilder.Build(new ClientSource(new GameFiles(result.GetValue(furnitureGame)!)));
+    WriteJson(result.GetValue(furnitureOutput)!, catalog, compact: true);
+    var rows = catalog["furniture"]!.AsArray();
+    Console.WriteLine($"{rows.Count} furniture parts ({rows.Count(r => r!["base"]!.GetValue<bool>())} base, {rows.Count(r => r!["stats"] is null)} without stats) in {catalog["groups"]!.AsArray().Count} groups");
+});
+root.Subcommands.Add(furniture);
 var gems = new Command("catalog-gems", "Rebuild data/socket_gems.json (Abyss Gear categories, effects and knowledge entries) from an installed game");
 var gemsGame = new Argument<string>("game");
 var gemsResources = new Argument<string>("resources");

@@ -46,7 +46,7 @@ public partial class StorageFilter(string name, ushort? Bag = null, bool Other =
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(Label))] private int count;
     public string Label => $"{Name} ({Count:N0})";
 }
-public enum AppPage { Inventory, Repurchase, Equipment, Backups, Skills, Knowledge, Challenges, Fishing, Map, Companions, Friendship, Database, Pets, Management, FieldTime, Collection, MapFragments, MapEnvironment, Doctor, Housing, Dyes }
+public enum AppPage { Inventory, Repurchase, Equipment, Backups, Skills, Knowledge, Challenges, Fishing, Map, Companions, Friendship, Database, Pets, Management, FieldTime, Collection, MapFragments, MapEnvironment, Doctor, Housing, Dyes, Furniture }
 public static class AppPages
 {
     /// <summary>Every page in View menu order: its title key, which is also its help topic, and the name of its help text.</summary>
@@ -57,7 +57,7 @@ public static class AppPages
         (AppPage.Knowledge, "tab.knowledge", "knowledge"), (AppPage.Challenges, "Challenges", "challenges"), (AppPage.Fishing, "tab.fishing", "fishing"),
         (AppPage.Map, "map.group_places", "maps"), (AppPage.MapFragments, "map.group_fragments", "maps_fragments"), (AppPage.MapEnvironment, "map.group_environment", "maps_environment"),
         (AppPage.Companions, "companion.title", "companions"), (AppPage.Friendship, "npc.title", "npc"),
-        (AppPage.Pets, "companion.pets", "pets"), (AppPage.Management, "management.title", "management"), (AppPage.Housing, "housing.title", "housing"),
+        (AppPage.Pets, "companion.pets", "pets"), (AppPage.Management, "management.title", "management"), (AppPage.Housing, "housing.title", "housing"), (AppPage.Furniture, "furniture.title", "furniture"),
         (AppPage.FieldTime, "fieldtime.title", "fieldtime"), (AppPage.Doctor, "ui.doctor", "doctor"), (AppPage.Backups, "tab.backup", "backup")
     ];
 }
@@ -311,7 +311,7 @@ public partial class MainViewModel : ObservableObject
         LoadChallengesCommand.NotifyCanExecuteChanged();
         LoadFishingCommand.NotifyCanExecuteChanged();
         LoadMapCommand.NotifyCanExecuteChanged(); LoadCompanionsCommand.NotifyCanExecuteChanged(); LoadFriendshipCommand.NotifyCanExecuteChanged(); RevealMapCommand.NotifyCanExecuteChanged();
-        LoadManagementCommand.NotifyCanExecuteChanged(); LoadHousingCommand.NotifyCanExecuteChanged(); LoadClockCommand.NotifyCanExecuteChanged();
+        LoadManagementCommand.NotifyCanExecuteChanged(); LoadHousingCommand.NotifyCanExecuteChanged(); LoadFurnitureCommand.NotifyCanExecuteChanged(); LoadClockCommand.NotifyCanExecuteChanged();
         RefreshBackupCommands();
         OpenCommand.NotifyCanExecuteChanged(); SaveCommand.NotifyCanExecuteChanged(); ReloadCommand.NotifyCanExecuteChanged();
         SwapCommand.NotifyCanExecuteChanged();
@@ -386,12 +386,13 @@ public partial class MainViewModel : ObservableObject
             return (Skills: Page("skills", loaded.ReadSkills), Knowledge: Page("knowledge", loaded.ReadKnowledge), Records: Page("knowledge", loaded.ReadLearnRecords),
                 Challenges: challenges, Fishing: Page("fishing", loaded.ReadFishing), Map: Page("map", () => loaded.ReadMap(challenges)),
                 Companions: Page("companions", loaded.ReadCompanions), Friendship: Page("npc", loaded.ReadFriendship),
-                Management: Page("management", loaded.ReadManagement), Housing: Page("housing", loaded.ReadHousing), Clock: Page("time", loaded.ReadFieldTime), Collection: Page("collection", loaded.ReadCollection));
+                Management: Page("management", loaded.ReadManagement), Housing: Page("housing", loaded.ReadHousing), Clock: Page("time", loaded.ReadFieldTime), Collection: Page("collection", loaded.ReadCollection),
+                Furniture: Page("furniture", loaded.ReadFurniture));
         });
         // The knowledge page reads the learn-from records when Knowledge changes, so they are set first.
         LearnRecords = pages.Records ?? new Dictionary<uint, uint>();
-        (Skills, Knowledge, Challenges, Fishing, Map, Companions, Friendship, Management, Housing, Clock, Collection) =
-            (pages.Skills, pages.Knowledge, pages.Challenges, pages.Fishing, pages.Map, pages.Companions, pages.Friendship, pages.Management, pages.Housing, pages.Clock, pages.Collection);
+        (Skills, Knowledge, Challenges, Fishing, Map, Companions, Friendship, Management, Housing, Clock, Collection, Furniture) =
+            (pages.Skills, pages.Knowledge, pages.Challenges, pages.Fishing, pages.Map, pages.Companions, pages.Friendship, pages.Management, pages.Housing, pages.Clock, pages.Collection, pages.Furniture);
         return failed.Count > 0 ? " " + string.Join(" · ", failed) : "";
     }
 
@@ -595,7 +596,7 @@ public partial class MainViewModel : ObservableObject
 
     private void Refresh(bool resetSelection = false)
     {
-        if (resetSelection) { Skills = null; Knowledge = null; Challenges = null; Fishing = null; Map = null; Companions = null; Friendship = null; Management = null; Housing = null; Clock = null; Collection = null; }
+        if (resetSelection) { Skills = null; Knowledge = null; Challenges = null; Fishing = null; Map = null; Companions = null; Friendship = null; Management = null; Housing = null; Clock = null; Collection = null; Furniture = null; }
         // Every item or knowledge edit and Undo can change what the box holds; reading it takes a few milliseconds.
         if (!resetSelection && Collection is not null && document is not null) Collection = document.ReadCollection();
         changingView = true;
@@ -637,7 +638,7 @@ public partial class MainViewModel : ObservableObject
         Refresh();
         if (!Busy) Status = FileState;
         // Pages compose their counts and summaries in code, so each one rebuilds from its data in the new language.
-        foreach (string property in new[] { nameof(Knowledge), nameof(Challenges), nameof(Fishing), nameof(Collection), nameof(Map), nameof(Companions), nameof(Friendship), nameof(Skills), nameof(Management), nameof(Housing), nameof(Clock) }) OnPropertyChanged(property);
+        foreach (string property in new[] { nameof(Knowledge), nameof(Challenges), nameof(Fishing), nameof(Collection), nameof(Map), nameof(Companions), nameof(Friendship), nameof(Skills), nameof(Management), nameof(Housing), nameof(Clock), nameof(Furniture) }) OnPropertyChanged(property);
         LanguageChanged?.Invoke();
     }
     private static string SocketText(InventoryItem target, bool owned) =>

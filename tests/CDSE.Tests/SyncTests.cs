@@ -178,6 +178,7 @@ public sealed class SyncTests
             .Append(new("data/dlc_content.json", DlcContentBuilder.Build(new ClientSource(files))))
             .Append(new("data/collection_catalog.json", CollectionCatalogBuilder.Build(new ClientSource(files))))
             .Append(new("data/gear_catalog.json", GearCatalogBuilder.Build(files)))
+            .Append(new("data/furniture_catalog.json", FurnitureCatalogBuilder.Build(new ClientSource(files))))
             .Append(new("data/learn_sources.json", LearnSourceBuilder.Build(new ClientSource(files))))
             .Append(new("data/challenge_catalog.json", ChallengeCatalogBuilder.Build(new ClientSource(files), Load("data/challenge_catalog.json").AsObject())));
         foreach (var (name, node) in outputs) Assert.IsTrue(JsonNode.DeepEquals(Load(name), node), name);

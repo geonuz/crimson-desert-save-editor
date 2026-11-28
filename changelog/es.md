@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Novedades
+
+- **Vida → Catálogo de muebles:** una pestaña nueva muestra todos los muebles del catálogo de muebles del juego (2.06), con su coste de colocación en recursos del campamento y sus estadísticas (Hospitalidad, Tala, Herrería…). Filtra por pestaña, registro o estadística y registra muebles uno a uno o todos los mostrados. No hace falta el objeto.
+
 ### Correcciones
 
 - **Vida → Vivienda:** los diseños `.shimport` con una ranura de material vacía ya se pueden importar; antes se daban por dañados.

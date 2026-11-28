@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### New
+
+- **Life → Furniture Catalog:** a new tab lists every piece of furniture in the game's furniture catalog (2.06) with its placement cost in camp currencies and its stats (Service, Logging, Smithing and more). Filter by tab, registration or stat, and register pieces you have not registered yet, one by one or all those shown. No item is needed.
+
 ### Fixed
 
 - **Life → Housing:** `.shimport` layouts that leave a material slot empty can now be imported; they were reported as damaged.

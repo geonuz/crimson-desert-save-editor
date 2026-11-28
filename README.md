@@ -91,7 +91,7 @@ Every edit is designed to match *Crimson Desert*'s native save structure and rec
 | **Map** | Nodes & places, memory fragments, full map reveal, Abyss points, crafting stations, chests & ore deposits |
 | **NPC** | Mercenaries & Grey-0 recruits, trust & DLC bonds |
 | **Pets & Mounts** | Pets, horses, special mounts, wagons & ships — add, remove, rename, reorder, change gear |
-| **Life** | DLC business renown, 15 housing plots, `.suhouse` house export & import, 180° house rotation |
+| **Life** | DLC business renown, 15 housing plots, `.suhouse` house export & import, 180° house rotation, furniture catalog with stats & registration |
 | **Other** | Forward game clock adjustment, Save Doctor, edit history, eight themes + custom colors |
 
 <details>
@@ -150,10 +150,11 @@ Every edit is designed to match *Crimson Desert*'s native save structure and rec
 </details>
 
 <details>
-<summary><b>Life</b> — Business, Housing</summary>
+<summary><b>Life</b> — Business, Housing, Furniture Catalog</summary>
 
 - **Business**: Inspect every DLC sawmill, restaurant, forge, and clothier; set renown (`1`–`5`) for the shops you run. A shop you have not opened, or one with no renown yet, says what to do in the game first.
 - **Housing**: Activate all 15 DLC plots without finding them or sending mercenaries, export a free-construction house to `.suhouse`, and import one into any active plot, replacing the house there. A ready-built house is switched to free construction; one with furniture in it needs the furniture recalled in the game first. Every plot has the same 28 × 24 m build area, so a house built on one plot fits another and can be turned by 180° (not 90°). Structures the save has never had and parts you lack the knowledge for go in too; decorations go in without their items, and recalling them in the game gives those items.
+- **Furniture Catalog**: Every piece of furniture in the game's furniture catalog (game 2.06), with its placement cost in camp currencies and the stats it brings (Service, Logging, Smithing, Smelting, Crafting, Cooking, Weaving). Filter by the game's tabs, registration, or a stat (highest first), and register what you have not registered yet, one by one or all shown, without needing the item.
 
 </details>
 

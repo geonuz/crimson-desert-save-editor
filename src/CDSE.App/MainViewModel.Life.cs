@@ -5,14 +5,14 @@ using CDSE.Core.Saves;
 
 namespace CDSE.App;
 
-// The Life section (business renown, housing) and the Misc section (skills learned by watching, world clock, Save Doctor).
+// The Life section (business renown, housing, the housing book) and the Misc section (skills learned by watching, world clock, Save Doctor).
 public partial class MainViewModel
 {
     public bool IsManagement => CurrentPage == AppPage.Management;
     public bool IsHousing => CurrentPage == AppPage.Housing;
     public bool IsFieldTime => CurrentPage == AppPage.FieldTime;
     public bool IsLife => Array.IndexOf(LifePages, CurrentPage) >= 0;
-    private static readonly AppPage[] LifePages = [AppPage.Management, AppPage.Housing];
+    private static readonly AppPage[] LifePages = [AppPage.Management, AppPage.Housing, AppPage.Furniture];
     public bool IsMisc => Array.IndexOf(MiscPages, CurrentPage) >= 0;
     private static readonly AppPage[] MiscPages = [AppPage.FieldTime, AppPage.Doctor];
     public bool IsDoctor => CurrentPage == AppPage.Doctor;

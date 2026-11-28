@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Nouveautés
+
+- **Vie quotidienne → Catalogue de mobilier :** un nouvel onglet liste tout le mobilier du catalogue de mobilier du jeu (2.06), avec son coût de placement en ressources du camp et ses statistiques (Service, Exploitation forestière, Forgeage…). Filtrez par onglet, enregistrement ou statistique, et enregistrez les meubles un par un ou tous ceux affichés. L'objet n'est pas nécessaire.
+
 ### Corrections
 
 - **Vie quotidienne → Décoration :** les plans `.shimport` dont un emplacement de matériau est vide peuvent désormais être importés ; ils étaient signalés comme endommagés.

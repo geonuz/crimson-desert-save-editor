@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Novidades
+
+- **Vida → Catálogo de móveis:** uma nova aba lista todos os móveis do catálogo de móveis do jogo (2.06), com o custo de posicionamento em recursos do acampamento e os atributos (Atendimento, Extração de Madeira, Ferraria…). Filtre por aba, registro ou atributo e registre móveis um a um ou todos os exibidos. O item não é necessário.
+
 ### Correções
 
 - **Vida → Habitação:** layouts `.shimport` com um espaço de material vazio agora podem ser importados; antes apareciam como danificados.

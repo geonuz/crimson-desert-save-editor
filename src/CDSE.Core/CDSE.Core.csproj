@@ -16,6 +16,7 @@
     <EmbeddedResource Include="../../resources/data/max_enchant_map.json" LogicalName="MaxEnchant.json" />
     <EmbeddedResource Include="../../resources/data/item_names.json" LogicalName="ItemCatalog.json" />
     <EmbeddedResource Include="../../resources/data/gear_catalog.json" LogicalName="Gear.json" />
+    <EmbeddedResource Include="../../resources/data/furniture_catalog.json" LogicalName="Furniture.json" />
     <InternalsVisibleTo Include="CDSE.Tests" />
     <InternalsVisibleTo Include="CDSE.SaveTests" />
     <!-- The catalog builders live in Tools and read the client tables through Core's internal readers. -->
