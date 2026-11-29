@@ -1,6 +1,6 @@
 # Journal des modifications
 
-## [Unreleased]
+## [1.11.0]
 
 ### Nouveautés
 

@@ -19,7 +19,6 @@ game_data/
 game_data.lock
 backups/
 logs/
-icons_mercenary/
 editor_config.json
 *.save
 *.save.*

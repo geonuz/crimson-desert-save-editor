@@ -1,6 +1,6 @@
 # Registro de alterações
 
-## [Unreleased]
+## [1.11.0]
 
 ### Novidades
 

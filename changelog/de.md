@@ -1,6 +1,6 @@
 # Änderungsprotokoll
 
-## [Unreleased]
+## [1.11.0]
 
 ### Neu
 
