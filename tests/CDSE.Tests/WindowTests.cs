@@ -14,6 +14,7 @@ namespace CDSE.Tests;
 public sealed class WindowTests
 {
     [TestMethod]
+    [TestCategory("Unit")]
     public void SaveListSortsGameVersionsIntoOpenWarnAndRefuse()
     {
         string target = typeof(MainViewModel).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
@@ -67,8 +68,7 @@ public sealed class WindowTests
     };
 
     [TestMethod]
-    [TestCategory("UI")]
-    [DoNotParallelize]
+    [TestCategory("Unit")]
     public void SoldRecordOnlyBecomesItemsThatCanHoldItsState()
     {
         const uint lumenSword = 1004316, stone = 1002785; // +10, 3 sockets, single / no enchant, no sockets, stacks to 50

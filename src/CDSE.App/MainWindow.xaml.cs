@@ -282,7 +282,7 @@ public partial class MainWindow : Window
     {
         if (DataContext is not MainViewModel || IconsToggle.IsChecked == SettingsStore.Current.ShowIcons) return;
         try { SettingsStore.Save(SettingsStore.Current with { ShowIcons = IconsToggle.IsChecked == true }); ApplyAppearance(); }
-        catch (System.IO.IOException error) { ThemedMessageBox.Show(ErrorCodes.Describe(error)); }
+        catch (Exception error) when (error.IsFileError()) { ThemedMessageBox.Show(ErrorCodes.Describe(error)); }
     }
     public void ShowSettings(string page = "general")
     {
@@ -290,7 +290,7 @@ public partial class MainWindow : Window
         var dialog = new SettingsWindow(model.LoadedPath, page) { Owner = this };
         if (dialog.ShowDialog() != true || dialog.Result is null) return;
         try { SettingsStore.Save(dialog.Result); Appearance.Apply(dialog.Result); }
-        catch (Exception error) when (error is System.IO.IOException or UnauthorizedAccessException) { ThemedMessageBox.Show(ErrorCodes.Describe(error), Tr.Text("Settings")); }
+        catch (Exception error) when (error.IsFileError()) { ThemedMessageBox.Show(ErrorCodes.Describe(error), Tr.Text("Settings")); }
     }
     // Game images and names are not bundled; on first run point the user at the sync instead of leaving icons blank.
     public void RecommendSync()
@@ -298,7 +298,7 @@ public partial class MainWindow : Window
         var model = (MainViewModel)DataContext;
         // Writing the settings file marks the first run as done, so the prompt is shown once.
         try { SettingsStore.Save(SettingsStore.Current); }
-        catch (Exception error) when (error is System.IO.IOException or UnauthorizedAccessException) { }
+        catch (Exception error) when (error.IsFileError()) { }
         bool ready = model.CanSyncGameData();
         var labels = new Dictionary<MessageBoxResult, string> { [MessageBoxResult.OK] = Tr.Text(ready ? "Sync Items Local" : "Settings"), [MessageBoxResult.Cancel] = Tr.Text("ui.later") };
         if (ThemedMessageBox.Show(this, Tr.Text(ready ? "sync.first_run" : "sync.first_run_no_game"), Tr.Text("Sync Items Local"), MessageBoxButton.OKCancel,

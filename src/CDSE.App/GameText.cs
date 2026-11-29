@@ -10,7 +10,7 @@ internal static class GameText
     private static Lazy<Dictionary<string, string>> names = CreateNames();
     private static Lazy<Dictionary<string, string>> CreateNames() => new(() =>
     {
-        using var knowledge = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "resources/data/knowledge_keys_all.json")));
+        using var knowledge = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(CatalogFiles.Resources, "data/knowledge_keys_all.json")));
         var result = new Dictionary<string, string>();
         foreach (var row in knowledge.RootElement.EnumerateArray())
         {

@@ -28,7 +28,7 @@ public sealed class Tr(string key) : MarkupExtension
         [("en", "English"), ("ko", "한국어"), ("ja", "日本語"), ("ru", "Русский"), ("fr", "Français"), ("de", "Deutsch"), ("es", "Español"), ("pt", "Português (Brasil)")];
     public static string Language { get; private set; } = "en";
     private static Dictionary<string, string> Read(string language) => JsonSerializer.Deserialize<Dictionary<string, string>>(
-        File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "resources", "locale", language + ".json")))!;
+        File.ReadAllBytes(Path.Combine(CatalogFiles.Resources, "locale", language + ".json")))!;
     private static Dictionary<string, string> strings = Read(Language);
     private static readonly Dictionary<string, string> english = Read("en");
     private static readonly Dictionary<string, string[]> captionKeys = english.GroupBy(p => p.Value).ToDictionary(g => g.Key, g => g.Select(p => p.Key).ToArray());

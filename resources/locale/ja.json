@@ -456,7 +456,6 @@
   "PRISTINE reference updated.": "PRISTINE参照原本を更新しました。",
   "Opening backup folder…": "バックアップフォルダーを開いています…",
   "  [Reference]": "  [参照原本]",
-  " · Slot estimate unavailable": " · スロット数を推定できません",
   " · Unsaved changes": " · 未保存の変更",
   "\nApplies to the matching owned inventory item.": "\nインベントリ内の同じ所有アイテムに適用します。",
   "\nCannot edit: no supported limit or equipped sockets exceed the limit.": "\n対応する上限がないか、装着状態が上限を超えているため編集できません。",

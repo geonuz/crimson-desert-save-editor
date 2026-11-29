@@ -138,5 +138,5 @@ public partial class KnowledgePage : UserControl
     private async void OnMaximum(object sender, RoutedEventArgs e) => await Model.EditKnowledgeAsync(SelectedKeys(), KnowledgeAction.Maximum);
     private async void OnAllMaximum(object sender, RoutedEventArgs e) => await Model.EditKnowledgeAsync([], KnowledgeAction.AllMaximum);
     private async void OnApply(object sender, RoutedEventArgs e) { if (Level.SelectedItem is uint value) await Model.EditKnowledgeAsync(SelectedKeys(), KnowledgeAction.Level, value); }
-    private void OnCopy(object sender, RoutedEventArgs e) { if (SelectedKeys() is { Length: > 0 } keys) Clipboard.SetText(string.Join(", ", keys)); }
+    private void OnCopy(object sender, RoutedEventArgs e) { if (SelectedKeys() is { Length: > 0 } keys) Ui.Copy(string.Join(", ", keys)); }
 }

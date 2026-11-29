@@ -61,7 +61,7 @@ public static class GameDataSync
                     p.Value is null || !Regex.IsMatch(p.Value.Sha256 ?? "", "^[0-9a-f]{64}$"))) return new();
             return saved;
         }
-        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { return new(); }
+        catch (Exception e) when (e.IsFileError() || e is JsonException) { return new(); }
     }
     private static void NoLinks(string path)
     {
@@ -142,7 +142,7 @@ public static class GameDataSync
             if (!files.ContainsKey(Path.GetRelativePath(destination, path).Replace('\\', '/')))
                 try { File.Delete(path); }
                 // A leftover file only costs space; the published cache is already complete.
-                catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+                catch (Exception error) when (error.IsFileError()) { }
     }
     internal static void Publish(string stage, string destination)
     {
@@ -175,7 +175,7 @@ public static class GameDataSync
             var errors = new List<Exception>();
             foreach (var (target, backup, existed) in committed.AsEnumerable().Reverse())
                 try { if (existed) File.Move(backup, target, true); else File.Delete(target); }
-                catch (Exception error) when (error is IOException or UnauthorizedAccessException) { errors.Add(error); }
+                catch (Exception error) when (error.IsFileError()) { errors.Add(error); }
             if (errors.Count > 0) { keep = true; throw new AggregateException($"Cache publication and rollback failed. Recovery files: {recovery}", new[] { failure }.Concat(errors)); }
             throw;
         }

@@ -1,5 +1,4 @@
 using System.Buffers.Binary;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -26,15 +25,10 @@ public static class HouseFiles
                 ["parts"] = counts.Parts, ["fences"] = counts.Fences, ["roofs"] = counts.Roofs, ["stairs"] = counts.Stairs,
                 ["curvedWalls"] = counts.CurvedWalls, ["holes"] = counts.Holes, ["rooms"] = counts.Rooms, ["pathTiles"] = counts.PathTiles, ["moldings"] = counts.Moldings,
             },
-            ["types"] = layout.Types is { } types
-                ? new JsonObject(types.Select(t => KeyValuePair.Create(t.Name, (JsonNode?)new JsonArray(t.Fields.Select(f =>
-                    (JsonNode)new JsonArray(f.Name, f.TypeName, f.Kind, f.Size, f.Auxiliary)).ToArray()))))
-                : null,
+            ["types"] = layout.Types is { } types ? CdseFiles.TypesJson(types) : null,
             ["house"] = layout.House.DeepClone(),
         };
-        string temp = path + ".tmp";
-        File.WriteAllText(temp, root.ToJsonString(), new UTF8Encoding(false));
-        File.Move(temp, path, overwrite: true);
+        CdseFiles.Write(path, root.ToJsonString());
     }
 
     public static HouseLayout Read(string path)
@@ -102,11 +96,7 @@ public static class HouseFiles
         catch (JsonException) { throw new InvalidDataException("Not a house file."); }
         CdseFiles.Expect(root, Format, Version, "Not a house file.", "This house file needs a newer CDSE.");
         var house = root["house"] as JsonObject ?? throw new InvalidDataException("The house file has no house.");
-        try
-        {
-            return new((JsonObject)house.DeepClone(), root["sourcePlot"]?.GetValue<uint>(), root["gameVersion"]?.GetValue<string>(), "cdse", Types(root["types"]));
-        }
-        catch (Exception e) when (e is InvalidOperationException or FormatException or OverflowException) { throw new InvalidDataException("The house file is damaged."); }
+        return new((JsonObject)house.DeepClone(), root["sourcePlot"]?.GetValue<uint>(), root["gameVersion"]?.GetValue<string>(), "cdse", Types(root["types"]));
     }
 
     // The schema of the types the house uses, as the exporting save defined them. Only shapes an import can write are accepted.
@@ -157,9 +147,7 @@ internal static class LayoutFile
         if (file.Length < 0x1C) throw new InvalidDataException("The house file is damaged.");
         uint length = BinaryPrimitives.ReadUInt32LittleEndian(file.AsSpan(8));
         if (length == 0 || length > file.Length - 0x1C) throw new InvalidDataException("The house file is damaged.");
-        JsonElement root;
-        try { root = JsonDocument.Parse(file.AsMemory(0x1C, (int)length)).RootElement; }
-        catch (JsonException) { throw new InvalidDataException("The house file is damaged."); }
+        var root = JsonDocument.Parse(file.AsMemory(0x1C, (int)length)).RootElement;
         if (root.TryGetProperty("format", out var format) is false || format.GetString()?.StartsWith("sharehouse-live-layout", StringComparison.Ordinal) != true)
             throw new InvalidDataException("Unsupported house file format.");
         int turns = root.GetProperty("editorToSavedQuarterTurns").GetInt32();

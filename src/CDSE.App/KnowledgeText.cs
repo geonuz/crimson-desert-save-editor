@@ -13,7 +13,7 @@ internal sealed record KnowledgeText(string Name, string InternalName, string De
     internal static KnowledgeText? Find(uint key) => texts.Value.GetValueOrDefault(key);
     private static Dictionary<uint, KnowledgeText> LoadTexts()
     {
-        string root = Path.Combine(AppContext.BaseDirectory, "resources");
+        string root = CatalogFiles.Resources;
         using var names = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(root, "data", "knowledge_keys_all.json")));
         using var details = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(root, "data", "knowledge_details.json")));
         var descriptions = details.RootElement.GetProperty("items");

@@ -50,10 +50,12 @@ These tests need no saves. Each carries a `TestCategory`:
 | `UI` | Windows and dialogs that open without a save | Nothing |
 | `Game` | The shipped catalogs against the installed game | `CDSE_GAME`, the game folder |
 
-`Game` tests report Inconclusive without the game. UI tests start the app with `TestUi.EnsureApp`, which mirrors the
-resources in `App.xaml`, and never open a real dialog. `TestRun` closes one that opens and fails the run with its title;
-a Windows file dialog it cannot close, so the run stops at the 5-minute limit in `test.runsettings`. Use `TempFolder` for
-temporary files. The whole suite should stay under 3 minutes.
+Only tests that open a window are `UI`. `Game` tests report Inconclusive without the game. UI tests start the app with
+`TestUi.EnsureApp`, which mirrors the resources in `App.xaml`, and never open a real dialog. A test that opens the main
+window does it with `using var ui = new UiSession(document)`, which takes the document's edits back and closes the window
+even when an assert fails. `TestRun` closes a dialog that opens and fails the run with its title; a Windows file dialog it
+cannot close, so the run stops at the 5-minute limit in `test.runsettings`. Use `TempFolder` for temporary files. The whole
+suite should stay under 3 minutes.
 
 Edits are also tested on real saves. Saves are personal data, so those tests and the saves stay outside the repository.
 
@@ -94,7 +96,7 @@ in the same release is not listed. The release workflow refuses a version that a
 language lacks, and uploads the entries as `release-notes.json`, from which the
 updater shows the notes in the editor's language.
 
-Every push to `main` runs `.github/workflows/release.yml`, which tests, builds and
+A push to `main` runs `.github/workflows/release.yml`, which tests, builds and
 publishes a GitHub release tagged `v<version>-<commit>` with three packages:
 `CDSE-<version>-windows-x64.zip` (updates itself from GitHub),
 `CDSE-<version>-windows-x64-noupdate.zip` (no online updates) and
@@ -112,8 +114,10 @@ release by repository ID, so a renamed repository does not affect it; older vers
 redirect from the old name, so never create a new repository under that name. House, dye and shop files
 share the `.cdse` extension; their `format` field (`CDSE.House`, `CDSE.Dye`, `CDSE.Shop`, see `CdseFiles`)
 says what a file holds. The version is also part of the
-game-data check, so each new version syncs once at its first start. Keep commits that
-change only documents local until the next release.
+game-data check, so each new version syncs once at its first start. A push that changes
+only documents (`*.md`), `.github/assets/`, `.gitignore` or `tests/` makes no release
+(`paths-ignore` in the workflow); the next release carries it, and a run started by hand
+(`workflow_dispatch`) still releases.
 
 ### Online updates
 

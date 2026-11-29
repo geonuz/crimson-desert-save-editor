@@ -34,11 +34,11 @@ public static class SaveLocations
     }
     private static string[] Directories(string path)
     {
-        try { return Directory.GetDirectories(path); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return []; }
+        try { return Directory.GetDirectories(path); } catch (Exception e) when (e.IsFileError()) { return []; }
     }
     private static string[] Files(string path)
     {
-        try { return Directory.GetFiles(path); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return []; }
+        try { return Directory.GetFiles(path); } catch (Exception e) when (e.IsFileError()) { return []; }
     }
     public static SaveSlot[] Find(EditorSettings settings)
     {
@@ -51,7 +51,7 @@ public static class SaveLocations
                 found.TryAdd((category == "manual" ? "manual:" : "") + info.FullName,
                     new(info.FullName, category, platform, account, slot, info.Exists ? info.LastWriteTime : null));
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { }
+            catch (Exception e) when (e.IsFileError() || e is ArgumentException) { }
         }
         var roots = Roots(settings).Select(r => (r.Platform, r.Path, Category: "default")).ToList();
         if (Directory.Exists(settings.AdditionalSaveRoot)) roots.Add(("Custom", settings.AdditionalSaveRoot, "additional"));
@@ -71,7 +71,7 @@ public static class SaveLocations
                                 using var stream = File.OpenRead(path); byte[] magic = new byte[4];
                                 if (stream.Read(magic) == 4 && magic.AsSpan().SequenceEqual("SAVE"u8)) candidates.Add(file);
                             }
-                            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+                            catch (Exception e) when (e.IsFileError()) { }
                         if (candidates.OrderByDescending(f => f.Length).FirstOrDefault() is { } candidate)
                             Add(candidate.FullName, "default", "Game Pass", Path.GetFileName(account), Path.GetFileName(container));
                     }
@@ -104,7 +104,7 @@ public static class SaveLocations
             string file = Path.Combine(root, "steamapps/libraryfolders.vdf");
             if (File.Exists(file))
                 try { roots.AddRange(Regex.Matches(File.ReadAllText(file), "\"path\"\\s+\"([^\"]+)\"").Select(m => m.Groups[1].Value.Replace(@"\\", @"\"))); }
-                catch (IOException) { }
+                catch (Exception e) when (e.IsFileError()) { }
         }
         return roots.Select(r => Path.Combine(r, "steamapps/common/Crimson Desert")).Prepend(settings.GameInstallPath).FirstOrDefault(ValidGame) ?? "";
     }

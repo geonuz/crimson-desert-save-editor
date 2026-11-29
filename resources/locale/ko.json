@@ -500,7 +500,6 @@
   "PRISTINE reference updated.": "PRISTINE 참조 원본을 갱신했습니다.",
   "Opening backup folder…": "백업 폴더 열기…",
   "  [Reference]": "  [참조 원본]",
-  " · Slot estimate unavailable": " · 슬롯 추정 불가",
   " · Unsaved changes": " · 저장하지 않은 변경 사항",
   "\nApplies to the matching owned inventory item.": "\n인벤토리의 동일 소유 아이템에 적용합니다.",
   "\nCannot edit: no supported limit or equipped sockets exceed the limit.": "\n한도가 없거나 한도 밖 장착 상태여서 편집할 수 없습니다.",

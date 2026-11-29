@@ -11,9 +11,7 @@ public static class ItemImages
     private static readonly HashSet<string> missing = [];
     internal static void Clear() { cache.Clear(); missing.Clear(); }
     // Items without a game image show nothing; the Theme style collapses an Image whose Source is null.
-    public static BitmapImage? Get(uint key, uint size) =>
-        GetFile(Path.Combine(AppContext.BaseDirectory, "icons_local", $"{key}.webp"), size)
-        ?? GetFile(Path.Combine(AppContext.BaseDirectory, "game_data", "images", "items", $"{key}.webp"), size);
+    public static BitmapImage? Get(uint key, uint size) => GetFile(Path.Combine(CatalogFiles.Cache, "images", "items", $"{key}.webp"), size);
 
     public static BitmapImage? GetFile(string path, uint size, bool trim = false)
     {
@@ -31,7 +29,7 @@ public static class ItemImages
             bitmap = new BitmapImage();
             bitmap.BeginInit(); bitmap.CacheOption = BitmapCacheOption.OnLoad; bitmap.StreamSource = stream; bitmap.EndInit(); bitmap.Freeze();
         }
-        catch (Exception error) when (error is MagickException or IOException or UnauthorizedAccessException) { }
+        catch (Exception error) when (error.IsFileError() || error is MagickException) { }
         if (cache.Count >= 512) cache.Clear();
         cache[(path, size, trim)] = bitmap;
         return bitmap;

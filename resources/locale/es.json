@@ -456,7 +456,6 @@
   "PRISTINE reference updated.": "Referencia PRISTINE actualizada.",
   "Opening backup folder…": "Abriendo la carpeta de copias…",
   "  [Reference]": "  [Referencia]",
-  " · Slot estimate unavailable": " · Estimación de ranuras no disponible",
   " · Unsaved changes": " · Cambios sin guardar",
   "\nApplies to the matching owned inventory item.": "\nSe aplica al objeto correspondiente del inventario.",
   "\nCannot edit: no supported limit or equipped sockets exceed the limit.": "\nNo editable: no hay un límite admitido o los engarces ocupados superan el límite.",

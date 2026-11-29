@@ -40,7 +40,7 @@ public static class SettingsStore
                 RecentSaveFiles = (value.RecentSaveFiles ?? []).Where(p => !string.IsNullOrWhiteSpace(p) && Path.IsPathFullyQualified(p)).ToArray()
             };
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return new(); }
+        catch (Exception e) when (e.IsFileError() || e is JsonException) { return new(); }
     }
     public static void Save(EditorSettings settings)
     {
@@ -98,7 +98,7 @@ public static class Appearance
     public static bool GetRowNumbers(DependencyObject target) => (bool)target.GetValue(RowNumbersProperty);
     public static void SetRowNumbers(DependencyObject target, bool value) => target.SetValue(RowNumbersProperty, value);
     public static readonly Dictionary<string, ThemeDefinition> Themes = JsonSerializer.Deserialize<Dictionary<string, ThemeDefinition>>(
-        File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "resources/data/ui_themes.json")), new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
+        File.ReadAllBytes(Path.Combine(CatalogFiles.Resources, "data/ui_themes.json")), new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
     public static event Action? Changed;
     public static Brush Brush(string key) => (Brush)Application.Current.Resources[key];
     public static string Contrast(string hex)

@@ -43,6 +43,49 @@ public sealed class HousingTests
 
     [TestMethod]
     [TestCategory("Unit")]
+    public void HalfTurnMovesEveryKindOfPartAndTwoGiveTheHouseBack()
+    {
+        JsonObject Part(int key, int[] min, int[] max, float[] rotation, float[] position) => new()
+        {
+            ["_housingObjectKey"] = key, ["_minLocalIndex"] = new JsonArray(min.Select(v => (JsonNode)v).ToArray()), ["_maxLocalIndex"] = new JsonArray(max.Select(v => (JsonNode)v).ToArray()),
+            ["_localTransform"] = new JsonArray(new[] { 1f, 1f, 1f }.Concat(rotation).Concat(position).Select(v => (JsonNode)v).ToArray())
+        };
+        var wall = Part(16960, [2, 0, 4], [10, 8, 4], [0, 0, 0, 1], [3, 0, 2]);
+        wall["_textureHousingObjectKeyList"] = new JsonArray(1, 2);
+        var table = Part(17183, [1, 0, 1], [3, 2, 5], [0, 0, 0, 1], [1, 0, 1.5f]);
+        var house = new JsonObject
+        {
+            ["_housingObjectSaveDataList"] = new JsonArray(wall, table),
+            ["_customHouseRoomSaveDataList"] = new JsonArray(new JsonObject { ["_localAnchorIndex"] = new JsonArray(0, 5) }),
+            ["_housingPlacedPathSubGridSaveDataList"] = new JsonArray(new JsonObject { ["_subGridIndex"] = new JsonArray(-1, 2), ["_placedHousingObjectKeyList"] = new JsonArray(Enumerable.Range(0, 64).Select(i => (JsonNode)i).ToArray()) })
+        };
+        string before = house.ToJsonString();
+        HousingPlot Plot() => new(HousingPlotInfo.All[0], true, HousingPlot.FreeHouse, true, SaveDocument.CountHouse(house));
+        Assert.IsNull(SaveDocument.RotationBlock(Plot()));
+        table["_housingObjectKey"] = SaveDocument.LastHousingObject + 1;
+        Assert.AreEqual("newer", SaveDocument.RotationBlock(Plot()), "A part newer than the lists may be a wall.");
+        table["_housingObjectKey"] = 17183;
+        SaveDocument.TurnAround(house);
+        var turned = house["_housingObjectSaveDataList"]!.AsArray();
+        Assert.AreEqual("[-10,0,-4]", turned[0]!["_minLocalIndex"]!.ToJsonString());
+        Assert.AreEqual("[2,1]", turned[0]!["_textureHousingObjectKeyList"]!.ToJsonString(), "A wall keeps its direction and trades its sides.");
+        Assert.AreEqual(1f, turned[0]!["_localTransform"]![6]!.GetValue<float>());
+        Assert.AreEqual((4, 1f), (turned[1]!["_rotationStep"]!.GetValue<int>(), turned[1]!["_localTransform"]![4]!.GetValue<float>()), "Other parts turn.");
+        Assert.AreEqual("[-1,-6]", house["_customHouseRoomSaveDataList"]![0]!["_localAnchorIndex"]!.ToJsonString());
+        var grid = house["_housingPlacedPathSubGridSaveDataList"]![0]!;
+        // A zero pair is left out of a row, but this one is (0, -3).
+        Assert.AreEqual("[0,-3]", grid["_subGridIndex"]!.ToJsonString());
+        Assert.AreEqual(63, grid["_placedHousingObjectKeyList"]![0]!.GetValue<int>());
+        SaveDocument.TurnAround(house);
+        // A quaternion and its negative are one rotation; two half turns give the negative.
+        Assert.AreEqual(-1f, house["_housingObjectSaveDataList"]![1]!["_localTransform"]![6]!.GetValue<float>());
+        house["_housingObjectSaveDataList"]![1]!["_localTransform"]![6] = 1f;
+        Assert.AreEqual(Plain(before), Plain(house.ToJsonString()));
+        static string Plain(string json) => string.Join(",", json.Split(',').Order());
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
     public void HouseFilesRefuseWhatTheyDoNotKnow()
     {
         Assert.ThrowsExactly<InvalidDataException>(() => HouseFiles.Read(Encoding.UTF8.GetBytes("{\"format\":\"other\"}")));

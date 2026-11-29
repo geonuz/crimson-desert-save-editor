@@ -16,6 +16,8 @@
 - **Housing → House:** `.shimport` layouts that leave a material slot empty can now be imported; they were reported as damaged.
 - **Housing → House:** imported `.shimport` layouts no longer put room wallpaper on outside walls, a ceiling over open terraces or floor openings away from the stairs.
 - **Backup/Restore:** a game slot's backups now sit in one `backups` folder beside the slot folders, one folder per slot; the game deleted them from the slot folder whenever it saved there. PRISTINE and lobby backups now also get a copy in the editor's `backups/` folder, whose folders are now named by account and slot instead of a hash. Backups in the old places move over when the save is opened.
+- **Backup/Restore, Save Doctor:** a restore or repair no longer reports failure when the copy in the editor's `backups/` folder cannot be written, and a restore no longer leaves the replaced save on screen then; it warns as saving does.
+- **All tabs:** copying keys or a file path no longer closes the editor while another program holds the clipboard, and an error nothing expected now shows its code instead of closing the editor.
 - **Items → Inventory:** the Special Items bag that 2.06 added for DLC and Drops rewards now shows by name and has its own storage filter; it showed as Storage 4.
 - **Knowledge:** removing a knowledge now also removes the record of how it was learned, so learning it again records it anew.
 - **Housing → House:** structures no longer count path tiles. Structures and placed items now add up to the game’s Installed count, shown in its own column, and the details list both by kind.

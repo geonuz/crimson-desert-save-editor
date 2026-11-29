@@ -104,7 +104,7 @@ public sealed class ItemDatabasePage : UserControl
             : (keys.Length < selected.Length ? Tr.Format("items.addable", ("count", keys.Length.ToString("N0")), ("total", selected.Length.ToString("N0"))) + "\n" : "")
                 + (space is { } t ? MainViewModel.SpaceText(t.Space, t.More) : "");
     }
-    private void Copy() { if (Rows.SelectedItem is Row row) Clipboard.SetText(row.Key.ToString()); }
+    private void Copy() { if (Rows.SelectedItem is Row row) Ui.Copy(row.Key.ToString()); }
     private void Filter()
     {
         timer.Stop(); owned = Model?.OwnedCounts() ?? []; uint[] selected = Rows.SelectedItems.Cast<Row>().Select(r => r.Key).ToArray(); string text = search.Text.Trim();

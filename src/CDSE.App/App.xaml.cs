@@ -11,6 +11,12 @@ public partial class App : Application
         System.Windows.Input.CommandManager.RegisterClassCommandBinding(typeof(Window), new(SystemCommands.CloseWindowCommand,
             (window, _) => SystemCommands.CloseWindow((Window)window), (window, e) => e.CanExecute = window is not ProgressWindow));
         Appearance.Apply(SettingsStore.Current);
+        // The last stop for an error no handler caught: logged with its code and shown, rather than closing the editor and its edits.
+        DispatcherUnhandledException += (_, e) =>
+        {
+            e.Handled = true;
+            ThemedMessageBox.Show(Tr.Text("Operation failed: ") + ErrorCodes.Describe(e.Exception));
+        };
     }
     protected override async void OnStartup(StartupEventArgs e)
     {

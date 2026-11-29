@@ -30,6 +30,8 @@ public partial class ResidentPage : UserControl
     private MainViewModel Model => (MainViewModel)DataContext;
     private ResidentRow[] all = [];
     private TypingDelay? typing;
+    // Read once per change of the companions, as the companion page does: selecting a row reads no quest block.
+    private HashSet<ulong>? questLinked;
     public ResidentPage()
     {
         InitializeComponent();
@@ -46,6 +48,7 @@ public partial class ResidentPage : UserControl
     private void Refresh()
     {
         if (DataContext is not MainViewModel) return;
+        questLinked = null;
         all = (Model.Companions ?? []).Where(c => c.Group == Group).Select(c => new ResidentRow(c)).ToArray();
         Filter();
     }
@@ -65,7 +68,8 @@ public partial class ResidentPage : UserControl
         Add.IsEnabled = block is null;
         Add.ToolTip = Tr.Text(block ?? Keys + ".add_hint");
         // Why nothing can be added holds for the whole tab: red when the game has to put one there first, blue when it is full.
-        Header.Notice.Show(block is null or "ui.load_prompt" ? "" : Tr.Text(block), info: block == Keys + ".full");
+        Header.Notice.Show(block is null or "ui.load_prompt" ? "" : Tr.Text(block), info: block == Keys + ".full");
+
         Ui.FitAutoColumns(Rows);
         Select();
     }
@@ -79,9 +83,10 @@ public partial class ResidentPage : UserControl
         Picture.Visibility = picture is null ? Visibility.Collapsed : Visibility.Visible;
         Description.Text = description;
         Description.Visibility = description.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-        string? block = row is null ? null : Model.ReleaseBlock(row.Record, Model.QuestLinked());
+        string? block = row is null ? null : Model.ReleaseBlock(row.Record, questLinked ??= Model.QuestLinked());
         Remove.IsEnabled = row is not null && block is null;
-        Hint.Text = block is null ? "" : Tr.Text("companion.release_block." + block);
+        Hint.Text = block is null ? "" : Tr.Text("companion.release_block." + block);
+
         Note.Text = row?.Kind is { Unique: true } ? Tr.Text("resident.unique") : "";
         Note.Visibility = Note.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
     }

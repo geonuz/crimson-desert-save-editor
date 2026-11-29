@@ -11,7 +11,7 @@ namespace CDSE.Tests;
 public sealed class LanguageTests
 {
     [TestMethod]
-    [TestCategory("UI")]
+    [TestCategory("Unit")]
     [DoNotParallelize]
     public void DefaultEnglishAndEveryLanguageHaveMatchingKeysAndPlaceholders()
     {

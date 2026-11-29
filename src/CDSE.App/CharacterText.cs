@@ -14,12 +14,12 @@ internal sealed record CharacterText(string Name, string Title, string Area, str
             ? (KnowledgeText.Find(knowledge)?.Description ?? "", Picture(key, 280)) : ("", Picture(key, 280));
     // The cut-out picture of the game's own lists, one per color, or the journal picture for characters without one.
     internal static System.Windows.Media.ImageSource? Picture(uint key, uint size) =>
-        ItemImages.GetFile(Path.Combine(AppContext.BaseDirectory, "game_data", "images", "characters", $"{key}.webp"), size) ??
+        ItemImages.GetFile(Path.Combine(CatalogFiles.Cache, "images", "characters", $"{key}.webp"), size) ??
         (CDSE.Core.Saves.KnowledgeCatalog.Shared.Characters.TryGetValue(key, out uint knowledge)
-            ? ItemImages.GetFile(Path.Combine(AppContext.BaseDirectory, "game_data", "images", "knowledge", $"{knowledge}.webp"), size) : null);
+            ? ItemImages.GetFile(Path.Combine(CatalogFiles.Cache, "images", "knowledge", $"{knowledge}.webp"), size) : null);
     private static Dictionary<uint, CharacterText> Load()
     {
-        string root = Path.Combine(AppContext.BaseDirectory, "resources");
+        string root = CatalogFiles.Resources;
         using var names = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(root, "data", "character_names.json")));
         using var catalog = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(root, "data", "npc_catalog.json")));
         return names.RootElement.EnumerateObject().ToDictionary(p => uint.Parse(p.Name), p =>

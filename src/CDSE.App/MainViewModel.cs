@@ -222,14 +222,7 @@ public partial class MainViewModel : ObservableObject
             var items = document.Items.Where(MatchesPage).ToArray();
             string count = Tr.Count(items.Length, ItemsView.Cast<object>().Count());
             if (!IsInventory || Storage.Bag is null) return count;
-            decimal slots = 0;
-            foreach (var item in items)
-            {
-                ulong max = ItemCatalog.Shared.MaxStack(item.Key);
-                if (max == 0) return count + Tr.Text(" · Slot estimate unavailable");
-                slots += decimal.Ceiling((decimal)item.Quantity / max);
-            }
-            return count + Tr.Format("port.slots", ("count", slots.ToString("N0")));
+            return count + Tr.Format("port.slots", ("count", items.Sum(SaveDocument.RowSlots).ToString("N0")));
         }
     }
     public string SelectionTitle => selection.Length == 1 ? selection[0].Name : selection.Length == 0 ? Tr.Text("ui.select_item") : SelectionText;
@@ -367,10 +360,9 @@ public partial class MainViewModel : ObservableObject
                 try
                 {
                     await Task.Run(() => SaveBackups.Pristine(path, appDirectory: AppContext.BaseDirectory));
-                    try { await Task.Run(() => SaveBackups.MirrorPristine(path, AppContext.BaseDirectory)); }
-                    catch (Exception error) when (error is IOException or UnauthorizedAccessException) { Status += Tr.Text(" Secondary backup failed: ") + ErrorCodes.Describe(error); }
+                    Status += await Task.Run(() => SecondaryBackup(() => SaveBackups.MirrorPristine(path, AppContext.BaseDirectory)));
                 }
-                catch (Exception error) when (error is IOException or UnauthorizedAccessException) { Status += Tr.Text(" PRISTINE backup failed: ") + ErrorCodes.Describe(error); }
+                catch (Exception error) when (error.IsFileError()) { Status += Tr.Text(" PRISTINE backup failed: ") + ErrorCodes.Describe(error); }
             }
             ReadBackups();
             // A damaged slot can crash the game at the title screen even if it is never selected.

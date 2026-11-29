@@ -77,6 +77,17 @@ internal static class Ui
         var dialog = new Microsoft.Win32.OpenFileDialog { Title = Tr.Text("Open Save File"), Filter = "Save Files (*.save)|*.save|All Files (*.*)|*.*", CheckFileExists = true };
         return dialog.ShowDialog(owner) == true ? dialog.FileName : null;
     }
+    /// <summary>Puts text on the clipboard; another program may hold it for a moment, which is shown and returned, null on success.</summary>
+    public static string? Copy(string text, string title = "CDSE")
+    {
+        try { Clipboard.SetText(text); return null; }
+        catch (System.Runtime.InteropServices.COMException error)
+        {
+            string problem = Tr.Text("Operation failed: ") + error.Message;
+            ThemedMessageBox.Show(problem, title, MessageBoxButton.OK, MessageBoxImage.Error);
+            return problem;
+        }
+    }
     public static ScrollViewer Scroll(UIElement content) => new() { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
 }
 

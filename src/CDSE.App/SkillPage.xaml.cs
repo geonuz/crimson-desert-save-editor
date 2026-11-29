@@ -63,7 +63,7 @@ public partial class SkillPage : UserControl
         var rows = Selected;
         SelectedTitle.Text = rows.Length switch { 0 => Tr.Text("skills.select"), 1 => rows[0].Name, _ => Tr.Format("skills.selected", ("count", rows.Length)) };
         Description.Text = rows.Length == 1 ? rows[0].Description : "";
-        Icon.Source = rows.Length == 1 ? ItemImages.GetFile(Path.Combine(AppContext.BaseDirectory, "game_data", "images", "skills", $"{rows[0].Key}.png"), 64, trim: true) : null;
+        Icon.Source = rows.Length == 1 ? ItemImages.GetFile(Path.Combine(CatalogFiles.Cache, "images", "skills", $"{rows[0].Key}.png"), 64, trim: true) : null;
         ObserveSelected.IsEnabled = rows.Any(r => !r.Done);
         ObserveAll.IsEnabled = all.Any(r => !r.Done);
     }

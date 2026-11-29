@@ -18,7 +18,7 @@ public sealed class AboutWindow : Window
         var text = new TextBox { IsReadOnly = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }; licenses.Children.Add(text);
         string directory = Path.Combine(AppContext.BaseDirectory, "licenses");
         selector.ItemsSource = Directory.Exists(directory) ? new DirectoryInfo(directory).GetFiles() : []; selector.DisplayMemberPath = nameof(FileInfo.Name);
-        selector.SelectionChanged += (_, _) => { try { text.Text = File.ReadAllText(((FileInfo)selector.SelectedItem).FullName); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { text.Text = Tr.Text("Notice file unavailable. Reinstall the complete application."); } };
+        selector.SelectionChanged += (_, _) => { try { text.Text = File.ReadAllText(((FileInfo)selector.SelectedItem).FullName); } catch (Exception e) when (e.IsFileError()) { text.Text = Tr.Text("Notice file unavailable. Reinstall the complete application."); } };
         if (selector.Items.Count > 0) selector.SelectedIndex = 0;
         tabs.Items.Add(new TabItem { Header = Tr.Text("Licenses"), Content = licenses });
     }

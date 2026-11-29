@@ -93,7 +93,9 @@ public sealed partial class SaveDocument
 
     /// <summary>Slots a bag shows as taken, and has. Only for a bag that split items and new ones go to.</summary>
     public (decimal Used, int Total) BagSpace(ushort bag = InventoryBag) => (UsedSlots(bag), SlotLimit(bag));
-    private decimal UsedSlots(ushort bag) => Items.Where(i => i.Source == ItemSource.Inventory && i.Bag == bag).Sum(i => (decimal)(ItemRules.Stack(i.Key) is 0 or 1 ? 1 : SlotsFor(i.Key, i.Quantity)));
+    private decimal UsedSlots(ushort bag) => Items.Where(i => i.Source == ItemSource.Inventory && i.Bag == bag).Sum(RowSlots);
+    /// <summary>Slots an item row takes: a stack the slots its quantity fills, an item that never stacks one per row.</summary>
+    public static decimal RowSlots(InventoryItem item) => ItemRules.Stack(item.Key) is 0 or 1 ? 1 : SlotsFor(item.Key, item.Quantity);
     private int SlotLimit(ushort bag)
     {
         if (bag != InventoryBag) return MostSlots[bag];

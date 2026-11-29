@@ -95,7 +95,7 @@ public sealed class SlotsWindow : Window
         void Action(string key, RoutedEventHandler action) { var item = new MenuItem(); Tr.Bind(item, HeaderedItemsControl.HeaderProperty, key); item.Click += action; menu.Items.Add(item); }
         Action("ui.load_save", async (_, _) => await OpenSelected());
         Action("ui.open_file_location", (_, _) => { if (Rows.SelectedItem is SlotVersionRow slot && Directory.Exists(Path.GetDirectoryName(slot.Path))) Process.Start(new ProcessStartInfo("explorer.exe") { ArgumentList = { "/select,", slot.Path }, UseShellExecute = true }); });
-        Action("ui.copy_file_path", (_, _) => { if (Rows.SelectedItem is SlotVersionRow slot) Clipboard.SetText(slot.Path); });
+        Action("ui.copy_file_path", (_, _) => { if (Rows.SelectedItem is SlotVersionRow slot) Ui.Copy(slot.Path); });
         Rows.ContextMenu = menu; root.Children.Add(Rows); Refresh();
     }
     // A status icon and the game version: green for the version this release was checked against, yellow for another, red for 1.x.
@@ -154,7 +154,7 @@ public sealed class SlotsWindow : Window
     {
         if (Rows.SelectedItem is not SlotVersionRow { Category: "manual" } row) return;
         try { SettingsStore.Save(SettingsStore.Current with { RecentSaveFiles = SettingsStore.Current.RecentSaveFiles.Where(p => !string.Equals(Path.GetFullPath(p), row.Path, StringComparison.OrdinalIgnoreCase)).ToArray() }); }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        catch (Exception error) when (error.IsFileError())
         { ThemedMessageBox.Show(this, ErrorCodes.Describe(error), Tr.Text("Settings"), MessageBoxButton.OK, MessageBoxImage.Warning); }
         Refresh();
     }
@@ -173,7 +173,7 @@ public sealed class SlotsWindow : Window
             if (await model.TryLoadFileAsync(file))
             {
                 try { SettingsStore.Remember(file); }
-                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                catch (Exception error) when (error.IsFileError())
                 { ThemedMessageBox.Show(this, ErrorCodes.Describe(error), Tr.Text("Settings"), MessageBoxButton.OK, MessageBoxImage.Warning); }
                 DialogResult = true;
             }

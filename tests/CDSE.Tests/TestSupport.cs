@@ -5,6 +5,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CDSE.App;
+using CDSE.Core.Saves;
 
 // WPF windows and DlcContent.Hidden are process-wide, so tests using them carry [DoNotParallelize].
 [assembly: Parallelize(Workers = 12, Scope = ExecutionScope.ClassLevel)]
@@ -128,5 +129,31 @@ internal static class TestUi
         double Top(FrameworkElement table) => table.TranslatePoint(new(), page).Y;
         Assert.AreEqual(Top(left), Top(right), 0.5, "Both tables start at the same height.");
         Assert.AreEqual(Top(left) + left.ActualHeight, Top(right) + right.ActualHeight, 0.5, "Both tables end at the same height.");
+    }
+}
+
+// The main window on a document, off screen. Dispose takes every edit to the document back and closes the window, also when
+// an assert fails: a window closed over unsaved edits would ask to save them.
+internal sealed class UiSession : IDisposable
+{
+    public SaveDocument? Document { get; }
+    public MainViewModel Model { get; }
+    public MainWindow Window { get; }
+
+    public UiSession(SaveDocument? document = null)
+    {
+        TestUi.EnsureApp();
+        Document = document;
+        Model = new MainViewModel(document);
+        Window = TestUi.Hidden(new MainWindow(Model));
+        Window.Show();
+    }
+
+    public static UiSession Open(string path) => new(SaveDocument.Open(path));
+    public void Deconstruct(out SaveDocument document, out MainViewModel model, out MainWindow window) => (document, model, window) = (Document!, Model, Window);
+    public void Dispose()
+    {
+        if (Document is not null) while (Document.CanUndo) Document.Undo();
+        Window.Close();
     }
 }

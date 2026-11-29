@@ -48,7 +48,7 @@
       <ItemsControl.ItemTemplate><DataTemplate>
        <StackPanel Margin="14,0,0,0" MinWidth="44">
         <TextBlock Text="{Binding Count}" Style="{StaticResource ToneText}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-        <TextBlock Text="{Binding Label}" Style="{StaticResource SecondaryText}" HorizontalAlignment="Center"/>
+        <TextBlock Text="{Binding State}" Style="{StaticResource SecondaryText}" HorizontalAlignment="Center"/>
        </StackPanel>
       </DataTemplate></ItemsControl.ItemTemplate>
      </ItemsControl>

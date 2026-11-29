@@ -456,7 +456,6 @@
   "PRISTINE reference updated.": "PRISTINE-Referenz aktualisiert.",
   "Opening backup folder…": "Sicherungsordner wird geöffnet…",
   "  [Reference]": "  [Referenz]",
-  " · Slot estimate unavailable": " · Platzschätzung nicht verfügbar",
   " · Unsaved changes": " · Ungespeicherte Änderungen",
   "\nApplies to the matching owned inventory item.": "\nGilt für den passenden Gegenstand im Inventar.",
   "\nCannot edit: no supported limit or equipped sockets exceed the limit.": "\nNicht bearbeitbar: kein unterstütztes Limit, oder belegte Sockel überschreiten das Limit.",

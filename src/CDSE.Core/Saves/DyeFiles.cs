@@ -21,9 +21,7 @@ public static class DyeFiles
 
     public static void Write(string path, IEnumerable<DyeEntry> entries)
     {
-        string temp = path + ".tmp";
-        File.WriteAllText(temp, Json(entries, Format, indented: true), new UTF8Encoding(false));
-        File.Move(temp, path, overwrite: true);
+        CdseFiles.Write(path, Json(entries, Format, indented: true));
     }
 
     /// <summary>
@@ -48,18 +46,18 @@ public static class DyeFiles
         try { packed = Convert.FromBase64String(code); }
         catch (FormatException) { throw new InvalidDataException("Not a dye code."); }
         using var json = new MemoryStream();
-        try
+        using var deflate = new DeflateStream(new MemoryStream(packed), CompressionMode.Decompress);
+        byte[] buffer = new byte[81920];
+        while (true)
         {
-            using var deflate = new DeflateStream(new MemoryStream(packed), CompressionMode.Decompress);
-            byte[] buffer = new byte[81920]; int read;
-            while ((read = deflate.Read(buffer)) > 0)
-            {
-                // Like a file, at most MaxBytes once unpacked.
-                if (json.Length + read > MaxBytes) throw new InvalidDataException("The dye file is too large.");
-                json.Write(buffer, 0, read);
-            }
+            int read;
+            try { read = deflate.Read(buffer); }
+            catch (InvalidDataException) { throw new InvalidDataException("Not a dye code."); }
+            if (read == 0) break;
+            // Like a file, at most MaxBytes once unpacked.
+            if (json.Length + read > MaxBytes) throw new InvalidDataException("The dye file is too large.");
+            json.Write(buffer, 0, read);
         }
-        catch (InvalidDataException error) when (error.Message != "The dye file is too large.") { throw new InvalidDataException("Not a dye code."); }
         return Read(json.ToArray());
     }
 

@@ -122,7 +122,7 @@ public static class AppUpdate
             foreach (string file in outgoing) { Move(Path.Combine(folder, file), Path.Combine(old, file)); movedAside.Add(file); }
             foreach (string file in incoming) { Move(Path.Combine(fresh, file), Path.Combine(folder, file)); placed.Add(file); }
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        catch (Exception error) when (error.IsFileError())
         {
             Undo();
             throw;
@@ -143,7 +143,7 @@ public static class AppUpdate
             return manifest.RootElement.GetProperty("files").EnumerateArray().Select(f => f.GetProperty("path").GetString()!)
                 .Where(p => Path.GetFullPath(Path.Combine(folder, p)).StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)).ToArray();
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or KeyNotFoundException or InvalidOperationException) { return []; }
+        catch (Exception error) when (error.IsFileError() || error is JsonException or KeyNotFoundException or InvalidOperationException) { return []; }
     }
 
     // True once the new version says its window is up. False lets this version, still running, put itself back.
@@ -189,7 +189,7 @@ public static class AppUpdate
         for (int attempt = 0; attempt < 20 && Directory.Exists(work); attempt++)
         {
             try { Directory.Delete(work, true); }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { await Task.Delay(500); }
+            catch (Exception error) when (error.IsFileError()) { await Task.Delay(500); }
         }
     }
 }

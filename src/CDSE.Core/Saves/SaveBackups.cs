@@ -95,7 +95,7 @@ public static class SaveBackups
         // A read-only app folder only loses the copy there, which MirrorPristine reports.
         if (appDirectory is not null)
             try { kept = Path.Combine(OpenMirror(source, appDirectory), Path.GetFileName(target)); }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+            catch (Exception error) when (error.IsFileError()) { }
         if (!replace && File.Exists(target)) return;
         Place(!replace && File.Exists(kept) ? kept! : source, target);
     }

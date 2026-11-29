@@ -50,6 +50,6 @@ public static class ErrorCodes
             File.AppendAllText(LogPath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} v{version} {Environment.OSVersion.VersionString} {code}{Environment.NewLine}{error}{Environment.NewLine}{Environment.NewLine}");
         }
         // The log is a diagnostic aid; failing to write it must not replace the error being reported.
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        catch (Exception e) when (e.IsFileError()) { }
     }
 }

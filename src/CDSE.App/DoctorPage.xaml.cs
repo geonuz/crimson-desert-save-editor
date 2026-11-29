@@ -9,7 +9,8 @@ namespace CDSE.App;
 // Anything drawn with a status badge; null means the check has not reported yet.
 public abstract partial class StatusRow : ObservableObject
 {
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(Glyph))] private CheckStatus? status;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Glyph)), NotifyPropertyChangedFor(nameof(State))] private CheckStatus? status;
+    public string State => Tr.Text("ui.doctor_state_" + (Status?.ToString().ToLowerInvariant() ?? "waiting"));
     public string Glyph => Status switch
     {
         CheckStatus.Ok => "status_ok", CheckStatus.Suspect => "status_suspect", CheckStatus.Error => "status_error",
@@ -24,11 +25,6 @@ public sealed partial class CheckRow(string id, string area) : StatusRow
     public string Name => Tr.Text("ui.doctor_check_" + id);
     /// <summary>The problem list names the area too, as the overview shows areas only.</summary>
     public string Title => $"{area} · {Name}";
-    public string State => Tr.Text(Status switch
-    {
-        CheckStatus.Ok => "ui.doctor_state_ok", CheckStatus.Suspect => "ui.doctor_state_suspect", CheckStatus.Error => "ui.doctor_state_error",
-        CheckStatus.NotRun => "ui.doctor_state_notrun", _ => "ui.doctor_state_waiting"
-    });
     public SaveFix Fix => result?.Fix ?? SaveFix.None;
     public bool CanFix => Fix != SaveFix.None;
     public string FixLabel => Tr.Text("ui.doctor_fix_" + Fix.ToString().ToLowerInvariant());
@@ -65,7 +61,7 @@ public sealed partial class CheckRow(string id, string area) : StatusRow
         result = check; Status = check?.Status;
         // A suspect value may be deliberate, so only errors start out selected.
         Selected = check is { Status: CheckStatus.Error, Fix: not SaveFix.None };
-        foreach (string name in new[] { nameof(State), nameof(CanFix), nameof(FixLabel), nameof(Problem), nameof(Reason), nameof(HasReason) }) OnPropertyChanged(name);
+        foreach (string name in new[] { nameof(CanFix), nameof(FixLabel), nameof(Problem), nameof(Reason), nameof(HasReason) }) OnPropertyChanged(name);
     }
 }
 
@@ -89,25 +85,19 @@ public sealed partial class CheckArea : StatusRow
     }
     public string Name { get; }
     public CheckRow[] Checks { get; }
-    public string State => Tr.Text(Status switch
-    {
-        CheckStatus.Ok => "ui.doctor_state_ok", CheckStatus.Suspect => "ui.doctor_state_suspect", CheckStatus.Error => "ui.doctor_state_error",
-        CheckStatus.NotRun => "ui.doctor_state_notrun", _ => "ui.doctor_state_waiting"
-    });
     public string Details => string.Join("\n", Checks.Select(c => $"{c.Name}: {c.State}"));
     private void Update()
     {
         var states = Checks.Select(c => c.Status).ToArray();
         Status = states.Contains(CheckStatus.Error) ? CheckStatus.Error : states.Contains(CheckStatus.Suspect) ? CheckStatus.Suspect
             : states.Contains(null) ? null : states.Contains(CheckStatus.NotRun) ? CheckStatus.NotRun : CheckStatus.Ok;
-        OnPropertyChanged(nameof(State)); OnPropertyChanged(nameof(Details));
+        OnPropertyChanged(nameof(Details));
     }
 }
 public sealed class CountRow : StatusRow
 {
     public CountRow(CheckStatus status, int count) { Status = status; Count = count; }
     public int Count { get; }
-    public string Label => Tr.Text("ui.doctor_state_" + Status.ToString()!.ToLowerInvariant());
 }
 
 public sealed class SlotRow(SaveSlot slot) : StatusRow
@@ -269,7 +259,8 @@ public sealed partial class DoctorPage : UserControl
 
     // Both actions replace a save on disk, so they share the confirmation and the reload of a save that is open. They run
     // while the game is running too, as the editor's own saves do; each keeps a backup of the save it replaces.
-    private async Task<bool> Change(SlotRow slot, string confirm, Action action)
+    // The action returns the backups it made; their copy in the app folder only warns when it fails.
+    private async Task<bool> Change(SlotRow slot, string confirm, Func<IEnumerable<(string Source, string Backup)>> action)
     {
         if (ThemedMessageBox.Show(Owner, confirm, Tr.Text("ui.doctor"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return false;
         bool loaded = string.Equals(slot.Path, model.LoadedPath, StringComparison.OrdinalIgnoreCase);
@@ -277,8 +268,9 @@ public sealed partial class DoctorPage : UserControl
         IsEnabled = false;
         try
         {
-            await Task.Run(action);
+            string warning = await Task.Run(() => MainViewModel.MirrorBackups(action()));
             if (loaded) await model.LoadFileAsync(slot.Path);
+            if (warning.Length > 0) ThemedMessageBox.Show(Owner, warning.Trim(), Tr.Text("ui.doctor"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return true;
         }
         catch (Exception error) when (error is not OutOfMemoryException)
@@ -298,7 +290,7 @@ public sealed partial class DoctorPage : UserControl
         if (chosen.Length == 0) return;
         var fixes = chosen.Select(c => c.Fix).ToHashSet();
         string list = string.Join("\n", chosen.Select(c => "• " + c.FixLabel));
-        if (await Change(slot, Tr.Format("ui.doctor_confirm", ("list", list)), () => SaveDocument.Repair(slot.Path, AppContext.BaseDirectory, fixes)))
+        if (await Change(slot, Tr.Format("ui.doctor_confirm", ("list", list)), () => SaveDocument.Repair(slot.Path, fixes)))
             ThemedMessageBox.Show(Owner, Tr.Text("ui.doctor_done"), Tr.Text("ui.doctor"), MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
@@ -306,7 +298,7 @@ public sealed partial class DoctorPage : UserControl
     {
         if (Slots.SelectedItem is not SlotRow slot || backup is not { } chosen) return;
         string date = File.GetLastWriteTime(chosen).ToString("yyyy-MM-dd HH:mm");
-        if (await Change(slot, Tr.Format("ui.doctor_restore_prompt", ("date", date)), () => SaveDocument.RestoreBackup(slot.Path, chosen, AppContext.BaseDirectory)))
+        if (await Change(slot, Tr.Format("ui.doctor_restore_prompt", ("date", date)), () => SaveDocument.RestoreBackup(slot.Path, chosen) is { } made ? [(slot.Path, made)] : []))
             ThemedMessageBox.Show(Owner, Tr.Text("ui.doctor_restore_done"), Tr.Text("ui.doctor"), MessageBoxButton.OK, MessageBoxImage.Information);
     }
 }

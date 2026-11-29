@@ -456,7 +456,6 @@
   "PRISTINE reference updated.": "Référence PRISTINE mise à jour.",
   "Opening backup folder…": "Ouverture du dossier des sauvegardes…",
   "  [Reference]": "  [Référence]",
-  " · Slot estimate unavailable": " · Estimation des emplacements indisponible",
   " · Unsaved changes": " · Modifications non enregistrées",
   "\nApplies to the matching owned inventory item.": "\nS'applique à l'objet correspondant de l'inventaire.",
   "\nCannot edit: no supported limit or equipped sockets exceed the limit.": "\nModification impossible : aucune limite prise en charge, ou les emplacements équipés dépassent la limite.",

@@ -1,5 +1,4 @@
 using System.Buffers.Binary;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -263,82 +262,9 @@ public sealed partial class SaveDocument
         Walk(row);
     }
 
-    // ---- a gimmick row as JSON and back: the house writer's rules, with text (kind 1) and pointed objects (kind 5) as well.
-
-    private static JsonObject GimmickJson(byte[] raw, SaveField o)
-    {
-        var json = new JsonObject { ["$type"] = o.ChildTypeName };
-        foreach (var c in o.ChildFields.Where(c => c.Present))
-            json[c.Name] = c.MetaKind switch
-            {
-                0 or 2 => ScalarJson(raw.AsSpan(c.StartOffset, c.EndOffset - c.StartOffset), c.TypeName),
-                1 => TextJson(raw.AsSpan(c.StartOffset + 4, c.EndOffset - c.StartOffset - 4)),
-                3 => ArrayJson(raw.AsSpan(c.StartOffset, c.EndOffset - c.StartOffset), c.TypeName, c.MetaSize),
-                4 or 5 => GimmickJson(raw, c),
-                6 => new JsonArray(c.ListElements.Select(e => (JsonNode)GimmickJson(raw, e)).ToArray()),
-                _ => throw new InvalidDataException($"Unsupported gimmick field {o.ChildTypeName}.{c.Name}."),
-            };
-        return json;
-    }
-
-    // Names and socket names are ASCII in the game; anything else is kept as hex, which a name never starts with.
-    private static JsonNode TextJson(ReadOnlySpan<byte> bytes) =>
-        bytes.IndexOfAnyExceptInRange((byte)0x20, (byte)0x7E) < 0 && !bytes.StartsWith("hex:"u8) ? Encoding.ASCII.GetString(bytes) : "hex:" + Convert.ToHexString(bytes);
-
-    private static byte[] GimmickBytes(ParcLayout layout, JsonObject row, int start)
-    {
-        using var output = new MemoryStream();
-        WriteGimmick(output, start, layout, row);
-        return output.ToArray();
-    }
-
-    private static void WriteGimmick(MemoryStream s, int start, ParcLayout layout, JsonObject value)
-    {
-        string typeName = value["$type"]?.GetValue<string>() ?? throw new InvalidDataException("A shop object has no type.");
-        int typeIndex = layout.TypeIndex(typeName);
-        var type = layout.Types[typeIndex];
-        foreach (var (name, _) in value)
-            if (name != "$type" && !type.Fields.Any(f => f.Name == name)) throw new InvalidDataException($"{typeName} has no field {name}.");
-        byte[] mask = new byte[type.MaskSize];
-        foreach (var f in type.Fields) if (value.ContainsKey(f.Name)) mask[f.Index / 8] |= (byte)(1 << (f.Index % 8));
-        void U16(int x) => s.Write(BitConverter.GetBytes(checked((ushort)x)));
-        void U32(long x) => s.Write(BitConverter.GetBytes(checked((uint)x)));
-        U16(mask.Length); s.Write(mask); U16(typeIndex); s.WriteByte(0);
-        s.Write(BitConverter.GetBytes(ulong.MaxValue));
-        long payload = s.Position + 4;
-        U32(start + payload); U32(0);
-        foreach (var f in type.Fields)
-        {
-            if (!value.TryGetPropertyValue(f.Name, out var node)) { if (f.Kind is 3 or 6 or 7) s.WriteByte(1); continue; }
-            string where = typeName + "." + f.Name;
-            switch (f.Kind)
-            {
-                case 0 or 2 when f.Size > 0: s.Write(ScalarBytes(node, f.TypeName, f.Size, where)); break;
-                case 1:
-                    string text = node is JsonValue t && t.TryGetValue<string>(out var x) ? x : throw new InvalidDataException($"Shop value {where} is not text.");
-                    byte[] bytes;
-                    try { bytes = text.StartsWith("hex:", StringComparison.Ordinal) ? Convert.FromHexString(text[4..]) : Encoding.ASCII.GetBytes(text); }
-                    catch (FormatException) { throw new InvalidDataException($"Shop value {where} is not text."); }
-                    if (f.Size == 0 || bytes.Length % f.Size != 0 || text.Any(c => c > 0x7E)) throw new InvalidDataException($"Shop value {where} is not text.");
-                    U32(bytes.Length / f.Size); s.Write(bytes);
-                    break;
-                case 3:
-                    var items = node as JsonArray ?? throw new InvalidDataException($"Shop value {where} is not a list.");
-                    s.WriteByte(0); U32(items.Count);
-                    foreach (var item in items) s.Write(ScalarBytes(item, f.TypeName, f.Size, where));
-                    break;
-                case 4: WriteGimmick(s, start, layout, node as JsonObject ?? throw new InvalidDataException($"Shop value {where} is not an object.")); break;
-                case 5: s.WriteByte(1); WriteGimmick(s, start, layout, node as JsonObject ?? throw new InvalidDataException($"Shop value {where} is not an object.")); break;
-                case 6:
-                    var rows = node as JsonArray ?? throw new InvalidDataException($"Shop value {where} is not a list.");
-                    s.WriteByte(0); U32(rows.Count); s.Write(new byte[13]);
-                    foreach (var r in rows) WriteGimmick(s, start, layout, r as JsonObject ?? throw new InvalidDataException($"Shop value {where} is not an object."));
-                    break;
-                default: throw new InvalidDataException($"Unsupported shop field {where}.");
-            }
-        }
-        U32(s.Position - payload);
-    }
+    // A gimmick row as JSON and back (RecordJson), with text and pointed objects as well.
+    private static JsonObject GimmickJson(byte[] raw, SaveField row) => ObjectJson(raw, row, "shop", texts: true);
+    private static byte[] GimmickBytes(ParcLayout layout, JsonObject row, int start) => ObjectBytes(layout, row, start, "shop", texts: true);
 }
 
 /// <summary>Shop decoration files (.cdse, <see cref="CdseFiles"/>): UTF-8 JSON holding one shop's decoration rows under the game's field names.</summary>
@@ -356,13 +282,10 @@ public static class ShopFiles
         {
             ["format"] = Format, ["version"] = Version, ["gameVersion"] = layout.GameVersion, ["shop"] = layout.Shop, ["trigger"] = layout.Trigger, ["field"] = layout.Field,
             ["decorations"] = layout.Decorations,
-            ["types"] = new JsonObject(layout.Types.Select(t => KeyValuePair.Create(t.Name, (JsonNode?)new JsonArray(t.Fields.Select(f =>
-                (JsonNode)new JsonArray(f.Name, f.TypeName, f.Kind, f.Size, f.Auxiliary)).ToArray())))),
+            ["types"] = CdseFiles.TypesJson(layout.Types),
             ["rows"] = layout.Rows.DeepClone(),
         };
-        string temp = path + ".tmp";
-        File.WriteAllText(temp, root.ToJsonString(), new UTF8Encoding(false));
-        File.Move(temp, path, overwrite: true);
+        CdseFiles.Write(path, root.ToJsonString());
     }
 
     public static ShopLayout Read(string path)
@@ -409,10 +332,7 @@ public static class ShopFiles
             return new(root["shop"]!.GetValue<ushort>(), root["trigger"]!.GetValue<uint>(), root["field"]!.GetValue<uint>(), root["gameVersion"]?.GetValue<string>(),
                 (JsonArray)rows.DeepClone(), types);
         }
-        catch (Exception e) when (e is JsonException or InvalidOperationException or FormatException or OverflowException or NullReferenceException or KeyNotFoundException)
-        {
-            throw new InvalidDataException("The shop file is damaged.", e);
-        }
+        catch (Exception e) when (e is not InvalidDataException and not OutOfMemoryException) { throw new InvalidDataException("The shop file is damaged.", e); }
     }
 
     // The game's type names: letters, digits and underscores.

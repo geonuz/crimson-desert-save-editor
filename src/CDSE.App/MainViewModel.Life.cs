@@ -57,17 +57,21 @@ public partial class MainViewModel
         });
     }
 
-    /// <summary>Reads a shop file for a preview; null with the reason shown when it cannot be read.</summary>
-    public static ShopLayout? ReadShopFile(string path, out string problem)
+    // Reads a .cdse file, which may come from someone else: null with the reason when it cannot be read. A damaged file says what
+    // is wrong; a file system error gets its code and goes to error.log.
+    private static T? ReadFile<T>(Func<string, T> read, string path, string unreadable, out string problem) where T : class
     {
         problem = "";
-        try { return ShopFiles.Read(path); }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
+        try { return read(path); }
+        catch (Exception error) when (error.IsFileError() || error is InvalidDataException)
         {
-            problem = Tr.Format("management.unreadable", ("reason", Tr.Text(error.Message)));
+            problem = Tr.Format(unreadable, ("reason", error is InvalidDataException ? Tr.Text(error.Message) : ErrorCodes.Describe(error)));
             return null;
         }
     }
+
+    /// <summary>Reads a shop file for a preview; null with the reason shown when it cannot be read.</summary>
+    public static ShopLayout? ReadShopFile(string path, out string problem) => ReadFile(ShopFiles.Read, path, "management.unreadable", out problem);
 
     public async Task ImportShopAsync(ushort shop, ShopLayout layout)
     {
@@ -94,19 +98,10 @@ public partial class MainViewModel
     /// <summary>Reads a house file for a preview; null with the reason shown when it cannot go into this save.</summary>
     public HouseLayout? ReadHouseFile(string path, out string problem)
     {
-        problem = "";
-        try
-        {
-            var layout = HouseFiles.Read(path);
-            if (document?.UnknownHouseTypes(layout) is { Length: > 0 } unknown)
-                problem = Tr.Format("housing.unknown_types", ("types", string.Join(", ", unknown.Select(HousingText.TypeName))));
-            return layout;
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
-        {
-            problem = Tr.Format("housing.unreadable", ("reason", Tr.Text(error.Message)));
-            return null;
-        }
+        var layout = ReadFile(HouseFiles.Read, path, "housing.unreadable", out problem);
+        if (layout is not null && document?.UnknownHouseTypes(layout) is { Length: > 0 } unknown)
+            problem = Tr.Format("housing.unknown_types", ("types", string.Join(", ", unknown.Select(HousingText.TypeName))));
+        return layout;
     }
 
     /// <summary>Part kinds the import adds to this save's schema, named as the player builds them.</summary>

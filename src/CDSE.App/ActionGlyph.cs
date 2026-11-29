@@ -14,7 +14,7 @@ public sealed class ActionGlyph : FrameworkElement
     public static void SetShow(DependencyObject target, bool value) => target.SetValue(ShowProperty, value);
     public static bool GetShow(DependencyObject target) => (bool)target.GetValue(ShowProperty);
     private static readonly Dictionary<string, Geometry> paths = JsonSerializer.Deserialize<Dictionary<string, string>>(
-        File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "resources/data/ui_icons.json")))!
+        File.ReadAllBytes(Path.Combine(CatalogFiles.Resources, "data/ui_icons.json")))!
         .ToDictionary(p => p.Key, p => { var geometry = Geometry.Parse(p.Value); geometry.Freeze(); return geometry; });
     public static readonly DependencyProperty KindProperty = DependencyProperty.Register(nameof(Kind), typeof(string), typeof(ActionGlyph), new FrameworkPropertyMetadata("apply", FrameworkPropertyMetadataOptions.AffectsRender));
     public static readonly DependencyProperty ForegroundProperty = TextElement.ForegroundProperty.AddOwner(typeof(ActionGlyph), new FrameworkPropertyMetadata(Brushes.Gray, FrameworkPropertyMetadataOptions.AffectsRender | FrameworkPropertyMetadataOptions.Inherits));

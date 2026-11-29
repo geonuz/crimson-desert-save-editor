@@ -456,7 +456,6 @@
   "PRISTINE reference updated.": "Эталон PRISTINE обновлён.",
   "Opening backup folder…": "Открытие папки резервных копий…",
   "  [Reference]": "  [Эталон]",
-  " · Slot estimate unavailable": " · Оценка числа ячеек недоступна",
   " · Unsaved changes": " · Несохранённые изменения",
   "\nApplies to the matching owned inventory item.": "\nПрименяется к соответствующему принадлежащему вам предмету в инвентаре.",
   "\nCannot edit: no supported limit or equipped sockets exceed the limit.": "\nРедактирование недоступно: нет поддерживаемого лимита или занятые гнёзда превышают его.",

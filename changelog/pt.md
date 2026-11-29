@@ -16,6 +16,8 @@
 - **Habitação → Casa:** layouts `.shimport` com um espaço de material vazio agora podem ser importados; antes apareciam como danificados.
 - **Habitação → Casa:** layouts `.shimport` importados não colocam mais papel de parede de cômodo nas paredes externas, teto sobre terraços abertos nem aberturas no piso longe das escadas.
 - **Backup/Restauração:** os backups de um espaço do jogo agora ficam numa pasta `backups` comum ao lado das pastas de espaço, uma pasta por espaço; o jogo os apagava da pasta do espaço sempre que salvava ali. Os backups PRISTINE e do lobby agora também deixam uma cópia na pasta `backups/` do editor, cujas pastas agora levam o nome da conta e do espaço em vez de um hash. Backups nos lugares antigos são movidos ao abrir o save.
+- **Backup/Restauração, Doutor de saves:** restaurar ou reparar não indica mais falha quando a cópia na pasta `backups/` do editor não pode ser gravada, e a restauração não deixa mais o save substituído na tela; só avisa, como ao salvar.
+- **Todas as abas:** copiar chaves ou um caminho de arquivo não fecha mais o editor enquanto outro programa ocupa a área de transferência, e um erro inesperado agora mostra o código em vez de fechar o editor.
 - **Itens → Inventário:** a bolsa Itens Especiais que a 2.06 criou para recompensas de DLC e Drops aparece pelo nome em vez de Armazém 4 e tem seu próprio filtro.
 - **Conhecimento:** remover um conhecimento agora remove também o registro de como foi aprendido; aprendê-lo de novo registra outra vez.
 - **Habitação → Casa:** as estruturas não contam mais as casas de caminho. Estruturas e objetos posicionados agora somam a Quantidade posicionada do jogo, mostrada em coluna própria, e os detalhes listam os dois por tipo.

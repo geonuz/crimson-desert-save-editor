@@ -57,14 +57,12 @@ public sealed class ItemAreaTests
         Assert.IsFalse(CollectionCatalog.Shared.Items.Any(i => ItemRules.CanAdd(i.Key)));
         Assert.IsTrue(catalog.Choices.Where(c => ItemRules.CanAdd(c.Key)).All(c => c.Name.Length > 0 && ItemRules.Stack(c.Key) > 0));
         Assert.IsNull(ItemImages.Get(uint.MaxValue, 32), "Items without a game image show no placeholder.");
-        string corrupt = Path.Combine(AppContext.BaseDirectory, "icons_local", $"{uint.MaxValue - 2}.webp");
-        Directory.CreateDirectory(Path.GetDirectoryName(corrupt)!);
-        try
+        using (var temp = new TempFolder())
         {
+            string corrupt = temp.Named("corrupt.webp");
             File.WriteAllText(corrupt, "invalid image");
-            Assert.IsNull(ItemImages.Get(uint.MaxValue - 2, 32), "Corrupt local images must fall back without breaking selection.");
+            Assert.IsNull(ItemImages.GetFile(corrupt, 32), "A corrupt image shows nothing without breaking selection.");
         }
-        finally { File.Delete(corrupt); }
         Assert.AreEqual("화폐", catalog.Category(1));
         Assert.AreEqual("에르난드 장비상점", catalog.Store(1));
         Assert.AreEqual("캠프 의상점", catalog.Store(6700));

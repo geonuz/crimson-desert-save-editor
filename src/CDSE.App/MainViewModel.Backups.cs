@@ -63,21 +63,24 @@ public partial class MainViewModel
             if (reply == MessageBoxResult.Cancel) { Status = Tr.Text("Save canceled."); return; }
             string? recovery = await Task.Run(() => document!.SaveTo(path, reply == MessageBoxResult.Yes, expected));
             var lobby = document!.LobbyBackup;
-            string warning = "";
-            try
-            {
-                await Task.Run(() =>
-                {
-                    if (recovery is not null) SaveBackups.Mirror(path, recovery, AppContext.BaseDirectory);
-                    if (lobby is { } copy) SaveBackups.Mirror(copy.Source, copy.Backup, AppContext.BaseDirectory);
-                });
-            }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { warning = Tr.Text(" Secondary backup failed: ") + ErrorCodes.Describe(error); }
+            var made = new List<(string Source, string Backup)>();
+            if (recovery is not null) made.Add((path, recovery));
+            if (lobby is { } copy) made.Add(copy);
+            string warning = await Task.Run(() => MirrorBackups(made));
             savedInSession = true;
             Refresh(); ReadBackups();
             Status = Tr.Format("port.saved", ("path", document!.SourcePath)) + warning;
         });
     }
+
+    // The copies in the app folder are a second line of defense: their failure is a warning on the status, not a failed action.
+    internal static string SecondaryBackup(Action mirror)
+    {
+        try { mirror(); return ""; }
+        catch (Exception error) when (error.IsFileError()) { return Tr.Text(" Secondary backup failed: ") + ErrorCodes.Describe(error); }
+    }
+    internal static string MirrorBackups(IEnumerable<(string Source, string Backup)> made) =>
+        SecondaryBackup(() => { foreach (var (source, backup) in made) SaveBackups.Mirror(source, backup, AppContext.BaseDirectory); });
 
     [RelayCommand(CanExecute = nameof(CanUseBackup))]
     private async Task RestoreBackupAsync()
@@ -87,18 +90,19 @@ public partial class MainViewModel
             Tr.Text("Restore Backup"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes || !await ConfirmLeaveAsync()) return;
         await RunAsync(Tr.Text("Validating and restoring backup…"), async () =>
         {
-            document = await Task.Run(() =>
+            string? recovery = await Task.Run(() =>
             {
                 _ = SaveDocument.Open(backup);
-                SaveDocument.RestoreBackup(path, backup, AppContext.BaseDirectory);
-                return SaveDocument.Open(path);
+                return SaveDocument.RestoreBackup(path, backup);
             });
+            document = await Task.Run(() => SaveDocument.Open(path));
             savedInSession = false;
             Refresh(resetSelection: true);
             // Every page reads the restored save at once, as when a save is opened, so no menu keeps the replaced data.
             string failed = await ReadPagesAsync(document!);
-            ReadBackups(); Status = Tr.Text("Backup restored and save reloaded.") + failed;
-            ThemedMessageBox.Show(Tr.Text("backup.restored_all") + failed, Tr.Text("Restore Backup"), MessageBoxButton.OK, MessageBoxImage.Information);
+            string warning = recovery is null ? "" : await Task.Run(() => MirrorBackups([(path, recovery)]));
+            ReadBackups(); Status = Tr.Text("Backup restored and save reloaded.") + failed + warning;
+            ThemedMessageBox.Show(Tr.Text("backup.restored_all") + failed + warning, Tr.Text("Restore Backup"), MessageBoxButton.OK, MessageBoxImage.Information);
         });
     }
 
@@ -129,8 +133,7 @@ public partial class MainViewModel
             string path = document!.SourcePath;
             await Task.Run(() => SaveBackups.Pristine(path, replace: true));
             ReadBackups(); Status = Tr.Text("PRISTINE reference updated.");
-            try { await Task.Run(() => SaveBackups.MirrorPristine(path, AppContext.BaseDirectory, replace: true)); }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { Status += Tr.Text(" Secondary backup failed: ") + ErrorCodes.Describe(error); }
+            Status += await Task.Run(() => SecondaryBackup(() => SaveBackups.MirrorPristine(path, AppContext.BaseDirectory, replace: true)));
         });
     }
 

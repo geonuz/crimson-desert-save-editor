@@ -3,6 +3,12 @@ name: Release
 on:
   push:
     branches: [main]
+    # Documents, README images and tests alone change no package: such a push makes no release, and the next one carries it.
+    paths-ignore:
+      - '**/*.md'
+      - '.github/assets/**'
+      - '.gitignore'
+      - 'tests/**'
   workflow_dispatch:
 
 permissions:

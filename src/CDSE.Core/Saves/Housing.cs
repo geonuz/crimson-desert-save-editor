@@ -427,7 +427,7 @@ public sealed partial class SaveDocument
         return used;
     }
 
-    private static string? GameVersionText(uint version) => version == 0 ? null : $"{version >> 16}.{(version >> 8) & 0xFF:00}.{version & 0xFF:00}";
+    private static string? GameVersionText(uint version) => version == 0 ? null : FormatGameVersion(version);
 
     // Structures must stand in the build box; decorations (placement 0 in the object list), fences and path tiles may reach the yard.
     private static void CheckBuildBox(JsonObject house)
@@ -464,109 +464,15 @@ public sealed partial class SaveDocument
             N("_curvedWallHousingObjectSaveDataList"), N("_customHouseHoleAnchorSaveDataList"), N("_customHouseRoomSaveDataList"), tiles, decorations, newer, moldings);
     }
 
-    // ---- the plot row as JSON and back. Fixed and array fields follow their schema type; objects carry "$type".
+    // ---- the plot row as JSON and back (RecordJson).
 
     // Parsed back from its text, so every value reads the same way whether it came from a save or a file.
     private static JsonObject HouseJson(byte[] raw, SaveField row)
     {
-        var house = ObjectJson(raw, row);
+        var house = ObjectJson(raw, row, "house", texts: false);
         house.Remove("$type");
         house.Remove(HouseOwner);
         return (JsonObject)JsonNode.Parse(house.ToJsonString())!;
-    }
-
-    private static JsonObject ObjectJson(byte[] raw, SaveField o)
-    {
-        var json = new JsonObject { ["$type"] = o.ChildTypeName };
-        foreach (var c in o.ChildFields.Where(c => c.Present))
-            json[c.Name] = c.MetaKind switch
-            {
-                0 or 2 => ScalarJson(raw.AsSpan(c.StartOffset, c.EndOffset - c.StartOffset), c.TypeName),
-                3 => ArrayJson(raw.AsSpan(c.StartOffset, c.EndOffset - c.StartOffset), c.TypeName, c.MetaSize),
-                4 => ObjectJson(raw, c),
-                6 => new JsonArray(c.ListElements.Select(e => (JsonNode)ObjectJson(raw, e)).ToArray()),
-                _ => throw new InvalidDataException($"Unsupported house field {o.ChildTypeName}.{c.Name}."),
-            };
-        return json;
-    }
-
-    private static JsonArray ArrayJson(ReadOnlySpan<byte> bytes, string type, int size)
-    {
-        if (bytes.Length < 5 || bytes[0] != 0) throw new InvalidDataException("Unsupported house array.");
-        int count = BinaryPrimitives.ReadInt32LittleEndian(bytes[1..]);
-        if (5L + (long)count * size != bytes.Length) throw new InvalidDataException("House array size mismatch.");
-        var a = new JsonArray();
-        for (int i = 0; i < count; i++) a.Add(ScalarJson(bytes.Slice(5 + i * size, size), type));
-        return a;
-    }
-
-    private static readonly Dictionary<string, (int Count, bool Float)> Vectors = new(StringComparer.Ordinal)
-    {
-        ["int2"] = (2, false), ["int3"] = (3, false), ["int4"] = (4, false),
-        ["float2"] = (2, true), ["float3"] = (3, true), ["float4"] = (4, true), ["Transform"] = (10, true),
-    };
-
-    private static JsonNode ScalarJson(ReadOnlySpan<byte> b, string type)
-    {
-        if (Vectors.TryGetValue(type, out var v) && b.Length == v.Count * 4)
-        {
-            var a = new JsonArray();
-            for (int i = 0; i < v.Count; i++)
-                a.Add(v.Float ? JsonValue.Create(BinaryPrimitives.ReadSingleLittleEndian(b[(i * 4)..])) : JsonValue.Create(BinaryPrimitives.ReadInt32LittleEndian(b[(i * 4)..])));
-            return a;
-        }
-        if (type == "float" && b.Length == 4) return JsonValue.Create(BinaryPrimitives.ReadSingleLittleEndian(b));
-        if (type == "bool" && b.Length == 1 && b[0] <= 1) return JsonValue.Create(b[0] == 1);
-        bool signed = type.StartsWith("int", StringComparison.Ordinal);
-        return b.Length switch
-        {
-            1 => JsonValue.Create(signed ? (sbyte)b[0] : b[0]),
-            2 => signed ? JsonValue.Create(BinaryPrimitives.ReadInt16LittleEndian(b)) : JsonValue.Create(BinaryPrimitives.ReadUInt16LittleEndian(b)),
-            4 => signed ? JsonValue.Create(BinaryPrimitives.ReadInt32LittleEndian(b)) : JsonValue.Create(BinaryPrimitives.ReadUInt32LittleEndian(b)),
-            8 => signed ? JsonValue.Create(BinaryPrimitives.ReadInt64LittleEndian(b)) : JsonValue.Create(BinaryPrimitives.ReadUInt64LittleEndian(b)),
-            _ => JsonValue.Create("hex:" + Convert.ToHexString(b)),
-        };
-    }
-
-    private static byte[] ScalarBytes(JsonNode? node, string type, int size, string where)
-    {
-        byte[] b = new byte[size];
-        try
-        {
-            if (Vectors.TryGetValue(type, out var v) && size == v.Count * 4)
-            {
-                var a = node as JsonArray ?? throw new FormatException();
-                if (a.Count != v.Count) throw new FormatException();
-                for (int i = 0; i < v.Count; i++)
-                    if (v.Float) BinaryPrimitives.WriteSingleLittleEndian(b.AsSpan(i * 4), a[i]!.GetValue<float>());
-                    else BinaryPrimitives.WriteInt32LittleEndian(b.AsSpan(i * 4), a[i]!.GetValue<int>());
-                return b;
-            }
-            var value = node as JsonValue ?? throw new FormatException();
-            if (type == "float" && size == 4) { BinaryPrimitives.WriteSingleLittleEndian(b, value.GetValue<float>()); return b; }
-            if (type == "bool" && size == 1) { b[0] = value.GetValue<bool>() ? (byte)1 : (byte)0; return b; }
-            if (value.TryGetValue<string>(out var text))
-            {
-                if (!text.StartsWith("hex:", StringComparison.Ordinal)) throw new FormatException();
-                byte[] raw = Convert.FromHexString(text[4..]);
-                if (raw.Length != size) throw new FormatException();
-                return raw;
-            }
-            bool signed = type.StartsWith("int", StringComparison.Ordinal);
-            switch (size)
-            {
-                case 1: b[0] = signed ? unchecked((byte)value.GetValue<sbyte>()) : value.GetValue<byte>(); break;
-                case 2: if (signed) BinaryPrimitives.WriteInt16LittleEndian(b, value.GetValue<short>()); else BinaryPrimitives.WriteUInt16LittleEndian(b, value.GetValue<ushort>()); break;
-                case 4: if (signed) BinaryPrimitives.WriteInt32LittleEndian(b, value.GetValue<int>()); else BinaryPrimitives.WriteUInt32LittleEndian(b, value.GetValue<uint>()); break;
-                case 8: if (signed) BinaryPrimitives.WriteInt64LittleEndian(b, value.GetValue<long>()); else BinaryPrimitives.WriteUInt64LittleEndian(b, value.GetValue<ulong>()); break;
-                default: throw new FormatException();
-            }
-            return b;
-        }
-        catch (Exception e) when (e is FormatException or InvalidOperationException or OverflowException or ArgumentException or NullReferenceException)
-        {
-            throw new InvalidDataException($"House value {where} does not fit {type}.");
-        }
     }
 
     private static byte[] HouseRowBytes(ParcLayout layout, uint plot, JsonObject house, int start)
@@ -574,48 +480,6 @@ public sealed partial class SaveDocument
         var row = (JsonObject)house.DeepClone();
         row["$type"] = "CustomHouseElementSaveData";
         row[HouseOwner] = plot;
-        using var output = new MemoryStream();
-        WriteHouseObject(output, start, layout, row);
-        return output.ToArray();
-    }
-
-    // The object layout RecordLists.ObjectBytes writes, with arrays (kind 3) as well: 00, u32 count, the elements.
-    private static void WriteHouseObject(MemoryStream s, int start, ParcLayout layout, JsonObject value)
-    {
-        string typeName = value["$type"]?.GetValue<string>() ?? throw new InvalidDataException("A house object has no type.");
-        int typeIndex = layout.TypeIndex(typeName);
-        var type = layout.Types[typeIndex];
-        foreach (var (name, _) in value)
-            if (name != "$type" && !type.Fields.Any(f => f.Name == name)) throw new InvalidDataException($"{typeName} has no field {name}.");
-        byte[] mask = new byte[type.MaskSize];
-        foreach (var f in type.Fields) if (value.ContainsKey(f.Name)) mask[f.Index / 8] |= (byte)(1 << (f.Index % 8));
-        void U16(int x) => s.Write(BitConverter.GetBytes(checked((ushort)x)));
-        void U32(long x) => s.Write(BitConverter.GetBytes(checked((uint)x)));
-        U16(mask.Length); s.Write(mask); U16(typeIndex); s.WriteByte(0);
-        s.Write(BitConverter.GetBytes(ulong.MaxValue));
-        long payload = s.Position + 4;
-        U32(start + payload); U32(0);
-        foreach (var f in type.Fields)
-        {
-            if (!value.TryGetPropertyValue(f.Name, out var node)) { if (f.Kind is 3 or 6 or 7) s.WriteByte(1); continue; }
-            string where = typeName + "." + f.Name;
-            switch (f.Kind)
-            {
-                case 0 or 2 when f.Size > 0: s.Write(ScalarBytes(node, f.TypeName, f.Size, where)); break;
-                case 3:
-                    var items = node as JsonArray ?? throw new InvalidDataException($"House value {where} is not a list.");
-                    s.WriteByte(0); U32(items.Count);
-                    foreach (var item in items) s.Write(ScalarBytes(item, f.TypeName, f.Size, where));
-                    break;
-                case 4: WriteHouseObject(s, start, layout, node as JsonObject ?? throw new InvalidDataException($"House value {where} is not an object.")); break;
-                case 6:
-                    var rows = node as JsonArray ?? throw new InvalidDataException($"House value {where} is not a list.");
-                    s.WriteByte(0); U32(rows.Count); s.Write(new byte[13]);
-                    foreach (var r in rows) WriteHouseObject(s, start, layout, r as JsonObject ?? throw new InvalidDataException($"House value {where} is not an object."));
-                    break;
-                default: throw new InvalidDataException($"Unsupported house field {where}.");
-            }
-        }
-        U32(s.Position - payload);
+        return ObjectBytes(layout, row, start, "house", texts: false);
     }
 }

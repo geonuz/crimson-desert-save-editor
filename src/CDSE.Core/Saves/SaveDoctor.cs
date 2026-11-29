@@ -7,10 +7,12 @@ namespace CDSE.Core.Saves;
 // make the game read past the row and crash at the title screen, even for a slot the player never selects.
 public sealed partial class SaveDocument
 {
-    // Writes the chosen repairs over the file, keeping the usual backups of the damaged one.
-    public static void Repair(string path, string mirrorRoot, IReadOnlySet<SaveFix> fixes)
+    // Writes the chosen repairs over the file, keeping the usual backups of the damaged one. Returns the backups it made, which the
+    // caller also copies to the app folder (SaveBackups.Mirror): the repair is done even when that copy fails.
+    public static List<(string Source, string Backup)> Repair(string path, IReadOnlySet<SaveFix> fixes)
     {
-        if (fixes.Contains(SaveFix.Integrity)) Reseal(path, mirrorRoot);
+        var made = new List<(string Source, string Backup)>();
+        if (fixes.Contains(SaveFix.Integrity) && Reseal(path) is { } resealed) made.Add((path, resealed));
         var document = Open(path);
         if (fixes.Contains(SaveFix.MissionRows)) document.RepairMissionRows();
         if (fixes.Contains(SaveFix.Enchants))
@@ -18,21 +20,22 @@ public sealed partial class SaveDocument
             foreach (int limit in document.Items.Where(CanLowerEnchant).Select(i => i.MaxEnchant).Distinct().ToArray())
                 document.SetEnchant(document.Items.Where(i => CanLowerEnchant(i) && i.MaxEnchant == limit), (ushort)limit);
         if (fixes.Contains(SaveFix.ImportantItems)) document.ReleaseCollection();
-        if (!document.IsDirty) return;
-        if (document.SaveTo(path) is { } recovery) SaveBackups.Mirror(path, recovery, mirrorRoot);
-        if (document.LobbyBackup is { } lobby) SaveBackups.Mirror(lobby.Source, lobby.Backup, mirrorRoot);
+        if (!document.IsDirty) return made;
+        if (document.SaveTo(path) is { } recovery) made.Add((path, recovery));
+        if (document.LobbyBackup is { } lobby) made.Add(lobby);
+        return made;
     }
     private static bool CanLowerEnchant(InventoryItem item) => SaveCheckup.OverEnchant(item) && item.MaxEnchant > 0;
 
-    private static void Reseal(string path, string mirrorRoot)
+    private static string? Reseal(string path)
     {
         byte[] file = File.ReadAllBytes(path);
-        if (SaveContainer.Open(file).SignedBy(file)) return;
+        if (SaveContainer.Open(file).SignedBy(file)) return null;
         string prepared = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, $".prepared-{Guid.NewGuid():N}.save");
         try
         {
             SaveContainer.Reseal(file, prepared);
-            if (SaveBackups.ReplacePrepared(prepared, path, SHA256.HashData(file), true) is { } recovery) SaveBackups.Mirror(path, recovery, mirrorRoot);
+            return SaveBackups.ReplacePrepared(prepared, path, SHA256.HashData(file), true);
         }
         finally { if (File.Exists(prepared)) File.Delete(prepared); }
     }
@@ -44,10 +47,8 @@ public sealed partial class SaveDocument
         catch (Exception error) when (error is not OutOfMemoryException) { return false; }
     });
 
-    public static void RestoreBackup(string path, string backup, string mirrorRoot)
-    {
-        if (SaveBackups.Restore(path, backup, SaveBackups.Hash(path)) is { } recovery) SaveBackups.Mirror(path, recovery, mirrorRoot);
-    }
+    // Returns the backup of the replaced file, for the caller to mirror as after a repair.
+    public static string? RestoreBackup(string path, string backup) => SaveBackups.Restore(path, backup, SaveBackups.Hash(path));
 
     public int RepairMissionRows()
     {

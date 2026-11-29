@@ -7,6 +7,7 @@ namespace CDSE.Tests;
 public sealed class LearnPathTests
 {
     [TestMethod]
+    [TestCategory("Unit")]
     public void EditsChooseTheLearnPathPlayersHold()
     {
         var paths = LearnPathCatalog.Shared;
@@ -23,6 +24,7 @@ public sealed class LearnPathTests
     }
 
     [TestMethod]
+    [TestCategory("Unit")]
     public void UnobservedKnowledgeTakesTheClientsFixedPriority()
     {
         var paths = LearnPathCatalog.Shared;

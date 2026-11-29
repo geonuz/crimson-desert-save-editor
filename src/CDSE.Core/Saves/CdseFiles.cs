@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json.Nodes;
 
 namespace CDSE.Core.Saves;
@@ -27,4 +28,24 @@ public static class CdseFiles
         if (root!["version"] is not JsonValue v || !v.TryGetValue<int>(out int number) || number < 1) throw new InvalidDataException(notThis);
         if (number > version) throw new InvalidDataException(newer);
     }
+
+    /// <summary>Writes the file through a temporary one beside it, so a failed write leaves the old file whole and nothing else behind.</summary>
+    internal static void Write(string path, string text)
+    {
+        string temp = path + ".tmp";
+        try
+        {
+            File.WriteAllText(temp, text, new UTF8Encoding(false));
+            File.Move(temp, path, overwrite: true);
+        }
+        catch
+        {
+            try { File.Delete(temp); } catch (Exception e) when (e.IsFileError()) { }
+            throw;
+        }
+    }
+
+    /// <summary>A schema as files keep it: type name to its fields, each [name, type, kind, size, auxiliary].</summary>
+    internal static JsonObject TypesJson(IEnumerable<ParcType> types) => new(types.Select(t => KeyValuePair.Create(t.Name, (JsonNode?)new JsonArray(t.Fields.Select(f =>
+        (JsonNode)new JsonArray(f.Name, f.TypeName, f.Kind, f.Size, f.Auxiliary)).ToArray()))));
 }

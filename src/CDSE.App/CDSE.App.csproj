@@ -16,6 +16,7 @@
     <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
     <AssemblyMetadata Include="GameVersion" Value="$(GameVersion)" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
+    <Using Include="CDSE.Core" />
     <ProjectReference Include="../CDSE.Core/CDSE.Core.csproj" />
     <Content Include="../../resources/data/knowledge_keys_all.json;../../resources/data/knowledge_details.json;../../resources/data/item_names.json;../../resources/data/item_details.json;../../resources/data/character_names.json;../../resources/data/store_names.json;../../resources/data/socket_gems.json" Link="resources/data/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../resources/locale/*.json" Link="resources/locale/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

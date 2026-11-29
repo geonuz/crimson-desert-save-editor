@@ -11,8 +11,8 @@ namespace CDSE.Tests;
 [TestClass]
 public sealed class AppearanceTests
 {
-    [STATestMethod]
-    [TestCategory("UI")]
+    [TestMethod]
+    [TestCategory("Unit")]
     [DoNotParallelize]
     public void TranslatedNameLookupMatchesEveryEntryAndPreservesFallbacks()
     {
@@ -38,7 +38,7 @@ public sealed class AppearanceTests
     }
 
     [TestMethod]
-    [TestCategory("UI")]
+    [TestCategory("Unit")]
     [DoNotParallelize]
     public void SettingsRoundTripAndSaveDiscoveryPreserveFilesAndMissingRecents()
     {
