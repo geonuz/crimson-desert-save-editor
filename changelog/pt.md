@@ -4,12 +4,30 @@
 
 ### Novidades
 
-- **Vida → Catálogo de móveis:** uma nova aba lista todos os móveis do catálogo de móveis do jogo (2.06), com o custo de posicionamento em recursos do acampamento e os atributos (Atendimento, Extração de Madeira, Ferraria…). Filtre por aba, registro ou atributo e registre móveis um a um ou todos os exibidos. O item não é necessário.
+- **Habitação → Catálogo de móveis:** uma nova aba lista todos os móveis do catálogo de móveis do jogo (2.06), com o custo de posicionamento em recursos do acampamento e os atributos (Atendimento, Extração de Madeira, Ferraria…). Filtre por aba, registro ou atributo e marque os móveis não registrados para registrá-los juntos. O item não é necessário.
+- **Habitação → Loja:** exporte a decoração posicionada numa loja para um arquivo e importe-a na mesma loja, neste save ou em outro. Elas entram como colocadas pelo catálogo de móveis; ao recolhê-las, nenhum item é criado.
+- **Habitação → Lagoa, Viveiro de Insetos:** novas abas mostram os peixes da lagoa do acampamento e os insetos do viveiro de insetos, com a ocupação de 30 e o número de Criaturas Lendárias, como no jogo. Adicione as espécies que o jogo aceita como item, até 30 e uma de cada Criatura Lendária, ou remova-as. O jogo precisa ter colocado um lá antes.
+- **Mascotes e montarias:** uma espécie que você já tem pode ser adicionada de novo, exceto as que o jogo tem uma só, como os cavalos lendários Royler, Rokade e Camora, Fênix ou Navio de Comando do Oriente.
+- **NPC → Mercenários:** Aplicar Visual do Equipamento dá a um mercenário corpo a corpo ou à distância o visual de qualquer elmo, armadura, luvas, calçado ou capa que ele possa usar. Um item seu é copiado como no jogo e continua seu; se você tingiu um, escolhe as cores dele ou as padrão. × tira um visual e Redefinir aparência tira todos. Homens usam roupas masculinas e mulheres, femininas; recrutas do festival não mudam de visual.
+- **Escolher save:** cada save mostra a versão do jogo que o salvou por último. Verde é a versão com que esta versão do editor foi verificada; amarelo, outra versão, que pede confirmação antes de abrir; vermelho, 1.x, que não pode ser aberto.
 
 ### Correções
 
-- **Vida → Habitação:** layouts `.shimport` com um espaço de material vazio agora podem ser importados; antes apareciam como danificados.
-- **Vida → Habitação:** layouts `.shimport` importados não colocam mais papel de parede de cômodo nas paredes externas, teto sobre terraços abertos nem aberturas no piso longe das escadas.
+- **Habitação → Casa:** layouts `.shimport` com um espaço de material vazio agora podem ser importados; antes apareciam como danificados.
+- **Habitação → Casa:** layouts `.shimport` importados não colocam mais papel de parede de cômodo nas paredes externas, teto sobre terraços abertos nem aberturas no piso longe das escadas.
+- **Backup/Restauração:** os backups de um espaço do jogo agora ficam numa pasta `backups` comum ao lado das pastas de espaço, uma pasta por espaço; o jogo os apagava da pasta do espaço sempre que salvava ali. Os backups PRISTINE e do lobby agora também deixam uma cópia na pasta `backups/` do editor, cujas pastas agora levam o nome da conta e do espaço em vez de um hash. Backups nos lugares antigos são movidos ao abrir o save.
+- **Itens → Inventário:** a bolsa Itens Especiais que a 2.06 criou para recompensas de DLC e Drops aparece pelo nome em vez de Armazém 4 e tem seu próprio filtro.
+- **Conhecimento:** remover um conhecimento agora remove também o registro de como foi aprendido; aprendê-lo de novo registra outra vez.
+- **Habitação → Casa:** as estruturas não contam mais as casas de caminho. Estruturas e objetos posicionados agora somam a Quantidade posicionada do jogo, mostrada em coluna própria, e os detalhes listam os dois por tipo.
+- **Escolher save:** o menu do clique direito (Abrir save, Abrir local do arquivo, Copiar caminho do arquivo) agora é traduzido; aparecia em inglês em todos os idiomas.
+
+### Outros
+
+- **Habitação:** o menu Vida agora se chama Habitação; suas abas são Casa (antes Habitação), Loja (antes Negócios), Catálogo de móveis, Lagoa e Viveiro de Insetos.
+- **Todas as abas:** quando algo ainda não pode ser feito, como adicionar a uma lagoa vazia, editar recordes de pesca antes da primeira captura ou adicionar um mercenário a um save sem nenhum, o motivo agora aparece em uma caixa vermelha, ou azul quando um botão do editor resolve (como ativar o terreno antes). O que bloqueia uma aba inteira aparece em uma faixa sob o cabeçalho dela.
+- **Arquivos:** casas, tingimentos e decorações de loja agora são todos exportados como arquivos `.cdse`, e importar um do tipo errado informa o que o arquivo contém. Arquivos `.suhouse` e `.sudye` não são mais lidos.
+- **NPC → Mercenários:** os detalhes mostram a apresentação do mercenário sob a imagem em vez da lista de nível, atributos e habilidades.
+- **NPC → Mercenários:** funcionários de loja não aparecem mais na lista; nada neles pode ser alterado.
 
 ## [1.10.0]
 

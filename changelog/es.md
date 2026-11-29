@@ -4,12 +4,30 @@
 
 ### Novedades
 
-- **Vida → Catálogo de muebles:** una pestaña nueva muestra todos los muebles del catálogo de muebles del juego (2.06), con su coste de colocación en recursos del campamento y sus estadísticas (Hospitalidad, Tala, Herrería…). Filtra por pestaña, registro o estadística y registra muebles uno a uno o todos los mostrados. No hace falta el objeto.
+- **Vivienda → Catálogo de muebles:** una pestaña nueva muestra todos los muebles del catálogo de muebles del juego (2.06), con su coste de colocación en recursos del campamento y sus estadísticas (Hospitalidad, Tala, Herrería…). Filtra por pestaña, registro o estadística y marca los muebles sin registrar para registrarlos juntos. No hace falta el objeto.
+- **Vivienda → Tienda:** exporta la decoración colocada en una tienda a un archivo e impórtala en la misma tienda, en esta partida u otra. Entran como colocadas desde el catálogo de muebles; al recogerlas no se obtiene ningún objeto.
+- **Vivienda → Estanque, Jaula de insectos:** pestañas nuevas muestran los peces del estanque del campamento y los insectos de la jaula de insectos, con la ocupación de 30 y el número de criaturas especiales, como en el juego. Añade las especies que el juego admite como objeto, hasta 30 y una de cada criatura especial, o quítalas. El juego tiene que haber puesto uno antes.
+- **Mascotas y monturas:** se puede volver a añadir una especie que ya tienes, salvo las que el juego tiene una sola vez, como los caballos legendarios Royler, Rokade y Camora, Fénix o Buque insignia del oriente.
+- **PNJ → Mercenarios:** Aplicar el aspecto del equipo da a un mercenario cuerpo a cuerpo o a distancia el aspecto de cualquier casco, armadura, guantes, calzado o capa que pueda llevar. Un objeto tuyo se copia como en el juego y sigue siendo tuyo; si teñiste uno, eliges sus colores o los predeterminados. × quita un aspecto y Restablecer aspecto, todos. Los hombres llevan ropa de hombre y las mujeres, de mujer; los reclutas del festival no cambian de aspecto.
+- **Elegir partida:** cada partida muestra la versión del juego que la guardó por última vez. Verde es la versión con la que se comprobó esta versión del editor; amarillo, otra versión, que pide confirmación antes de abrirse; rojo, 1.x, que no se puede abrir.
 
 ### Correcciones
 
-- **Vida → Vivienda:** los diseños `.shimport` con una ranura de material vacía ya se pueden importar; antes se daban por dañados.
-- **Vida → Vivienda:** los diseños `.shimport` importados ya no ponen papel pintado de habitación en las paredes exteriores, techo sobre terrazas abiertas ni huecos en el suelo lejos de las escaleras.
+- **Vivienda → Casa:** los diseños `.shimport` con una ranura de material vacía ya se pueden importar; antes se daban por dañados.
+- **Vivienda → Casa:** los diseños `.shimport` importados ya no ponen papel pintado de habitación en las paredes exteriores, techo sobre terrazas abiertas ni huecos en el suelo lejos de las escaleras.
+- **Copia/Restauración:** las copias de una ranura del juego están ahora en una carpeta `backups` común junto a las carpetas de ranura, una carpeta por ranura; el juego las borraba de la carpeta de la ranura cada vez que guardaba allí. Las copias PRISTINE y de lobby también dejan ahora una copia en la carpeta `backups/` del editor, cuyas carpetas se llaman ahora por cuenta y ranura en lugar de un hash. Las copias de los sitios anteriores se trasladan al abrir la partida.
+- **Objetos → Inventario:** la bolsa Objetos especiales que 2.06 añadió para las recompensas de DLC y Drops aparece con su nombre en lugar de Almacén 4 y tiene su propio filtro.
+- **Conocimiento:** al quitar un conocimiento también se quita el registro de cómo se aprendió; al aprenderlo de nuevo se registra otra vez.
+- **Vivienda → Casa:** las estructuras ya no cuentan las casillas de camino. Estructuras y objetos colocados suman ahora el número Colocados del juego, que tiene su propia columna, y los detalles muestran ambos por tipo.
+- **Elegir partida:** el menú del clic derecho (Abrir partida, Abrir ubicación del archivo, Copiar ruta del archivo) ya está traducido; salía en inglés en todos los idiomas.
+
+### Otros
+
+- **Vivienda:** el menú Vida ahora se llama Vivienda; sus pestañas son Casa (antes Vivienda), Tienda (antes Negocios), Catálogo de muebles, Estanque y Jaula de insectos.
+- **Todas las pestañas:** cuando algo aún no se puede hacer, como añadir a un estanque vacío, editar récords de pesca antes de la primera captura o añadir un mercenario a una partida sin ninguno, el motivo aparece ahora en un recuadro rojo, o azul cuando lo resuelve un botón del editor (como activar antes el terreno). Lo que bloquea toda una pestaña aparece en una franja bajo su encabezado.
+- **Archivos:** las casas, los tintes y la decoración de tiendas se exportan ahora como archivos `.cdse`, y al importar uno de otro tipo se indica qué contiene. Los archivos `.suhouse` y `.sudye` ya no se leen.
+- **PNJ → Mercenarios:** los detalles muestran la presentación del mercenario bajo la imagen en lugar de la lista de nivel, atributos y habilidades.
+- **PNJ → Mercenarios:** el personal de tienda ya no aparece en la lista; no tiene nada que cambiar.
 
 ## [1.10.0]
 

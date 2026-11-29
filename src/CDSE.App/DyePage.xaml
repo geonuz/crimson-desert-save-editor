@@ -2,7 +2,7 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:CDSE.App">
  <Grid IsEnabled="{Binding CanEditSelection}">
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
-  <local:PageHeader HelpTopic="dye.title" LoadCommand="{Binding ReloadCommand}" LoadedState="{Binding HasDocument}">
+  <local:PageHeader x:Name="Header" HelpTopic="dye.title" LoadCommand="{Binding ReloadCommand}" LoadedState="{Binding HasDocument}">
    <TextBlock Text="{local:Tr equipment.owner}" Style="{StaticResource FilterLabel}"/>
    <ComboBox x:Name="OwnerFilter" Style="{StaticResource FilterBox}" SelectedIndex="0" SelectionChanged="OnFilter" AutomationProperties.Name="{local:Tr equipment.owner_filter}">
     <ComboBoxItem Content="{local:Tr map.all}"/><ComboBoxItem Content="{local:Tr skills.character.0}"/><ComboBoxItem Content="{local:Tr skills.character.1}"/><ComboBoxItem Content="{local:Tr skills.character.2}"/>
@@ -40,8 +40,6 @@
    <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
     <TextBlock x:Name="SelectedTitle" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,12"/>
     <Image x:Name="Picture" MaxHeight="150" Margin="0,0,0,8"/>
-    <!-- Why this save cannot take dyes. -->
-    <TextBlock x:Name="Hint" TextWrapping="Wrap" Foreground="{DynamicResource error}" Margin="0,0,0,12"/>
     <ItemsControl x:Name="Parts" Focusable="False"><ItemsControl.ItemTemplate><DataTemplate>
      <DockPanel Margin="0,0,0,12">
       <Border Width="40" Height="40" Margin="0,0,12,0" CornerRadius="4" BorderBrush="{DynamicResource text_dim}" BorderThickness="1" Background="{Binding Color}" VerticalAlignment="Top"/>

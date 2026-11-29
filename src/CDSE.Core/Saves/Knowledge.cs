@@ -75,7 +75,9 @@ public sealed partial class SaveDocument
         var list = block.Fields.Named("_list");
         var recorded = SkillState.Read(blob, block).Follow;
         var paths = NewLearnPaths(block, before, changes, recorded);
-        if (paths.Count == 0 && changes.Keys.All(before.ContainsKey))
+        // Taking a knowledge away takes its learn-from record too, as the game's reset drops some, so learning it again records anew.
+        uint[] forgotten = changes.Where(p => p.Value == 0 && recorded.ContainsKey(p.Key)).Select(p => p.Key).ToArray();
+        if (paths.Count == 0 && forgotten.Length == 0 && changes.Keys.All(before.ContainsKey))
         {
             var patches = list.Elements("KnowledgeElementSaveData").Where(r => changes.ContainsKey((uint)r.ChildFields.Named("_key").Scalar(blob, "KnowledgeKey", 4)))
                 .Select(r => CreatePatch(r.ChildFields.Named("_level").StartOffset,
@@ -88,7 +90,7 @@ public sealed partial class SaveDocument
             Edit(patches);
             return (levels, skills);
         }
-        byte[] candidate = RecordLists.Rewrite(blob, Layout, EditBuffer, KnowledgeEdits(block, before, changes, paths).ToArray());
+        byte[] candidate = RecordLists.Rewrite(blob, Layout, EditBuffer, KnowledgeEdits(block, before, changes, paths, forgotten).ToArray());
         (IReadOnlyDictionary<uint, uint> Levels, SkillState Skills) result = default;
         Transact(candidate, ["KnowledgeSaveData"], (layout, items) =>
         {
@@ -99,6 +101,7 @@ public sealed partial class SaveDocument
             var skills = SkillState.Read(candidate, current);
             var expectedPaths = new Dictionary<uint, uint>(recorded);
             foreach (var p in paths) expectedPaths[p.Key] = p.Value;
+            foreach (uint key in forgotten) expectedPaths.Remove(key);
             result = (after, skills);
             if (after.Count != expected.Count || expected.Any(p => !after.TryGetValue(p.Key, out uint value) || value != p.Value) ||
                 skills.Follow.Count != expectedPaths.Count || expectedPaths.Any(p => skills.Follow.GetValueOrDefault(p.Key, uint.MaxValue) != p.Value))
@@ -114,8 +117,8 @@ public sealed partial class SaveDocument
             .Select(p => (p.Key, From: LearnPathCatalog.Shared.Choose(p.Key))).Where(p => p.From is not null).ToDictionary(p => p.Key, p => p.From!.Value);
 
     // Levels of existing rows, new rows as the game writes a knowledge it teaches (the level, the current field time and a new
-    // mark), and the learn-from records.
-    private List<ListEdit> KnowledgeEdits(SaveObject block, IReadOnlyDictionary<uint, uint> before, Dictionary<uint, uint> changes, Dictionary<uint, uint> paths)
+    // mark), and the learn-from records written or, for knowledge taken away, removed.
+    private List<ListEdit> KnowledgeEdits(SaveObject block, IReadOnlyDictionary<uint, uint> before, Dictionary<uint, uint> changes, Dictionary<uint, uint> paths, uint[]? forgotten = null)
     {
         ulong now = changes.Keys.Any(k => !before.ContainsKey(k)) ? FieldTime() : 0;
         var type = Layout.Types.Single(t => t.Name == "KnowledgeElementSaveData");
@@ -130,9 +133,10 @@ public sealed partial class SaveDocument
                     ["_key"] = new("KnowledgeKey", 4, p.Key), ["_level"] = new("TLevel", 4, p.Value),
                     ["_learnedFieldTime"] = new("uint64", 8, now), ["_isNewMark"] = new("bool", 1, 1)
                 })));
-        if (paths.Count > 0)
+        if (paths.Count > 0 || forgotten is { Length: > 0 })
             edits.Add(new(block.Fields.Named("_learnedFollowLearnKnowledge"), "FollowLearnElementSaveData", "_knowledgeKey", paths.ToDictionary(p => p.Key, p => new Dictionary<string, ScalarValue>
-                { ["_knowledgeKey"] = new("KnowledgeKey", 4, p.Key), ["_learnFromTypeRaw"] = new("uint8", 1, p.Value) })));
+                { ["_knowledgeKey"] = new("KnowledgeKey", 4, p.Key), ["_learnFromTypeRaw"] = new("uint8", 1, p.Value) })
+                .Concat((forgotten ?? []).Select(key => KeyValuePair.Create(key, ListRow.Delete))).ToDictionary()));
         return edits;
     }
 }

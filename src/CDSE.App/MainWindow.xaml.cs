@@ -274,7 +274,8 @@ public partial class MainWindow : Window
         if (language != Tr.Language) { language = Tr.Language; ((MainViewModel)DataContext).RefreshLanguage(); }
         SetNavigationCollapsed(navigationCollapsed);
         InventoryGrid.Columns[0].Visibility = SettingsStore.Current.ShowIcons ? Visibility.Visible : Visibility.Collapsed;
-        DatabaseArea.Rows.Columns[0].Visibility = CompanionArea.Rows.Columns[0].Visibility = PetArea.Rows.Columns[0].Visibility = DyeArea.PictureColumn.Visibility = FishingArea.PictureColumn.Visibility = InventoryGrid.Columns[0].Visibility;
+        DatabaseArea.Rows.Columns[0].Visibility = CompanionArea.Rows.Columns[0].Visibility = PetArea.Rows.Columns[0].Visibility = DyeArea.PictureColumn.Visibility = FishingArea.PictureColumn.Visibility = FurnitureArea.PictureColumn.Visibility =
+            PondArea.PictureColumn.Visibility = InsectArea.PictureColumn.Visibility = InventoryGrid.Columns[0].Visibility;
         ((MainViewModel)DataContext).RefreshAppearance(true);
     }
     private void OnIconsChanged(object sender, RoutedEventArgs e)

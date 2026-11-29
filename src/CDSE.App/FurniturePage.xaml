@@ -3,8 +3,8 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:CDSE.App">
  <Grid IsEnabled="{Binding CanEditSelection}">
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
-  <!-- Filters by the game's housing book tabs, the registered state and a life stat, then a search over names, tabs and keys. -->
-  <local:PageHeader HelpTopic="furniture.title" LoadedState="{Binding Furniture, Converter={x:Static local:PresentConverter.Shared}}"><local:PageHeader.LoadButton><Button x:Name="LoadData" Content="{local:Tr ui.load_data}" Command="{Binding LoadFurnitureCommand}"/></local:PageHeader.LoadButton>
+  <!-- Filters by the game's housing book tabs (sub tabs indented under their top tab), the registered state and a life stat, then a search over names, tabs and keys. -->
+  <local:PageHeader x:Name="Header" HelpTopic="furniture.title" LoadedState="{Binding Furniture, Converter={x:Static local:PresentConverter.Shared}}"><local:PageHeader.LoadButton><Button x:Name="LoadData" Content="{local:Tr ui.load_data}" Command="{Binding LoadFurnitureCommand}"/></local:PageHeader.LoadButton>
    <TextBlock Text="{local:Tr furniture.group}" Style="{StaticResource FilterLabel}"/>
    <ComboBox x:Name="GroupFilter" Style="{StaticResource FilterBox}" SelectionChanged="OnFilterChanged" AutomationProperties.Name="{local:Tr furniture.group}"/>
    <TextBlock Text="{local:Tr filter.state}" Style="{StaticResource FilterLabel}"/>
@@ -17,14 +17,19 @@
    <TextBox x:Name="Search" Tag="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}" TextChanged="OnSearchChanged" ToolTip="{local:Tr furniture.search}" AutomationProperties.Name="{local:Tr furniture.search}"/>
   </local:PageHeader>
   <DockPanel Grid.Row="1" Style="{StaticResource CountRow}">
-   <Button Style="{StaticResource BulkButton}" x:Name="RegisterShown" DockPanel.Dock="Right" Content="{local:Tr furniture.register_shown}" Click="OnRegisterShown" IsEnabled="False"/>
+   <Button Style="{StaticResource BulkButton}" x:Name="RegisterChecked" DockPanel.Dock="Right" Click="OnRegisterChecked" IsEnabled="False"/>
    <TextBlock x:Name="Count" Text="{local:Tr ui.load_prompt}" Style="{StaticResource CountText}"/>
   </DockPanel>
   <local:DetailSplit Grid.Row="2">
    <!-- The stat columns are added in code: their names and order come from the catalog. -->
-   <DataGrid x:Name="Rows" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Extended" SelectionUnit="FullRow" SelectionChanged="OnSelectionChanged"
+   <!-- The check boxes pick what the count row's button registers; only parts not in the book yet take a check. -->
+   <DataGrid x:Name="Rows" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" SelectionUnit="FullRow" SelectionChanged="OnSelectionChanged" PreviewKeyDown="OnKey"
     EnableRowVirtualization="True" VirtualizingPanel.VirtualizationMode="Recycling" RowHeight="{DynamicResource PictureRowHeight}">
     <DataGrid.Columns>
+     <DataGridTemplateColumn Width="46" CanUserSort="False" CanUserResize="False">
+      <DataGridTemplateColumn.Header><CheckBox x:Name="CheckAll" Click="OnCheckAll" ToolTip="{local:Tr furniture.check_all}" AutomationProperties.Name="{local:Tr furniture.check_all}"/></DataGridTemplateColumn.Header>
+      <DataGridTemplateColumn.CellTemplate><DataTemplate><CheckBox IsChecked="{Binding Checked, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Dim}" Click="OnCheck" Focusable="False" HorizontalAlignment="Center" AutomationProperties.Name="{Binding Name}"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
+     </DataGridTemplateColumn>
      <DataGridTemplateColumn x:Name="PictureColumn" Width="Auto" MinWidth="40" CanUserSort="False"><DataGridTemplateColumn.CellTemplate><DataTemplate><Image Source="{Binding Icon}" Width="{DynamicResource PictureSize}" Height="{DynamicResource PictureSize}"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
      <DataGridTextColumn Header="{local:Tr furniture.name}" Binding="{Binding Name}" Width="*" MinWidth="180"/>
      <DataGridTextColumn Header="{local:Tr furniture.group}" Binding="{Binding Group}" Width="Auto" MinWidth="80"/>
@@ -37,9 +42,8 @@
      <TextBlock x:Name="SelectedTitle" Text="{local:Tr ui.select_item}" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,8"/>
      <Image x:Name="Picture" MaxHeight="180" HorizontalAlignment="Left" Margin="0,0,0,8"/>
      <TextBlock x:Name="Summary" TextWrapping="Wrap" Style="{StaticResource SecondaryText}" Margin="0,0,0,12"/>
-     <Button Style="{StaticResource AccentButton}" x:Name="RegisterSelected" Content="{local:Tr furniture.register_selected}" Click="OnRegisterSelected" IsEnabled="False" Margin="0,6"/>
-     <!-- Why the selection cannot be registered, in red. -->
-     <TextBlock x:Name="Hint" TextWrapping="Wrap" Margin="0,8" Visibility="Collapsed" Foreground="{DynamicResource error}"/>
+     <!-- That the part is already registered. -->
+     <local:NoticeBox x:Name="Hint" Margin="0,8"/>
      <TextBlock x:Name="Description" TextWrapping="Wrap" Margin="0,8,0,0"/>
     </StackPanel>
    </ScrollViewer>

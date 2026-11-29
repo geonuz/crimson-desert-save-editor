@@ -8,15 +8,27 @@ public sealed record CompanionTypes(Dictionary<uint, uint> Characters, Dictionar
     public static CompanionTypes Shared { get; } = Embedded.Load<CompanionTypes>("CompanionTypes.json");
     // Mercenary character key to its work-skill knowledge keys, in game order.
     public Dictionary<uint, uint[]> Skills { get; init; } = [];
-    public static string[] Groups { get; } = ["all", "horse", "pet", "special", "mercenary", "playable", "dedicated", "domestic", "fish", "wagon", "ship", "internal", "unknown"];
+    /// <summary>The fish and insects the camp pond and insect enclosure take: one kind per catch item, which is what goes in and
+    /// comes back out. Jellyfish have no item; the game breaks on one put in the pond.</summary>
+    public Dictionary<uint, ResidentKind> Residents { get; init; } = [];
+    /// <summary>The characters the game has one of (CharacterInfo byte 21 is 0): the legendary horses, the phoenix and other unique
+    /// pets, the pink and golden sea mounts, the eastern and ghost ships. A roster takes these once and any other kind many times.</summary>
+    public HashSet<uint> Single { get; init; } = [];
+    /// <summary>Whether a roster may take <paramref name="key"/> again although <paramref name="present"/> holds one.</summary>
+    public bool Repeats(uint key, IReadOnlySet<uint> present) => !Single.Contains(key) || !present.Contains(key);
+    /// <summary>Shop staff (MercenaryInfo 74): mercenaries a shop employs, which the player does nothing with.</summary>
+    public bool ShopStaff(uint key) => Characters.GetValueOrDefault(key) == 74;
+    public static string[] Groups { get; } = ["all", "horse", "pet", "special", "mercenary", "playable", "dedicated", "domestic", "fish", "insect", "wagon", "ship", "internal", "unknown"];
     /// <summary>The groups whose order the editor changes (<see cref="SaveDocument.SwapCompanions"/>).</summary>
     public static string[] Orderable { get; } = ["pet", "special", "ship"];
     public string Group(uint key) => Characters.GetValueOrDefault(key) switch
     {
         64 => "playable", 78 => "horse", 67 => "pet", 81 => "special", 79 or 80 or 82 => "dedicated",
-        70 or 71 or 72 or 73 or 74 => "mercenary", 68 or 84 => "domestic", 69 => "fish", 66 => "wagon", 85 => "ship", 83 => "internal", _ => "unknown"
+        70 or 71 or 72 or 73 or 74 => "mercenary", 68 => "domestic", 69 => "fish", 84 => "insect", 66 => "wagon", 85 => "ship", 83 => "internal", _ => "unknown"
     };
 }
+/// <summary>Unique: a creature the pond or enclosure keeps one of, outside its limit (golden carp, coelacanth, golden beetles ...).</summary>
+public sealed record ResidentKind(uint Item, bool Unique);
 public sealed record Companion(ulong Number, uint Key, string? Name)
 {
     public string Group => CompanionTypes.Shared.Group(Key);
@@ -166,29 +178,52 @@ public sealed partial class SaveDocument
 
     // A pet's record is a recruit's record plus where it stands (90 of 96 pets in eight saves hold nothing else but worn pet
     // gear), and no other block names a pet's number. A new pet stands where one already registered does, so a save needs one.
+    // A fish in the camp pond and an insect in the insect storage are the same record, standing in the pond or the storage
+    // (2.06 slot with five pond fish, each a few meters from the others); nothing else names their numbers either.
     private static readonly string[] SpawnFields = ["_spawnPosition", "_spawnYaw", "_spawnFieldInfoKey"];
-    private SaveField? PetHome() => MercenaryList(blob, Layout).Elements("MercenarySaveData").LastOrDefault(r =>
-        CompanionTypes.Shared.Group((uint)r.ChildFields.Named("_characterKey").Scalar(blob, "CharacterKey", 4)) == "pet" &&
+    /// <summary>The groups whose record holds where it stands, so a new one stands where the last one does.</summary>
+    public static string[] Residents { get; } = ["pet", "fish", "insect"];
+    private SaveField? Home(string group) => MercenaryList(blob, Layout).Elements("MercenarySaveData").LastOrDefault(r =>
+        CompanionTypes.Shared.Group((uint)r.ChildFields.Named("_characterKey").Scalar(blob, "CharacterKey", 4)) == group &&
         SpawnFields.All(n => r.ChildFields.Named(n) is { Present: true, MetaKind: 0 or 2 }));
-    public bool CanAddPets => CanAddWorkers && PetHome() is not null;
-    /// <summary>Pets an addition can create: each kind not in the roster, DLC ones only with the DLC.</summary>
+    public bool CanAddPets => CanAddWorkers && Home("pet") is not null;
+    /// <summary>Pets an addition can create: any kind, one the game has one of only while not in the roster; DLC ones only with the DLC.</summary>
     public static uint[] PetChoices(IEnumerable<Companion> roster)
     {
         var present = roster.Select(c => c.Key).ToHashSet();
-        return CompanionTypes.Shared.Characters.Keys.Where(k => CompanionTypes.Shared.Group(k) == "pet" && !present.Contains(k) &&
+        return CompanionTypes.Shared.Characters.Keys.Where(k => CompanionTypes.Shared.Group(k) == "pet" && CompanionTypes.Shared.Repeats(k, present) &&
             !(DlcContent.Hidden && DlcContent.Shared.Characters.Contains(k))).Order().ToArray();
     }
-    public Companion[] AddPet(uint key)
+    /// <summary>How many fish the pond, or insects the enclosure, holds besides the unique ones (the game shows n / 30; user, 2.06.00).</summary>
+    public const int ResidentLimit = 30;
+    /// <summary>The fish or insects of <paramref name="group"/> in the roster: those that count toward <see cref="ResidentLimit"/>
+    /// (every kind but the unique ones, including kinds the game would not take) and the unique ones.</summary>
+    public static (int Counted, int Unique) ResidentCount(string group, IEnumerable<Companion> roster)
+    {
+        var mine = roster.Where(c => c.Group == group).ToArray();
+        int unique = mine.Count(c => CompanionTypes.Shared.Residents.GetValueOrDefault(c.Key)?.Unique == true);
+        return (mine.Length - unique, unique);
+    }
+    /// <summary>Fish the pond or insects the enclosure can take: the kinds the game takes in as items, a kind as often as wanted until
+    /// the limit, a unique one once and outside the limit; DLC ones only with the DLC.</summary>
+    public static uint[] ResidentChoices(string group, IEnumerable<Companion> roster)
+    {
+        var present = roster.Select(c => c.Key).ToHashSet();
+        bool full = ResidentCount(group, roster).Counted >= ResidentLimit;
+        return CompanionTypes.Shared.Residents.Where(p => CompanionTypes.Shared.Group(p.Key) == group && (p.Value.Unique ? !present.Contains(p.Key) : !full) &&
+            !(DlcContent.Hidden && DlcContent.Shared.Characters.Contains(p.Key))).Select(p => p.Key).Order().ToArray();
+    }
+    public Companion[] AddPet(uint key) => AddResident(key, "pet", PetChoices(ReadCompanions()));
+    private Companion[] AddResident(uint key, string group, uint[] choices)
     {
         var before = ReadCompanions();
-        if (!PetChoices(before).Contains(key)) throw new InvalidOperationException("This character cannot be added or is already in the roster.");
-        if (!CanAddPets) throw new InvalidOperationException("Register one pet in the game first.");
-        var home = PetHome()!;
+        if (!choices.Contains(key)) throw new InvalidOperationException("This character cannot be added or is already in the roster.");
+        if (!CanAddWorkers || Home(group) is not { } home) throw new InvalidOperationException("Register one in the game first.");
         ulong number = NewNumbers(1)[0];
         var record = WorkerRecord(key, number, FieldTime())!;
         var values = new Dictionary<string, object>(record.Values);
         foreach (string name in SpawnFields) { var f = home.ChildFields.Named(name); values[name] = blob[f.StartOffset..f.EndOffset]; }
-        return AppendCompanion(before, record with { Values = values }, "Pet verification failed.");
+        return AppendCompanion(before, record with { Values = values }, "Companion verification failed.");
     }
 
     // The fields a recruited worker's record holds, as the game writes it (slot pair 106 → 105, 2026-11-11).

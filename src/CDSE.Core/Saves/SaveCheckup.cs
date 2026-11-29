@@ -98,10 +98,9 @@ public static class SaveCheckup
     private static SaveCheck GameVersionFinding(uint version, string tested)
     {
         if (version == 0) return new("game_version", CheckStatus.Ok);
-        string text = $"{version >> 16}.{(version >> 8) & 255:00}.{version & 255:00}";
-        uint[] parts = tested.Split('.').Select(uint.Parse).ToArray();
+        string text = SaveDocument.FormatGameVersion(version);
         return !SaveDocument.SupportedGameVersion(version) ? new("game_version", CheckStatus.Error, text)
-            : version > (parts[0] << 16 | parts[1] << 8 | parts[2]) ? new("game_version", CheckStatus.Suspect, text)
+            : version > SaveDocument.ParseGameVersion(tested) ? new("game_version", CheckStatus.Suspect, text)
             : new("game_version", CheckStatus.Ok, text);
     }
 

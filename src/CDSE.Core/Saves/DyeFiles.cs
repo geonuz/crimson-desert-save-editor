@@ -10,16 +10,13 @@ namespace CDSE.Core.Saves;
 public sealed record DyeEntry(uint Item, string Name, DyePart[] Parts);
 
 /// <summary>
-/// Dye files (.sudye, later .cdsedye): UTF-8 JSON, one entry per item. A file is data from someone else, so it is only parsed, every value must
+/// Dye files (.cdse, <see cref="CdseFiles"/>): UTF-8 JSON, one entry per item. A file is data from someone else, so it is only parsed, every value must
 /// fit its field, and what an item can take is checked again against the game's tables before it reaches the save
 /// (<see cref="SaveDocument.PlanDyes"/>). Any damage reads as InvalidDataException.
 /// </summary>
 public static class DyeFiles
 {
-    // Written under the SaveUltimate name, which 1.9.0 reads. The CDSE name is read from 1.10.0 on, so a later version can
-    // write it once few users are left on 1.9.0; the SaveUltimate name stays readable for the files already shared.
-    public const string Extension = ".sudye", NextExtension = ".cdsedye";
-    private const string Format = "SaveUltimate.Dye", NextFormat = "CDSE.Dye";
+    private const string Format = CdseFiles.Dye;
     private const int Version = 1, MaxBytes = 4 << 20, MaxItems = 1000, MaxName = 200;
 
     public static void Write(string path, IEnumerable<DyeEntry> entries)
@@ -31,13 +28,12 @@ public static class DyeFiles
 
     /// <summary>
     /// A dye code to paste in a message: the file's JSON without item names, deflated, in Base64 after <see cref="CodePrefix"/>.
-    /// Only 1.10.0 and later read codes, so a code already carries the CDSE format name.
     /// </summary>
     public static string ToCode(IEnumerable<DyeEntry> entries)
     {
         using var packed = new MemoryStream();
         using (var deflate = new DeflateStream(packed, CompressionLevel.SmallestSize))
-            deflate.Write(Encoding.UTF8.GetBytes(Json(entries.Select(e => e with { Name = "" }), NextFormat, indented: false)));
+            deflate.Write(Encoding.UTF8.GetBytes(Json(entries.Select(e => e with { Name = "" }), Format, indented: false)));
         return CodePrefix + Convert.ToBase64String(packed.ToArray());
     }
     public const string CodePrefix = "CDSE-DYE:";
@@ -98,8 +94,7 @@ public static class DyeFiles
         try
         {
             var root = JsonNode.Parse(bytes) as JsonObject;
-            if (root?["format"]?.GetValue<string>() is not (Format or NextFormat)) throw new InvalidDataException("Not a dye file.");
-            if (root["version"]?.GetValue<int>() is not { } version || version > Version) throw new InvalidDataException("This dye file needs a newer CDSE.");
+            CdseFiles.Expect(root, Format, Version, "Not a dye file.", "This dye file needs a newer CDSE.");
             var items = root["items"] as JsonArray ?? throw new InvalidDataException("The dye file is damaged.");
             if (items.Count is 0 or > MaxItems) throw new InvalidDataException("The dye file is damaged.");
             return items.Select(node =>

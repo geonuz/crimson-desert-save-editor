@@ -34,4 +34,39 @@ public sealed class BackupTests
         CollectionAssert.AreEqual(File.ReadAllBytes(source), File.ReadAllBytes(mirror));
         Assert.IsNull(SaveBackups.Create(Path.Combine(root, "missing.save")));
     }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void SlotBackupsSitBesideTheSlotFoldersUnderReadableNames()
+    {
+        using var temp = new TempFolder();
+        string slot = Directory.CreateDirectory(Path.Combine(temp.Root, "12345", "slot101")).FullName, app = Path.Combine(temp.Root, "app");
+        string source = Path.Combine(slot, "save.save"), lobby = Path.Combine(slot, "lobby.save");
+        File.WriteAllText(source, "save"); File.WriteAllText(lobby, "lobby");
+        string shared = Path.Combine(temp.Root, "12345", "backups", "slot101");
+        Assert.AreEqual(shared, SaveBackups.DirectoryFor(source));
+        Assert.AreEqual(shared, SaveBackups.DirectoryFor(lobby));
+        Assert.AreEqual(Path.Combine(app, "backups", "12345", "slot101"), SaveBackups.MirrorDirectory(source, app));
+        string loose = Path.Combine(temp.Root, "copies", "save.save");
+        Assert.AreEqual(Path.Combine(temp.Root, "copies", "backups"), SaveBackups.DirectoryFor(loose));
+        StringAssert.StartsWith(Path.GetFileName(SaveBackups.MirrorDirectory(loose, app)), "copies_");
+
+        // Backups from the old places move over: the slot folder's own backups and the hash-named app folder.
+        string old = Directory.CreateDirectory(Path.Combine(slot, "backups")).FullName;
+        File.WriteAllText(Path.Combine(old, "save.save.PRISTINE.bak"), "first");
+        File.WriteAllText(Path.Combine(old, "lobby.save.20000101_000000.bak"), "old lobby");
+        string hashed = Directory.CreateDirectory(Path.Combine(app, "backups", Convert.ToHexString(SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes(source.ToLowerInvariant())))[..12].ToLowerInvariant())).FullName;
+        File.WriteAllText(Path.Combine(hashed, "save.save.20000101_000000.bak"), "old copy");
+        SaveBackups.Pristine(source, appDirectory: app);
+        Assert.IsFalse(Directory.Exists(old));
+        Assert.AreEqual("first", File.ReadAllText(SaveBackups.PristinePath(source)));
+        Assert.AreEqual(1, SaveBackups.List(lobby).Length);
+        Assert.IsFalse(Directory.Exists(hashed));
+        Assert.IsTrue(File.Exists(Path.Combine(SaveBackups.MirrorDirectory(source, app), "save.save.20000101_000000.bak")));
+        // A folder the game wrote that holds other files stays where it is.
+        Directory.CreateDirectory(old); File.WriteAllText(Path.Combine(old, "notes.txt"), "mine");
+        SaveBackups.Pristine(source, appDirectory: app);
+        Assert.IsTrue(File.Exists(Path.Combine(old, "notes.txt")));
+    }
 }

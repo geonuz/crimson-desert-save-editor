@@ -33,6 +33,8 @@ public sealed class PageHeader : Grid
     private readonly StackPanel buttons = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new(12, 0, 0, 0) };
     private Button load;
     public UIElementCollection Filters => filters.Children;
+    /// <summary>What holds back the whole tab (the game has to do something first), in a banner under the header.</summary>
+    public NoticeBox Notice { get; } = new() { Banner = true, Margin = new(0, 12, 0, 0) };
     public Button LoadButton
     {
         get => load;
@@ -49,7 +51,8 @@ public sealed class PageHeader : Grid
     public PageHeader()
     {
         ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) }); ColumnDefinitions.Add(new() { Width = GridLength.Auto });
-        RowDefinitions.Add(new() { Height = GridLength.Auto }); RowDefinitions.Add(new() { Height = GridLength.Auto });
+        RowDefinitions.Add(new() { Height = GridLength.Auto }); RowDefinitions.Add(new() { Height = GridLength.Auto }); RowDefinitions.Add(new() { Height = GridLength.Auto });
+        SetRow(Notice, 2); SetColumnSpan(Notice, 2); Children.Add(Notice);
         Children.Add(filters); SetColumn(buttons, 1); Children.Add(buttons);
         state.SetResourceReference(StyleProperty, "SecondaryText"); buttons.Children.Add(state);
         var help = Ui.Button("ui.help", (_, _) => (Window.GetWindow(this) as MainWindow)?.ShowHelp(HelpTopic)); help.Margin = new(0, 0, 6, 0);

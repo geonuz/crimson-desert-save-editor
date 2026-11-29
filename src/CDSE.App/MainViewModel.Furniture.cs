@@ -4,7 +4,7 @@ using CDSE.Core.Saves;
 
 namespace CDSE.App;
 
-// The housing book tab (Life): every part the game's housing book lists, with its placement cost and life stats, registered
+// The housing book tab (Housing menu): every part the game's housing book lists, with its placement cost and life stats, registered
 // one by one or all shown at once.
 public partial class MainViewModel
 {

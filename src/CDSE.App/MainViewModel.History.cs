@@ -92,7 +92,8 @@ public partial class MainViewModel
         if (Companions is not null && changed.Contains("MercenaryClanSaveData")) Companions = await Task.Run(() => document!.ReadCompanions());
         // A trust edit that only synchronizes field NPC copies leaves FriendlySaveData as it was.
         if (Friendship is not null && (changed.Contains("FriendlySaveData") || changed.Contains("FieldNPCSaveData"))) Friendship = await Task.Run(() => document!.ReadFriendship());
-        if (Management is not null && changed.Contains("FactionSaveData")) Management = await Task.Run(() => document!.ReadManagement());
+        // A shop's decorations are field gimmicks.
+        if (Management is not null && (changed.Contains("FactionSaveData") || changed.Contains("FieldSaveData"))) Management = await Task.Run(() => document!.ReadManagement());
         // Activation and switching a house to free construction change the house list in ContentsMiscSaveData.
         if (Housing is not null && (changed.Contains("CustomHouseSaveData") || changed.Contains("ContentsMiscSaveData"))) Housing = await Task.Run(() => document!.ReadHousing());
         if (Furniture is not null && changed.Contains("ContentsMiscSaveData")) Furniture = await Task.Run(() => document!.ReadFurniture());

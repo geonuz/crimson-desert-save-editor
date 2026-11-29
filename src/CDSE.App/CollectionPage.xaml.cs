@@ -70,8 +70,7 @@ public partial class CollectionPage : UserControl
     {
         FillCategories.IsEnabled = SelectedCategories.SelectMany(c => c.Rows).Any(r => r.Fillable(LearnChecked));
         FillSelected.IsEnabled = Selected.Any(r => r.Fillable(LearnChecked));
-        Hint.Text = Selected.Any(r => r.Dim) ? Tr.Text("collection.elsewhere_note") : "";
-        Hint.Visibility = Hint.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        Hint.Show(Selected.Any(r => r.Dim) ? Tr.Text("collection.elsewhere_note") : "", info: true);
     }
     private void OnCategoriesSelected(object sender, SelectionChangedEventArgs e) => ShowRows();
     private void OnRowsSelected(object sender, SelectionChangedEventArgs e) => Select();

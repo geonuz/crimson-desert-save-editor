@@ -104,6 +104,21 @@ public partial class MainViewModel
     public string? ReleaseBlock(Companion companion, IReadOnlySet<ulong> questLinked) => document?.ReleaseBlock(companion, questLinked);
     public GearSlot[] GearOf(Companion companion) => document?.GearOf(companion) ?? [];
     public uint[] GearChoices(Companion companion, int slot) => document?.GearChoices(companion, slot) ?? [];
+    public GearSlot[] OutfitOf(Companion companion) => document?.OutfitOf(companion) ?? [];
+    public uint[] OutfitChoices(Companion companion, int slot) => document is null ? [] : SaveDocument.OutfitChoices(companion, slot);
+    public ILookup<uint, InventoryItem> OutfitSources() => (document?.OutfitSources() ?? Array.Empty<InventoryItem>().ToLookup(i => i.Key));
+    /// <summary>Puts an item's look on a mercenary, copied from the player's item (source) or in default colors, or takes one off
+    /// (key 0); reset takes them all off.</summary>
+    public async Task SetOutfitAsync(Companion companion, int slot, uint key, InventoryItem? source = null, bool reset = false)
+    {
+        if (!CanSave() || Companions is null) return;
+        await EditAsync(reset ? "companion.outfit_reset" : "companion.outfit", () => Join(CompanionName(companion), reset ? Tr.Text("companion.outfit_reset")
+            : key == 0 ? Tr.Text("companion.outfit_off") : ItemCatalog.Shared.Name(key)), async () =>
+        {
+            Companions = await Task.Run(() => reset ? document!.ResetOutfit(companion) : document!.SetOutfit(companion, slot, key, source));
+            Refresh(); Status = Tr.Text("companion.outfit_changed");
+        });
+    }
     public async Task AddCompanionAsync(uint key)
     {
         if (!CanSave() || Companions is null) return;

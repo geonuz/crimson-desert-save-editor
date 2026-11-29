@@ -28,20 +28,20 @@ public sealed record CompanionRow(Companion Record, CompanionDetail? Detail = nu
     public string Category => Tr.Text("companion.group." + Record.Group);
     public ImageSource? Icon => CharacterText.Picture(Record.Key, 96);
 }
-/// <summary>One gear slot in the detail panel; CanChange is off when nothing can go in it, and Full is on when what is worn there
-/// would go to an inventory without room.</summary>
-public sealed record GearRow(GearSlot Slot, bool CanChange)
+/// <summary>One gear slot in the detail panel; CanChange is off when nothing can go in it. Look is a mercenary's outfit slot, which
+/// copies the look of the player's item instead of making one.</summary>
+public sealed record GearRow(GearSlot Slot, bool CanChange, bool Look = false)
 {
     // A slot that takes several types (the A.T.A.G. arms) names them all.
     public string Label => string.Join(" / ", Slot.Types.Select(TypeName).Where(n => n.Length > 0).Distinct());
     public static string TypeName(uint type) => CDSE.Core.Catalogs.GearCatalog.Shared.EquipTypes.GetValueOrDefault(type)?.GetValueOrDefault(Tr.Language) ?? "";
-    public string Name => Slot.Item is { } item ? ItemCatalog.Shared.Name(item.Key) : Tr.Text("companion.gear_none");
+    public string Name => Slot.Item is { } item ? ItemCatalog.Shared.Name(item.Key) : Tr.Text(Look ? "companion.outfit_default" : "companion.gear_none");
     public ImageSource? Icon => Slot.Item is { } item ? ItemImages.Get(item.Key, 96) : null;
     public bool CanTakeOff => Slot is { Item: not null, Required: false };
-    public string OffHint => Tr.Text(Slot is { Item: not null, Required: true } ? "companion.gear_required" : "companion.gear_off_hint");
-    public string ChangeHint => Tr.Text(CanChange ? "companion.gear_change" : "companion.gear_nothing");
-    public string ChangeLabel => $"{Tr.Text("companion.gear_change")} · {Label}";
-    public string OffLabel => $"{Tr.Text("companion.gear_off")} · {Label}";
+    public string OffHint => Tr.Text(Look ? "companion.outfit_off_hint" : Slot is { Item: not null, Required: true } ? "companion.gear_required" : "companion.gear_off_hint");
+    public string ChangeHint => Tr.Text(Look ? CanChange ? "companion.outfit_change" : "companion.outfit_nothing" : CanChange ? "companion.gear_change" : "companion.gear_nothing");
+    public string ChangeLabel => $"{Tr.Text(Look ? "companion.outfit_pick" : "companion.gear_change")} · {Label}";
+    public string OffLabel => $"{Tr.Text(Look ? "companion.outfit_off" : "companion.gear_off")} · {Label}";
 }
 public partial class CompanionPage : UserControl
 {
@@ -52,7 +52,7 @@ public partial class CompanionPage : UserControl
     private HashSet<ulong> factionWorkers = [];
     private HashSet<ulong>? questLinked;
     private MainViewModel Model => (MainViewModel)DataContext;
-    /// <summary>Pets and special mounts can be renamed; the companion tab shows mercenaries read-only, except Grey-0 robots.</summary>
+    /// <summary>Pets and special mounts can be renamed; on the companion tab, workers are added and removed and mercenaries take outfits.</summary>
     public bool Pets { get; set; }
     // The companion tab lists mercenaries only; playable companions (Damiane, Oongka) have nothing to edit here and show in neither tab.
     private static readonly string[] CompanionGroups = ["mercenary"];
@@ -60,7 +60,8 @@ public partial class CompanionPage : UserControl
     private static readonly string[] PetGroups = ["pet", "horse", "special", "dedicated", "wagon", "ship"];
     private string Tab => (GroupTabs.SelectedItem as Choice)?.Key ?? (Pets ? "pet" : "all");
     private static bool InGroup(Companion c, string group) => group == "all" || c.Group == group;
-    private bool InTab(Companion c) => (Pets ? PetGroups : CompanionGroups).Contains(c.Group);
+    // Shop staff are left out of the mercenary table: nothing about them is the player's to change.
+    private bool InTab(Companion c) => (Pets ? PetGroups : CompanionGroups).Contains(c.Group) && (Pets || !CompanionTypes.Shared.ShopStaff(c.Key));
     public CompanionPage()
     {
         InitializeComponent();
@@ -110,6 +111,7 @@ public partial class CompanionPage : UserControl
             : SaveDocument.CompanionChoices(group, Model.Companions).Length == 0 ? "companion.add_none" : null;
         AddPet.IsEnabled = Pets && block is null;
         AddPet.ToolTip = Tr.Text(block ?? "companion.add_hint");
+        Header.Notice.Show(Pets && block is not null and not "ui.load_prompt" ? Tr.Text(block) : "", info: block == "companion.add_none");
         Select();
     }
     private void SelectPet() { if (Pets && IsVisible && DataContext is MainViewModel) Select(); }
@@ -118,8 +120,12 @@ public partial class CompanionPage : UserControl
         if (Rename is null) return;
         var row = Rows.SelectedItem as CompanionRow;
         SelectedTitle.Text = row?.Name ?? Tr.Text("ui.select_item");
-        (Profile.Text, Picture.Source) = row is null ? ("", null) : CharacterText.Profile(row.Record.Key);
+        var (profile, picture) = row is null ? ("", null) : CharacterText.Profile(row.Record.Key);
+        Picture.Source = picture;
+        (Pets ? Profile : Intro).Text = profile;
+        (Pets ? Intro : Profile).Text = "";
         Profile.Visibility = Profile.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        Intro.Visibility = Intro.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         Rename.IsEnabled = Pets && row is not null;
         Clear.IsEnabled = Pets && row?.Record.Name is not null;
         bool orderable = Pets && CompanionTypes.Orderable.Contains(Tab);
@@ -133,30 +139,23 @@ public partial class CompanionPage : UserControl
             string? reason = row is null ? null : Model.ReleaseBlock(row.Record, questLinked ??= Model.QuestLinked());
             Release.IsEnabled = row is not null && reason is null;
             ReleaseReason.Text = reason is null ? "" : Tr.Text("companion.release_block." + reason);
-            ReleaseReason.Visibility = reason is null ? Visibility.Collapsed : Visibility.Visible;
             Gear.ItemsSource = row is null ? [] : Model.GearOf(row.Record).Select(s => new GearRow(s, Model.GearChoices(row.Record, s.Number).Length > 0)).ToArray();
             GearPanel.Visibility = Gear.Items.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
             return;
         }
         AddRobot.IsEnabled = Model.Companions is not null && Model.CanAddWorkers;
+        Header.Notice.Show(Model.Companions is not null && !Model.CanAddWorkers ? Tr.Text("companion.robot_first") : "");
+        AddRobot.ToolTip = Header.Notice.Text.Length == 0 ? null : Header.Notice.Text;
         string? block = row is null ? null : SaveDocument.RemoveBlock(row.Record, row.Detail, factionWorkers);
         RemoveRobot.IsEnabled = row is not null && block is null;
         RemoveReason.Text = block is null ? "" : Tr.Text("companion.remove_block." + block);
-        RemoveReason.Visibility = block is null ? Visibility.Collapsed : Visibility.Visible;
-        Details.Text = row is null ? "" : Describe(row);
-    }
-    private static string Describe(CompanionRow row)
-    {
-        if (row.Detail is not { } detail) return "";
-        var lines = new List<string> { row.Category + " · " + row.Role };
-        if (detail.Level is uint level) lines.Add(Tr.Format("companion.level", ("level", level), ("exp", detail.Experience ?? 0)));
-        if (detail.SkillPoints is ulong points) lines.Add(Tr.Format("companion.skill_points", ("count", points)));
-        if (detail.Health is ulong hp) lines.Add($"HP {hp:N0}" + (detail.Mana is ulong mp ? $" · MP {mp:N0}" : ""));
-        if (detail.Main) lines.Add(Tr.Text("companion.main"));
-        if (detail.Dead) lines.Add(Tr.Text("companion.dead"));
-        foreach (uint skill in CompanionTypes.Shared.Skills.GetValueOrDefault(row.Record.Key, []))
-            if (KnowledgeText.Find(skill) is { } text) lines.Add(text.Description.Length > 0 ? $"• {CompanionRow.SkillLabel(text)}: {text.Description}" : "• " + CompanionRow.SkillLabel(text));
-        return string.Join("\n", lines);
+        // What the mercenary looks like: the look of the player's armor in its outfit slots, as the game's Apply Appearance does.
+        bool dresses = row is not null && SaveDocument.Dresses(row.Record);
+        Outfit.ItemsSource = dresses ? Model.OutfitOf(row!.Record).Select(s => new GearRow(s, Model.OutfitChoices(row.Record, s.Number).Length > 0, Look: true)).ToArray() : [];
+        OutfitPanel.Visibility = row is null ? Visibility.Collapsed : Visibility.Visible;
+        Outfit.Visibility = ResetOutfit.Visibility = dresses ? Visibility.Visible : Visibility.Collapsed;
+        ResetOutfit.IsEnabled = dresses && Outfit.Items.Cast<GearRow>().Any(g => g.Slot.Item is not null);
+        OutfitNote.Text = row is null || dresses ? "" : Tr.Text("companion.outfit_block");
     }
     public static ItemSearchWindow WorkerPicker(Companion[] roster) => new(SaveDocument.WorkerChoices(roster).Select(k =>
     {
@@ -178,12 +177,27 @@ public partial class CompanionPage : UserControl
     private async void OnGear(object sender, RoutedEventArgs e)
     {
         if (Rows.SelectedItem is not CompanionRow row || (sender as FrameworkElement)?.DataContext is not GearRow gear) return;
+        if (gear.Look)
+        {
+            // Every item the slot takes with its colors in one window: the default ones or the dye of one of the player's own.
+            var dyes = Model.ReadDyes().DistinctBy(d => (d.Item.Number, d.Item.Key)).ToDictionary(d => (d.Item.Number, d.Item.Key), d => d.Parts);
+            var picker = new OutfitPickerWindow(gear.ChangeLabel, Model.OutfitChoices(row.Record, gear.Slot.Number), Model.OutfitSources(), dyes) { Owner = Window.GetWindow(this) };
+            if (picker.ShowDialog() == true && picker.Picked is var (look, source)) await Model.SetOutfitAsync(row.Record, gear.Slot.Number, look, source);
+            return;
+        }
         var dialog = GearPicker(row, gear); dialog.Owner = Window.GetWindow(this);
         if (dialog.ShowDialog() == true && dialog.SelectedKey is uint key) await Model.SetGearAsync(row.Record, gear.Slot.Number, key);
     }
     private async void OnGearOff(object sender, RoutedEventArgs e)
     {
-        if (Rows.SelectedItem is CompanionRow row && (sender as FrameworkElement)?.DataContext is GearRow { CanTakeOff: true } gear) await Model.SetGearAsync(row.Record, gear.Slot.Number, 0);
+        if (Rows.SelectedItem is not CompanionRow row || (sender as FrameworkElement)?.DataContext is not GearRow { CanTakeOff: true } gear) return;
+        if (gear.Look) await Model.SetOutfitAsync(row.Record, gear.Slot.Number, 0);
+        else await Model.SetGearAsync(row.Record, gear.Slot.Number, 0);
+    }
+    // Undo brings the looks back, so there is no question first.
+    private async void OnResetOutfit(object sender, RoutedEventArgs e)
+    {
+        if (Rows.SelectedItem is CompanionRow row) await Model.SetOutfitAsync(row.Record, 0, 0, reset: true);
     }
     private async void OnRelease(object sender, RoutedEventArgs e)
     {

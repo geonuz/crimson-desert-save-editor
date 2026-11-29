@@ -4,12 +4,30 @@
 
 ### Nouveautés
 
-- **Vie quotidienne → Catalogue de mobilier :** un nouvel onglet liste tout le mobilier du catalogue de mobilier du jeu (2.06), avec son coût de placement en ressources du camp et ses statistiques (Service, Exploitation forestière, Forgeage…). Filtrez par onglet, enregistrement ou statistique, et enregistrez les meubles un par un ou tous ceux affichés. L'objet n'est pas nécessaire.
+- **Décoration → Catalogue de mobilier :** un nouvel onglet liste tout le mobilier du catalogue de mobilier du jeu (2.06), avec son coût de placement en ressources du camp et ses statistiques (Service, Exploitation forestière, Forgeage…). Filtrez par onglet, enregistrement ou statistique, et cochez les meubles non enregistrés pour les enregistrer ensemble. L'objet n'est pas nécessaire.
+- **Décoration → Boutique :** exportez les décorations placées dans une boutique vers un fichier et importez-les dans la même boutique, dans cette sauvegarde ou une autre. Elles entrent comme placées depuis le catalogue de mobilier ; les récupérer ne donne aucun objet.
+- **Décoration → Étang, Cage à insectes :** de nouveaux onglets listent les poissons de l’étang du camp et les insectes de la cage à insectes, avec, comme dans le jeu, l’occupation sur 30 et le nombre de créatures uniques. Ajoutez les espèces que le jeu accepte comme objets, jusqu’à 30 et une de chaque créature unique, ou retirez-les. Le jeu doit d’abord y en avoir mis un.
+- **Familiers et montures :** une espèce déjà possédée peut être ajoutée de nouveau, sauf celles que le jeu n’a qu’en un exemplaire, comme les chevaux légendaires Royal, Rokade et Camora, Phénix ou Navire de commandement de l’Est.
+- **PNJ → Mercenaires :** Appliquer l'apparence de l'équipement donne à un mercenaire de corps à corps ou à distance l’apparence de tout casque, armure, gants, chaussures ou cape qu’il peut porter. Un objet que vous possédez est copié comme dans le jeu et reste à vous ; si vous en avez teint un, vous choisissez ses couleurs ou celles par défaut. × retire une apparence, Réinitialiser l'apparence les retire toutes. Les hommes portent des vêtements d’homme, les femmes des vêtements de femme ; les recrues du festival ne changent pas d’apparence.
+- **Choisir une sauvegarde :** chaque sauvegarde indique la version du jeu qui l'a enregistrée en dernier. Vert : la version avec laquelle cette version de l'éditeur a été vérifiée ; jaune : une autre version, qui demande confirmation avant l'ouverture ; rouge : 1.x, qui ne peut pas être ouverte.
 
 ### Corrections
 
-- **Vie quotidienne → Décoration :** les plans `.shimport` dont un emplacement de matériau est vide peuvent désormais être importés ; ils étaient signalés comme endommagés.
-- **Vie quotidienne → Décoration :** les plans `.shimport` importés ne mettent plus de papier peint de pièce sur les murs extérieurs, de plafond au-dessus des terrasses ouvertes ni d'ouvertures dans le sol loin des escaliers.
+- **Décoration → Maison :** les plans `.shimport` dont un emplacement de matériau est vide peuvent désormais être importés ; ils étaient signalés comme endommagés.
+- **Décoration → Maison :** les plans `.shimport` importés ne mettent plus de papier peint de pièce sur les murs extérieurs, de plafond au-dessus des terrasses ouvertes ni d'ouvertures dans le sol loin des escaliers.
+- **Sauvegarde/Restauration :** les sauvegardes d'un emplacement de jeu sont désormais dans un dossier `backups` commun à côté des dossiers d'emplacement, un dossier par emplacement ; le jeu les supprimait du dossier de l'emplacement chaque fois qu'il y sauvegardait. Les sauvegardes PRISTINE et du lobby gardent aussi une copie dans le dossier `backups/` de l'éditeur, dont les dossiers portent désormais le nom du compte et de l'emplacement au lieu d'un hachage. Les sauvegardes des anciens emplacements sont déplacées à l'ouverture de la partie.
+- **Objets → Inventaire :** le sac Objets spéciaux que la 2.06 a ajouté pour les récompenses de DLC et de Drops apparaît sous son nom au lieu de Dépôt 4 et a son propre filtre.
+- **Codex :** retirer une connaissance retire aussi l’enregistrement de la façon dont elle a été apprise ; l’apprendre de nouveau l’enregistre à nouveau.
+- **Décoration → Maison :** les structures ne comptent plus les cases de chemin. Structures et objets placés donnent maintenant le nombre Installé(s) du jeu, dans sa propre colonne, et les détails listent les deux par type.
+- **Choisir une sauvegarde :** le menu du clic droit (Ouvrir la sauvegarde, Ouvrir l'emplacement du fichier, Copier le chemin du fichier) est maintenant traduit ; il s'affichait en anglais dans toutes les langues.
+
+### Divers
+
+- **Décoration :** le menu Vie quotidienne s’appelle désormais Décoration ; ses onglets sont Maison (ancien Décoration), Boutique (ancien Commerce), Catalogue de mobilier, Étang et Cage à insectes.
+- **Tous les onglets :** quand une action n’est pas encore possible (ajouter à un étang vide, modifier les records de pêche avant la première prise, ajouter un mercenaire à une sauvegarde qui n’en a pas), la raison s’affiche désormais dans un encadré rouge, ou bleu quand un bouton de l’éditeur s’en charge (par exemple activer d’abord le terrain). Ce qui bloque tout un onglet s’affiche dans un bandeau sous son en-tête.
+- **Fichiers :** maisons, teintures et décorations de boutique s’exportent désormais toutes en fichiers `.cdse`, et importer un fichier du mauvais type indique ce qu’il contient. Les fichiers `.suhouse` et `.sudye` ne sont plus lus.
+- **PNJ → Mercenaires :** les détails affichent la présentation du mercenaire sous l’image au lieu de la liste de niveau, caractéristiques et compétences.
+- **PNJ → Mercenaires :** le personnel de boutique n’est plus listé ; rien n’y peut être changé.
 
 ## [1.10.0]
 

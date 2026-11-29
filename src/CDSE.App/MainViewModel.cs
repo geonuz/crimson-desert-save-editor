@@ -28,7 +28,7 @@ public sealed record ItemRow(InventoryItem Item, string Name, string Category = 
     public string BagName => Item.Source == ItemSource.Equipment ? Tr.Text("Equipment Window")
         : Item.Source == ItemSource.Vendor ? Tr.Text("Vendor") + " · " + ItemCatalog.Shared.Store(Item.StoreKey) : Item.Source == ItemSource.Mercenary ? Tr.Text("Mercenary") : Item.Bag switch
     {
-        1 => Tr.Text("Money"), 2 => Tr.Text("tab.inventory"), 5 => Tr.Text("quest.type_quest"), 8 => Tr.Text("Personal Storage"), 9 => Tr.Text("Trade Storage"), 10 => Tr.Text("Bank"),
+        1 => Tr.Text("Money"), 2 => Tr.Text("tab.inventory"), 4 => Tr.Text("Special Items"), 5 => Tr.Text("quest.type_quest"), 8 => Tr.Text("Personal Storage"), 9 => Tr.Text("Trade Storage"), 10 => Tr.Text("Bank"),
         13 => Tr.Text("Kuku Pot"), 14 => Tr.Text("Default Equipment"), 15 => Tr.Text("Wardrobe"), 16 => Tr.Text("Food Storage"), 18 => Tr.Text("Collectibles Storage"),
         19 => Tr.Text("Gathering Storage"), 20 => Tr.Text("Bird Feeder"), _ => Tr.Format("port.bag", ("id", Item.Bag))
     };
@@ -46,7 +46,7 @@ public partial class StorageFilter(string name, ushort? Bag = null, bool Other =
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(Label))] private int count;
     public string Label => $"{Name} ({Count:N0})";
 }
-public enum AppPage { Inventory, Repurchase, Equipment, Backups, Skills, Knowledge, Challenges, Fishing, Map, Companions, Friendship, Database, Pets, Management, FieldTime, Collection, MapFragments, MapEnvironment, Doctor, Housing, Dyes, Furniture }
+public enum AppPage { Inventory, Repurchase, Equipment, Backups, Skills, Knowledge, Challenges, Fishing, Map, Companions, Friendship, Database, Pets, Management, FieldTime, Collection, MapFragments, MapEnvironment, Doctor, Housing, Dyes, Furniture, Pond, Insects }
 public static class AppPages
 {
     /// <summary>Every page in View menu order: its title key, which is also its help topic, and the name of its help text.</summary>
@@ -57,7 +57,8 @@ public static class AppPages
         (AppPage.Knowledge, "tab.knowledge", "knowledge"), (AppPage.Challenges, "Challenges", "challenges"), (AppPage.Fishing, "tab.fishing", "fishing"),
         (AppPage.Map, "map.group_places", "maps"), (AppPage.MapFragments, "map.group_fragments", "maps_fragments"), (AppPage.MapEnvironment, "map.group_environment", "maps_environment"),
         (AppPage.Companions, "companion.title", "companions"), (AppPage.Friendship, "npc.title", "npc"),
-        (AppPage.Pets, "companion.pets", "pets"), (AppPage.Management, "management.title", "management"), (AppPage.Housing, "housing.title", "housing"), (AppPage.Furniture, "furniture.title", "furniture"),
+        (AppPage.Pets, "companion.pets", "pets"), (AppPage.Housing, "housing.title", "housing"), (AppPage.Management, "management.title", "management"), (AppPage.Furniture, "furniture.title", "furniture"),
+        (AppPage.Pond, "pond.title", "pond"), (AppPage.Insects, "insect.title", "insect"),
         (AppPage.FieldTime, "fieldtime.title", "fieldtime"), (AppPage.Doctor, "ui.doctor", "doctor"), (AppPage.Backups, "tab.backup", "backup")
     ];
 }
@@ -110,7 +111,7 @@ public partial class MainViewModel : ObservableObject
     public AppPage SectionPage(AppPage page) => page switch
     {
         AppPage.Inventory => ItemPages[ItemPageIndex], AppPage.Equipment => CharacterPages[CharacterPageIndex], AppPage.Knowledge => JournalPages[JournalPageIndex], AppPage.Map => MapPages[MapPageIndex], AppPage.Companions => NpcPages[NpcPageIndex],
-        AppPage.FieldTime => MiscPages[MiscPageIndex], AppPage.Management => LifePages[LifePageIndex], _ => page
+        AppPage.FieldTime => MiscPages[MiscPageIndex], AppPage.Housing => LifePages[LifePageIndex], _ => page
     };
     // What a page switch changes: every IsX page test, so a new page needs no entry here, and the captions that follow the page.
     private static readonly string[] PageProperties = typeof(MainViewModel).GetProperties()
@@ -122,7 +123,7 @@ public partial class MainViewModel : ObservableObject
     public bool IsCharacter => Array.IndexOf(CharacterPages, CurrentPage) >= 0;
     public bool IsDyes => CurrentPage == AppPage.Dyes;
     // The pages whose tables can hide their pictures.
-    public bool IsPictured => IsItems || IsEquipment || IsDyes || IsPets || IsFishing;
+    public bool IsPictured => IsItems || IsEquipment || IsDyes || IsPets || IsFishing || IsFurniture || IsPond || IsInsects;
     public bool IsDatabase => CurrentPage == AppPage.Database;
     public bool IsItemEditor => IsInventory || IsRepurchase || IsEquipment;
     public bool IsInventory => CurrentPage == AppPage.Inventory;
@@ -162,7 +163,7 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private string socketInfo = Tr.Text("Select one item to edit sockets.");
     public IReadOnlyList<StorageFilter> StorageFilters { get; } = [
         new("map.all"), new("Equipment Window", Source: ItemSource.Equipment), new("tab.inventory", 2), new("quest.type_quest", 5), new("Personal Storage", 8), new("Wardrobe", 15),
-        new("Collectibles Storage", 18), new("Gathering Storage", 19), new("Food Storage", 16),
+        new("Special Items", 4), new("Collectibles Storage", 18), new("Gathering Storage", 19), new("Food Storage", 16),
         new("Bank", 10), new("Money", 1, Currency: true), new("Mercenary", Source: ItemSource.Mercenary), new("Other", Other: true)];
     // Damiane and Oongka carry their gear as mercenaries 4 and 6.
     public IReadOnlyList<StorageFilter> OwnerFilters { get; } = [new("map.all"), new("skills.character.0", Source: ItemSource.Equipment),
@@ -232,7 +233,9 @@ public partial class MainViewModel : ObservableObject
         }
     }
     public string SelectionTitle => selection.Length == 1 ? selection[0].Name : selection.Length == 0 ? Tr.Text("ui.select_item") : SelectionText;
-    public string EnchantHint => Tr.Format("equipment.enchant_hint", ("eligible", selection.Count(r => r.Item.EnchantLevel.HasValue)), ("total", selection.Length));
+    // Shown only while some of the selection has no stored enchant value, which the editor cannot set.
+    public string EnchantHint => selection.Count(r => r.Item.EnchantLevel.HasValue) is var eligible && eligible == selection.Length ? ""
+        : Tr.Format("equipment.enchant_hint", ("eligible", eligible), ("total", selection.Length));
     public string SelectionText => Tr.Format("port.selected", ("count", selection.Length.ToString("N0"))) + (selection.Any(r => !r.Item.CanEditQuantity)
         ? Tr.Format("port.restricted", ("count", selection.Count(r => !r.Item.CanEditQuantity).ToString("N0"))) : "");
 
@@ -361,7 +364,12 @@ public partial class MainViewModel : ObservableObject
             Status = Tr.Format("port.inventory_loaded", ("count", document.Items.Count.ToString("N0"))) + await ReadPagesAsync(loaded);
             if (createPristine)
             {
-                try { await Task.Run(() => SaveBackups.Pristine(path)); }
+                try
+                {
+                    await Task.Run(() => SaveBackups.Pristine(path, appDirectory: AppContext.BaseDirectory));
+                    try { await Task.Run(() => SaveBackups.MirrorPristine(path, AppContext.BaseDirectory)); }
+                    catch (Exception error) when (error is IOException or UnauthorizedAccessException) { Status += Tr.Text(" Secondary backup failed: ") + ErrorCodes.Describe(error); }
+                }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException) { Status += Tr.Text(" PRISTINE backup failed: ") + ErrorCodes.Describe(error); }
             }
             ReadBackups();

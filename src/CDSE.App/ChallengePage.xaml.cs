@@ -173,7 +173,7 @@ public partial class ChallengePage : UserControl
         CompleteSelected.Content = Tr.Text("challenge.complete_selected") + (leaves.Checkpoints?.Length > 0 ? $" ({leaves.Checkpoints.Length})" : "");
         // Only a reason the buttons stay off is worth a line under them.
         bool viewOnly = selected?.Root is uint root && !Completable(root);
-        EditNote.Text = viewOnly ? Tr.Text("challenge.view_only") : ""; EditNote.Visibility = viewOnly ? Visibility.Visible : Visibility.Collapsed;
+        EditNote.Text = viewOnly ? Tr.Text("challenge.view_only") : "";
     }
     private void OnSelected(object sender, RoutedPropertyChangedEventArgs<object> e) { if (!updating) { selected = e.NewValue as ChallengeNode; ShowDetails(); } }
     private void OnRowsSelected(object sender, SelectionChangedEventArgs e) => UpdateActions();

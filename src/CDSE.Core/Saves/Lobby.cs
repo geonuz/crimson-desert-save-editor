@@ -33,7 +33,8 @@ public sealed partial class SaveDocument
 
     /// <summary>The last number the game handed out: the lobby's counter, or a higher number this save already holds. Null without a lobby.</summary>
     public ulong? GeneratedNumber() => lobbyFile is null ? null : Math.Max(LobbyCounter(lobbyFile).Value, HighestNumber());
-    private ulong HighestNumber() => ObjectNumbers(CountedBlocks, "_itemNo", "_reserveItemNo", "_mercenaryNo").Where(n => n != ulong.MaxValue).Max();
+    // Decorations placed from the inventory keep their item, numbered from the counter, in FieldSaveData (a shop import numbers them anew).
+    private ulong HighestNumber() => ObjectNumbers(CountedBlocks, "_itemNo", "_reserveItemNo", "_mercenaryNo").Concat(PlacedItemNumbers(blob, Layout)).Where(n => n != ulong.MaxValue).Max();
 
     // Items and mercenaries share one number sequence whose counter sits in the slot's lobby.save, so new records take the
     // next numbers as the game would hand them out, and saving raises the lobby past them. Without a lobby they take the
@@ -78,7 +79,7 @@ public sealed partial class SaveDocument
             if (!File.Exists(path)) File.Move(prepared, path);
             else
             {
-                if (backup) SaveBackups.Create(path);
+                if (backup && SaveBackups.Create(path) is { } copy) LobbyBackup = (path, copy);
                 File.Replace(prepared, path, null);
             }
             return written;

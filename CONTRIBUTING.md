@@ -109,9 +109,9 @@ SaveUltimate: their updater takes only the `SaveUltimate-` package, requires
 A folder updated that way moves to `CDSE.exe` on its next update. Keep publishing the
 `SaveUltimate-` package as long as such versions may still update. From 1.10.0 the updater reads the
 release by repository ID, so a renamed repository does not affect it; older versions rely on GitHub's
-redirect from the old name, so never create a new repository under that name. Dye and house files are
-still written as `.sudye`/`.suhouse` so that 1.9.0 can open them; 1.10.0 also reads the `CDSE.Dye`/`CDSE.House`
-formats (`.cdsedye`/`.cdsehouse`) that a later version will write. The version is also part of the
+redirect from the old name, so never create a new repository under that name. House, dye and shop files
+share the `.cdse` extension; their `format` field (`CDSE.House`, `CDSE.Dye`, `CDSE.Shop`, see `CdseFiles`)
+says what a file holds. The version is also part of the
 game-data check, so each new version syncs once at its first start. Keep commits that
 change only documents local until the next release.
 

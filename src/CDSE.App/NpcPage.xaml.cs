@@ -77,8 +77,8 @@ public partial class NpcPage : UserControl
         Value.ItemsSource = Choices(row?.Record.Value);
         Value.SelectedItem = row?.Record is { Editable: true, Value: ulong value } ? (int)value : null;
         // Rows show no state column: the hint says why a row cannot be edited, or that applying also fixes the second record.
-        Hint.Text = row is null ? Tr.Text("npc.select") : !row.Record.Editable ? Tr.Text(row.Record.Value is null ? "npc.absent_hint" : "npc.unsupported_hint")
-            : row.Record.NeedsSync ? Tr.Text("npc.sync_needed") : "";
+        Hint.Text = row is null ? Tr.Text("npc.select") : row.Record is { Editable: true, NeedsSync: true } ? Tr.Text("npc.sync_needed") : "";
+        Block.Text = row is { Record.Editable: false } ? Tr.Text(row.Record.Value is null ? "npc.absent_hint" : "npc.unsupported_hint") : "";
         Hint.Visibility = Hint.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         // Keep the selected character's tab when the same NPC is refreshed after an edit.
         uint? tab = (Bonds.SelectedItem as BondEditor)?.Gauge.Playable;

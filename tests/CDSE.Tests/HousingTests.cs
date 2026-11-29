@@ -46,23 +46,24 @@ public sealed class HousingTests
     public void HouseFilesRefuseWhatTheyDoNotKnow()
     {
         Assert.ThrowsExactly<InvalidDataException>(() => HouseFiles.Read(Encoding.UTF8.GetBytes("{\"format\":\"other\"}")));
-        Assert.ThrowsExactly<InvalidDataException>(() => HouseFiles.Read(Encoding.UTF8.GetBytes("{\"format\":\"SaveUltimate.House\",\"version\":2,\"house\":{}}")));
+        Assert.ThrowsExactly<InvalidDataException>(() => HouseFiles.Read(Encoding.UTF8.GetBytes("{\"format\":\"CDSE.House\",\"version\":2,\"house\":{}}")));
         Assert.ThrowsExactly<InvalidDataException>(() => HouseFiles.Read(Encoding.UTF8.GetBytes("not json")));
         // Type definitions an import could not write.
         foreach (string types in new[] { """{"T":[["_a","int32",5,4,0]]}""", """{"T":[["_a","int32",0,0,0]]}""", """{"T":[["_a","int32",0,4,0],["_a","int32",0,4,0]]}""",
             """{"T":[]}""", """{"bad name":[["_a","int32",0,4,0]]}""", """{"T":[["_a","int32",0,4]]}""" })
-            Assert.ThrowsExactly<InvalidDataException>(() => HouseFiles.Read(Encoding.UTF8.GetBytes("""{"format":"SaveUltimate.House","version":1,"types":""" + types + ""","house":{}}""")), types);
+            Assert.ThrowsExactly<InvalidDataException>(() => HouseFiles.Read(Encoding.UTF8.GetBytes("""{"format":"CDSE.House","version":1,"types":""" + types + ""","house":{}}""")), types);
     }
 
     [TestMethod]
     [TestCategory("Unit")]
     public void HouseFilesHoldOnlyHouseParts()
     {
-        static byte[] File(string house, string types = "null") => Encoding.UTF8.GetBytes("""{"format":"SaveUltimate.House","version":1,"types":""" + types + ""","house":""" + house + "}");
+        static byte[] File(string house, string types = "null") => Encoding.UTF8.GetBytes("""{"format":"CDSE.House","version":1,"types":""" + types + ""","house":""" + house + "}");
         // A house part reads; other game records, a type of the file's own outside the part names, or a list the row has not do not.
         Assert.AreEqual(1, HouseFiles.Read(File("""{"_housingObjectSaveDataList":[{"$type":"HousingObjectSaveData","_housingObjectKey":16967}]}""")).Counts.Parts);
-        // So does the name a later version writes.
-        Assert.AreEqual(1, HouseFiles.Read(Encoding.UTF8.GetBytes("""{"format":"CDSE.House","version":1,"house":{"_housingObjectSaveDataList":[{"$type":"HousingObjectSaveData","_housingObjectKey":16967}]}}""")).Counts.Parts);
+        // The old SaveUltimate name is no longer read, and a shop file says what it holds.
+        Assert.ThrowsExactly<InvalidDataException>(() => HouseFiles.Read(Encoding.UTF8.GetBytes("""{"format":"SaveUltimate.House","version":1,"house":{}}""")));
+        Assert.AreEqual("This file holds shop decorations.", Assert.ThrowsExactly<InvalidDataException>(() => HouseFiles.Read(Encoding.UTF8.GetBytes("""{"format":"CDSE.Shop","version":1}"""))).Message);
         foreach (var (house, types) in new[]
         {
             ("""{"_housingObjectSaveDataList":[{"$type":"InventorySaveData"}]}""", "null"),
@@ -87,8 +88,8 @@ public sealed class HousingTests
         var house = (JsonObject)JsonNode.Parse("""{"_housingObjectSaveDataList":[{"$type":"HousingObjectSaveData","_housingObjectKey":16967,"_localTransform":[1,1,1,0,0,0,1,0.5,0,7]}]}""")!;
         var types = new[] { new ParcType("HousingObjectSaveData", [new("_housingObjectKey", "HousingObjectKey", 0, 2, 0, 0), new("_textureHousingObjectKeyList", "HousingObjectKey", 3, 2, 4096, 1)]) };
         using var temp = new TempFolder();
-        string path = temp.Named("house" + HouseFiles.Extension);
-        HouseFiles.Write(path, new(house, 1000258, "2.05.01", "suhouse", types));
+        string path = temp.Named("house" + CdseFiles.Extension);
+        HouseFiles.Write(path, new(house, 1000258, "2.05.01", "cdse", types));
         var back = HouseFiles.Read(path);
         Assert.AreEqual(house.ToJsonString(), back.House.ToJsonString());
         Assert.AreEqual((1000258u, "2.05.01"), (back.SourcePlot, back.GameVersion));

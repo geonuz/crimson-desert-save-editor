@@ -9,19 +9,22 @@ public sealed record GearSlot(int Number, uint[] Types, InventoryItem? Item, boo
 public sealed partial class SaveDocument
 {
     /// <summary>The groups an addition or removal works on. The story gives the dedicated mounts (Blackstar, A.T.A.G.).</summary>
-    public static string[] AddableGroups { get; } = ["pet", "horse", "special", "wagon", "ship"];
+    public static string[] AddableGroups { get; } = ["pet", "horse", "special", "wagon", "ship", "fish", "insect"];
     // The ship the ocean story gives first.
     private const uint StoryShip = 1004537;
 
-    /// <summary>The kinds of a group an addition can create: each one not in the roster, DLC ones only with the DLC.</summary>
+    /// <summary>The kinds of a group an addition can create: any kind, one the game has one of (<see cref="CompanionTypes.Single"/>)
+    /// only while not in the roster; DLC ones only with the DLC.</summary>
     public static uint[] CompanionChoices(string group, IEnumerable<Companion> roster)
     {
         if (group == "pet") return PetChoices(roster);
+        if (group is "fish" or "insect") return ResidentChoices(group, roster);
         var present = roster.Select(c => c.Key).ToHashSet();
-        return GearCatalog.Shared.Addable.GetValueOrDefault(group, []).Where(k => k != StoryShip && !present.Contains(k) && !(DlcContent.Hidden && DlcContent.Shared.Characters.Contains(k))).ToArray();
+        return GearCatalog.Shared.Addable.GetValueOrDefault(group, []).Where(k => k != StoryShip && CompanionTypes.Shared.Repeats(k, present)
+            && !(DlcContent.Hidden && DlcContent.Shared.Characters.Contains(k))).ToArray();
     }
-    // The story opens wagons and ships, so a save has to have one first.
-    public bool CanAddTo(string group) => group == "pet" ? CanAddPets : AddableGroups.Contains(group) && CanAddWorkers && MercenaryList(blob, Layout).Present &&
+    // The story opens wagons and ships, so a save has to have one first; a pet, fish or insect stands where one already does.
+    public bool CanAddTo(string group) => Residents.Contains(group) ? CanAddWorkers && Home(group) is not null : AddableGroups.Contains(group) && CanAddWorkers && MercenaryList(blob, Layout).Present &&
         (group is not ("wagon" or "ship") || ReadCompanions().Any(c => c.Group == group));
 
     /// <summary>Adds a pet or mount. A mount starts as one never called out: the record of a recruit and, for a ship, the gear it
@@ -30,6 +33,7 @@ public sealed partial class SaveDocument
     {
         string group = CompanionTypes.Shared.Group(key);
         if (group == "pet") return AddPet(key);
+        if (group is "fish" or "insect") return AddResident(key, group, ResidentChoices(group, ReadCompanions()));
         var before = ReadCompanions();
         if (!CompanionChoices(group, before).Contains(key)) throw new InvalidOperationException("This character cannot be added or is already in the roster.");
         if (!CanAddTo(group)) throw new InvalidOperationException("This save's format has no room for a new mount yet. Get one in the game first.");

@@ -62,12 +62,17 @@ public partial class MainViewModel
                 Tr.Text("Save Backup"), MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Yes);
             if (reply == MessageBoxResult.Cancel) { Status = Tr.Text("Save canceled."); return; }
             string? recovery = await Task.Run(() => document!.SaveTo(path, reply == MessageBoxResult.Yes, expected));
+            var lobby = document!.LobbyBackup;
             string warning = "";
-            if (recovery is not null)
+            try
             {
-                try { await Task.Run(() => SaveBackups.Mirror(path, recovery, AppContext.BaseDirectory)); }
-                catch (Exception error) when (error is IOException or UnauthorizedAccessException) { warning = Tr.Text(" Secondary backup failed: ") + ErrorCodes.Describe(error); }
+                await Task.Run(() =>
+                {
+                    if (recovery is not null) SaveBackups.Mirror(path, recovery, AppContext.BaseDirectory);
+                    if (lobby is { } copy) SaveBackups.Mirror(copy.Source, copy.Backup, AppContext.BaseDirectory);
+                });
             }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { warning = Tr.Text(" Secondary backup failed: ") + ErrorCodes.Describe(error); }
             savedInSession = true;
             Refresh(); ReadBackups();
             Status = Tr.Format("port.saved", ("path", document!.SourcePath)) + warning;
@@ -110,7 +115,7 @@ public partial class MainViewModel
     private async Task LocalBackupAsync() => await RunAsync(Tr.Text("Backing up to the local folder…"), async () =>
     {
         string path = document!.SourcePath;
-        string? backup = await Task.Run(() => SaveBackups.Create(path, SaveBackups.MirrorDirectory(path, AppContext.BaseDirectory)));
+        string? backup = await Task.Run(() => SaveBackups.Create(path, SaveBackups.OpenMirror(path, AppContext.BaseDirectory)));
         Status = backup is null ? Tr.Text("Save file not found on disk.") : Tr.Text("Backup location: ") + backup;
     });
 
@@ -121,8 +126,11 @@ public partial class MainViewModel
             Tr.Text("Set PRISTINE Reference"), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         await RunAsync(Tr.Text("Validating reference save…"), async () =>
         {
-            await Task.Run(() => SaveBackups.Pristine(document!.SourcePath, replace: true));
+            string path = document!.SourcePath;
+            await Task.Run(() => SaveBackups.Pristine(path, replace: true));
             ReadBackups(); Status = Tr.Text("PRISTINE reference updated.");
+            try { await Task.Run(() => SaveBackups.MirrorPristine(path, AppContext.BaseDirectory, replace: true)); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { Status += Tr.Text(" Secondary backup failed: ") + ErrorCodes.Describe(error); }
         });
     }
 

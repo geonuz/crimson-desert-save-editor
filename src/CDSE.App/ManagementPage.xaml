@@ -14,6 +14,7 @@
      <DataGridTextColumn Header="{local:Tr management.place}" Binding="{Binding Place}" Width="Auto" MinWidth="120"/>
      <DataGridTextColumn Header="{local:Tr management.running}" Binding="{Binding Running}" Width="Auto" MinWidth="80" ElementStyle="{StaticResource StatusText}"/>
      <DataGridTextColumn Header="{local:Tr management.level}" Binding="{Binding Level}" SortMemberPath="Record.Level" Width="Auto" MinWidth="80"/>
+     <DataGridTextColumn Header="{local:Tr management.decorations}" Binding="{Binding Record.Decorations, StringFormat=N0}" SortMemberPath="Record.Decorations" Width="Auto" MinWidth="80"/>
      <!-- Read-only shops in red, editable ones in yellow: the text says it too. -->
      <DataGridTextColumn Header="{local:Tr management.state}" Binding="{Binding Editing}" SortMemberPath="Record.Editable" Width="Auto" MinWidth="90">
       <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource error}"/>
@@ -29,7 +30,14 @@
      <ComboBox x:Name="LevelInput" IsEnabled="False" SelectionChanged="OnLevelChanged" AutomationProperties.Name="{local:Tr management.level}"/>
      <Button Style="{StaticResource AccentButton}" x:Name="Apply" Content="{local:Tr management.apply}" Click="OnApply" IsEnabled="False" Margin="0,6"/>
      <!-- Shown only for a shop that cannot be edited, in the same red as its state column. -->
-     <TextBlock x:Name="Hint" TextWrapping="Wrap" Margin="0,8" Visibility="Collapsed" Foreground="{DynamicResource error}"/>
+     <local:NoticeBox x:Name="Hint" Margin="0,8"/>
+     <!-- What is placed in the shop, to a file and back; positions are the world's, so a file fits its own shop only. -->
+     <TextBlock Text="{local:Tr management.decorate}" Style="{StaticResource SectionTitle}"/>
+     <UniformGrid Style="{StaticResource ButtonPair}">
+      <Button Style="{StaticResource PairButton}" x:Name="Export" Content="{local:Tr management.export}" Click="OnExport" IsEnabled="False"/>
+      <Button Style="{StaticResource PairAccent}" x:Name="Import" Content="{local:Tr management.import}" Click="OnImport" IsEnabled="False"/>
+     </UniformGrid>
+     <local:NoticeBox x:Name="DecorHint" Margin="0,8"/>
     </StackPanel>
    </ScrollViewer>
   </local:DetailSplit>

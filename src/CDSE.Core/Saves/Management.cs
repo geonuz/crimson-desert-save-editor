@@ -2,8 +2,9 @@ using System.Buffers.Binary;
 
 namespace CDSE.Core.Saves;
 
-/// <summary>A DLC business (sawmill, restaurant, forge, clothier) from the client's FactionManagement table. The table's two festivals are not businesses and are left out.</summary>
-public sealed record ManagementShop(ushort Key, string Name, string Region, uint PlaceKnowledge, string Kind, uint MaxLevel);
+/// <summary>A DLC business (sawmill, restaurant, forge, clothier) from the client's FactionManagement table. The table's two festivals
+/// are not businesses and are left out. Trigger is the gameplaytrigger of the place, which the decorations placed in the shop name.</summary>
+public sealed record ManagementShop(ushort Key, string Name, string Region, uint PlaceKnowledge, string Kind, uint MaxLevel, uint Trigger = 0);
 public sealed record ManagementCatalog(Dictionary<string, Dictionary<string, string>> Regions, ManagementShop[] Shops)
 {
     public static ManagementCatalog Shared { get; } = Embedded.Load<ManagementCatalog>("Management.json");
@@ -11,8 +12,9 @@ public sealed record ManagementCatalog(Dictionary<string, Dictionary<string, str
         ? names.GetValueOrDefault(language) ?? names.GetValueOrDefault("en") ?? region : region;
 }
 
-/// <summary>A business as the save holds it. Operating means the save has its record with a renown level.</summary>
-public sealed record ManagementState(ManagementShop Shop, bool InSave, uint? Level, uint? HighLevel, uint? Score, uint? RewardedLevel, string? CustomName, ulong? Customers)
+/// <summary>A business as the save holds it. Operating means the save has its record with a renown level. Decorations counts what
+/// is placed in the shop (parts not counted).</summary>
+public sealed record ManagementState(ManagementShop Shop, bool InSave, uint? Level, uint? HighLevel, uint? Score, uint? RewardedLevel, string? CustomName, ulong? Customers, int Decorations = 0)
 {
     public bool Operating => Level is not null;
     public bool Editable => Operating && Shop.MaxLevel > 0;
@@ -60,7 +62,9 @@ public sealed partial class SaveDocument
     private static ManagementState[] ManagementStates(byte[] blob, ParcLayout Layout)
     {
         var rows = ManagementRows(blob, Layout).ToDictionary(r => r.State.Shop.Key, r => r.State);
-        return [.. ManagementCatalog.Shared.Shops.Select(s => rows.GetValueOrDefault(s.Key) ?? new(s, false, null, null, null, null, null, null)),
+        var placed = Decorations(blob, Layout);
+        ManagementState Placed(ManagementState s) => s with { Decorations = s.Shop.Trigger == 0 ? 0 : placed.GetValueOrDefault(s.Shop.Trigger) };
+        return [.. ManagementCatalog.Shared.Shops.Select(s => Placed(rows.GetValueOrDefault(s.Key) ?? new(s, false, null, null, null, null, null, null))),
             .. rows.Values.Where(r => r.Operating && !ManagementCatalog.Shared.Shops.Any(s => s.Key == r.Shop.Key)).OrderBy(r => r.Shop.Key)];
     }
 

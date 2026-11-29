@@ -23,6 +23,11 @@ public static class GearCatalogBuilder
     // Slot sets of Blackstar, the ships and the A.T.A.G. Their parts are left out of the items an inventory can be given.
     private static bool PartSet(uint set) => set is 203 or 750 or >= 205 and <= 209;
     private static readonly Regex Tribe = new("^[a-z0-9_]+_(none|male|female)$"), Meshes = new(@"[A-Za-z0-9_/]+\.pac");
+    // Mercenaries (MercenaryInfo 70 melee and 71 ranged; not the festival's guest workers) can take the look of the player's armor in
+    // the slots of their set that the game dresses (2.06 slot: helm 3, body 4, hands 5, feet 6, cloak 15). The slot set is one for all;
+    // the catalog keeps only those slots of it.
+    private const uint OutfitSet = 701;
+    private static readonly int[] OutfitSlots = [3, 4, 5, 6, 15];
 
     public static JsonObject Build(GameFiles game)
     {
@@ -75,12 +80,26 @@ public static class GearCatalogBuilder
             mounts[key.ToString()] = new JsonArray(ClientTables.ItemU32(record, CharacterTribe), set);
             usedSets.Add(set);
         }
-        var usedTypes = usedSets.SelectMany(s => sets[s]).SelectMany(t => t).ToHashSet();
+        var outfits = new JsonObject();
+        foreach (uint key in CompanionTypes.Shared.Characters.Where(p => p.Value is 70 or 71).Select(p => p.Key).Order())
+        {
+            if (!characters.TryGetValue(key, out var record)) continue;
+            if (ClientTables.ItemU32(record, CharacterSlots) != OutfitSet) throw new InvalidDataException($"Mercenary {key} wears another slot set.");
+            outfits[key.ToString()] = ClientTables.ItemU32(record, CharacterTribe);
+        }
+        var outfitTypes = OutfitSlots.SelectMany(s => sets[OutfitSet][s]).ToHashSet();
+        if (OutfitSlots.Any(s => sets[OutfitSet][s].Length == 0)) throw new InvalidDataException("A mercenary outfit slot takes nothing.");
+        usedSets.Add(OutfitSet);
+        var companionTypes = usedSets.Where(s => s != OutfitSet).SelectMany(s => sets[s]).SelectMany(t => t).ToHashSet();
+        if (outfitTypes.Overlaps(companionTypes)) throw new InvalidDataException("A mercenary outfit type is also companion gear.");
+        var usedTypes = companionTypes.Concat(outfitTypes).ToHashSet();
         var wearables = new JsonObject();
         foreach (var (key, record) in items.OrderBy(p => p.Key))
         {
             uint type = ClientTables.ItemU32(record, ClientTables.ItemEquipType);
             if (!usedTypes.Contains(type)) continue;
+            // A look comes only from what the player can wear: broken armor and test gear have the type but are not worn.
+            if (outfitTypes.Contains(type) && record.Bytes.Span[record.Prefix + ClientTables.ItemEquipable] != 1) continue;
             var tribes = Named(record).Where(s => Tribe.IsMatch(s.Name)).Select(s => s.Key).Distinct().Order();
             wearables[key.ToString()] = new JsonArray(tribes.Prepend(type).Select(v => (JsonNode)v).ToArray());
         }
@@ -130,10 +149,11 @@ public static class GearCatalogBuilder
             ["colorGroups"] = Names("dyecolorgroup", 561, ClientTables.Records(source.Tables("dyecolorgroupinfo")).Keys),
             ["equipTypes"] = Names("equiptype", 0x2E0, usedTypes.Order()),
             ["addable"] = new JsonObject { ["horse"] = Addable("horse"), ["special"] = Addable("special"), ["wagon"] = Owns("wagon"), ["ship"] = Owns("ship") },
-            ["mounts"] = mounts, ["wearables"] = wearables, ["parts"] = parted, ["comes"] = comes,
+            ["mounts"] = mounts, ["outfits"] = new JsonObject { ["set"] = OutfitSet, ["slots"] = new JsonArray(OutfitSlots.Select(s => (JsonNode)s).ToArray()), ["characters"] = outfits },
+            ["wearables"] = wearables, ["parts"] = parted, ["comes"] = comes,
             ["services"] = new JsonArray(ClientTables.Records(source.Tables("stageinfo")).Where(p => Service.IsMatch(p.Value.Name)).Select(p => p.Key).Order().Select(k => (JsonNode)k).ToArray()),
             ["slots"] = new JsonObject(usedSets.Select(s => KeyValuePair.Create<string, JsonNode?>(s.ToString(),
-                new JsonArray(sets[s].Select(t => (JsonNode)new JsonArray(t.Select(v => (JsonNode)v).ToArray())).ToArray())))),
+                new JsonArray(sets[s].Select((t, i) => (JsonNode)new JsonArray((s == OutfitSet && !OutfitSlots.Contains(i) ? [] : t).Select(v => (JsonNode)v).ToArray())).ToArray())))),
             ["sourceSha256"] = source.Digests()
         };
     }

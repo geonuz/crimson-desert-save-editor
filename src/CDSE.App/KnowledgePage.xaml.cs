@@ -117,8 +117,9 @@ public partial class KnowledgePage : UserControl
         Level.IsEnabled = Apply.IsEnabled = settable;
         Level.SelectedItem = settable ? row!.Level : null;
         Hint.Text = selected.Length > 1 ? Tr.Format("knowledge.level_multiple", ("count", selected.Length))
-            : row is null ? Tr.Text("knowledge.level_select") : !row.Learned ? ""
-            : !settable ? Tr.Text("knowledge.level_unsupported") : "";
+            : row is null ? Tr.Text("knowledge.level_select") : "";
+        // An unlearned entry is the learn button away (blue); a learned one the editor cannot set stays red.
+        Block.Show(row is null ? "" : !row.Learned ? Tr.Format("knowledge.learn_first", ("button", Tr.Text("Learn Selected"))) : !settable ? Tr.Text("knowledge.level_unsupported") : "", info: row is { Learned: false });
         Hint.Visibility = Hint.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
     private void OnGroupSelected(object sender, RoutedPropertyChangedEventArgs<object> e)

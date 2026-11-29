@@ -5,14 +5,17 @@ using CDSE.Core.Saves;
 
 namespace CDSE.App;
 
-// The Life section (business renown, housing, the housing book) and the Misc section (skills learned by watching, world clock, Save Doctor).
+// The Housing section (houses, shop renown and decorations, the housing book, the camp pond and insect storage) and the Misc section (skills learned by watching, world clock, Save Doctor).
 public partial class MainViewModel
 {
     public bool IsManagement => CurrentPage == AppPage.Management;
     public bool IsHousing => CurrentPage == AppPage.Housing;
     public bool IsFieldTime => CurrentPage == AppPage.FieldTime;
+    public bool IsPond => CurrentPage == AppPage.Pond;
+    public bool IsInsects => CurrentPage == AppPage.Insects;
+    // The section was called Life; its entry and tabs keep that name in code.
     public bool IsLife => Array.IndexOf(LifePages, CurrentPage) >= 0;
-    private static readonly AppPage[] LifePages = [AppPage.Management, AppPage.Housing, AppPage.Furniture];
+    private static readonly AppPage[] LifePages = [AppPage.Housing, AppPage.Management, AppPage.Furniture, AppPage.Pond, AppPage.Insects];
     public bool IsMisc => Array.IndexOf(MiscPages, CurrentPage) >= 0;
     private static readonly AppPage[] MiscPages = [AppPage.FieldTime, AppPage.Doctor];
     public bool IsDoctor => CurrentPage == AppPage.Doctor;
@@ -43,7 +46,41 @@ public partial class MainViewModel
         });
     }
 
-    /// <summary>Writes the plot's house to a .suhouse file. The save is not changed.</summary>
+    /// <summary>Writes the shop's decorations to a .cdse file. The save is not changed.</summary>
+    public async Task ExportShopAsync(ushort shop, string path)
+    {
+        if (!CanSave()) return;
+        await RunAsync(Tr.Text("management.export"), async () =>
+        {
+            await Task.Run(() => ShopFiles.Write(path, document!.ExportShop(shop)));
+            Status = Tr.Format("management.exported", ("file", Path.GetFileName(path)));
+        });
+    }
+
+    /// <summary>Reads a shop file for a preview; null with the reason shown when it cannot be read.</summary>
+    public static ShopLayout? ReadShopFile(string path, out string problem)
+    {
+        problem = "";
+        try { return ShopFiles.Read(path); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            problem = Tr.Format("management.unreadable", ("reason", Tr.Text(error.Message)));
+            return null;
+        }
+    }
+
+    public async Task ImportShopAsync(ushort shop, ShopLayout layout)
+    {
+        if (!CanSave()) return;
+        var state = Management?.FirstOrDefault(r => r.Shop.Key == shop);
+        await EditAsync(Tr.Text("management.import"), () => Caption("management.import"), state is null ? null : () => new ManagementRow(state).Name, async () =>
+        {
+            Management = await Task.Run(() => document!.ImportShop(shop, layout));
+            Refresh(); Status = Tr.Text("management.imported");
+        });
+    }
+
+    /// <summary>Writes the plot's house to a .cdse file. The save is not changed.</summary>
     public async Task ExportHouseAsync(uint plot, string path)
     {
         if (!CanSave()) return;
@@ -67,7 +104,7 @@ public partial class MainViewModel
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            problem = Tr.Format("housing.unreadable", ("reason", error.Message));
+            problem = Tr.Format("housing.unreadable", ("reason", Tr.Text(error.Message)));
             return null;
         }
     }

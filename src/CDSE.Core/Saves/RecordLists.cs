@@ -6,6 +6,11 @@ internal sealed record ScalarValue(string Type, int Size, ulong Value, uint[]? E
 {
     internal static ScalarValue Remove { get; } = new("", 0, 0);
 }
+/// <summary>ListEdit changes: this exact dictionary as a row's change takes the row out of the list.</summary>
+internal static class ListRow
+{
+    internal static Dictionary<string, ScalarValue> Delete { get; } = [];
+}
 internal sealed record ListEdit(SaveField Field, string Type, string Key, Dictionary<uint, Dictionary<string, ScalarValue>> Changes, bool CloneLast = false,
     Func<byte[], ParcType, SaveField, Dictionary<string, ReadOnlyMemory<byte>>>? Salvage = null);
 
@@ -106,7 +111,8 @@ internal static class RecordLists
         // Indexed lists hold an id per row and a next id, which rows rebuilt from their fields would lose.
         if (field.MetaKind != 6) throw new InvalidDataException("Unsupported record list.");
         var records = field.Elements(type.Name).ToDictionary(r => Identity(raw, r.ChildFields.Named(edit.Key)), r => (SaveField?)r);
-        foreach (uint key in edit.Changes.Keys.Except(records.Keys).Order())
+        foreach (uint key in edit.Changes.Where(p => ReferenceEquals(p.Value, ListRow.Delete)).Select(p => p.Key)) records.Remove(key);
+        foreach (uint key in edit.Changes.Where(p => !ReferenceEquals(p.Value, ListRow.Delete)).Select(p => p.Key).Except(records.Keys).Order())
             records.Add(key, edit.CloneLast ? field.ListElements.LastOrDefault() ?? throw new InvalidDataException("Missing insertion template.") : null);
         return ListBytes(start, type, typeIndex, records.Select(pair =>
         {

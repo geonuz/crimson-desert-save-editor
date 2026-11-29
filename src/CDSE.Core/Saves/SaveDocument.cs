@@ -72,7 +72,25 @@ public sealed partial class SaveDocument
     {
         if (!SupportedGameVersion(SavedGameVersion(raw, layout))) throw new InvalidDataException("Saves from game version 1.x are not supported.");
     }
-    internal static bool SupportedGameVersion(uint version) => version is 0 or >= 2 << 16;
+    public static bool SupportedGameVersion(uint version) => version is 0 or >= 2 << 16;
+    /// <summary>"2.06.00" for 2.06.00; the inverse of <see cref="ParseGameVersion"/>.</summary>
+    public static string FormatGameVersion(uint version) => $"{version >> 16}.{(version >> 8) & 255:00}.{version & 255:00}";
+    public static uint ParseGameVersion(string text)
+    {
+        uint[] parts = text.Split('.').Select(uint.Parse).ToArray();
+        return parts[0] << 16 | parts[1] << 8 | parts[2];
+    }
+
+    /// <summary>The game version that last saved the file (0 when the save does not record it), or null when it cannot be read.</summary>
+    public static uint? ReadGameVersion(string path)
+    {
+        try
+        {
+            byte[] raw = SaveContainer.Decode(File.ReadAllBytes(path)).Blob;
+            return SavedGameVersion(raw, ParcLayout.Parse(raw));
+        }
+        catch (Exception error) when (error is not OutOfMemoryException) { return null; }
+    }
 
     // (major << 16) | (minor << 8) | patch, or 0 for a save that does not record it.
     internal static uint SavedGameVersion(byte[] raw, ParcLayout layout)
@@ -284,9 +302,13 @@ public sealed partial class SaveDocument
         SavedPosition = Position;
     }
 
+    /// <summary>The lobby backup the last <see cref="SaveTo"/> made, for the caller to copy to the app folder too.</summary>
+    public (string Source, string Backup)? LobbyBackup { get; private set; }
+
     public string? SaveTo(string destination, bool backup = true, byte[]? expectedDestinationHash = null)
     {
         destination = Path.GetFullPath(destination);
+        LobbyBackup = null;
         if (destination.Equals(SourcePath, StringComparison.OrdinalIgnoreCase))
             expectedDestinationHash = SHA256.HashData(originalFile);
         string prepared = Path.Combine(Path.GetDirectoryName(destination)!, $".prepared-{Guid.NewGuid():N}.save");

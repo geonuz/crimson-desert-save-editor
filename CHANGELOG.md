@@ -4,12 +4,30 @@
 
 ### New
 
-- **Life → Furniture Catalog:** a new tab lists every piece of furniture in the game's furniture catalog (2.06) with its placement cost in camp currencies and its stats (Service, Logging, Smithing and more). Filter by tab, registration or stat, and register pieces you have not registered yet, one by one or all those shown. No item is needed.
+- **Housing → Furniture Catalog:** a new tab lists every piece of furniture in the game's furniture catalog (2.06) with its placement cost in camp currencies and its stats (Service, Logging, Smithing and more). Filter by tab, registration or stat, and check the pieces you have not registered yet and register them together. No item is needed.
+- **Housing → Shop:** export the decorations placed in a shop to a file and import them into the same shop, in this save or another. They go in as placed from the furniture catalog, so taking them in gives no item.
+- **Housing → Pond, Insect Enclosure:** new tabs list the fish in the camp pond and the insects in the insect enclosure, with the game's count of 30 and of Special Creatures. Add the kinds the game takes as items, up to 30 and one of each Special Creature, or remove them. The game has to have put one there first.
+- **Pets & Mounts:** a kind you already have can be added again, except the ones the game has only one of, such as the legendary horses Royler, Rokade and Camora, Phoenix or Flagship of the East.
+- **NPC → Mercenaries:** Apply Appearance gives a melee or ranged mercenary the look of any helmet, armor, gloves, shoes or cloak it can wear. An item you have is copied as the game does and stays yours; when you have dyed one, you choose its colors or the default ones. × takes one look off, Reset Appearance all of them. Men wear men’s clothes and women women’s; festival recruits do not change their look.
+- **Select save file:** each save shows the game version that last saved it. A green mark is the version this release was checked against; a yellow one is another version, which asks before it opens; a red one is 1.x, which cannot be opened.
 
 ### Fixed
 
-- **Life → Housing:** `.shimport` layouts that leave a material slot empty can now be imported; they were reported as damaged.
-- **Life → Housing:** imported `.shimport` layouts no longer put room wallpaper on outside walls, a ceiling over open terraces or floor openings away from the stairs.
+- **Housing → House:** `.shimport` layouts that leave a material slot empty can now be imported; they were reported as damaged.
+- **Housing → House:** imported `.shimport` layouts no longer put room wallpaper on outside walls, a ceiling over open terraces or floor openings away from the stairs.
+- **Backup/Restore:** a game slot's backups now sit in one `backups` folder beside the slot folders, one folder per slot; the game deleted them from the slot folder whenever it saved there. PRISTINE and lobby backups now also get a copy in the editor's `backups/` folder, whose folders are now named by account and slot instead of a hash. Backups in the old places move over when the save is opened.
+- **Items → Inventory:** the Special Items bag that 2.06 added for DLC and Drops rewards now shows by name and has its own storage filter; it showed as Storage 4.
+- **Knowledge:** removing a knowledge now also removes the record of how it was learned, so learning it again records it anew.
+- **Housing → House:** structures no longer count path tiles. Structures and placed items now add up to the game’s Installed count, shown in its own column, and the details list both by kind.
+- **Select save file:** the right-click menu (Load Save, Open File Location, Copy File Path) is now translated; it showed in English in every language.
+
+### Other
+
+- **Housing:** the Life menu is now called Housing; its tabs are House (was Housing), Shop (was Business), Furniture Catalog, Pond and Insect Enclosure.
+- **All tabs:** when something cannot be done yet, such as adding to an empty pond, editing fishing records before the first catch or adding a mercenary to a save that has none, the reason now shows in a red box, or a blue one when a button in the editor does it (such as activating a plot first). What holds back a whole tab shows in a banner under the tab's header.
+- **Files:** houses, dyes and shop decorations are now all exported as `.cdse` files, and an import of the wrong kind says what the file holds. `.suhouse` and `.sudye` files are no longer read.
+- **NPC → Mercenaries:** the details show the mercenary’s introduction under the picture instead of the list of level, stats and skills.
+- **NPC → Mercenaries:** shop staff are no longer listed; nothing about them can be changed.
 
 ## [1.10.0]
 

@@ -134,6 +134,9 @@ internal static class ClientTables
     // More of the fixed block: the equipment type (u32, 0 for others), the tag an Abyss Gear fits by (u32) and how many charges
     // the item holds (u32, 1 for most). The pickup bag (u16) is counted from the record's end.
     public const int ItemEquipType = 72, ItemGearTag = 116, ItemCharges = 141, ItemPickupBagFromEnd = 24;
+    // 1 when the player can wear the item (2.06): every armor Kliff wears and every look the game put on a mercenary. Broken armor
+    // ("it cannot be worn"), development and QA gear, and mount, pet and ship gear have 0.
+    public const int ItemEquipable = 34;
     public static uint ItemU32(ClientRecord record, int offset) => new ClientReader(record.Bytes, record.Prefix + offset).U32();
     public static ushort PickupBag(ClientRecord record) => new ClientReader(record.Bytes, record.Bytes.Length - ItemPickupBagFromEnd).U16();
     // The gear tags each equipment type takes: EquipTypeInfo holds them 51 bytes in, right before the type's name.

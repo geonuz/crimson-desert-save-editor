@@ -128,9 +128,9 @@ public partial class DyePage : UserControl
         Import.IsEnabled = Model.HasDocument && Model.CanDye;
         ExportSet.IsEnabled = rows.Any(r => r.Owner is 1 or 2 or 3);
         foreach (var item in ExportSet.ContextMenu.Items.OfType<MenuItem>()) item.IsEnabled = rows.Any(r => r.Owner == (int)item.Tag);
-        Hint.Text = !Model.HasDocument || Model.CanDye ? "" : Tr.Text("dye.first");
-        Hint.Visibility = Hint.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-        Import.ToolTip = Hint.Text.Length == 0 ? Tr.Text("dye.import_hint") : Hint.Text;
+        // A save without dyes holds back importing on the whole tab.
+        Header.Notice.Show(!Model.HasDocument || Model.CanDye ? "" : Tr.Text("dye.first"));
+        Import.ToolTip = Header.Notice.Text.Length == 0 ? Tr.Text("dye.import_hint") : Header.Notice.Text;
         Filter(); Ui.FitAutoColumns(Rows);
     }
     private void Filter()
@@ -180,7 +180,7 @@ public partial class DyePage : UserControl
     private void Export(IEnumerable<DyeRow> items, string name)
     {
         var entries = items.Select(r => r.Entry).ToArray();
-        var dialog = new SaveFileDialog { Filter = Tr.Text("dye.filter"), DefaultExt = DyeFiles.Extension, AddExtension = true, FileName = name + DyeFiles.Extension, OverwritePrompt = true };
+        var dialog = new SaveFileDialog { Filter = Tr.Text("dye.filter"), DefaultExt = CdseFiles.Extension, AddExtension = true, FileName = name + CdseFiles.Extension, OverwritePrompt = true };
         if (entries.Length > 0 && dialog.ShowDialog() == true) Model.ExportDyes(dialog.FileName, entries);
     }
     private void OnImport(object sender, RoutedEventArgs e) => Open(Import);

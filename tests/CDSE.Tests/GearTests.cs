@@ -31,6 +31,12 @@ public sealed class GearTests
             Assert.AreEqual(gear.Length, gear.SelectMany(k => Enumerable.Range(0, catalog.SlotsOf(character).Length).Where(s => catalog.CanWear(character, s, k))).Distinct().Count(), $"{character}");
         Assert.IsTrue(catalog.Addable["ship"].All(catalog.Comes.ContainsKey));
         Assert.IsTrue(catalog.Addable["wagon"].Length > 0 && catalog.Services.Count > 0 && catalog.Parts.Keys.All(catalog.Wearables.ContainsKey) && catalog.Parts.Values.All(c => c > 0));
+        // A mercenary's look comes only from what the player can wear: the Demeniss council robe, not broken Noble Cloth Armor
+        // ("it cannot be worn") or QA gloves, which have the armor and gloves types too.
+        Assert.AreEqual(38, catalog.Outfits.Characters.Count);
+        Assert.IsTrue(catalog.Outfits.Characters.Keys.Any(c => catalog.CanDress(c, 4, 1004500)));
+        foreach (var (item, slot) in new[] { (114613u, 4), (1000925u, 5) })
+            Assert.IsFalse(catalog.Outfits.Characters.Keys.Any(c => catalog.CanDress(c, slot, item)), $"{item}");
     }
 
     [TestMethod]
@@ -43,7 +49,7 @@ public sealed class GearTests
             new(item, "", [])
         ];
         using var temp = new TempFolder();
-        string path = temp.Named("a" + DyeFiles.Extension);
+        string path = temp.Named("a" + CdseFiles.Extension);
         DyeFiles.Write(path, entries);
         var back = DyeFiles.Read(path);
         Assert.AreEqual(2, back.Length);
@@ -61,9 +67,9 @@ public sealed class GearTests
         CollectionAssert.AreEqual(entries[1].Parts, DyeFiles.FromCode(code[DyeFiles.CodePrefix.Length..])[1].Parts);
         foreach (string wrong in new[] { "", "CDSE-DYE:", "hello", "CDSE-DYE:!!!!", DyeFiles.CodePrefix + Convert.ToBase64String(Encoding.UTF8.GetBytes(text)), code[..^8] })
             Assert.ThrowsExactly<InvalidDataException>(() => DyeFiles.FromCode(wrong), wrong);
-        // The name a later version writes reads too.
-        Assert.AreEqual(2, DyeFiles.Read(Encoding.UTF8.GetBytes(text.Replace("SaveUltimate.Dye", "CDSE.Dye"))).Length);
-        foreach (string damaged in new[] { "", "[]", "{}", text.Replace("SaveUltimate.Dye", "Other"), text.Replace("\"version\": 1", "\"version\": 2"), text.Replace("#0102FF", "#0102F"), text.Replace("\"part\": 11", "\"part\": 12"),
+        // Another kind of CDSE file says what it holds; the old SaveUltimate name is no longer read.
+        Assert.AreEqual("This file holds a house.", Assert.ThrowsExactly<InvalidDataException>(() => DyeFiles.Read(Encoding.UTF8.GetBytes(text.Replace("CDSE.Dye", "CDSE.House")))).Message);
+        foreach (string damaged in new[] { "", "[]", "{}", text.Replace("CDSE.Dye", "Other"), text.Replace("CDSE.Dye", "SaveUltimate.Dye"), text.Replace("\"version\": 1", "\"version\": 2"), text.Replace("#0102FF", "#0102F"), text.Replace("\"part\": 11", "\"part\": 12"),
             text.Replace("\"material\": 10", "\"material\": 70000"), text.Replace("\"grime\": 0", "\"grime\": 256"), text[..^20] })
             Assert.ThrowsExactly<InvalidDataException>(() => DyeFiles.Read(Encoding.UTF8.GetBytes(damaged)), damaged);
     }

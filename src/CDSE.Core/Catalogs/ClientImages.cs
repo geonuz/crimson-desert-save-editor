@@ -90,7 +90,7 @@ internal static class ClientImages
         // The picture the game's own lists show a pet, mount or mercenary by: a cut-out per color for animals, and for people a
         // square of their journal picture named in cd_image_portrait_*.xml.
         var characters = Records("characterinfo");
-        foreach (uint key in CompanionTypes.Shared.Characters.Keys.Where(k => CompanionTypes.Shared.Group(k) is "pet" or "horse" or "special" or "dedicated" or "wagon" or "ship" or "domestic" or "mercenary"))
+        foreach (uint key in CompanionTypes.Shared.Characters.Keys.Where(k => CompanionTypes.Shared.Group(k) is "pet" or "horse" or "special" or "dedicated" or "wagon" or "ship" or "domestic" or "fish" or "insect" or "mercenary"))
         {
             if (!characters.TryGetValue(key, out var record)) continue;
             string symbol = symbols.GetValueOrDefault(new ClientReader(record.Bytes, record.Prefix + CharacterPortrait).U32(), "");

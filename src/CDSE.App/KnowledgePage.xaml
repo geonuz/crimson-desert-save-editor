@@ -64,6 +64,7 @@
      <Button x:Name="Maximum" Style="{StaticResource AccentButton}" Content="{local:Tr 'Apply Maximum Level'}" Click="OnMaximum" IsEnabled="False" Margin="0,0,0,8"/>
     </WrapPanel>
     <TextBlock x:Name="Hint" TextWrapping="Wrap" Style="{StaticResource SecondaryText}"/>
+    <local:NoticeBox x:Name="Block"/>
    </StackPanel>
   </Grid>
  </Grid>

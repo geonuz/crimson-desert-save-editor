@@ -4,12 +4,30 @@
 
 ### Neu
 
-- **Alltag → Möbelkatalog:** Ein neuer Tab zeigt alle Möbel des Möbelkatalogs im Spiel (2.06) mit Platzierungskosten in Lagerwährungen und Werten (Kundenbedienung, Holzfällen, Schmiedekunst usw.). Filtern Sie nach Tab, Registrierung oder Wert und registrieren Sie Möbel einzeln oder alle angezeigten. Der Gegenstand wird nicht benötigt.
+- **Wohn-System → Möbelkatalog:** Ein neuer Tab zeigt alle Möbel des Möbelkatalogs im Spiel (2.06) mit Platzierungskosten in Lagerwährungen und Werten (Kundenbedienung, Holzfällen, Schmiedekunst usw.). Filtern Sie nach Tab, Registrierung oder Wert und haken Sie nicht registrierte Möbel an, um sie gemeinsam zu registrieren. Der Gegenstand wird nicht benötigt.
+- **Wohn-System → Laden:** Die in einem Laden platzierte Dekoration lässt sich in eine Datei exportieren und in denselben Laden importieren, in diesem oder einem anderen Spielstand. Sie kommen als aus dem Möbelkatalog platziert hinein; beim Aufnehmen entsteht kein Gegenstand.
+- **Wohn-System → Teich, Insektenkäfig:** Neue Tabs zeigen die Fische im Lagerteich und die Insekten im Insektenkäfig, dazu wie im Spiel die Belegung von 30 und die Zahl der legendären Kreaturen. Fügen Sie die Arten hinzu, die das Spiel als Gegenstand annimmt – bis 30 und von jeder legendären Kreatur eine – oder entfernen Sie sie. Das Spiel muss zuerst eines dort hineingesetzt haben.
+- **Haustiere und Transportmittel:** Eine Art, die schon vorhanden ist, lässt sich erneut hinzufügen, außer denen, die es im Spiel nur einmal gibt, etwa die legendären Pferde Royler, Rokade und Camora, Phönix oder Kommandoschiff des Ostens.
+- **NPC → Söldner:** Aussehen anwenden gibt einem Nah- oder Fernkampfsöldner das Aussehen jedes Helms, jeder Rüstung, jedes Handschuhs, Schuhs oder Umhangs, den er tragen kann. Ein eigener Gegenstand wird wie im Spiel übernommen und bleibt dir; hast du einen gefärbt, wählst du seine Farben oder die Standardfarben. × legt ein Aussehen ab, Erscheinungsbild zurücksetzen alle. Männer tragen Männerkleidung, Frauen Frauenkleidung; Festrekruten ändern ihr Aussehen nicht.
+- **Spielstand wählen:** Jeder Spielstand zeigt die Spielversion, die ihn zuletzt gespeichert hat. Grün ist die Version, mit der diese Version geprüft wurde; gelb eine andere Version, die vor dem Öffnen nachfragt; rot ist 1.x, das sich nicht öffnen lässt.
 
 ### Behoben
 
-- **Alltag → Wohn-System:** `.shimport`-Layouts mit leerem Materialplatz lassen sich jetzt importieren; sie galten als beschädigt.
-- **Alltag → Wohn-System:** importierte `.shimport`-Layouts haben keine Zimmertapete mehr an Außenwänden, keine Decke über offenen Terrassen und keine Bodenöffnungen abseits der Treppen.
+- **Wohn-System → Haus:** `.shimport`-Layouts mit leerem Materialplatz lassen sich jetzt importieren; sie galten als beschädigt.
+- **Wohn-System → Haus:** importierte `.shimport`-Layouts haben keine Zimmertapete mehr an Außenwänden, keine Decke über offenen Terrassen und keine Bodenöffnungen abseits der Treppen.
+- **Sicherung/Wiederherstellung:** Sicherungen eines Spielplatzes liegen jetzt in einem gemeinsamen Ordner `backups` neben den Slot-Ordnern, ein Ordner je Slot; das Spiel löschte sie aus dem Slot-Ordner, sobald es dort speicherte. PRISTINE- und Lobby-Sicherungen bekommen jetzt auch eine Kopie im Ordner `backups/` des Editors, dessen Unterordner jetzt nach Konto und Slot statt nach einem Hash benannt sind. Sicherungen an den alten Orten werden beim Öffnen des Spielstands verschoben.
+- **Gegenstände → Inventar:** Die Tasche Spezialgegenstände, die 2.06 für DLC- und Drops-Belohnungen eingeführt hat, erscheint mit Namen statt als Lager 4 und hat einen eigenen Lagerfilter.
+- **Wissen:** Wird Wissen entfernt, wird auch festgehalten, wie es gelernt wurde, entfernt; erneut gelernt, wird es neu festgehalten.
+- **Wohn-System → Haus:** Bauwerke zählen keine Wegfelder mehr. Bauwerke und platzierte Objekte ergeben jetzt die Zahl Platziert des Spiels, die eine eigene Spalte hat, und die Details listen beide nach Art auf.
+- **Spielstand wählen:** Das Rechtsklickmenü (Spielstand öffnen, Dateispeicherort öffnen, Dateipfad kopieren) ist jetzt übersetzt; es erschien in jeder Sprache auf Englisch.
+
+### Sonstiges
+
+- **Wohn-System:** Das Menü Alltag heißt jetzt Wohn-System; seine Tabs sind Haus (bisher Wohn-System), Laden (bisher Geschäft), Möbelkatalog, Teich und Insektenkäfig.
+- **Alle Tabs:** Was noch nicht geht – etwa in einen leeren Teich setzen, Angelrekorde vor dem ersten Fang bearbeiten oder einen Söldner in einem Spielstand ohne Söldner hinzufügen –, zeigt den Grund jetzt in einem roten Kasten, oder in einem blauen, wenn eine Schaltfläche im Editor es erledigt (etwa zuerst das Grundstück aktivieren). Was einen ganzen Tab sperrt, steht als Leiste unter dessen Kopfzeile.
+- **Dateien:** Häuser, Färbungen und Ladendekorationen werden jetzt alle als `.cdse`-Dateien exportiert, und ein Import der falschen Art sagt, was die Datei enthält. `.suhouse`- und `.sudye`-Dateien werden nicht mehr gelesen.
+- **NPC → Söldner:** Die Details zeigen die Vorstellung des Söldners unter dem Bild statt der Liste von Stufe, Werten und Fertigkeiten.
+- **NPC → Söldner:** Ladenpersonal wird nicht mehr aufgeführt; an ihm lässt sich nichts ändern.
 
 ## [1.10.0]
 

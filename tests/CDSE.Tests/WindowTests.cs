@@ -13,6 +13,26 @@ namespace CDSE.Tests;
 [TestClass]
 public sealed class WindowTests
 {
+    [TestMethod]
+    public void SaveListSortsGameVersionsIntoOpenWarnAndRefuse()
+    {
+        string target = typeof(MainViewModel).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
+            .Cast<System.Reflection.AssemblyMetadataAttribute>().First(a => a.Key == "GameVersion").Value!;
+        uint tested = SaveDocument.ParseGameVersion(target);
+        Assert.AreEqual(target, SaveDocument.FormatGameVersion(tested));
+        Assert.AreEqual("1.14.00", SaveDocument.FormatGameVersion(69120));
+        Assert.AreEqual(VersionFit.Match, SlotVersionRow.FitOf(tested));
+        Assert.AreEqual(VersionFit.Differs, SlotVersionRow.FitOf(tested + 1), "A newer patch is a warning.");
+        Assert.AreEqual(VersionFit.Differs, SlotVersionRow.FitOf(2 << 16), "An older 2.x is a warning.");
+        Assert.AreEqual(VersionFit.Differs, SlotVersionRow.FitOf(0), "A save that does not record its version is a warning.");
+        Assert.AreEqual(VersionFit.Unsupported, SlotVersionRow.FitOf(69120));
+        Assert.AreEqual(VersionFit.Unreadable, SlotVersionRow.FitOf(null));
+        using var temp = new TempFolder();
+        File.WriteAllBytes(temp.Named("broken.save"), new byte[256]);
+        Assert.IsNull(SaveDocument.ReadGameVersion(temp.Named("broken.save")));
+        Assert.IsNull(SaveDocument.ReadGameVersion(temp.Named("missing.save")));
+    }
+
     [STATestMethod]
     [TestCategory("UI")]
     [DoNotParallelize]

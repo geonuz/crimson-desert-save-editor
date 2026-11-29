@@ -10,6 +10,10 @@
     "fre_npc.paloc": "ec8d8ecef9fde12ad7b5a6c4ae13c00f8705b04613b59fb97d2310976a06a5f8",
     "ger_character.paloc": "76f1646ca99ec987efedd70dfc38fff2a83825fa85e7a4e26405a86b733c1590",
     "ger_npc.paloc": "cdf826a936f700b12c8f43e5c7a78ff49d4c7b050c46376dc3af336d169438a6",
+    "iteminfo.dlc_01.staticinfobody": "7a6ceac0ea71f3c0c12e56e14a5088b43ba6978ce105baa419b438c2b8949580",
+    "iteminfo.dlc_01.staticinfoheader": "c761be451f7d6e2526797abbc66601787096c1ace28b6d1a50175fac8f604018",
+    "iteminfo.staticinfobody": "7dd8fc0e390a9587eceadc15fe53b0c3ecd13c6c374d14f5c66d8adb07fe3f59",
+    "iteminfo.staticinfoheader": "9f2a0b82d3d663448b23295c3fad43157ebccaca99c28e5e7f25426e6ff8c8d2",
     "jpn_character.paloc": "275100995945dce1cf73a5c85f608e51412e50a82fbf2b83cc5ee2229189afa9",
     "jpn_npc.paloc": "a0abc0f833a2c5cba4268cb2494fd1521d92153573a4902542310378757c2240",
     "knowledgegroupinfo.dlc_01.staticinfobody": "7cb78697d49ab95225183865a6e6933d66667c66520a93c3b4275f05da681380",
@@ -2633,6 +2637,777 @@
       1004254
     ]
   },
+  "residents": {
+    "30051": {
+      "item": 1001134,
+      "unique": false
+    },
+    "35223": {
+      "item": 29820,
+      "unique": true
+    },
+    "35234": {
+      "item": 29513,
+      "unique": false
+    },
+    "39101": {
+      "item": 29501,
+      "unique": false
+    },
+    "39102": {
+      "item": 29502,
+      "unique": false
+    },
+    "39103": {
+      "item": 29503,
+      "unique": false
+    },
+    "39104": {
+      "item": 29504,
+      "unique": false
+    },
+    "39105": {
+      "item": 29505,
+      "unique": false
+    },
+    "39106": {
+      "item": 29506,
+      "unique": false
+    },
+    "39107": {
+      "item": 29507,
+      "unique": true
+    },
+    "39109": {
+      "item": 29509,
+      "unique": true
+    },
+    "39111": {
+      "item": 29511,
+      "unique": false
+    },
+    "1000389": {
+      "item": 29801,
+      "unique": false
+    },
+    "1000391": {
+      "item": 29802,
+      "unique": false
+    },
+    "1000393": {
+      "item": 29803,
+      "unique": false
+    },
+    "1000781": {
+      "item": 1001245,
+      "unique": false
+    },
+    "1000786": {
+      "item": 1001241,
+      "unique": false
+    },
+    "1000787": {
+      "item": 1001238,
+      "unique": false
+    },
+    "1000811": {
+      "item": 1001307,
+      "unique": false
+    },
+    "1000852": {
+      "item": 1001135,
+      "unique": false
+    },
+    "1000853": {
+      "item": 1001233,
+      "unique": false
+    },
+    "1000856": {
+      "item": 1001198,
+      "unique": false
+    },
+    "1000857": {
+      "item": 1001231,
+      "unique": false
+    },
+    "1000885": {
+      "item": 1001239,
+      "unique": false
+    },
+    "1000886": {
+      "item": 1001237,
+      "unique": false
+    },
+    "1000887": {
+      "item": 1001312,
+      "unique": false
+    },
+    "1000907": {
+      "item": 1000582,
+      "unique": false
+    },
+    "1000909": {
+      "item": 1000583,
+      "unique": false
+    },
+    "1000925": {
+      "item": 1001741,
+      "unique": false
+    },
+    "1000969": {
+      "item": 1001292,
+      "unique": false
+    },
+    "1000998": {
+      "item": 1001323,
+      "unique": false
+    },
+    "1001051": {
+      "item": 1001244,
+      "unique": false
+    },
+    "1001139": {
+      "item": 1001859,
+      "unique": false
+    },
+    "1001147": {
+      "item": 1001860,
+      "unique": false
+    },
+    "1001148": {
+      "item": 1001861,
+      "unique": false
+    },
+    "1001151": {
+      "item": 1000020,
+      "unique": false
+    },
+    "1001153": {
+      "item": 1000025,
+      "unique": false
+    },
+    "1001163": {
+      "item": 1000035,
+      "unique": false
+    },
+    "1001164": {
+      "item": 1000042,
+      "unique": false
+    },
+    "1001166": {
+      "item": 1000055,
+      "unique": false
+    },
+    "1001167": {
+      "item": 1000680,
+      "unique": false
+    },
+    "1001174": {
+      "item": 1000056,
+      "unique": false
+    },
+    "1001176": {
+      "item": 1000075,
+      "unique": false
+    },
+    "1001177": {
+      "item": 1000079,
+      "unique": false
+    },
+    "1001179": {
+      "item": 1000119,
+      "unique": false
+    },
+    "1001183": {
+      "item": 29804,
+      "unique": false
+    },
+    "1001185": {
+      "item": 29805,
+      "unique": false
+    },
+    "1001191": {
+      "item": 29806,
+      "unique": false
+    },
+    "1001192": {
+      "item": 29809,
+      "unique": false
+    },
+    "1001193": {
+      "item": 29810,
+      "unique": false
+    },
+    "1001200": {
+      "item": 29811,
+      "unique": false
+    },
+    "1001204": {
+      "item": 1000126,
+      "unique": false
+    },
+    "1001208": {
+      "item": 29812,
+      "unique": false
+    },
+    "1001210": {
+      "item": 29813,
+      "unique": false
+    },
+    "1001216": {
+      "item": 29815,
+      "unique": false
+    },
+    "1001217": {
+      "item": 29816,
+      "unique": false
+    },
+    "1001218": {
+      "item": 29817,
+      "unique": false
+    },
+    "1001220": {
+      "item": 1000145,
+      "unique": false
+    },
+    "1001222": {
+      "item": 1000147,
+      "unique": false
+    },
+    "1001227": {
+      "item": 29818,
+      "unique": false
+    },
+    "1001228": {
+      "item": 29819,
+      "unique": false
+    },
+    "1001237": {
+      "item": 1000172,
+      "unique": false
+    },
+    "1001239": {
+      "item": 1000754,
+      "unique": false
+    },
+    "1001241": {
+      "item": 29613,
+      "unique": false
+    },
+    "1001242": {
+      "item": 29616,
+      "unique": false
+    },
+    "1001243": {
+      "item": 1000185,
+      "unique": false
+    },
+    "1001244": {
+      "item": 29601,
+      "unique": false
+    },
+    "1001246": {
+      "item": 1000213,
+      "unique": false
+    },
+    "1001247": {
+      "item": 1000222,
+      "unique": false
+    },
+    "1001248": {
+      "item": 1000223,
+      "unique": false
+    },
+    "1001250": {
+      "item": 1000226,
+      "unique": false
+    },
+    "1001251": {
+      "item": 1000227,
+      "unique": false
+    },
+    "1001254": {
+      "item": 1000254,
+      "unique": false
+    },
+    "1001256": {
+      "item": 1000561,
+      "unique": false
+    },
+    "1001257": {
+      "item": 1000694,
+      "unique": false
+    },
+    "1001258": {
+      "item": 1000797,
+      "unique": false
+    },
+    "1001261": {
+      "item": 1000883,
+      "unique": false
+    },
+    "1001262": {
+      "item": 1001003,
+      "unique": false
+    },
+    "1001263": {
+      "item": 1001004,
+      "unique": false
+    },
+    "1001264": {
+      "item": 1001005,
+      "unique": false
+    },
+    "1001265": {
+      "item": 1001006,
+      "unique": false
+    },
+    "1001267": {
+      "item": 1001007,
+      "unique": false
+    },
+    "1001268": {
+      "item": 1001008,
+      "unique": false
+    },
+    "1001279": {
+      "item": 1001065,
+      "unique": false
+    },
+    "1001282": {
+      "item": 1001253,
+      "unique": false
+    },
+    "1001283": {
+      "item": 1001254,
+      "unique": false
+    },
+    "1001284": {
+      "item": 1001882,
+      "unique": false
+    },
+    "1001293": {
+      "item": 1001913,
+      "unique": false
+    },
+    "1001335": {
+      "item": 1001914,
+      "unique": false
+    },
+    "1001337": {
+      "item": 1001915,
+      "unique": false
+    },
+    "1001339": {
+      "item": 1001917,
+      "unique": false
+    },
+    "1001340": {
+      "item": 1001918,
+      "unique": false
+    },
+    "1001343": {
+      "item": 29508,
+      "unique": true
+    },
+    "1001345": {
+      "item": 1001919,
+      "unique": false
+    },
+    "1001346": {
+      "item": 1001920,
+      "unique": false
+    },
+    "1001347": {
+      "item": 1001921,
+      "unique": false
+    },
+    "1001353": {
+      "item": 1001293,
+      "unique": true
+    },
+    "1001356": {
+      "item": 1001928,
+      "unique": false
+    },
+    "1001359": {
+      "item": 1001929,
+      "unique": false
+    },
+    "1001360": {
+      "item": 1001930,
+      "unique": false
+    },
+    "1001363": {
+      "item": 1001931,
+      "unique": false
+    },
+    "1001364": {
+      "item": 1001932,
+      "unique": false
+    },
+    "1001365": {
+      "item": 1001933,
+      "unique": false
+    },
+    "1001381": {
+      "item": 1001421,
+      "unique": false
+    },
+    "1001669": {
+      "item": 1002110,
+      "unique": false
+    },
+    "1001788": {
+      "item": 29602,
+      "unique": false
+    },
+    "1001797": {
+      "item": 29606,
+      "unique": false
+    },
+    "1001800": {
+      "item": 29607,
+      "unique": false
+    },
+    "1001936": {
+      "item": 29608,
+      "unique": false
+    },
+    "1001939": {
+      "item": 29609,
+      "unique": false
+    },
+    "1001945": {
+      "item": 29612,
+      "unique": false
+    },
+    "1001949": {
+      "item": 29617,
+      "unique": false
+    },
+    "1001965": {
+      "item": 29603,
+      "unique": false
+    },
+    "1001968": {
+      "item": 29605,
+      "unique": false
+    },
+    "1001971": {
+      "item": 29807,
+      "unique": false
+    },
+    "1001974": {
+      "item": 29814,
+      "unique": false
+    },
+    "1001977": {
+      "item": 29604,
+      "unique": false
+    },
+    "1002177": {
+      "item": 1002095,
+      "unique": false
+    },
+    "1002178": {
+      "item": 1002081,
+      "unique": false
+    },
+    "1002179": {
+      "item": 1002082,
+      "unique": false
+    },
+    "1002180": {
+      "item": 1002083,
+      "unique": false
+    },
+    "1002181": {
+      "item": 1002084,
+      "unique": false
+    },
+    "1002182": {
+      "item": 1002085,
+      "unique": false
+    },
+    "1002470": {
+      "item": 29808,
+      "unique": false
+    },
+    "1004281": {
+      "item": 1004830,
+      "unique": false
+    },
+    "1004282": {
+      "item": 1004832,
+      "unique": false
+    },
+    "1004283": {
+      "item": 1004831,
+      "unique": false
+    },
+    "1004284": {
+      "item": 1004833,
+      "unique": false
+    },
+    "1004353": {
+      "item": 1004847,
+      "unique": true
+    },
+    "1004354": {
+      "item": 1004846,
+      "unique": true
+    },
+    "1004355": {
+      "item": 1004845,
+      "unique": true
+    },
+    "1004442": {
+      "item": 1005419,
+      "unique": false
+    },
+    "1004465": {
+      "item": 1005449,
+      "unique": false
+    },
+    "1004466": {
+      "item": 1005450,
+      "unique": false
+    },
+    "1004467": {
+      "item": 1005451,
+      "unique": false
+    },
+    "1004514": {
+      "item": 1005914,
+      "unique": false
+    },
+    "1004560": {
+      "item": 1006191,
+      "unique": false
+    },
+    "1004577": {
+      "item": 1006247,
+      "unique": false
+    },
+    "1004578": {
+      "item": 1006248,
+      "unique": false
+    },
+    "1004579": {
+      "item": 1006249,
+      "unique": false
+    },
+    "1004613": {
+      "item": 1006479,
+      "unique": false
+    },
+    "1004614": {
+      "item": 1006480,
+      "unique": false
+    },
+    "1004615": {
+      "item": 1006478,
+      "unique": false
+    },
+    "1004618": {
+      "item": 1006396,
+      "unique": false
+    },
+    "1004664": {
+      "item": 1006629,
+      "unique": false
+    },
+    "1004665": {
+      "item": 1006630,
+      "unique": false
+    },
+    "1004666": {
+      "item": 1006631,
+      "unique": false
+    }
+  },
+  "single": [
+    2,
+    4,
+    6,
+    409,
+    468,
+    574,
+    628,
+    629,
+    631,
+    637,
+    639,
+    640,
+    641,
+    642,
+    643,
+    647,
+    649,
+    650,
+    654,
+    655,
+    660,
+    661,
+    668,
+    703,
+    704,
+    706,
+    707,
+    2201,
+    2202,
+    2205,
+    2212,
+    2213,
+    2215,
+    2504,
+    2508,
+    29448,
+    30034,
+    30067,
+    30106,
+    30110,
+    30199,
+    30200,
+    30270,
+    30376,
+    30378,
+    30507,
+    30508,
+    31377,
+    31378,
+    31379,
+    32217,
+    32223,
+    32246,
+    32259,
+    32260,
+    32322,
+    32386,
+    32387,
+    32396,
+    32397,
+    32398,
+    32418,
+    32419,
+    32420,
+    32421,
+    32422,
+    32423,
+    32895,
+    35223,
+    39107,
+    39109,
+    50901,
+    60003,
+    85001,
+    1000017,
+    1000168,
+    1000253,
+    1000407,
+    1000408,
+    1000520,
+    1000523,
+    1000532,
+    1000691,
+    1000733,
+    1000799,
+    1000894,
+    1000981,
+    1001094,
+    1001095,
+    1001097,
+    1001343,
+    1001353,
+    1001389,
+    1001467,
+    1001478,
+    1001613,
+    1001618,
+    1001783,
+    1001784,
+    1001844,
+    1001870,
+    1001893,
+    1001984,
+    1001985,
+    1001986,
+    1002041,
+    1002042,
+    1002043,
+    1002059,
+    1002070,
+    1002269,
+    1002435,
+    1002608,
+    1002942,
+    1002968,
+    1002970,
+    1002973,
+    1002975,
+    1002976,
+    1002977,
+    1002978,
+    1002980,
+    1002981,
+    1002982,
+    1002983,
+    1002984,
+    1002986,
+    1002987,
+    1002988,
+    1002989,
+    1002990,
+    1002991,
+    1003127,
+    1003537,
+    1003562,
+    1003563,
+    1003564,
+    1003748,
+    1003776,
+    1003911,
+    1003912,
+    1003913,
+    1003914,
+    1003915,
+    1003916,
+    1003917,
+    1003918,
+    1003919,
+    1003949,
+    1004021,
+    1004085,
+    1004236,
+    1004239,
+    1004353,
+    1004354,
+    1004355,
+    1004466,
+    1004530,
+    1004531,
+    1004536,
+    1004550,
+    1004566,
+    1004587,
+    1004588,
+    1004589,
+    1004590,
+    1004591,
+    1004592,
+    1004593,
+    1004594,
+    1004595,
+    1004596,
+    1004597,
+    1004623,
+    1004624,
+    1004625,
+    1004643,
+    1004923,
+    1004924
+  ],
   "types": {
     "64": "Mercenary_Main",
     "78": "Vehicle_Horse",
@@ -2656,5 +3431,5 @@
     "83": "Observer",
     "76": "RecoveryItem"
   },
-  "method": "Owned CharacterInfo localization reference 0x32; MercenaryInfo key at +214. Unresolved keys omitted."
+  "method": "Owned CharacterInfo localization reference 0x32; MercenaryInfo key at +214. Unresolved keys omitted. Residents: fish and insects with a catch item (CharacterInfo +120), one per item, unique when the item's byte 14 is 0. Single: companions whose CharacterInfo byte 21 is 0, of which the game has one."
 }

@@ -6,14 +6,12 @@ using System.Text.Json.Nodes;
 namespace CDSE.Core.Saves;
 
 /// <summary>
-/// House files. CDSE writes its own .suhouse (later .cdsehouse): UTF-8 JSON holding the plot row's lists under the game's field names, in
+/// House files. CDSE writes its own .cdse house file (<see cref="CdseFiles"/>): UTF-8 JSON holding the plot row's lists under the game's field names, in
 /// the plot frame every plot shares. It also reads the SHPACK01 layout format.
 /// </summary>
 public static class HouseFiles
 {
-    // As in DyeFiles: written under the SaveUltimate name 1.9.0 reads, the CDSE name read from 1.10.0 on.
-    public const string Extension = ".suhouse", NextExtension = ".cdsehouse";
-    private const string Format = "SaveUltimate.House", NextFormat = "CDSE.House";
+    private const string Format = CdseFiles.House;
     private const int Version = 1;
     private const int MaxBytes = 64 << 20;
 
@@ -26,7 +24,7 @@ public static class HouseFiles
             ["counts"] = new JsonObject
             {
                 ["parts"] = counts.Parts, ["fences"] = counts.Fences, ["roofs"] = counts.Roofs, ["stairs"] = counts.Stairs,
-                ["curvedWalls"] = counts.CurvedWalls, ["holes"] = counts.Holes, ["rooms"] = counts.Rooms, ["pathTiles"] = counts.PathTiles,
+                ["curvedWalls"] = counts.CurvedWalls, ["holes"] = counts.Holes, ["rooms"] = counts.Rooms, ["pathTiles"] = counts.PathTiles, ["moldings"] = counts.Moldings,
             },
             ["types"] = layout.Types is { } types
                 ? new JsonObject(types.Select(t => KeyValuePair.Create(t.Name, (JsonNode?)new JsonArray(t.Fields.Select(f =>
@@ -102,12 +100,11 @@ public static class HouseFiles
         JsonObject root;
         try { root = JsonNode.Parse(bytes) as JsonObject ?? throw new InvalidDataException("Not a house file."); }
         catch (JsonException) { throw new InvalidDataException("Not a house file."); }
-        if (root["format"]?.GetValue<string>() is not (Format or NextFormat)) throw new InvalidDataException("Not a house file.");
-        if (root["version"]?.GetValue<int>() is not { } version || version > Version) throw new InvalidDataException("This house file needs a newer CDSE.");
+        CdseFiles.Expect(root, Format, Version, "Not a house file.", "This house file needs a newer CDSE.");
         var house = root["house"] as JsonObject ?? throw new InvalidDataException("The house file has no house.");
         try
         {
-            return new((JsonObject)house.DeepClone(), root["sourcePlot"]?.GetValue<uint>(), root["gameVersion"]?.GetValue<string>(), "suhouse", Types(root["types"]));
+            return new((JsonObject)house.DeepClone(), root["sourcePlot"]?.GetValue<uint>(), root["gameVersion"]?.GetValue<string>(), "cdse", Types(root["types"]));
         }
         catch (Exception e) when (e is InvalidOperationException or FormatException or OverflowException) { throw new InvalidDataException("The house file is damaged."); }
     }
@@ -150,8 +147,8 @@ public static class HouseFiles
 /// adds a 90 degree yaw; a stair's rotation step turns with it. Rooms, stairs and path tiles carry their saved grid already.
 /// Pieces the rooms generate (editorKind other than 0) have no save rows and are left out; path parts are the path tiles again.
 /// Curved walls and floor openings are left out too (HouseLeftOut): no save that holds them has been seen, so their rows are
-/// unknown. Only the material slots come from the first binary copy (NativeMaterials). The room ceiling and fence boundary
-/// flags are left for the game, which writes them false.
+/// unknown. Only the material slots come from the first binary copy (NativeMaterials). A room with no ceiling pieces gets the
+/// game's false ceiling flag; other rooms and the fence boundary flag are left out, as the game leaves them.
 /// </summary>
 internal static class LayoutFile
 {
@@ -220,6 +217,10 @@ internal static class LayoutFile
             PutInts(room, "_localAnchorIndex", r.GetProperty("anchorSavedGrid"));
             Put(room, "_wallScaleY", r.GetProperty("wallScaleY").GetInt32());
             Put(room, "_floorOffsetIndexY", r.GetProperty("nativeFloorOffset").GetInt32());
+            // A room the game writes without this flag gets a ceiling; it writes false for an open one, such as a terrace,
+            // which the file shows as a room with no ceiling pieces.
+            if (r.TryGetProperty("ceilingPartIndices", out var ceiling) && ceiling.ValueKind == JsonValueKind.Array && ceiling.GetArrayLength() == 0)
+                room["_hasCeiling"] = false;
             Put(room, "_floorTextureHousingObjectKey", Key(r, "floorMaterialKey"));
             Put(room, "_ceilingTextureHousingObjectKey", Key(r, "ceilingMaterialKey"));
             var moldings = new JsonArray();
@@ -265,7 +266,7 @@ internal static class LayoutFile
         List("_stairHousingObjectSaveDataList", stairs);
         List("_customHouseRoomSaveDataList", rooms);
         List("_housingPlacedPathSubGridSaveDataList", paths);
-        // Through text, so values read back the way a parsed .suhouse reads.
+        // Through text, so values read back the way a parsed house file reads.
         return new((JsonObject)JsonNode.Parse(house.ToJsonString())!, plot, null, "layout", null, new(curved, holes));
     }
 

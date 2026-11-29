@@ -29,6 +29,8 @@ public sealed class ItemDatabasePage : UserControl
     public TextBox Quantity { get; } = new() { Text = "1" };
     public Button Add { get; }
     public TextBlock AddHint { get; } = Ui.Text("");
+    // Why none of the selected items can be added.
+    public NoticeBox AddBlock { get; } = new() { Margin = new(0, 8, 0, 0) };
     private MainViewModel? Model => DataContext as MainViewModel;
     private Dictionary<uint, ulong> owned = [];
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(150) };
@@ -71,10 +73,10 @@ public sealed class ItemDatabasePage : UserControl
             e.Handled = true;
         };
         Add = Ui.Button("items.add", async (_, _) => { if (MainViewModel.Quantity(Quantity.Text) is ulong value) await Model!.AddItemsAsync(Addable(), value); }, "AccentButton");
-        Add.Margin = new(0, 8, 0, 16); AddHint.SetResourceReference(StyleProperty, "SecondaryText"); AddHint.Margin = new(0, 8, 0, 0);
+        Add.Margin = default; AddHint.SetResourceReference(StyleProperty, "SecondaryText"); AddHint.Margin = new(0, 8, 0, 0);
         var copyKey = Ui.Button("Copy Key", (_, _) => Copy()); copyKey.Margin = default;
         var detail = new StackPanel { Margin = new(12) };
-        foreach (UIElement part in new UIElement[] { title, picture, quantityLabel, Quantity, AddHint, Add, description, copyKey }) detail.Children.Add(part);
+        foreach (UIElement part in new UIElement[] { title, picture, quantityLabel, Quantity, AddHint, new StackPanel { Margin = new(0, 8, 0, 16), Children = { Add, AddBlock } }, description, copyKey }) detail.Children.Add(part);
         var menu = new ContextMenu(); var copy = new MenuItem(); Tr.Bind(copy, HeaderedItemsControl.HeaderProperty, "Copy Key"); copy.Click += (_, _) => Copy(); menu.Items.Add(copy); Rows.ContextMenu = menu;
         var split = new DetailSplit(); split.Children.Add(Rows); split.Children.Add(Ui.Scroll(detail)); root.Children.Add(split);
         timer.Tick += (_, _) => Filter(); search.TextChanged += (_, _) => { timer.Stop(); timer.Start(); }; category.SelectionChanged += (_, _) => Filter();
@@ -95,8 +97,9 @@ public sealed class ItemDatabasePage : UserControl
         var quantity = MainViewModel.Quantity(Quantity.Text);
         var space = quantity is ulong value && keys.Length > 0 ? Model?.SpaceToAdd(keys, value) : null;
         Add.IsEnabled = addable && space is { } s && s.Space.Used + s.More <= s.Space.Total;
-        AddHint.Text = selected.Length == 0 ? "" : Model?.HasDocument != true ? Tr.Text("Open a save file. Ctrl+O")
-            : keys.Length == 0 ? Tr.Text(selected.Length == 1 && CollectionCatalog.Shared.Items.Any(i => i.Key == selected[0]) ? "items.block_collection" : "items.block")
+        bool blocked = selected.Length > 0 && Model?.HasDocument == true && keys.Length == 0;
+        AddBlock.Text = !blocked ? "" : Tr.Text(selected.Length == 1 && CollectionCatalog.Shared.Items.Any(i => i.Key == selected[0]) ? "items.block_collection" : "items.block");
+        AddHint.Text = selected.Length == 0 || blocked ? "" : Model?.HasDocument != true ? Tr.Text("Open a save file. Ctrl+O")
             : quantity is null ? Tr.Text("Enter a whole quantity from 1 to 999,999,999.")
             : (keys.Length < selected.Length ? Tr.Format("items.addable", ("count", keys.Length.ToString("N0")), ("total", selected.Length.ToString("N0"))) + "\n" : "")
                 + (space is { } t ? MainViewModel.SpaceText(t.Space, t.More) : "");

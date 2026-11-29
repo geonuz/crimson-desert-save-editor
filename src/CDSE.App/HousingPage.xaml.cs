@@ -38,9 +38,24 @@ public static class HousingText
         _ => type,
     };
 
-    public static string Counts(HouseCounts c) => Tr.Format("housing.counts", ("parts", c.Parts.ToString("N0")), ("fences", c.Fences.ToString("N0")),
-        ("roofs", c.Roofs.ToString("N0")), ("stairs", c.Stairs.ToString("N0")), ("rooms", c.Rooms.ToString("N0")), ("paths", c.PathTiles.ToString("N0")));
+    public static string Counts(HouseCounts c) => Tr.Format("housing.counts", ("placed", c.Placed.ToString("N0")), ("structures", c.Structures.ToString("N0")),
+        ("decorations", c.Decorations.ToString("N0")), ("rooms", c.Rooms.ToString("N0")), ("paths", c.PathTiles.ToString("N0")));
+
+    /// <summary>The structures of a house by kind: walls and the other build parts, then fences, roofs, stairs, curved walls and moldings.</summary>
+    public static CountLine[] StructureLines(HouseCounts c) => new (string Key, int Count)[]
+    {
+        ("housing.part.walls", c.Parts - c.Decorations), ("housing.kind.fences", c.Fences), ("housing.kind.roofs", c.Roofs),
+        ("housing.kind.stairs", c.Stairs), ("housing.kind.curved", c.CurvedWalls), ("housing.kind.moldings", c.Moldings),
+    }.Where(l => l.Count > 0).Select(l => new CountLine(Capital(Tr.Text(l.Key)), l.Count)).ToArray();
+    // The kind names are written for the middle of a sentence; a line starts with a capital.
+    private static string Capital(string text) => text.Length == 0 ? text : char.ToUpper(text[0], System.Globalization.CultureInfo.CurrentCulture) + text[1..];
+
+    /// <summary>The decorations of a house by the housing book's tab.</summary>
+    public static CountLine[] DecorationLines(HousingPlot plot) => plot.Tabs.Select(t => new CountLine(
+        FurnitureCatalog.Shared.Group(t.Tab) is { } group ? FurnitureCatalog.Name(group.Names, Tr.Language) : Tr.Text("housing.part.other"), t.Count)).ToArray();
 }
+
+public sealed record CountLine(string Name, int Count);
 
 public sealed class HousingRow(HousingPlot record) : ObservableObject
 {
@@ -54,6 +69,8 @@ public sealed class HousingRow(HousingPlot record) : ObservableObject
     // placed on its plot, so its structures stay blank. An inactive plot shows neither.
     public int? Structures => Record.FreeBuild ? Record.Counts.Structures : null;
     public int? Furnishings => Record.FreeBuild ? Record.Counts.Decorations : Record.Owned ? Record.Placed : null;
+    // The game's placed count: structures and decorations, the two columns before it.
+    public int? PlacedCount => Record.FreeBuild ? Record.Counts.Placed : Furnishings;
     // Active plots show green, the others grey.
     public bool Done => Record.Active;
     public bool Dim => !Record.Active;
@@ -94,20 +111,35 @@ public partial class HousingPage : UserControl
         var row = Single;
         SelectedTitle.Text = rows.Length switch { 0 => Tr.Text("ui.select_item"), 1 => rows[0].Name, _ => Tr.Format("housing.selected", ("count", rows.Length)) };
         string about = row?.Record.Info.NameKnowledge is uint key and not 0 ? KnowledgeText.Find(key)?.Description ?? "" : "";
-        string counts = row is { Record.FreeBuild: true } ? HousingText.Counts(row.Record.Counts) : "";
-        Summary.Text = string.Join("\n\n", new[] { about, counts }.Where(t => t.Length > 0));
+        Summary.Text = about;
         Summary.Visibility = Summary.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         // Why the selected plot cannot take a house, or its house cannot turn.
         string? block = row is { Record.FreeBuild: true } ? SaveDocument.RotationBlock(row.Record) : null;
-        Hint.Text = row is null ? "" : block is not null ? Tr.Text("housing.rotate_block." + block) : row.Record.CanImport ? "" : !row.Record.Active ? Tr.Text("housing.activate_first")
-            : Tr.Format("housing.furnished", ("count", row.Record.Placed.ToString("N0")));
-        Hint.Visibility = Hint.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        // An inactive plot is the editor's own button away, so that one is blue.
+        bool activate = block is null && row is { Record.CanImport: false, Record.Active: false };
+        Hint.Show(row is null ? "" : block is not null ? Tr.Text("housing.rotate_block." + block) : row.Record.CanImport ? "" : activate ? Tr.Text("housing.activate_first")
+            : Tr.Format("housing.furnished", ("count", row.Record.Placed.ToString("N0"))), info: activate);
         ActivateSelected.IsEnabled = rows.Any(r => r.Record.CanActivate);
         // A page is disabled while an edit runs, and its buttons then read as disabled whatever they were set to.
         bool built = row is { Record.FreeBuild: true } && row.Record.Counts.Total > 0;
+        ShowCounts(row is { Record.FreeBuild: true } ? row.Record : null);
         Export.IsEnabled = built;
         Import.IsEnabled = row is { Record.CanImport: true };
         Rotate.IsEnabled = built && block is null;
+    }
+
+    // A free construction house's structures and decorations apart, each by kind, then the game's count of the two and what it leaves out.
+    private void ShowCounts(HousingPlot? plot)
+    {
+        CountsPanel.Visibility = plot is null ? Visibility.Collapsed : Visibility.Visible;
+        if (plot is null) return;
+        var c = plot.Counts;
+        StructureTitle.Text = $"{Tr.Text("housing.structures")} {c.Structures:N0}";
+        StructureLines.ItemsSource = HousingText.StructureLines(c);
+        DecorationTitle.Text = $"{Tr.Text("housing.furnishings")} {c.Decorations:N0}";
+        DecorationLines.ItemsSource = HousingText.DecorationLines(plot);
+        PlacedTotal.Text = Tr.Format("housing.placed_total", ("count", c.Placed.ToString("N0")));
+        Uncounted.Text = Tr.Format("housing.uncounted", ("rooms", c.Rooms.ToString("N0")), ("paths", c.PathTiles.ToString("N0")));
     }
 
     private void OnSelectionChanged(object sender, SelectionChangedEventArgs e) => Select();
@@ -121,8 +153,8 @@ public partial class HousingPage : UserControl
     private async void OnExport(object sender, RoutedEventArgs e)
     {
         if (Single is not { Record.FreeBuild: true } row) return;
-        var dialog = new SaveFileDialog { Filter = Tr.Text("housing.export_filter"), DefaultExt = HouseFiles.Extension, AddExtension = true,
-            FileName = FileName(row.Name) + HouseFiles.Extension, OverwritePrompt = true };
+        var dialog = new SaveFileDialog { Filter = Tr.Text("housing.export_filter"), DefaultExt = CdseFiles.Extension, AddExtension = true,
+            FileName = FileName(row.Name) + CdseFiles.Extension, OverwritePrompt = true };
         if (dialog.ShowDialog() == true) await Model.ExportHouseAsync(row.Key, dialog.FileName);
     }
 

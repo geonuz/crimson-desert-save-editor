@@ -49,7 +49,7 @@
     <Button Style="{StaticResource AccentButton}" x:Name="CompleteAll" Content="{local:Tr challenge.complete_all}" IsEnabled="False" Click="OnCompleteAll" Margin="0,0,8,0"/>
     <Button Style="{StaticResource AccentButton}" x:Name="CompleteSelected" Content="{local:Tr challenge.complete_selected}" IsEnabled="False" Click="OnCompleteSelected" ToolTip="{local:Tr challenge.select_checkpoint}"/>
    </WrapPanel>
-   <TextBlock x:Name="EditNote" Grid.Column="2" Grid.Row="3" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed"/>
+   <local:NoticeBox x:Name="EditNote" Grid.Column="2" Grid.Row="3" Margin="0,8,0,0"/>
   </Grid>
  </Grid>
 </UserControl>

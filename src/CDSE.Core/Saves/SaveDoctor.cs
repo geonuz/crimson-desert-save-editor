@@ -18,7 +18,9 @@ public sealed partial class SaveDocument
             foreach (int limit in document.Items.Where(CanLowerEnchant).Select(i => i.MaxEnchant).Distinct().ToArray())
                 document.SetEnchant(document.Items.Where(i => CanLowerEnchant(i) && i.MaxEnchant == limit), (ushort)limit);
         if (fixes.Contains(SaveFix.ImportantItems)) document.ReleaseCollection();
-        if (document.IsDirty && document.SaveTo(path) is { } recovery) SaveBackups.Mirror(path, recovery, mirrorRoot);
+        if (!document.IsDirty) return;
+        if (document.SaveTo(path) is { } recovery) SaveBackups.Mirror(path, recovery, mirrorRoot);
+        if (document.LobbyBackup is { } lobby) SaveBackups.Mirror(lobby.Source, lobby.Backup, mirrorRoot);
     }
     private static bool CanLowerEnchant(InventoryItem item) => SaveCheckup.OverEnchant(item) && item.MaxEnchant > 0;
 

@@ -40,7 +40,7 @@
     </DataGrid.Columns>
    </DataGrid>
    <Button Style="{StaticResource AccentButton}" x:Name="FillSelected" Grid.Column="2" Grid.Row="2" Content="{local:Tr collection.fill_selected}" Click="OnFillSelected" IsEnabled="False" Margin="0,8,0,0"/>
-   <TextBlock x:Name="Hint" Grid.Column="2" Grid.Row="3" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed"/>
+   <local:NoticeBox x:Name="Hint" Grid.Column="2" Grid.Row="3" Margin="0,8,0,0"/>
   </Grid>
  </Grid>
 </UserControl>

@@ -36,14 +36,19 @@ public sealed record HousingPlotInfo(uint Key, string Region, int Number, bool K
 public enum HouseKind { None, Small, Medium, Large, Free }
 
 /// <summary>How many rows each part list of a house holds; path tiles are the filled cells of its sub-grids. Decorations are
-/// the part rows with placement 0 (furniture and ornaments, placed from inventory items), counted within Parts, and Newer the
-/// parts of game versions after the one the rotation knows.</summary>
-public sealed record HouseCounts(int Parts, int Fences, int Roofs, int Stairs, int CurvedWalls, int Holes, int Rooms, int PathTiles, int Decorations = 0, int Newer = 0)
+/// the part rows with placement 0 (furniture and ornaments, placed from inventory items), counted within Parts, Newer the
+/// parts of game versions after the one the rotation knows, and Moldings the moldings the rooms hold.</summary>
+public sealed record HouseCounts(int Parts, int Fences, int Roofs, int Stairs, int CurvedWalls, int Holes, int Rooms, int PathTiles, int Decorations = 0, int Newer = 0, int Moldings = 0)
 {
     public int Total => Parts + Fences + Roofs + Stairs + CurvedWalls + Holes + Rooms + PathTiles;
-    /// <summary>What the build mode puts up: walls, floors, doors and the like, fences, roofs, stairs, curved walls and path
-    /// tiles. Rooms (named areas) and hole anchors are not objects.</summary>
-    public int Structures => Parts - Decorations + Fences + Roofs + Stairs + CurvedWalls + PathTiles;
+    /// <summary>What the build mode puts up: walls, floors, doors and the like, fences, roofs, stairs, curved walls and moldings.</summary>
+    public int Structures => Parts - Decorations + Fences + Roofs + Stairs + CurvedWalls + Moldings;
+    /// <summary>
+    /// The game's placed count (배치 개수, out of 1,500): every structure and decoration. Three 2.06 houses read 711, 1,230 and 1,500
+    /// this way, the last one full in the game. Path tiles, rooms and hole anchors are not counted. Curved walls are counted as
+    /// objects; no save with one was checked.
+    /// </summary>
+    public int Placed => Structures + Decorations;
 }
 
 /// <summary>
@@ -53,6 +58,13 @@ public sealed record HouseCounts(int Parts, int Fences, int Roofs, int Stairs, i
 /// </summary>
 public sealed record HousingPlot(HousingPlotInfo Info, bool Owned, ushort? HouseKey, bool FreeBuild, HouseCounts Counts, int Placed = 0)
 {
+    /// <summary>A free construction house's decorations by the housing book's top tab (furniture, decorations, lighting, outdoor,
+    /// special; 0 for a part the book does not list), in the book's order.</summary>
+    public (ushort Tab, int Count)[] Tabs { get; init; } = [];
+    // Two reads of one plot are equal; the tabs compare by content.
+    public bool Equals(HousingPlot? other) => other is not null && (Info, Owned, HouseKey, FreeBuild, Counts, Placed) == (other.Info, other.Owned, other.HouseKey, other.FreeBuild, other.Counts, other.Placed) &&
+        Tabs.SequenceEqual(other.Tabs);
+    public override int GetHashCode() => HashCode.Combine(Info, Owned, HouseKey, FreeBuild, Counts, Placed);
     // DefaultHouse_Lv4, the house key a plot switched to free construction holds.
     public const ushort FreeHouse = 16971;
     public uint Key => Info.Key;
@@ -147,15 +159,37 @@ public sealed partial class SaveDocument
                     c.Named("_houseKey") is { Present: true } k ? (ushort)k.Scalar(blob, "HouseKey", 2) : (ushort)0;
             }
         var built = new Dictionary<uint, HouseCounts>();
+        var tabs = new Dictionary<uint, (ushort, int)[]>();
         if (Layout.Blocks.Any(b => b.Name == HouseBlock) && SaveRecords.Read(blob, Layout, HouseBlock).Fields.Named(HouseRows) is { Present: true } rows)
             foreach (var row in rows.ListElements)
-                built[(uint)row.ChildFields.Named(HouseOwner).Scalar(blob, "GamePlayTriggerInfoKey", 4)] = CountHouse(HouseJson(blob, row));
+            {
+                uint plot = (uint)row.ChildFields.Named(HouseOwner).Scalar(blob, "GamePlayTriggerInfoKey", 4);
+                var house = HouseJson(blob, row);
+                built[plot] = CountHouse(house);
+                tabs[plot] = DecorationTabs(house);
+            }
         // Once the save has a house, the DLC plots it has not activated are listed for activation.
         var sites = houses is null || DlcContent.Hidden ? [] : HousingPlotInfo.All.Where(p => p.Variable != 0).Select(p => p.Key);
         var keys = owned.Keys.Union(built.Keys).Union(sites).OrderBy(k => Array.FindIndex(HousingPlotInfo.All, p => p.Key == k) is >= 0 and var i ? i : int.MaxValue).ThenBy(k => k);
         var placed = owned.Keys.Any(k => !built.ContainsKey(k)) ? PlacedOnPlots(blob, Layout) : [];
         return keys.Select(k => new HousingPlot(HousingPlotInfo.Find(k), owned.ContainsKey(k), owned.TryGetValue(k, out var house) ? house : null,
-            built.ContainsKey(k), built.GetValueOrDefault(k) ?? new(0, 0, 0, 0, 0, 0, 0, 0), placed.GetValueOrDefault(k))).ToArray();
+            built.ContainsKey(k), built.GetValueOrDefault(k) ?? new(0, 0, 0, 0, 0, 0, 0, 0), placed.GetValueOrDefault(k)) { Tabs = tabs.GetValueOrDefault(k) ?? [] }).ToArray();
+    }
+
+    internal static (ushort Tab, int Count)[] DecorationTabs(JsonObject house)
+    {
+        var catalog = FurnitureCatalog.Shared;
+        var entries = catalog.Furniture.ToDictionary(e => (int)e.Key);
+        ushort Top(int key)
+        {
+            var group = entries.TryGetValue(key, out var entry) ? catalog.Group(entry.Group) : null;
+            while (group is { Parent: not 0 }) group = catalog.Group(group.Parent);
+            return group?.Key ?? 0;
+        }
+        var counts = (house["_housingObjectSaveDataList"] as JsonArray ?? []).OfType<JsonObject>().Where(p => (p["_placementType"]?.GetValue<int>() ?? 0) == 0)
+            .GroupBy(p => Top(p["_housingObjectKey"]?.GetValue<int>() ?? 0)).ToDictionary(g => g.Key, g => g.Count());
+        ushort[] order = [.. catalog.Groups.Where(g => g.Parent == 0).Select(g => g.Key), 0];
+        return order.Where(counts.ContainsKey).Select(t => (t, counts[t])).ToArray();
     }
 
     // Furniture the field keeps on a plot (FieldGimmickSaveData._housingPlacedGamePlayTriggerInfoKey; switching Pailune's house to
@@ -276,7 +310,7 @@ public sealed partial class SaveDocument
         var row = HouseRow(blob, Layout, plot) ?? throw new InvalidOperationException("This plot has no free-construction house.");
         var house = HouseJson(blob, row);
         var types = UsedHouseTypes(house).Select(t => Layout.Types[Layout.TypeIndex(t)]).ToArray();
-        return new(house, plot, GameVersionText(SavedGameVersion(blob, Layout)), "suhouse", types);
+        return new(house, plot, GameVersionText(SavedGameVersion(blob, Layout)), "cdse", types);
     }
 
     /// <summary>
@@ -422,10 +456,12 @@ public sealed partial class SaveDocument
             ? grids.OfType<JsonObject>().Sum(g => g["_placedHousingObjectKeyList"] is JsonArray k ? k.Count(v => v?.ToJsonString() != "0") : 0) : 0;
         int decorations = house["_housingObjectSaveDataList"] is JsonArray parts
             ? parts.OfType<JsonObject>().Count(p => (p["_placementType"]?.GetValue<int>() ?? 0) == 0) : 0;
+        int moldings = house["_customHouseRoomSaveDataList"] is JsonArray rooms
+            ? rooms.OfType<JsonObject>().Sum(r => r["_moldingHousingObjectSaveDataList"] is JsonArray m ? m.Count : 0) : 0;
         int newer = new[] { "_housingObjectSaveDataList", "_fenceHousingObjectSaveDataList", "_roofHousingObjectSaveDataList", "_stairHousingObjectSaveDataList" }
             .SelectMany(list => (house[list] as JsonArray ?? []).OfType<JsonObject>()).Count(r => ((r["_housingObjectSaveData"] as JsonObject ?? r)["_housingObjectKey"]?.GetValue<int>() ?? 0) > LastHousingObject);
         return new(N("_housingObjectSaveDataList"), N("_fenceHousingObjectSaveDataList"), N("_roofHousingObjectSaveDataList"), N("_stairHousingObjectSaveDataList"),
-            N("_curvedWallHousingObjectSaveDataList"), N("_customHouseHoleAnchorSaveDataList"), N("_customHouseRoomSaveDataList"), tiles, decorations, newer);
+            N("_curvedWallHousingObjectSaveDataList"), N("_customHouseHoleAnchorSaveDataList"), N("_customHouseRoomSaveDataList"), tiles, decorations, newer, moldings);
     }
 
     // ---- the plot row as JSON and back. Fixed and array fields follow their schema type; objects carry "$type".

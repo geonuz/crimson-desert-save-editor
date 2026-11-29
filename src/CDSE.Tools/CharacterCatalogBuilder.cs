@@ -11,6 +11,13 @@ public static class CharacterCatalogBuilder
 {
     private const uint NameMember = 0x30, CompanionMember = 0x32, TitleMember = 226;
     private const int NpcStoreOffset = 14;
+    // A fish or insect names the item it is caught as 120 bytes into its record (0 for the eleven jellyfish, which are not
+    // caught). That item is what the camp pond or insect enclosure takes in and gives back. The item's byte 14 is 0 for exactly the
+    // ones the box counts as unique creatures (one each, outside the 30), and 1 for every other fish and insect (2.06.00).
+    private const int ResidentItem = 120, ItemCountsTowardLimit = 14;
+    // A character byte that is 0 for the 179 the world has one of: the cast (Damian, Oongka, ...), the legendary horses, the
+    // phoenix and other unique pets, the pink and golden sea mounts, the eastern and ghost ships; 1 for every other (2.06.00).
+    private const int CharacterRepeats = 21;
     private const uint CampCostumeStore = 6700, CampTailor = 1000351;
     private static readonly (string Field, uint Member, string Section)[] NpcLabels =
         [("title", TitleMember, "npc_titles"), ("service", 228, "npc_services"), ("areaOrAffiliation", 229, "npc_areas")];
@@ -35,6 +42,24 @@ public static class CharacterCatalogBuilder
             if (npc != 0 && !npcs.ContainsKey(npc)) throw new InvalidDataException("Unresolved character NPC link.");
             if (npc != 0) links[key.ToString()] = npc;
             if (type >= 0 && types.ContainsKey((uint)type)) companions[key.ToString()] = type;
+        }
+
+        var items = ClientTables.Records(source.Tables("iteminfo"));
+        var single = new JsonArray(companions.Select(p => uint.Parse(p.Key)).Where(k => characters[k].Bytes.Span[characters[k].Prefix + CharacterRepeats] == 0)
+            .Order().Select(k => (JsonNode)k).ToArray());
+        var residents = new JsonObject(); var taken = new HashSet<uint>();
+        foreach (var (key, type) in companions.Select(p => (uint.Parse(p.Key), (int)p.Value!)).Where(p => p.Item2 is 69 or 84).OrderBy(p => p.Item1))
+        {
+            var record = characters[key];
+            uint item = BitConverter.ToUInt32(record.Bytes.Span[(record.Prefix + ResidentItem)..]);
+            if (item == 0) continue;
+            var found = items.TryGetValue(item, out var itemRecord) ? itemRecord : throw new InvalidDataException($"Fish or insect {key} names unknown item {item}.");
+            byte counts = found.Bytes.Span[found.Prefix + ItemCountsTowardLimit];
+            if (counts > 1) throw new InvalidDataException($"Unexpected pond flag {counts} on item {item}.");
+            // shortcut: two kinds (Wild_1, Wild_2) of nine tropical fish share an item; the lower key stands for it, as which one the
+            // game makes of the item is not known.
+            if (!taken.Add(item)) continue;
+            residents[key.ToString()] = new JsonObject { ["item"] = item, ["unique"] = counts == 0 };
         }
 
         // Work skills (farming, smelting, ...) are Knowledge_Skill_* entries; a mercenary lists their skill keys as
@@ -69,9 +94,9 @@ public static class CharacterCatalogBuilder
             ["data/character_names.json"] = nameRows,
             ["data/companion_types.json"] = new JsonObject
             {
-                ["sourceSha256"] = digests.DeepClone(), ["characters"] = companions, ["skills"] = skills,
+                ["sourceSha256"] = digests.DeepClone(), ["characters"] = companions, ["skills"] = skills, ["residents"] = residents, ["single"] = single,
                 ["types"] = new JsonObject(types.Select(t => KeyValuePair.Create<string, JsonNode?>(t.Key.ToString(), t.Value.Name))),
-                ["method"] = "Owned CharacterInfo localization reference 0x32; MercenaryInfo key at +214. Unresolved keys omitted."
+                ["method"] = "Owned CharacterInfo localization reference 0x32; MercenaryInfo key at +214. Unresolved keys omitted. Residents: fish and insects with a catch item (CharacterInfo +120), one per item, unique when the item's byte 14 is 0. Single: companions whose CharacterInfo byte 21 is 0, of which the game has one."
             },
             ["data/npc_catalog.json"] = new JsonObject { ["sourceSha256"] = digests.DeepClone(), ["characters"] = links, ["npcs"] = npcRows },
             ["data/store_names.json"] = storeNames

@@ -43,7 +43,10 @@ public partial class FishingPage : UserControl
         if (old.Keys.ToHashSet().SetEquals(records.Select(r => r.Fish.Key)))
             foreach (var record in records) old[record.Fish.Key].Update(record);
         else Rows.ItemsSource = records.Select(r => new FishingRow(r)).ToArray();
-        SetupBanner.Visibility = records.Any(r => !r.RecordTypeAvailable) ? Visibility.Visible : Visibility.Collapsed;
+        // A record type the save does not have yet comes with the first catch, so the box says how to get it.
+        bool setup = records.Any(r => !r.RecordTypeAvailable);
+        Header.Notice.Title = setup ? Tr.Text("fishing.setup_title") : "";
+        Header.Notice.Show(setup ? Tr.Text("fishing.setup_steps") : "");
         Count.Text = Model.Fishing is null ? Tr.Text("ui.load_prompt") : Tr.Count(records.Length, records.Length);
         Select();
     }
@@ -52,6 +55,7 @@ public partial class FishingPage : UserControl
         var row = Selected;
         SelectedTitle.Text = row?.Name ?? Tr.Text("ui.select_item");
         Learn.IsEnabled = row?.Record.Level == 0;
+        LearnHint.Show(row?.Record.Level == 0 ? Tr.Format("fishing.learn_first", ("button", Tr.Text("fishing.learn"))) : "", info: true);
         SizeEditor.IsEnabled = row is { Record.Level: > 0, Record.RecordTypeAvailable: true };
         Apply.ToolTip = row is { Record.RecordTypeAvailable: false } ? Tr.Text("fishing.setup_title") : null;
         if (row?.Record.Size is float size) SizeInput.Text = Math.Clamp(size, .001f, 1000).ToString("F3", CultureInfo.InvariantCulture);
