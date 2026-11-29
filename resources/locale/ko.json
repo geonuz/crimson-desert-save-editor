@@ -693,7 +693,7 @@
   "ui.doctor_open": "파일 열기…",
   "ui.update_title": "CDSE 업데이트",
   "ui.update_now": "지금 업데이트",
-  "ui.update_prompt": "새 버전 {version}이 나왔습니다. 지금 버전은 {current}입니다.\n설정, 백업, 동기화한 게임 데이터는 그대로 유지되고, 설치가 끝나면 앱이 다시 시작됩니다.\n\n{notes}",
+  "ui.update_prompt": "새 버전 {version}이 나왔습니다. 지금 버전은 {current}입니다.\n설정, 백업, 동기화한 게임 데이터는 그대로 유지되고, 설치가 끝나면 앱이 다시 시작됩니다.",
   "ui.update_latest": "최신 버전입니다 ({version}).",
   "ui.update_checking": "업데이트 확인 중…",
   "ui.update_downloading": "업데이트 받는 중… {percent}%",

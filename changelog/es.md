@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## [Unreleased]
+
+### Otros
+
+- **Actualizar:** la ventana de actualización muestra las notas de la versión con sus títulos, listas y negritas en lugar de texto plano.
+
 ## [1.11.0]
 
 ### Novedades

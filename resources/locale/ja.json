@@ -622,7 +622,7 @@
   "ui.doctor_open": "ファイルを開く…",
   "ui.update_title": "CDSE の更新",
   "ui.update_now": "今すぐ更新",
-  "ui.update_prompt": "新しいバージョン {version} があります。現在のバージョンは {current} です。\n設定、バックアップ、同期したゲームデータはそのまま保持され、インストール後にアプリが再起動します。\n\n{notes}",
+  "ui.update_prompt": "新しいバージョン {version} があります。現在のバージョンは {current} です。\n設定、バックアップ、同期したゲームデータはそのまま保持され、インストール後にアプリが再起動します。",
   "ui.update_latest": "最新バージョンです ({version})。",
   "ui.update_checking": "更新を確認中…",
   "ui.update_downloading": "更新をダウンロード中… {percent}%",

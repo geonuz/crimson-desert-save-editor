@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## [Unreleased]
+
+### Divers
+
+- **Mise à jour :** la fenêtre de mise à jour affiche les notes de version avec leurs titres, listes et caractères gras au lieu de texte brut.
+
 ## [1.11.0]
 
 ### Nouveautés

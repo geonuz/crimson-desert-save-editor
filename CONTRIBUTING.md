@@ -94,7 +94,9 @@ language in `changelog/<code>.md`. An entry lists what users notice, briefly,
 under `### New`, `### Fixed` and `### Other` in that order; a fix to something new
 in the same release is not listed. The release workflow refuses a version that a
 language lacks, and uploads the entries as `release-notes.json`, from which the
-updater shows the notes in the editor's language.
+updater shows the notes in the editor's language. The update window formats
+headings, `- ` bullets (a wrapped line continues its bullet), `**bold**` and
+`` `code` ``; other markdown shows as written, so entries keep to these.
 
 A push to `main` runs `.github/workflows/release.yml`, which tests, builds and
 publishes a GitHub release tagged `v<version>-<commit>` with three packages:

@@ -622,7 +622,7 @@
   "ui.doctor_open": "Open a file…",
   "ui.update_title": "Update CDSE",
   "ui.update_now": "Update Now",
-  "ui.update_prompt": "Version {version} is available. You have version {current}.\nYour settings, backups and synchronized game data stay as they are. CDSE restarts when it finishes.\n\n{notes}",
+  "ui.update_prompt": "Version {version} is available. You have version {current}.\nYour settings, backups and synchronized game data stay as they are. CDSE restarts when it finishes.",
   "ui.update_latest": "You have the latest version ({version}).",
   "ui.update_checking": "Checking for updates…",
   "ui.update_downloading": "Downloading the update… {percent}%",

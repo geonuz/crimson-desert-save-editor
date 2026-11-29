@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Other
+
+- **Update:** the update window shows the release notes with their headings, lists and bold text instead of plain text.
+
 ## [1.11.0]
 
 ### New

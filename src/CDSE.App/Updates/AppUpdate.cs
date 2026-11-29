@@ -57,17 +57,16 @@ public static class AppUpdate
         foreach (var asset in assets)
             if (asset.GetProperty("name").GetString() == $"CDSE-{version}-windows-x64.zip" && asset.TryGetProperty("digest", out var digest) &&
                 Regex.Match(digest.GetString() ?? "", "^sha256:([0-9a-f]{64})$") is { Success: true } hash)
-                return new(version, Plain(release.RootElement.GetProperty("body").GetString() ?? ""), asset.GetProperty("browser_download_url").GetString()!, hash.Groups[1].Value, notes);
+                return new(version, WithoutSource(release.RootElement.GetProperty("body").GetString() ?? ""), asset.GetProperty("browser_download_url").GetString()!, hash.Groups[1].Value, notes);
         throw new InvalidDataException("The latest release has no verifiable package.");
     }
 
     // release-notes.json: {"en": "...", "ko": "...", ...}, each the CHANGELOG entry in that language.
     public static Dictionary<string, string> ReadNotes(string json)
-        => (JsonSerializer.Deserialize<Dictionary<string, string>>(json) ?? throw new JsonException("No release notes.")).ToDictionary(p => p.Key, p => Plain(p.Value));
+        => (JsonSerializer.Deserialize<Dictionary<string, string>>(json) ?? throw new JsonException("No release notes.")).ToDictionary(p => p.Key, p => WithoutSource(p.Value));
 
-    // Changelog markdown as message text: headings and emphasis marks go, wrapped bullet lines join, the source link goes.
-    private static string Plain(string text) => Regex.Replace(Regex.Replace(text, @"\r?\n[ \t]+(?=\S)", " "),
-        @"\*\*|`|^#+ |\s*Source: \S+\s*$", "", RegexOptions.Multiline).Trim();
+    // The changelog markdown, which ReleaseNotes shows, without the source link the release page ends with.
+    private static string WithoutSource(string text) => Regex.Replace(text, @"\s*^Source: \S+\s*\z", "", RegexOptions.Multiline).Trim();
 
     public static async Task<string> DownloadAsync(AppRelease release, string folder, IProgress<int> progress)
     {

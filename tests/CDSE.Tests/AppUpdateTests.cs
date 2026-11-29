@@ -20,7 +20,7 @@ public sealed class AppUpdateTests
         var release = AppUpdate.ReadRelease(Release("v1.5.0-f27c809fd557", "CDSE-1.5.0-windows-x64.zip", "sha256:" + Digest), current)!;
         Assert.AreEqual(new Version(1, 5, 0), release.Version);
         Assert.AreEqual(Digest, release.Sha256);
-        Assert.AreEqual("notes", release.Notes);
+        Assert.AreEqual("**notes**", release.Notes);
         Assert.IsNull(AppUpdate.ReadRelease(Release("v1.4.0-f27c809fd557", "CDSE-1.4.0-windows-x64.zip", "sha256:" + Digest), current));
         Assert.IsNull(AppUpdate.ReadRelease(Release("v1.3.9-f27c809fd557", "CDSE-1.3.9-windows-x64.zip", "sha256:" + Digest), current));
         Assert.Throws<InvalidDataException>(() => AppUpdate.ReadRelease(Release("v1.5.0-f27c809fd557", "other.zip", "sha256:" + Digest), current));
@@ -35,11 +35,22 @@ public sealed class AppUpdateTests
         string json = $$"""{"tag_name":"v1.5.0-f27c809fd557","body":"### New\r\n\r\n- **Housing:** one\r\n  two\r\n\r\nSource: https://example.test/commit/1","assets":[{"name":"CDSE-1.5.0-windows-x64.zip","digest":"sha256:{{Digest}}","browser_download_url":"https://example.test/p.zip"},{"name":"release-notes.json","browser_download_url":"https://example.test/n.json"}]}""";
         var release = AppUpdate.ReadRelease(json, new Version(1, 4, 0))!;
         Assert.AreEqual("https://example.test/n.json", release.NotesFile);
-        Assert.AreEqual("New\r\n\r\n- Housing: one two", release.Notes);
+        Assert.AreEqual("### New\r\n\r\n- **Housing:** one\r\n  two", release.Notes, "The source link goes; the markdown stays for ReleaseNotes.");
         Assert.AreEqual(release.Notes, release.NotesIn("ko"), "Without the notes file the release page's notes stand.");
         release = release with { Translated = AppUpdate.ReadNotes("""{"ko":"### 신규\n\n- **하우징:** `.suhouse`"}""") };
-        Assert.AreEqual("신규\n\n- 하우징: .suhouse", release.NotesIn("ko"));
+        Assert.AreEqual("### 신규\n\n- **하우징:** `.suhouse`", release.NotesIn("ko"));
         Assert.AreEqual(release.Notes, release.NotesIn("de"));
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void ReleaseNotesKeepTheChangelogsStructure()
+    {
+        var blocks = ReleaseNotes.Parse("Updated for 2.06.\r\n\r\n### New\r\n\r\n- **Housing:** one\r\n  two\r\n- three\r\n");
+        CollectionAssert.AreEqual(new ReleaseNotes.Block[] { new(ReleaseNotes.Kind.Paragraph, "Updated for 2.06."), new(ReleaseNotes.Kind.Heading, "New"),
+            new(ReleaseNotes.Kind.Bullet, "**Housing:** one two"), new(ReleaseNotes.Kind.Bullet, "three") }, blocks, "A wrapped bullet line joins its bullet.");
+        CollectionAssert.AreEqual(new[] { ("Housing:", true, false), (" reads ", false, false), (".shimport", false, true), (" and **half", false, false) },
+            ReleaseNotes.Spans("**Housing:** reads `.shimport` and **half").ToArray(), "An unclosed mark stays as text.");
     }
 
     [TestMethod]

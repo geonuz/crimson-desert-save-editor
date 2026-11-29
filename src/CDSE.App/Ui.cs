@@ -103,16 +103,26 @@ internal sealed class TypingDelay
 public static class ThemedMessageBox
 {
     public static MessageBoxResult Show(string message, string title = "CDSE", MessageBoxButton buttons = MessageBoxButton.OK,
-        MessageBoxImage image = MessageBoxImage.None, MessageBoxResult defaultResult = MessageBoxResult.None, Dictionary<MessageBoxResult, string>? labels = null) => Show(Ui.Owner, message, title, buttons, image, defaultResult, labels);
+        MessageBoxImage image = MessageBoxImage.None, MessageBoxResult defaultResult = MessageBoxResult.None, Dictionary<MessageBoxResult, string>? labels = null,
+        UIElement? details = null) => Show(Ui.Owner, message, title, buttons, image, defaultResult, labels, details);
+    /// <summary>details, if any, shows under the message and scrolls with it, such as formatted release notes.</summary>
     public static MessageBoxResult Show(Window? owner, string message, string title, MessageBoxButton buttons = MessageBoxButton.OK,
-        MessageBoxImage image = MessageBoxImage.None, MessageBoxResult defaultResult = MessageBoxResult.None, Dictionary<MessageBoxResult, string>? labels = null)
+        MessageBoxImage image = MessageBoxImage.None, MessageBoxResult defaultResult = MessageBoxResult.None, Dictionary<MessageBoxResult, string>? labels = null,
+        UIElement? details = null)
     {
         var dialog = new Window { SizeToContent = SizeToContent.Height, MaxHeight = 650, ResizeMode = ResizeMode.NoResize, Owner = owner };
-        Ui.Setup(dialog, title, 540, 230);
+        Ui.Setup(dialog, title, details is null ? 540 : 640, 230);
         var body = new DockPanel { Margin = new(20) };
         var footer = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new(0, 20, 0, 0) };
         DockPanel.SetDock(footer, Dock.Bottom); body.Children.Add(footer);
-        var text = Ui.Text(message); text.Text = message; body.Children.Add(Ui.Scroll(text)); dialog.Content = body;
+        var text = Ui.Text(message); text.Text = message;
+        if (details is null) body.Children.Add(Ui.Scroll(text));
+        else
+        {
+            if (details is FrameworkElement element) element.Margin = new(0, 14, 0, 0);
+            body.Children.Add(Ui.Scroll(new StackPanel { Children = { text, details } }));
+        }
+        dialog.Content = body;
         MessageBoxResult result = buttons == MessageBoxButton.YesNo ? MessageBoxResult.No : MessageBoxResult.Cancel;
         var choices = buttons switch { MessageBoxButton.YesNo => new[] { MessageBoxResult.Yes, MessageBoxResult.No },
             MessageBoxButton.YesNoCancel => [MessageBoxResult.Yes, MessageBoxResult.No, MessageBoxResult.Cancel],

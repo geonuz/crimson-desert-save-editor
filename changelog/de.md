@@ -1,5 +1,11 @@
 # Änderungsprotokoll
 
+## [Unreleased]
+
+### Sonstiges
+
+- **Update:** Das Aktualisierungsfenster zeigt die Versionshinweise mit Überschriften, Listen und Fettdruck statt als reinen Text.
+
 ## [1.11.0]
 
 ### Neu
