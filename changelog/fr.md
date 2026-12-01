@@ -1,6 +1,8 @@
 # Journal des modifications
 
-## [Unreleased]
+## [1.11.1]
+
+Mis à jour pour Crimson Desert 2.06.01. Seules les sauvegardes de la version du jeu vérifiée sont désormais testées ; les sauvegardes 2.x antérieures s'ouvrent et se modifient toujours.
 
 ### Divers
 

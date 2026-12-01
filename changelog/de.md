@@ -1,6 +1,8 @@
 # Änderungsprotokoll
 
-## [Unreleased]
+## [1.11.1]
+
+An Crimson Desert 2.06.01 angepasst. Getestet werden jetzt nur noch Spielstände der geprüften Spielversion; ältere 2.x-Spielstände lassen sich weiterhin öffnen und bearbeiten.
 
 ### Sonstiges
 

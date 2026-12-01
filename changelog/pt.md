@@ -1,6 +1,8 @@
 # Registro de alterações
 
-## [Unreleased]
+## [1.11.1]
+
+Atualizado para Crimson Desert 2.06.01. Agora só são testados os saves da versão do jogo verificada; saves 2.x anteriores continuam podendo ser abertos e editados.
 
 ### Outros
 

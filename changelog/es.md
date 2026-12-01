@@ -1,6 +1,8 @@
 # Registro de cambios
 
-## [Unreleased]
+## [1.11.1]
+
+Actualizado para Crimson Desert 2.06.01. Ahora solo se prueban las partidas de la versión del juego verificada; las partidas 2.x anteriores se siguen pudiendo abrir y editar.
 
 ### Otros
 

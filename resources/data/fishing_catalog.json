@@ -1,9 +1,9 @@
 {
   "gameVersion": "2.03.02 (user-provided save label)",
   "sourceSha256": {
-    "characterinfo.dlc_01.staticinfobody": "4b0b184e069a09da04c6b2c7dbe7a37dfeef366feecea74ca9bee13878bd8ba9",
+    "characterinfo.dlc_01.staticinfobody": "228d71c1e59c5a5fcbc093ea8f6e790528bef79447bd8ddb92d617b1c384a783",
     "characterinfo.dlc_01.staticinfoheader": "4b01b57444ae197e479f0d2b5695da95483e8648880624e8b9c15398fd9e0c69",
-    "characterinfo.staticinfobody": "f8945082d2141e349df9876f59650d8af30249bf933b2b0c902093947fed6851",
+    "characterinfo.staticinfobody": "ff25324894063382933ed79c69d2b39d26358f07731e9cb427a408db8e7d49c2",
     "characterinfo.staticinfoheader": "c1bb2be02f1a904e3d39df162c4c144ebdf26d12169f755bead8023bdfd7d632",
     "eng_knowledge.paloc": "6660669d0ed1a8d111f9a012c91c765058cf91274000199cfab44c5a9b98999f",
     "fre_knowledge.paloc": "e7ed44906f6899d47ca866c7fd32133bfe6336e1bf2d83ef6e3d30cda6bcefab",

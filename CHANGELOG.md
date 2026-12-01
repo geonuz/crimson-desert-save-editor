@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [1.11.1]
+
+Updated to work with Crimson Desert 2.06.01. Only saves from the verified game version are tested now; earlier 2.x saves still open and edit.
 
 ### Other
 
