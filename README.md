@@ -1,10 +1,10 @@
-<p align="center">
+<h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/cdse-horizontal-dark-1200w.png">
     <source media="(prefers-color-scheme: light)" srcset=".github/assets/cdse-horizontal-light-1200w.png">
     <img src=".github/assets/cdse-horizontal-light-1200w.png" alt="CDSE — Crimson Desert Save Editor" width="440">
   </picture>
-</p>
+</h1>
 
 <h3 align="center">Edit your save. Leave no trace.</h3>
 <p align="center">Native-faithful save editing for <i>Crimson Desert</i> — every change written the way the game itself would.</p>
@@ -16,11 +16,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/geonuz/save-ultimate-crimson-desert/releases/latest"><img src="https://img.shields.io/github/v/release/geonuz/save-ultimate-crimson-desert?label=release&color=C81D4E" alt="Latest Release"></a>
-  <a href="https://github.com/geonuz/save-ultimate-crimson-desert/releases"><img src="https://img.shields.io/github/downloads/geonuz/save-ultimate-crimson-desert/total?label=downloads&color=E53538" alt="Total Downloads"></a>
+  <a href="https://github.com/geonuz/crimson-desert-save-editor/releases/latest"><img src="https://img.shields.io/github/v/release/geonuz/crimson-desert-save-editor?label=release&color=C81D4E" alt="Latest Release"></a>
+  <a href="https://github.com/geonuz/crimson-desert-save-editor/releases"><img src="https://img.shields.io/github/downloads/geonuz/crimson-desert-save-editor/total?label=downloads&color=E53538" alt="Total Downloads"></a>
   <a href="https://discord.gg/heESrXvMqj"><img src="https://img.shields.io/badge/Discord-Presets%20%26%20Community-5865F2?logo=discord&logoColor=white" alt="Join Discord"></a>
   <img src="https://img.shields.io/badge/platform-Windows%20x64-182129" alt="Windows x64">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/geonuz/save-ultimate-crimson-desert?color=3A4B5C" alt="License"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/geonuz/crimson-desert-save-editor?color=3A4B5C" alt="License"></a>
 </p>
 
 <p align="center"><sub>UI Languages: English · 한국어 · 日本語 · Русский · Français · Deutsch · Español · Português (BR)</sub></p>
@@ -52,11 +52,11 @@
 
 ## Install
 
-**[Download CDSE for Windows x64 →](https://github.com/geonuz/save-ultimate-crimson-desert/releases/latest)**
+**[Download CDSE for Windows x64 →](https://github.com/geonuz/crimson-desert-save-editor/releases/latest)**
 
 No separate .NET runtime is required.
 
-1. Download the Windows ZIP from [Releases](https://github.com/geonuz/save-ultimate-crimson-desert/releases/latest) and extract it to a writable folder.
+1. Download the Windows ZIP from [Releases](https://github.com/geonuz/crimson-desert-save-editor/releases/latest) and extract it to a writable folder.
 2. Run **`CDSE.exe`** (keep all shipped `.dll` files and `resources/` beside the executable; it does not run without them).
 3. Open **Settings**, select your *Crimson Desert* installation folder, and run **Sync game data**.
 4. Click **Open** to load a save, make your edits, and click **Save**.
@@ -216,7 +216,7 @@ Built with **.NET / WPF**, **CommunityToolkit.Mvvm**, **K4os.Compression.LZ4**, 
 
 ## Support
 
-[Releases](https://github.com/geonuz/save-ultimate-crimson-desert/releases) · [Discord (Housing & Dye Presets)](https://discord.gg/heESrXvMqj) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Report a Bug](https://github.com/geonuz/save-ultimate-crimson-desert/issues/new/choose)
+[Releases](https://github.com/geonuz/crimson-desert-save-editor/releases) · [Discord (Housing & Dye Presets)](https://discord.gg/heESrXvMqj) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Report a Bug](https://github.com/geonuz/crimson-desert-save-editor/issues/new/choose)
 
 When reporting a bug, include your **editor version**, **game version**, **DLC status**, **steps to reproduce**, and the **error code** (e.g. `[CDSE-301]`) along with `error.log` from the program folder. Do not attach personal saves or credentials. Build, test, and packaging instructions are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
