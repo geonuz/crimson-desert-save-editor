@@ -317,8 +317,7 @@ public sealed partial class SaveDocument
         string prepared = Path.Combine(Path.GetDirectoryName(destination)!, $".prepared-{Guid.NewGuid():N}.save");
         try
         {
-            SaveContainer.Write(originalFile, blob, prepared);
-            byte[] written = File.ReadAllBytes(prepared);
+            byte[] written = SaveContainer.Write(originalFile, blob, prepared);
             byte[]? lobby = WriteLobby(destination, backup);
             string? recovery = SaveBackups.ReplacePrepared(prepared, destination, expectedDestinationHash, backup);
             originalFile = written;

@@ -41,6 +41,7 @@ public partial class KnowledgePage : UserControl
     private bool updating;
     private MainViewModel Model => (MainViewModel)DataContext;
     private static KnowledgeCatalog Catalog => KnowledgeCatalog.Shared;
+    private static readonly Dictionary<uint, KnowledgeGroup> GroupByKey = Catalog.Groups.ToDictionary(g => g.Key);
     public KnowledgePage()
     {
         InitializeComponent();
@@ -56,7 +57,7 @@ public partial class KnowledgePage : UserControl
         {
             var text = KnowledgeText.Get(p.Key);
             return new KnowledgeRow(p.Key, text.Name, text.InternalName,
-                string.Join(" › ", p.Value.Select(k => GroupName(Catalog.Groups.Single(g => g.Key == k)))),
+                string.Join(" › ", p.Value.Select(k => GroupName(GroupByKey[k]))),
                 Model.Knowledge.GetValueOrDefault(p.Key), Catalog.LevelCounts[p.Key],
                 Model.LearnRecords.TryGetValue(p.Key, out uint record) ? record : null);
         }).ToArray();
@@ -76,8 +77,7 @@ public partial class KnowledgePage : UserControl
         var byGroup = shown.SelectMany(r => Catalog.ItemPaths[r.Key].Select(g => (g, r))).ToLookup(p => p.g, p => p.r);
         KnowledgeNode? Build(uint key)
         {
-            var group = Catalog.Groups.FirstOrDefault(g => g.Key == key);
-            if (group is null || !byGroup.Contains(key)) return null;
+            if (!GroupByKey.TryGetValue(key, out var group) || !byGroup.Contains(key)) return null;
             var children = group.Children.Select(Build).OfType<KnowledgeNode>().ToArray();
             return new(key, GroupName(group), byGroup[key].ToArray(), children) { Expanded = search.Length > 0 || expanded.Contains(key) };
         }
@@ -100,8 +100,13 @@ public partial class KnowledgePage : UserControl
     {
         var node = SelectedNode;
         Title.Text = node?.Name ?? Tr.Text(Model.Knowledge is null ? "knowledge.load_prompt" : "map.select_category");
-        Ui.SetRows(Rows, node?.Rows ?? []);
-        if (keep is not null) foreach (var row in Rows.Items.Cast<KnowledgeRow>().Where(r => keep.Contains(r.Key))) Rows.SelectedItems.Add(row);
+        updating = true;
+        try
+        {
+            Ui.SetRows(Rows, node?.Rows ?? []);
+            if (keep is not null) Ui.SelectByKey(Rows, Rows.Items.Cast<KnowledgeRow>(), keep, r => r.Key);
+        }
+        finally { updating = false; }
         Select();
     }
     private uint[] SelectedKeys() => Rows.SelectedItems.Cast<KnowledgeRow>().Select(r => r.Key).ToArray();
@@ -132,7 +137,7 @@ public partial class KnowledgePage : UserControl
     private void OnFilterChanged(object sender, RoutedEventArgs e) { if (DataContext is MainViewModel && IsInitialized) Filter(); }
     private TypingDelay? typing;
     private void OnSearchChanged(object sender, TextChangedEventArgs e) => (typing ??= new(() => OnFilterChanged(this, e))).Restart(sender);
-    private void OnSelectionChanged(object sender, SelectionChangedEventArgs e) { if (Level is not null) Select(); }
+    private void OnSelectionChanged(object sender, SelectionChangedEventArgs e) { if (!updating && Level is not null) Select(); }
     private async void OnLearn(object sender, RoutedEventArgs e) => await Model.EditKnowledgeAsync(SelectedKeys(), KnowledgeAction.Learn);
     private async void OnUnlearn(object sender, RoutedEventArgs e) => await Model.EditKnowledgeAsync(SelectedKeys(), KnowledgeAction.Unlearn);
     private async void OnMaximum(object sender, RoutedEventArgs e) => await Model.EditKnowledgeAsync(SelectedKeys(), KnowledgeAction.Maximum);

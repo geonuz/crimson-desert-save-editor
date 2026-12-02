@@ -26,6 +26,7 @@ public partial class MapPlacesPage : UserControl
     private MainViewModel Model => (MainViewModel)DataContext;
     private MapRow[] all = [];
     private TypingDelay? typing;
+    private bool filling;
     public MapPlacesPage()
     {
         InitializeComponent();
@@ -44,12 +45,18 @@ public partial class MapPlacesPage : UserControl
         var rows = SelectedRows.Select(r => r.Entry).ToHashSet();
         string query = Search.Text.Trim();
         var shown = all.Where(r => r.Shown(StateFilter.SelectedIndex, query, byCategory: true)).ToArray();
-        Categories.ItemsSource = shown.GroupBy(r => r.Category).Select(g => new CategoryRow<MapRow>(g.Key, g.ToArray(), r => r.Done, ("map.state_active", "map.state_inactive", "map.state_partial"))).ToArray();
-        foreach (var category in Categories.Items.Cast<CategoryRow<MapRow>>().Where(c => categories.Contains(c.Name))) Categories.SelectedItems.Add(category);
-        if (Categories.SelectedItems.Count == 0 && Categories.Items.Count > 0) Categories.SelectedIndex = 0;
+        filling = true;
+        try
+        {
+            Categories.ItemsSource = shown.GroupBy(r => r.Category).Select(g => new CategoryRow<MapRow>(g.Key, g.ToArray(), r => r.Done, ("map.state_active", "map.state_inactive", "map.state_partial"))).ToArray();
+            Ui.SelectByKey(Categories, Categories.Items.Cast<CategoryRow<MapRow>>(), categories, c => c.Name);
+            if (Categories.SelectedItems.Count == 0 && Categories.Items.Count > 0) Categories.SelectedIndex = 0;
+            ShowRows();
+            Ui.SelectByKey(Rows, Rows.Items.Cast<MapRow>(), rows, r => r.Entry);
+        }
+        finally { filling = false; }
         Count.Text = Model.Map is null ? Tr.Text("map.load_prompt") : Tr.Count(all.Length, shown.Length, "map.count_active", shown.Count(r => r.Done));
-        ShowRows();
-        foreach (var row in Rows.Items.Cast<MapRow>().Where(r => rows.Contains(r.Entry))) Rows.SelectedItems.Add(row);
+        ActivateSelected.IsEnabled = SelectedRows.Any(r => !r.Done);
     }
     private CategoryRow<MapRow>[] SelectedCategories => Categories.SelectedItems.Cast<CategoryRow<MapRow>>().ToArray();
     private MapRow[] SelectedRows => Rows.SelectedItems.Cast<MapRow>().ToArray();
@@ -61,8 +68,8 @@ public partial class MapPlacesPage : UserControl
         ActivateCategories.IsEnabled = categories.Any(c => !c.Done);
         ActivateSelected.IsEnabled = false;
     }
-    private void OnCategoriesSelected(object sender, SelectionChangedEventArgs e) => ShowRows();
-    private void OnRowsSelected(object sender, SelectionChangedEventArgs e) => ActivateSelected.IsEnabled = SelectedRows.Any(r => !r.Done);
+    private void OnCategoriesSelected(object sender, SelectionChangedEventArgs e) { if (!filling) ShowRows(); }
+    private void OnRowsSelected(object sender, SelectionChangedEventArgs e) { if (!filling) ActivateSelected.IsEnabled = SelectedRows.Any(r => !r.Done); }
     private void OnFilterChanged(object sender, SelectionChangedEventArgs e) { if (DataContext is MainViewModel && IsInitialized) Filter(); }
     private void OnSearchChanged(object sender, TextChangedEventArgs e) => (typing ??= new(() => { if (DataContext is MainViewModel) Filter(); })).Restart(sender);
     private async void OnActivateCategories(object sender, RoutedEventArgs e) =>

@@ -11,7 +11,7 @@ public partial class MainViewModel
     [ObservableProperty] private CollectionState[]? collection;
 
     [RelayCommand(CanExecute = nameof(CanSave))]
-    private async Task LoadCollectionAsync() => await RunAsync(Tr.Text("ui.load_data"), async () => { Collection = await Task.Run(() => document!.ReadCollection()); Status = ""; });
+    private async Task LoadCollectionAsync() => await RunAsync(Tr.Text("ui.load_data"), async () => { Collection = await Task.Run(() => document!.ReadCollection()); collectionStale = false; Status = ""; });
 
     public async Task FillCollectionAsync(uint[] keys, bool learn)
     {
@@ -19,13 +19,14 @@ public partial class MainViewModel
         await EditAsync("collection.fill", () => ItemNames(keys), async () =>
         {
             int before = Collection.Count(s => s.Status == CollectionStatus.Collected);
-            await Task.Run(() => document!.FillCollection(keys, learn));
+            Collection = await Task.Run(() => document!.FillCollection(keys, learn));
+            collectionStale = false;
             if (learn)
             {
                 if (Skills is not null) Skills = await Task.Run(() => document!.ReadSkills());
                 if (Knowledge is not null || Fishing is not null || Map is not null) UpdateKnowledgeViews(await Task.Run(() => document!.ReadKnowledge()));
             }
-            Refresh();
+            Refresh(collectionChanged: false);
             Status = Tr.Format("collection.filled", ("count", Collection.Count(s => s.Status == CollectionStatus.Collected) - before));
         });
     }

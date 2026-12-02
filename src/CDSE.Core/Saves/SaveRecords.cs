@@ -6,6 +6,7 @@ namespace CDSE.Core.Saves;
 internal sealed class SaveField
 {
     private static readonly ParcField NoDefinition = new("", "", 0, 0, 0, 0);
+    private static readonly UTF8Encoding StrictUtf8 = new(false, true);
     // List rows have no definition. The schema's values are not copied here: one block can hold hundreds of thousands of these.
     public ParcField Definition { get; init; } = NoDefinition;
     public string Name => Definition.Name;
@@ -51,7 +52,7 @@ internal sealed class SaveField
         if (StartOffset < 0 || EndOffset > raw.Length || EndOffset - StartOffset < 4 ||
             BinaryPrimitives.ReadUInt32LittleEndian(raw.AsSpan(StartOffset, 4)) != EndOffset - StartOffset - 4)
             throw new InvalidDataException($"Invalid text boundary: {Name}");
-        return new UTF8Encoding(false, true).GetString(raw, StartOffset + 4, EndOffset - StartOffset - 4);
+        return StrictUtf8.GetString(raw, StartOffset + 4, EndOffset - StartOffset - 4);
     }
 }
 
@@ -63,6 +64,19 @@ internal sealed class SaveObject
 
 internal static class SaveRecords
 {
+    public static SaveField Named(this SaveField[] fields, string name)
+    {
+        SaveField? match = null;
+        for (int i = 0; i < fields.Length; i++)
+        {
+            var field = fields[i];
+            if (field.Name != name) continue;
+            if (match is not null) throw new InvalidDataException($"Missing or ambiguous field: {name}");
+            match = field;
+        }
+        return match ?? throw new InvalidDataException($"Missing or ambiguous field: {name}");
+    }
+
     public static SaveField Named(this IEnumerable<SaveField> fields, string name)
     {
         SaveField? match = null;

@@ -9,6 +9,7 @@ public partial class MapFragmentsPage : UserControl
     private MainViewModel Model => (MainViewModel)DataContext;
     private MapRow[] all = [];
     private TypingDelay? typing;
+    private bool filling;
     public MapFragmentsPage()
     {
         InitializeComponent();
@@ -19,8 +20,14 @@ public partial class MapFragmentsPage : UserControl
     {
         var selected = Selected.Select(r => r.Entry).ToHashSet();
         all = Model.Map is { } state ? MapRow.Build(state, a => a.Mode == "knowledge").ToArray() : [];
-        Filter();
-        foreach (var row in Rows.Items.Cast<MapRow>().Where(r => selected.Contains(r.Entry))) Rows.SelectedItems.Add(row);
+        filling = true;
+        try
+        {
+            Filter();
+            Ui.SelectByKey(Rows, Rows.Items.Cast<MapRow>(), selected, r => r.Entry);
+        }
+        finally { filling = false; }
+        Select();
     }
     private void Filter()
     {
@@ -29,7 +36,7 @@ public partial class MapFragmentsPage : UserControl
         Rows.ItemsSource = shown;
         Count.Text = Model.Map is null ? Tr.Text("map.load_prompt") : Tr.Count(all.Length, shown.Length, "map.count_active", shown.Count(r => r.Done));
         ActivateAll.IsEnabled = all.Any(r => !r.Done);
-        Select();
+        if (!filling) Select();
     }
     private MapRow[] Selected => Rows.SelectedItems.Cast<MapRow>().ToArray();
     private void Select()
@@ -42,7 +49,7 @@ public partial class MapFragmentsPage : UserControl
     }
     private void OnFilterChanged(object sender, SelectionChangedEventArgs e) { if (DataContext is MainViewModel && IsInitialized) Filter(); }
     private void OnSearchChanged(object sender, TextChangedEventArgs e) => (typing ??= new(() => { if (DataContext is MainViewModel) Filter(); })).Restart(sender);
-    private void OnSelectionChanged(object sender, SelectionChangedEventArgs e) => Select();
+    private void OnSelectionChanged(object sender, SelectionChangedEventArgs e) { if (!filling) Select(); }
     private async void OnActivateSelected(object sender, RoutedEventArgs e) => await Model.ActivateMapEntriesAsync(Selected.Where(r => !r.Done).Select(r => r.Entry).ToArray());
     // Every fragment not active yet, whatever the filters show.
     private async void OnActivateAll(object sender, RoutedEventArgs e) => await Model.ActivateMapEntriesAsync(all.Where(r => !r.Done).Select(r => r.Entry).ToArray());

@@ -11,6 +11,7 @@ public sealed record ArchiveEntry(string Path, ushort ChunkId, uint Offset, uint
 
 public sealed class PamtIndex
 {
+    private static readonly UTF8Encoding StrictUtf8 = new(false, true);
     public byte[] EncryptionInfo { get; }
     public IReadOnlyDictionary<string, ArchiveEntry> Entries { get; }
     private PamtIndex(byte[] encryptionInfo, Dictionary<string, ArchiveEntry> entries)
@@ -46,7 +47,7 @@ public sealed class PamtIndex
         for (int i = 0; i < fileCount; i++)
             files.Add((reader.U32(), reader.U32(), reader.U32(), reader.U32(), reader.U16(), reader.U8(), reader.U8()));
         // Indexes end with a NUL-separated extension table; each file row's last byte selects its extension.
-        string table = new UTF8Encoding(false, true).GetString(reader.Take(reader.Count()));
+        string table = StrictUtf8.GetString(reader.Take(reader.Count()));
         if (reader.Remaining != 0 || !table.StartsWith('\0') || !table.EndsWith('\0')) throw new InvalidDataException("Invalid PAMT extension table.");
         string[] extensions = table[..^1].Split('\0');
         if (files.Any(f => f.Extension >= extensions.Length)) throw new InvalidDataException("Invalid PAMT file extension.");
@@ -96,7 +97,7 @@ public sealed class PamtIndex
                 if (start >= data.Length) throw new InvalidDataException("Truncated PAMT string.");
                 int size = data[start];
                 if (size > data.Length - start - 1) throw new InvalidDataException("Truncated PAMT string.");
-                pending.Push((offset, new UTF8Encoding(false, true).GetString(data, start + 1, size)));
+                pending.Push((offset, StrictUtf8.GetString(data, start + 1, size)));
                 offset = parent;
             }
             string value = cache[offset];

@@ -13,7 +13,6 @@ public partial class MainWindow : Window
     private readonly TableState?[] tables = new TableState?[AppPages.All.Length];
     private bool restoringSelection;
     private bool? detailBelow;
-    private bool? backupsBelow;
     private int scrollRevision;
     private bool navigationManual, navigationCollapsed, updatingNavigation;
     private string language = Tr.Language;
@@ -154,21 +153,6 @@ public partial class MainWindow : Window
         bool span = detailBelow == true && DataContext is MainViewModel { Detail: null };
         Grid.SetColumn(QuantityActions, detailBelow == true && !span ? 2 : 0);
         Grid.SetColumnSpan(QuantityActions, span ? 3 : 1);
-    }
-
-    private void OnBackupAreaSizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        bool below = e.NewSize.Width < 900;
-        if (backupsBelow == below) return;
-        backupsBelow = below;
-        BackupArea.ColumnDefinitions[1].Width = new(below ? 0 : 5);
-        BackupArea.ColumnDefinitions[2].Width = below ? new(0) : GridLength.Auto;
-        BackupArea.RowDefinitions[1].Height = new(below ? 5 : 0);
-        BackupArea.RowDefinitions[2].Height = below ? new(0.6, GridUnitType.Star) : new(0);
-        Grid.SetColumn(BackupActions, below ? 0 : 2); Grid.SetRow(BackupActions, below ? 2 : 0);
-        Grid.SetColumn(BackupSplitter, below ? 0 : 1); Grid.SetRow(BackupSplitter, below ? 1 : 0);
-        BackupSplitter.Width = below ? double.NaN : 5; BackupSplitter.Height = below ? 5 : double.NaN;
-        BackupSplitter.ResizeDirection = below ? GridResizeDirection.Rows : GridResizeDirection.Columns;
     }
 
     private void StepQuantity(int step)

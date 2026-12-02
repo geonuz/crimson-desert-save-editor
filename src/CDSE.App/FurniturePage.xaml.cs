@@ -45,6 +45,7 @@ public partial class FurniturePage : UserControl
 {
     private MainViewModel Model => (MainViewModel)DataContext;
     private FurnitureRow[] all = [], shown = [];
+    private DataGridTextColumn[] statColumns = [];
     // The checks outlive the rows, which every registration and language switch rebuilds.
     private readonly HashSet<ushort> marked = [];
     private string? path;
@@ -89,22 +90,28 @@ public partial class FurniturePage : UserControl
     }
     private void StatColumns()
     {
-        foreach (var column in Rows.Columns.Where(c => c.SortMemberPath.StartsWith("Value", StringComparison.Ordinal)).ToArray()) Rows.Columns.Remove(column);
-        // Numbers line up on the right, under a header that names the stat.
-        var style = new Style(typeof(TextBlock), (Style)FindResource(typeof(TextBlock)));
-        style.Setters.Add(new Setter(HorizontalAlignmentProperty, HorizontalAlignment.Right)); style.Setters.Add(new Setter(MarginProperty, new Thickness(0, 0, 6, 0)));
-        for (int i = 0; i < Math.Min(7, FurnitureCatalog.Shared.Stats.Length); i++)
+        int count = Math.Min(7, FurnitureCatalog.Shared.Stats.Length);
+        if (statColumns.Length == 0)
+        {
+            // Numbers line up on the right, under a header that names the stat.
+            var style = new Style(typeof(TextBlock), (Style)FindResource(typeof(TextBlock)));
+            style.Setters.Add(new Setter(HorizontalAlignmentProperty, HorizontalAlignment.Right)); style.Setters.Add(new Setter(MarginProperty, new Thickness(0, 0, 6, 0)));
+            statColumns = new DataGridTextColumn[count];
+            for (int i = 0; i < count; i++)
+            {
+                statColumns[i] = new DataGridTextColumn { Binding = new Binding($"Text{i}"), SortMemberPath = $"Value{i}", Width = DataGridLength.Auto, ElementStyle = style };
+                Rows.Columns.Add(statColumns[i]);
+            }
+        }
+        for (int i = 0; i < statColumns.Length; i++)
         {
             string header = FurnitureText.StatName(FurnitureCatalog.Shared.Stats[i]);
             // When the table is wider than its side, the grid narrows the last columns down to their minimum: keep the whole
             // header (its 8 + 8 padding and the 13 of the sort arrow) so the table scrolls instead of cutting the names off.
             var measure = new TextBlock { Text = header, FontFamily = Rows.FontFamily, FontSize = Rows.FontSize };
             measure.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-            Rows.Columns.Add(new DataGridTextColumn
-            {
-                Header = header, Binding = new Binding($"Text{i}"), SortMemberPath = $"Value{i}",
-                Width = DataGridLength.Auto, MinWidth = Math.Max(48, Math.Ceiling(measure.DesiredSize.Width) + 30), ElementStyle = style
-            });
+            statColumns[i].MinWidth = Math.Max(48, Math.Ceiling(measure.DesiredSize.Width) + 30);
+            statColumns[i].Header = header;
         }
     }
     private void Refresh()

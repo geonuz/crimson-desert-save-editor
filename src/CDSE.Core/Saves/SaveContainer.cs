@@ -66,7 +66,7 @@ public sealed record SaveContainer(ushort Version, byte[] Header, byte[] Blob)
     }
 
     // Refuses to create the file unless what reached the disk reads back as exactly these records. Existing files are never replaced.
-    internal static void Write(ReadOnlySpan<byte> source, byte[] blob, string destination)
+    internal static byte[] Write(ReadOnlySpan<byte> source, byte[] blob, string destination)
     {
         var original = Decode(source);
         var layout = ParcLayout.Parse(blob);
@@ -74,7 +74,7 @@ public sealed record SaveContainer(ushort Version, byte[] Header, byte[] Blob)
         // Edits keep the loaded schema; a house import may append the types its parts need.
         if (!ParcLayout.Extends(blob, layout, original.Blob, ParcLayout.Parse(original.Blob)))
             throw new InvalidDataException("Edited save schema differs from the loaded source schema.");
-        Store(Encode(source, blob), blob, destination);
+        return Store(Encode(source, blob), blob, destination);
     }
 
     // Signs a file again as it is, once every record in it reads. Writes a new file, like Write.
@@ -85,7 +85,7 @@ public sealed record SaveContainer(ushort Version, byte[] Header, byte[] Blob)
         Store(Encode(source, blob), blob, destination);
     }
 
-    private static void Store(byte[] file, byte[] blob, string destination)
+    private static byte[] Store(byte[] file, byte[] blob, string destination)
     {
         destination = Path.GetFullPath(destination);
         string temporary = Path.Combine(Path.GetDirectoryName(destination)!, $".cdse-{Guid.NewGuid():N}.save");
@@ -96,9 +96,11 @@ public sealed record SaveContainer(ushort Version, byte[] Header, byte[] Blob)
                 stream.Write(file);
                 stream.Flush(true);
             }
-            if (!Decode(File.ReadAllBytes(temporary)).Blob.AsSpan().SequenceEqual(blob))
+            byte[] written = File.ReadAllBytes(temporary);
+            if (!Decode(written).Blob.AsSpan().SequenceEqual(blob))
                 throw new InvalidDataException("Written save payload does not match the edited data.");
             File.Move(temporary, destination);
+            return written;
         }
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
     }

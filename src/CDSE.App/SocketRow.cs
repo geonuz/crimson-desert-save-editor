@@ -4,7 +4,7 @@ using CDSE.Core.Catalogs;
 
 namespace CDSE.App;
 
-public sealed record GemChoice(uint Key, string Name, string Category = "", string CanonicalName = "", string CanonicalCategory = "")
+public sealed record GemChoice(uint Key, string Name, string Category = "", string CanonicalName = "")
 {
     // What the gear does, in one line, and the game's fuller text for a tooltip. Read when shown: the knowledge text they
     // come from reads item names from the catalog that lists the gears.

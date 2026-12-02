@@ -18,7 +18,6 @@ public sealed record CompanionTypes(Dictionary<uint, uint> Characters, Dictionar
     public bool Repeats(uint key, IReadOnlySet<uint> present) => !Single.Contains(key) || !present.Contains(key);
     /// <summary>Shop staff (MercenaryInfo 74): mercenaries a shop employs, which the player does nothing with.</summary>
     public bool ShopStaff(uint key) => Characters.GetValueOrDefault(key) == 74;
-    public static string[] Groups { get; } = ["all", "horse", "pet", "special", "mercenary", "playable", "dedicated", "domestic", "fish", "insect", "wagon", "ship", "internal", "unknown"];
     /// <summary>The groups whose order the editor changes (<see cref="SaveDocument.SwapCompanions"/>).</summary>
     public static string[] Orderable { get; } = ["pet", "special", "ship"];
     public string Group(uint key) => Characters.GetValueOrDefault(key) switch
@@ -277,7 +276,7 @@ public sealed partial class SaveDocument
 
     // Every object and list element in a record points at its own payload with an absolute u32 just before it, and list
     // headers hold only counts, so a record moves by shifting those pointers and nothing else.
-    private byte[] MovedRecord(SaveField record, int start, ulong number, uint key = 0)
+    private byte[] MovedRecord(SaveField record, int start, ulong number)
     {
         byte[] copy = blob.AsSpan(record.StartOffset, record.EndOffset - record.StartOffset).ToArray();
         void Walk(SaveField field)
@@ -290,7 +289,6 @@ public sealed partial class SaveDocument
         }
         Walk(record);
         BinaryPrimitives.WriteUInt64LittleEndian(copy.AsSpan(record.ChildFields.Named("_mercenaryNo").StartOffset - record.StartOffset), number);
-        if (key != 0) BinaryPrimitives.WriteUInt32LittleEndian(copy.AsSpan(record.ChildFields.Named("_characterKey").StartOffset - record.StartOffset), key);
         return copy;
     }
 

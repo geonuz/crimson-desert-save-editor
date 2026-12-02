@@ -87,12 +87,12 @@ public sealed partial class SaveDocument
         foreach (var row in list.Elements("LevelGimmickSceneObjectElementSaveData"))
         {
             uint key = (uint)row.ChildFields.Named("_levelGimmickSceneObjectInfoKey").Scalar(raw, "LevelGimmickSceneObjectInfoKey", 4);
-            string Hex(string name, string type, int size)
+            ReadOnlySpan<byte> Fixed(string name, string type, int size)
             {
                 var f = row.ChildFields.Named(name);
                 if (!f.Present || f.TypeName != type || f.MetaKind != 0 || f.MetaSize != size || f.EndOffset - f.StartOffset != size || f.StartOffset <= 0 || f.EndOffset > raw.Length)
                     throw new InvalidDataException("Unsupported discovery field.");
-                return Convert.ToHexString(raw.AsSpan(f.StartOffset, size)).ToLowerInvariant();
+                return raw.AsSpan(f.StartOffset, size);
             }
             byte? Flag(string name)
             {
@@ -101,10 +101,16 @@ public sealed partial class SaveDocument
                 ulong value = f.Scalar(raw, "bool", 1);
                 return value <= 1 ? (byte)value : throw new InvalidDataException("Invalid discovery flag.");
             }
-            string identity = $"{key}:{Hex("_sceneObjectUuid", "uint4", 16)}";
-            string? pivot = row.ChildFields.Named("_fogPivotPosition").Present ? Hex("_fogPivotPosition", "float3", 12) : null;
-            if (pivot is not null && Enumerable.Range(0, 3).Any(i => !float.IsFinite(BitConverter.ToSingle(Convert.FromHexString(pivot), i * 4))))
-                throw new InvalidDataException("Invalid discovery pivot.");
+            string identity = $"{key}:{Convert.ToHexStringLower(Fixed("_sceneObjectUuid", "uint4", 16))}";
+            string? pivot = null;
+            if (row.ChildFields.Named("_fogPivotPosition").Present)
+            {
+                var bytes = Fixed("_fogPivotPosition", "float3", 12);
+                for (int i = 0; i < 3; i++)
+                    if (!float.IsFinite(BinaryPrimitives.ReadSingleLittleEndian(bytes[(i * 4)..])))
+                        throw new InvalidDataException("Invalid discovery pivot.");
+                pivot = Convert.ToHexStringLower(bytes);
+            }
             if (!result.TryAdd(identity, new(Flag("_isCompleted"), Flag("_isDiscoverd"), pivot))) throw new InvalidDataException("Duplicate discovery.");
         }
         return result;
@@ -116,11 +122,15 @@ public sealed partial class SaveDocument
     {
         var fog = ReadFog(blob, Layout);
         if (fog.Full) return fog;
-        var patch = CreatePatch(fog.Offset, Enumerable.Repeat((byte)255, fog.Codes.Length).ToArray());
-        byte[] candidate = CopyForEdit(); patch.After.CopyTo(candidate, patch.Offset);
-        var after = ReadFog(candidate, Layout);
-        if (!after.Full) throw new InvalidDataException("Fog verification failed.");
-        Edit([patch]); return after;
+        byte[] candidate = CopyForEdit();
+        candidate.AsSpan(fog.Offset, fog.Codes.Length).Fill(255);
+        MapFog after = fog;
+        Transact(candidate, ["FogSaveData"], (layout, _) =>
+        {
+            after = ReadFog(candidate, layout);
+            if (!after.Full) throw new InvalidDataException("Fog verification failed.");
+        });
+        return after;
     }
 
     private static (List<(int Start, int End, Func<int, byte[]> Encode)> Regions, Dictionary<string, MapDiscovery> Expected)

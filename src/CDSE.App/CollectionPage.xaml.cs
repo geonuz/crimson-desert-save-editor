@@ -30,6 +30,7 @@ public partial class CollectionPage : UserControl
     }
     private CollectionRow[] all = [];
     private TypingDelay? typing;
+    private bool filling;
     private void Refresh()
     {
         all = (Model.Collection ?? []).Select(s => new CollectionRow(s)).ToArray();
@@ -46,13 +47,19 @@ public partial class CollectionPage : UserControl
         string query = Search.Text.Trim();
         var shown = all.Where(r => (state is null || r.Record.Status == state) &&
             (query.Length == 0 || $"{r.Name} {r.Category} {r.Key}".Contains(query, StringComparison.OrdinalIgnoreCase))).ToArray();
-        Categories.ItemsSource = shown.GroupBy(r => r.Category)
-            .Select(g => new CategoryRow<CollectionRow>(g.Key, g.ToArray(), r => r.Done, ("collection.category.all", "collection.category.none", "collection.category.partial"))).ToArray();
-        foreach (var category in Categories.Items.Cast<CategoryRow<CollectionRow>>().Where(c => categories.Contains(c.Name))) Categories.SelectedItems.Add(category);
-        if (Categories.SelectedItems.Count == 0 && Categories.Items.Count > 0) Categories.SelectedIndex = 0;
+        filling = true;
+        try
+        {
+            Categories.ItemsSource = shown.GroupBy(r => r.Category)
+                .Select(g => new CategoryRow<CollectionRow>(g.Key, g.ToArray(), r => r.Done, ("collection.category.all", "collection.category.none", "collection.category.partial"))).ToArray();
+            Ui.SelectByKey(Categories, Categories.Items.Cast<CategoryRow<CollectionRow>>(), categories, c => c.Name);
+            if (Categories.SelectedItems.Count == 0 && Categories.Items.Count > 0) Categories.SelectedIndex = 0;
+            ShowRows();
+            Ui.SelectByKey(Rows, Rows.Items.Cast<CollectionRow>(), keys, r => r.Key);
+        }
+        finally { filling = false; }
         Count.Text = Model.Collection is null ? Tr.Text("ui.load_prompt") : Tr.Count(all.Length, shown.Length, "collection.count", all.Count(r => r.Done));
-        ShowRows();
-        foreach (var row in Rows.Items.Cast<CollectionRow>().Where(r => keys.Contains(r.Key))) Rows.SelectedItems.Add(row);
+        Select();
     }
     private void OnFilterChanged(object sender, SelectionChangedEventArgs e) { if (DataContext is MainViewModel && IsInitialized) Filter(); }
     private void OnSearchChanged(object sender, TextChangedEventArgs e) => (typing ??= new(() => { if (DataContext is MainViewModel) Filter(); })).Restart(sender);
@@ -64,7 +71,7 @@ public partial class CollectionPage : UserControl
         var categories = SelectedCategories;
         Title.Text = categories.Length switch { 0 => Tr.Text("map.select_category"), 1 => categories[0].Name, _ => Tr.Format("map.selected", ("count", categories.Length)) };
         Rows.ItemsSource = categories.SelectMany(c => c.Rows).ToArray();
-        Select();
+        if (!filling) Select();
     }
     private void Select()
     {
@@ -72,8 +79,8 @@ public partial class CollectionPage : UserControl
         FillSelected.IsEnabled = Selected.Any(r => r.Fillable(LearnChecked));
         Hint.Show(Selected.Any(r => r.Dim) ? Tr.Text("collection.elsewhere_note") : "", info: true);
     }
-    private void OnCategoriesSelected(object sender, SelectionChangedEventArgs e) => ShowRows();
-    private void OnRowsSelected(object sender, SelectionChangedEventArgs e) => Select();
+    private void OnCategoriesSelected(object sender, SelectionChangedEventArgs e) { if (!filling) ShowRows(); }
+    private void OnRowsSelected(object sender, SelectionChangedEventArgs e) { if (!filling) Select(); }
     private void OnLearnChanged(object sender, RoutedEventArgs e) => Select();
     private async void OnFillCategories(object sender, RoutedEventArgs e) =>
         await Model.FillCollectionAsync(SelectedCategories.SelectMany(c => c.Rows).Select(r => r.Key).ToArray(), LearnChecked);

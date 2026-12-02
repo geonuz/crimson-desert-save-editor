@@ -147,7 +147,8 @@ internal static class LayoutFile
         if (file.Length < 0x1C) throw new InvalidDataException("The house file is damaged.");
         uint length = BinaryPrimitives.ReadUInt32LittleEndian(file.AsSpan(8));
         if (length == 0 || length > file.Length - 0x1C) throw new InvalidDataException("The house file is damaged.");
-        var root = JsonDocument.Parse(file.AsMemory(0x1C, (int)length)).RootElement;
+        using var document = JsonDocument.Parse(file.AsMemory(0x1C, (int)length));
+        var root = document.RootElement;
         if (root.TryGetProperty("format", out var format) is false || format.GetString()?.StartsWith("sharehouse-live-layout", StringComparison.Ordinal) != true)
             throw new InvalidDataException("Unsupported house file format.");
         int turns = root.GetProperty("editorToSavedQuarterTurns").GetInt32();

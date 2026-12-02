@@ -71,7 +71,7 @@ public partial class MainViewModel : ObservableObject
     // After the pages took the new language; a page that builds its own text once listens for this.
     public event Action? LanguageChanged;
     private SaveDocument? document;
-    private bool savedInSession, lastLoadSucceeded;
+    private bool savedInSession, lastLoadSucceeded, collectionStale;
     private string gameFolder = DetectDlc(SaveLocations.GameFolder(SettingsStore.Current));
     // Steam installs the DLC folder only for owners; without a known install folder every catalog entry stays visible.
     private static string DetectDlc(string folder)
@@ -115,8 +115,8 @@ public partial class MainViewModel : ObservableObject
     };
     // What a page switch changes: every IsX page test, so a new page needs no entry here, and the captions that follow the page.
     private static readonly string[] PageProperties = typeof(MainViewModel).GetProperties()
-        .Where(p => p.PropertyType == typeof(bool) && p.Name.StartsWith("Is", StringComparison.Ordinal) && p.Name != nameof(IsEmpty)).Select(p => p.Name)
-        .Concat([nameof(HasQuantityEditor), nameof(CountText), nameof(Detail), nameof(PageTitle)]).ToArray();
+        .Where(p => p.PropertyType == typeof(bool) && p.Name.StartsWith("Is", StringComparison.Ordinal)).Select(p => p.Name)
+        .Concat([nameof(HasQuantityEditor), nameof(CountText), nameof(Detail)]).ToArray();
     private readonly string[] pageSearches =Enumerable.Repeat("", AppPages.All.Length).ToArray();
     [ObservableProperty] private int characterPageIndex;
     partial void OnCharacterPageIndexChanged(int value) { if (IsCharacter) CurrentPage = CharacterPages[value]; }
@@ -130,7 +130,6 @@ public partial class MainViewModel : ObservableObject
     public bool IsRepurchase => CurrentPage == AppPage.Repurchase;
     public bool IsEquipment => CurrentPage == AppPage.Equipment;
     public bool HasQuantityEditor => IsInventory || IsRepurchase;
-    public string PageTitle => "Crimson Desert · " + (IsInventory ? Tr.Text("tab.inventory") : IsRepurchase ? Tr.Text("tab.repurchase") : IsCharacter ? Tr.Text("tab.character") : IsPets ? Tr.Text("companion.pets") : IsCollection ? Tr.Text("collection.title") : IsJournal ? Tr.Text("tab.knowledge_quest") : IsMap ? Tr.Text("tab.maps") : IsNpc ? Tr.Text("tab.mercenary") : IsLife ? Tr.Text("tab.life") : IsMisc ? Tr.Text("tab.misc") : Tr.Text("tab.backup"));
     public ItemRow? Detail => HasQuantityEditor && selection.Length == 1 ? selection[0] : null;
     public string SocketPreview => string.Join(" ", Enumerable.Range(0, SocketRows.Length).Select(i => i < UnlockedSockets ? "●" : "○")) + $"  {UnlockedSockets} / {SocketRows.Length}";
     partial void OnCurrentPageChanging(AppPage value)
@@ -159,6 +158,7 @@ public partial class MainViewModel : ObservableObject
         changingView = false;
         RefreshSockets();
         if (IsSkills && Skills is null && document is not null) _ = LoadSkillsAsync();
+        if (IsCollection && collectionStale && document is not null) { Collection = document.ReadCollection(); collectionStale = false; }
     }
     [ObservableProperty] private string socketInfo = Tr.Text("Select one item to edit sockets.");
     public IReadOnlyList<StorageFilter> StorageFilters { get; } = [
@@ -173,8 +173,8 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private StorageFilter storage;
     [ObservableProperty] private bool busy;
     [ObservableProperty] private string status = Tr.Text("Open a save file. Ctrl+O");
-    [ObservableProperty] private string fileText = "";
     [ObservableProperty] private string search = "";
+    private string searchQuery = "";
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(QuantityHint))] private string quantityText = "1";
     partial void OnQuantityTextChanged(string value) => ApplyCommand.NotifyCanExecuteChanged();
     internal static ulong? Quantity(string text) => ulong.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out ulong value) && value is > 0 and <= SaveDocument.MaxQuantity ? value : null;
@@ -212,7 +212,7 @@ public partial class MainViewModel : ObservableObject
     public IReadOnlyList<ushort> EnchantLevels { get; } = Enumerable.Range(1, 10).Select(i => (ushort)i).ToArray();
     [ObservableProperty] private ItemRow? selected;
     [ObservableProperty] private ICollectionView itemsView;
-    public bool IsEmpty => document is null;
+    private readonly HashSet<ushort> knownBags;
     public bool CanEditSelection => !Busy;
     public string CountText
     {
@@ -235,6 +235,7 @@ public partial class MainViewModel : ObservableObject
     public MainViewModel(SaveDocument? document = null)
     {
         this.document = document;
+        knownBags = StorageFilters.Where(f => f.Bag is not null).Select(f => f.Bag!.Value).ToHashSet();
         storage = StorageFilters[0];
         owner = OwnerFilters[0];
         itemsView = CollectionViewSource.GetDefaultView(Array.Empty<ItemRow>());
@@ -276,7 +277,7 @@ public partial class MainViewModel : ObservableObject
         RefreshSockets();
         SwapCommand.NotifyCanExecuteChanged();
     }
-    partial void OnSearchChanged(string value) => RefreshFilter();
+    partial void OnSearchChanged(string value) { searchQuery = value.Trim(); RefreshFilter(); }
     partial void OnStorageChanged(StorageFilter value) => RefreshFilter();
     partial void OnOwnerChanged(StorageFilter value) => RefreshFilter();
     private void RefreshFilter()
@@ -398,6 +399,7 @@ public partial class MainViewModel : ObservableObject
         });
         // The knowledge page reads the learn-from records when Knowledge changes, so they are set first.
         LearnRecords = pages.Records ?? new Dictionary<uint, uint>();
+        collectionStale = false;
         (Skills, Knowledge, Challenges, Fishing, Map, Companions, Friendship, Management, Housing, Clock, Collection, Furniture) =
             (pages.Skills, pages.Knowledge, pages.Challenges, pages.Fishing, pages.Map, pages.Companions, pages.Friendship, pages.Management, pages.Housing, pages.Clock, pages.Collection, pages.Furniture);
         return failed.Count > 0 ? " " + string.Join(" · ", failed) : "";
@@ -601,11 +603,16 @@ public partial class MainViewModel : ObservableObject
         finally { progress?.Finish(); Busy = false; }
     }
 
-    private void Refresh(bool resetSelection = false)
+    private void Refresh(bool resetSelection = false, bool collectionChanged = true)
     {
         if (resetSelection) { Skills = null; Knowledge = null; Challenges = null; Fishing = null; Map = null; Companions = null; Friendship = null; Management = null; Housing = null; Clock = null; Collection = null; Furniture = null; }
-        // Every item or knowledge edit and Undo can change what the box holds; reading it takes a few milliseconds.
-        if (!resetSelection && Collection is not null && document is not null) Collection = document.ReadCollection();
+        if (resetSelection) collectionStale = false;
+        else if (collectionChanged && Collection is not null && document is not null)
+        {
+            // Every item or knowledge edit and Undo can change what the box holds; defer reading while another page is shown.
+            if (IsCollection) { Collection = document.ReadCollection(); collectionStale = false; }
+            else collectionStale = true;
+        }
         changingView = true;
         if (resetSelection) socketTarget = null;
         if (resetSelection) ViewReset?.Invoke(); else ViewChanging?.Invoke();
@@ -613,19 +620,27 @@ public partial class MainViewModel : ObservableObject
         SetSelection([]);
         releasable = null;
         ItemRow[] rows = [];
+        int[] storageCounts = new int[StorageFilters.Count], ownerCounts = new int[OwnerFilters.Count];
         if (document is not null)
         {
             var catalog = ItemCatalog.Shared;
             rows = document.Items.OrderBy(i => i.RecordOffset).Select(i => new ItemRow(i, catalog.Name(i.Key), catalog.Category(i.Key), catalog.InternalName(i.Key))).ToArray();
+            foreach (var item in document.Items)
+            {
+                for (int i = 0; i < StorageFilters.Count; i++)
+                    if (MatchesStorage(item, StorageFilters[i], catalog)) storageCounts[i]++;
+                if (IsGear(item))
+                    for (int i = 0; i < OwnerFilters.Count; i++)
+                        if (MatchesStorage(item, OwnerFilters[i], catalog)) ownerCounts[i]++;
+            }
         }
-        foreach (var filter in StorageFilters) filter.Count = document?.Items.Count(i => MatchesStorage(i, filter)) ?? 0;
-        foreach (var filter in OwnerFilters) filter.Count = document?.Items.Count(i => IsGear(i) && MatchesStorage(i, filter)) ?? 0;
+        for (int i = 0; i < StorageFilters.Count; i++) StorageFilters[i].Count = storageCounts[i];
+        for (int i = 0; i < OwnerFilters.Count; i++) OwnerFilters[i].Count = ownerCounts[i];
         ItemsView = CollectionViewSource.GetDefaultView(rows);
         ItemsView.Filter = row => row is ItemRow item && MatchesPage(item.Item) &&
-            (item.Name.Contains(Search.Trim(), StringComparison.OrdinalIgnoreCase) || item.Item.Key.ToString().Contains(Search.Trim()) || item.Category.Contains(Search.Trim(), StringComparison.OrdinalIgnoreCase) || item.InternalName.Contains(Search.Trim(), StringComparison.OrdinalIgnoreCase) || (IsRepurchase ? "Sold to Vendor" : item.Item.Source == ItemSource.Vendor ? "" : item.OwnerText).Contains(Search.Trim(), StringComparison.OrdinalIgnoreCase));
+            (searchQuery.Length == 0 || item.Name.Contains(searchQuery, StringComparison.OrdinalIgnoreCase) || item.Item.Key.ToString().Contains(searchQuery) || item.Category.Contains(searchQuery, StringComparison.OrdinalIgnoreCase) || item.InternalName.Contains(searchQuery, StringComparison.OrdinalIgnoreCase) || (IsRepurchase ? "Sold to Vendor" : item.Item.Source == ItemSource.Vendor ? "" : item.OwnerText).Contains(searchQuery, StringComparison.OrdinalIgnoreCase));
         Selected = rows.FirstOrDefault(r => r.Identity == selectedIdentity?.Identity && ItemsView.Contains(r));
-        FileText = document is null ? "" : document.SourcePath + (document.IsDirty ? Tr.Text(" · Unsaved changes") : "");
-        OnPropertyChanged(nameof(IsEmpty)); OnPropertyChanged(nameof(CountText)); RefreshCommands();
+        OnPropertyChanged(nameof(CountText)); RefreshCommands();
         RefreshAppearance();
         RefreshHistory();
         ViewChanged?.Invoke();
@@ -646,7 +661,7 @@ public partial class MainViewModel : ObservableObject
         Backups = Backups.Select(b => b with { }).ToArray();
         SelectedBackup = Backups.FirstOrDefault(b => b.Path == backupPath);
         OnPropertyChanged(nameof(BackupCount));
-        Refresh();
+        Refresh(collectionChanged: false);
         if (!Busy) Status = FileState;
         // Pages compose their counts and summaries in code, so each one rebuilds from its data in the new language.
         foreach (string property in new[] { nameof(Knowledge), nameof(Challenges), nameof(Fishing), nameof(Collection), nameof(Map), nameof(Companions), nameof(Friendship), nameof(Skills), nameof(Management), nameof(Housing), nameof(Clock), nameof(Furniture) }) OnPropertyChanged(property);
@@ -661,9 +676,9 @@ public partial class MainViewModel : ObservableObject
     private static bool IsGear(InventoryItem item) => item.EnchantLevel.HasValue || ItemRules.Sockets(item.Key) > 0;
 
     private bool MatchesStorage(InventoryItem item) => MatchesStorage(item, Storage);
-    private bool MatchesStorage(InventoryItem item, StorageFilter filter) => filter.Source is not null ? filter.Source == item.Source && (filter.Owner is null || filter.Owner == item.OwnerCharacter)
-        : filter.Other ? item.Source == ItemSource.Vendor || item.Source == ItemSource.Inventory && !StorageFilters.Any(f => f.Bag == item.Bag)
+    private bool MatchesStorage(InventoryItem item, StorageFilter filter, ItemCatalog? catalog = null) => filter.Source is not null ? filter.Source == item.Source && (filter.Owner is null || filter.Owner == item.OwnerCharacter)
+        : filter.Other ? item.Source == ItemSource.Vendor || item.Source == ItemSource.Inventory && !knownBags.Contains(item.Bag)
         // Money also lists currencies the game keeps in the inventory, such as copper and the DLC's Ancient Relics.
-        : filter.Bag is null || item.Source == ItemSource.Inventory && (filter.Bag == item.Bag || filter.Currency && ItemCatalog.Shared.IsCurrency(item.Key));
+        : filter.Bag is null || item.Source == ItemSource.Inventory && (filter.Bag == item.Bag || filter.Currency && (catalog ?? ItemCatalog.Shared).IsCurrency(item.Key));
 }
 

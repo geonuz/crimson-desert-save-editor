@@ -56,13 +56,7 @@ public sealed class ItemDatabasePage : UserControl
         }
         var image = new FrameworkElementFactory(typeof(Image)); image.SetBinding(Image.SourceProperty, new Binding("Icon")); image.SetValue(Image.WidthProperty, 32d); image.SetValue(Image.HeightProperty, 32d);
         Rows.Columns.Insert(0, new DataGridTemplateColumn { Width = 40, CellTemplate = new DataTemplate { VisualTree = image } });
-        Rows.SelectionChanged += (_, _) =>
-        {
-            var row = Rows.SelectedItems.Count == 1 ? Rows.SelectedItem as Row : null;
-            title.Text = row?.Name ?? (Rows.SelectedItems.Count > 1 ? Tr.Format("port.selected", ("count", Rows.SelectedItems.Count.ToString("N0"))) : Tr.Text("ui.select_item")); picture.Source = row is null ? null : ItemImages.Get(row.Key, 180);
-            description.Text = row is null ? "" : ItemCatalog.Shared.Description(row.Key);
-            UpdateAdd();
-        };
+        Rows.SelectionChanged += (_, _) => { if (!filling) UpdateSelection(); };
         title.FontWeight = FontWeights.SemiBold; description.Margin = new(0, 0, 0, 12);
         var quantityLabel = new Label { Target = Quantity, Padding = new(0, 0, 0, 6) }; Tr.Bind(quantityLabel, ContentControl.ContentProperty, "items.add_quantity");
         Tr.Bind(Quantity, AutomationProperties.NameProperty, "items.add_quantity");
@@ -105,15 +99,23 @@ public sealed class ItemDatabasePage : UserControl
             : (keys.Length < selected.Length ? Tr.Format("items.addable", ("count", keys.Length.ToString("N0")), ("total", selected.Length.ToString("N0"))) + "\n" : "")
                 + (space is { } t ? MainViewModel.SpaceText(t.Space, t.More) : "");
     }
+    private void UpdateSelection()
+    {
+        var row = Rows.SelectedItems.Count == 1 ? Rows.SelectedItem as Row : null;
+        title.Text = row?.Name ?? (Rows.SelectedItems.Count > 1 ? Tr.Format("port.selected", ("count", Rows.SelectedItems.Count.ToString("N0"))) : Tr.Text("ui.select_item"));
+        picture.Source = row is null ? null : ItemImages.Get(row.Key, 180);
+        description.Text = row is null ? "" : ItemCatalog.Shared.Description(row.Key);
+        UpdateAdd();
+    }
     private void Copy() { if (Rows.SelectedItem is Row row) Ui.Copy(row.Key.ToString()); }
     private void Filter()
     {
-        timer.Stop(); owned = Model?.OwnedCounts() ?? []; uint[] selected = Rows.SelectedItems.Cast<Row>().Select(r => r.Key).ToArray(); string text = search.Text.Trim();
+        timer.Stop(); owned = Model?.OwnedCounts() ?? []; var selected = Rows.SelectedItems.Cast<Row>().Select(r => r.Key).ToHashSet(); string text = search.Text.Trim();
         var current = ItemCatalog.Shared;
-        if (!ReferenceEquals(catalog, current))
+        filling = true;
+        try
         {
-            filling = true;
-            try
+            if (!ReferenceEquals(catalog, current))
             {
                 var key = catalog?.Choices.FirstOrDefault(c => c.Category == category.SelectedItem as string)?.Key;
                 catalog = current;
@@ -121,12 +123,13 @@ public sealed class ItemDatabasePage : UserControl
                 category.ItemsSource = new[] { Tr.Text("All") }.Concat(catalog.Choices.Select(c => c.Category).Distinct().Order()).ToArray();
                 category.SelectedItem = chosen;
             }
-            finally { filling = false; }
+            var rows = current.Choices.Where(c => (category.SelectedIndex <= 0 || c.Category == (string)category.SelectedItem) &&
+                (addable.IsChecked != true || ItemRules.CanAdd(c.Key)) && (c.Name.Contains(text, StringComparison.OrdinalIgnoreCase) || c.InternalName.Contains(text, StringComparison.OrdinalIgnoreCase) || c.Key.ToString().Contains(text))).Select(c => new Row(c, owned.GetValueOrDefault(c.Key))).ToArray();
+            Ui.SetRows(Rows, rows);
+            Ui.SelectByKey(Rows, rows, selected, r => r.Key);
+            count.Text = Tr.Count(current.Choices.Length, rows.Length);
         }
-        var rows = ItemCatalog.Shared.Choices.Where(c => (category.SelectedIndex <= 0 || c.Category == (string)category.SelectedItem) &&
-            (addable.IsChecked != true || ItemRules.CanAdd(c.Key)) && (c.Name.Contains(text, StringComparison.OrdinalIgnoreCase) || c.InternalName.Contains(text, StringComparison.OrdinalIgnoreCase) || c.Key.ToString().Contains(text))).Select(c => new Row(c, owned.GetValueOrDefault(c.Key))).ToArray();
-        Ui.SetRows(Rows, rows); foreach (var row in rows.Where(r => selected.Contains(r.Key))) Rows.SelectedItems.Add(row);
-        count.Text = Tr.Count(ItemCatalog.Shared.Choices.Length, rows.Length);
-        UpdateAdd();
+        finally { filling = false; }
+        UpdateSelection();
     }
 }

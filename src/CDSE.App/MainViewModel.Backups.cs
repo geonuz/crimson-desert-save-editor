@@ -68,7 +68,7 @@ public partial class MainViewModel
             if (lobby is { } copy) made.Add(copy);
             string warning = await Task.Run(() => MirrorBackups(made));
             savedInSession = true;
-            Refresh(); ReadBackups();
+            Refresh(collectionChanged: false); ReadBackups();
             Status = Tr.Format("port.saved", ("path", document!.SourcePath)) + warning;
         });
     }

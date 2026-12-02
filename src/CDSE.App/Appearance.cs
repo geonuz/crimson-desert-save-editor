@@ -60,8 +60,12 @@ public static class Appearance
             if (d is not DataGrid grid || !(bool)e.NewValue) return;
             grid.LoadingRow += (_, row) => row.Row.Header = row.Row.GetIndex() + 1;
             grid.Loaded += (_, _) => FitColumns(grid);
-            grid.Unloaded += (_, _) => { foreach (var column in grid.Columns) Unwatch(column); };
-            grid.Columns.CollectionChanged += (_, change) => { foreach (var column in change.OldItems?.Cast<DataGridColumn>() ?? []) Unwatch(column); };
+            grid.Unloaded += (_, _) => UnwatchAll(grid);
+            grid.Columns.CollectionChanged += (_, change) =>
+            {
+                if (change.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset) { UnwatchDropped(grid); return; }
+                foreach (var column in change.OldItems?.Cast<DataGridColumn>() ?? []) Unwatch(grid, column);
+            };
         }));
     // Column widths are tuned for Korean: keep every header readable in the current language, and mark clipped cell text.
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<DataGridColumn, object> designMinimum = new();
@@ -70,18 +74,32 @@ public static class Appearance
     private static readonly System.ComponentModel.DependencyPropertyDescriptor headerProperty =
         System.ComponentModel.DependencyPropertyDescriptor.FromProperty(DataGridColumn.HeaderProperty, typeof(DataGridColumn));
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<DataGridColumn, EventHandler> headerWatch = new();
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<DataGrid, HashSet<DataGridColumn>> watchedColumns = new();
     private static void Watch(DataGrid grid, DataGridColumn column)
     {
         if (headerWatch.TryGetValue(column, out _)) return;
         EventHandler refit = (_, _) => FitHeader(grid, column);
         headerWatch.Add(column, refit);
+        watchedColumns.GetOrCreateValue(grid).Add(column);
         headerProperty.AddValueChanged(column, refit);
     }
-    private static void Unwatch(DataGridColumn column)
+    private static void Unwatch(DataGrid grid, DataGridColumn column)
     {
         if (!headerWatch.TryGetValue(column, out var refit)) return;
         headerProperty.RemoveValueChanged(column, refit);
         headerWatch.Remove(column);
+        if (watchedColumns.TryGetValue(grid, out var set)) set.Remove(column);
+    }
+    private static void UnwatchDropped(DataGrid grid)
+    {
+        if (watchedColumns.TryGetValue(grid, out var set))
+            foreach (var column in set.Where(c => !grid.Columns.Contains(c)).ToArray()) Unwatch(grid, column);
+    }
+    private static void UnwatchAll(DataGrid grid)
+    {
+        if (watchedColumns.TryGetValue(grid, out var set))
+            foreach (var column in set.ToArray()) Unwatch(grid, column);
+        foreach (var column in grid.Columns) Unwatch(grid, column);
     }
     private static void FitColumns(DataGrid grid)
     {

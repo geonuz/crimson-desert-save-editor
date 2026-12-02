@@ -369,7 +369,7 @@ public sealed partial class SaveDocument
     {
         var row = HouseRow(blob, Layout, plot) ?? throw new InvalidOperationException("This plot has no free-construction house.");
         var house = HouseJson(blob, row);
-        var types = UsedHouseTypes(house).Select(t => Layout.Types[Layout.TypeIndex(t)]).ToArray();
+        var types = UsedTypes(house).Select(t => Layout.Types[Layout.TypeIndex(t)]).ToArray();
         return new(house, plot, GameVersionText(SavedGameVersion(blob, Layout)), "cdse", types);
     }
 
@@ -388,9 +388,9 @@ public sealed partial class SaveDocument
         var (added, unknown) = HouseTypes(layout);
         if (unknown.Length > 0) throw new InvalidDataException("The house uses part types this editor does not know: " + string.Join(", ", unknown) + ".");
         CheckBuildBox(layout.House);
-        string wanted = layout.House.ToJsonString();
+        var wanted = JsonNode.Parse(layout.House.ToJsonString())!;
         var row = HouseRow(blob, Layout, plot);
-        if (row is not null && HouseJson(blob, row).ToJsonString() == wanted && target.HouseKey is null or HousingPlot.FreeHouse) return ReadHousing();
+        if (row is not null && JsonNode.DeepEquals(HouseJson(blob, row), wanted) && target.HouseKey is null or HousingPlot.FreeHouse) return ReadHousing();
         bool hadBlock = Layout.Blocks.Any(b => b.Name == HouseBlock);
         int plots = hadBlock && SaveRecords.Read(blob, Layout, HouseBlock).Fields.Named(HouseRows) is { Present: true } before ? before.ListElements.Length : 0;
 
@@ -436,7 +436,7 @@ public sealed partial class SaveDocument
         {
             // The row reads back as the layout, the other plots keep their rows, the house is free construction, and added types are exactly the ones meant.
             var back = HouseRow(candidate, written, plot) ?? throw new InvalidDataException("The house row went missing.");
-            if (HouseJson(candidate, back).ToJsonString() != wanted) throw new InvalidDataException("House import verification failed.");
+            if (!JsonNode.DeepEquals(HouseJson(candidate, back), wanted)) throw new InvalidDataException("House import verification failed.");
             if (SaveRecords.Read(candidate, written, HouseBlock).Fields.Named(HouseRows).ListElements.Length != plots + (row is null ? 1 : 0)) throw new InvalidDataException("House import changed the plot count.");
             if (written.Types.Count != Layout.Types.Count + added.Length || !written.Types.Skip(Layout.Types.Count).Zip(added).All(p => SameType(p.First, p.Second)))
                 throw new InvalidDataException("House import changed the schema unexpectedly.");
@@ -462,29 +462,13 @@ public sealed partial class SaveDocument
     private (ParcType[] Added, string[] Unknown) HouseTypes(HouseLayout layout)
     {
         var added = new List<ParcType>(); var unknown = new List<string>();
-        foreach (string name in new[] { HouseBlock, "CustomHouseElementSaveData" }.Concat(UsedHouseTypes(layout.House)))
+        foreach (string name in new[] { HouseBlock, "CustomHouseElementSaveData" }.Concat(UsedTypes(layout.House)))
         {
             if (Layout.Types.Any(t => t.Name == name)) continue;
             if ((KnownHouseTypes.FirstOrDefault(t => t.Name == name) ?? layout.Types?.FirstOrDefault(t => t.Name == name)) is { } type) added.Add(type);
             else unknown.Add(name);
         }
         return (added.ToArray(), unknown.ToArray());
-    }
-
-    private static SortedSet<string> UsedHouseTypes(JsonObject house)
-    {
-        var used = new SortedSet<string>(StringComparer.Ordinal);
-        void Walk(JsonNode? node)
-        {
-            if (node is JsonObject o)
-            {
-                if (o["$type"]?.GetValue<string>() is { } t) used.Add(t);
-                foreach (var (_, v) in o) Walk(v);
-            }
-            else if (node is JsonArray a) foreach (var v in a) Walk(v);
-        }
-        Walk(house);
-        return used;
     }
 
     private static string? GameVersionText(uint version) => version == 0 ? null : FormatGameVersion(version);

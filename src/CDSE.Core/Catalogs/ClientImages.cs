@@ -120,6 +120,7 @@ internal static class ClientImages
             }
             Add($"skills/{key}.png", path, crop, 96, 96);
         }
+        foreach (string folder in new[] { "items", "characters", "knowledge", "skills" }) Directory.CreateDirectory(Path.Combine(stage, "images", folder));
         int done = 0, reads = 0, decoded = 0, written = 0;
         var sources = new System.Collections.Concurrent.ConcurrentDictionary<string, ImageSource>();
         var outputs = new System.Collections.Concurrent.ConcurrentDictionary<string, CacheFile>();
@@ -138,6 +139,7 @@ internal static class ClientImages
 
         void Encode(IGrouping<string, KeyValuePair<string, ImageTask>> group)
         {
+            var items = group.ToArray();
             var archive = owners[group.Key]; var entry = archive.Index.Entries[group.Key]; var chunk = new FileInfo(Path.Combine(archive.Root, $"{entry.ChunkId}.paz"));
             string identity = $"{chunk.Length}:{chunk.LastWriteTimeUtc.Ticks}:{entry.Offset}:{entry.CompressedSize}:{entry.UncompressedSize}:{entry.Flags}";
             previous.Images.Sources.TryGetValue(group.Key, out var oldSource);
@@ -149,7 +151,7 @@ internal static class ClientImages
             try
             {
                 var variants = new Dictionary<string, (byte[] Bytes, string Hash)>();
-                foreach (var (name, task) in group)
+                foreach (var (name, task) in items)
                 {
                     cancel.ThrowIfCancellationRequested();
                     string relative = "images/" + name;
@@ -167,30 +169,35 @@ internal static class ClientImages
                                 if (raw is null) { raw = archive.Extract(group.Key); Interlocked.Increment(ref reads); }
                                 picture = new MagickImage(raw); Interlocked.Increment(ref decoded);
                             }
-                            using var image = picture.Clone();
-                            if (task.Crop is { } rect)
+                            bool cloned = items.Length > 1;
+                            var image = cloned ? picture.Clone() : picture;
+                            try
                             {
-                                // A fifth value is the size of the square the rect was measured on; the texture may be another size.
-                                if (rect.Length == 5) rect = rect[..4].Select((v, i) => (int)((long)v * (i % 2 == 0 ? image.Width : image.Height) / rect[4])).ToArray();
-                                if (rect[0] < 0 || rect[1] < 0 || rect[2] <= 0 || rect[3] <= 0 || (long)rect[0] + rect[2] > image.Width || (long)rect[1] + rect[3] > image.Height)
-                                    throw new InvalidDataException("Image crop exceeds texture.");
-                                image.Crop(new MagickGeometry(rect[0], rect[1], (uint)rect[2], (uint)rect[3])); image.ResetPage();
+                                if (task.Crop is { } rect)
+                                {
+                                    // A fifth value is the size of the square the rect was measured on; the texture may be another size.
+                                    if (rect.Length == 5) rect = rect[..4].Select((v, i) => (int)((long)v * (i % 2 == 0 ? image.Width : image.Height) / rect[4])).ToArray();
+                                    if (rect[0] < 0 || rect[1] < 0 || rect[2] <= 0 || rect[3] <= 0 || (long)rect[0] + rect[2] > image.Width || (long)rect[1] + rect[3] > image.Height)
+                                        throw new InvalidDataException("Image crop exceeds texture.");
+                                    image.Crop(new MagickGeometry(rect[0], rect[1], (uint)rect[2], (uint)rect[3])); image.ResetPage();
+                                }
+                                if (image.Width > task.Width || image.Height > task.Height) image.Thumbnail(task.Width, task.Height);
+                                // Lossy q90 is a quarter to a sixth of lossless WebP for pictures shown at 32-180 px; alpha stays lossless.
+                                // Skill icons stay PNG (zlib level 1): they are few and are trimmed by their alpha.
+                                image.Settings.SetDefine(MagickFormat.WebP, "method", 4);
+                                image.Quality = name.EndsWith(".png") ? 10u : 90u;
+                                byte[] bytes = image.ToByteArray(name.EndsWith(".webp") ? MagickFormat.WebP : MagickFormat.Png);
+                                encoded = (bytes, GameDataSync.Hash(bytes)); variants[variant] = encoded;
                             }
-                            if (image.Width > task.Width || image.Height > task.Height) image.Thumbnail(task.Width, task.Height);
-                            // Lossy q90 is a quarter to a sixth of lossless WebP for pictures shown at 32-180 px; alpha stays lossless.
-                            // Skill icons stay PNG (zlib level 1): they are few and are trimmed by their alpha.
-                            image.Settings.SetDefine(MagickFormat.WebP, "method", 4);
-                            image.Quality = name.EndsWith(".png") ? 10u : 90u;
-                            byte[] bytes = image.ToByteArray(name.EndsWith(".webp") ? MagickFormat.WebP : MagickFormat.Png);
-                            encoded = (bytes, GameDataSync.Hash(bytes)); variants[variant] = encoded;
+                            finally { if (cloned) image.Dispose(); }
                         }
-                        string target = Path.Combine(stage, relative); Directory.CreateDirectory(Path.GetDirectoryName(target)!); File.WriteAllBytes(target, encoded.Bytes);
+                        string target = Path.Combine(stage, relative); File.WriteAllBytes(target, encoded.Bytes);
                         outputs[relative] = CacheFile.For(target, encoded.Hash); Interlocked.Increment(ref written);
                     }
                 }
             }
             finally { picture?.Dispose(); }
-            report?.Report(new("sync.images", Interlocked.Add(ref done, group.Count()), result.Records.Count));
+            report?.Report(new("sync.images", Interlocked.Add(ref done, items.Length), result.Records.Count));
         }
     }
 }

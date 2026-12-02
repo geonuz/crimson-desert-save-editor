@@ -30,16 +30,7 @@ public sealed partial class SaveDocument
         if (ReadHousing().Single(p => p.Key == plot) is var target && RotationBlock(target) is not null) throw new InvalidOperationException("This house holds parts that cannot be turned.");
         var turned = (JsonObject)layout.House.DeepClone();
         TurnAround(turned);
-        return ImportHouse(plot, layout with { House = (JsonObject)JsonNode.Parse(InFieldOrder(turned, layout.Types)!.ToJsonString())! });
-    }
-
-    // A row's values in the order of its type, as reading the save back gives them.
-    private static JsonNode? InFieldOrder(JsonNode? node, IReadOnlyList<ParcType>? types)
-    {
-        if (node is JsonArray list) return new JsonArray(list.Select(n => InFieldOrder(n, types)).ToArray());
-        if (node is not JsonObject o) return node?.DeepClone();
-        var order = types?.FirstOrDefault(t => t.Name == o["$type"]?.GetValue<string>())?.Fields.ToDictionary(f => f.Name, f => f.Index) ?? [];
-        return new JsonObject(o.OrderBy(p => p.Key == "$type" ? -1 : order.GetValueOrDefault(p.Key, int.MaxValue)).Select(p => KeyValuePair.Create(p.Key, InFieldOrder(p.Value, types))));
+        return ImportHouse(plot, layout with { House = (JsonObject)JsonNode.Parse(turned.ToJsonString())! });
     }
 
     // A half turn about the plot origin: (x, z) becomes (-x, -z). Cells (rooms, path tiles) are named by their low corner, so

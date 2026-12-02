@@ -40,7 +40,7 @@ public sealed class ItemCatalog
         Gems = new[] { new GemChoice(0, Tr.Text("Clear")) }.Concat(gears.Select(key =>
         {
             string category = categories.GetValueOrDefault(key, "Special Effects");
-            return new GemChoice(key, Name(key), Tr.Text(category), Text(items[key], "name"), category);
+            return new GemChoice(key, Name(key), Tr.Text(category), Text(items[key], "name"));
         })).ToArray();
     }
 

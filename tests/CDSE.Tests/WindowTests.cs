@@ -103,6 +103,42 @@ public sealed class WindowTests
         return new(window);
     }
 
+    // Clearing a watched table's columns raises Reset (OldItems == null); dropped columns must still be unwatched and freed.
+    [STATestMethod]
+    [TestCategory("UI")]
+    [DoNotParallelize]
+    public void ClearingTableColumnsReleasesWatchedColumns()
+    {
+        TestUi.EnsureApp();
+        var window = TestUi.Hidden(new Window { Width = 400, Height = 300 });
+        try
+        {
+            var dropped = LoadAndClearColumn(window);
+            for (int i = 0; i < 5 && dropped.IsAlive; i++)
+            {
+                var frame = new System.Windows.Threading.DispatcherFrame();
+                System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, () => frame.Continue = false);
+                System.Windows.Threading.Dispatcher.PushFrame(frame);
+                GC.Collect(); GC.WaitForPendingFinalizers();
+            }
+            Assert.IsFalse(dropped.IsAlive);
+        }
+        finally { window.Close(); }
+    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static WeakReference LoadAndClearColumn(Window window)
+    {
+        var grid = new DataGrid { AutoGenerateColumns = false };
+        Appearance.SetRowNumbers(grid, true);
+        var column = new DataGridTextColumn { Header = "Temp" };
+        grid.Columns.Add(column);
+        window.Content = grid;
+        window.Show();
+        window.UpdateLayout();
+        grid.Columns.Clear();
+        return new(column);
+    }
+
     // Startup must not parse the item catalogs until a save opens or the database tab is shown.
     [STATestMethod]
     [TestCategory("UI")]

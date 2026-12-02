@@ -84,7 +84,7 @@ public static class GameDataSync
         var watch = Stopwatch.StartNew(); progress?.Report(new("sync.metadata"));
         var inputs = Identity(game, resources);
         string fingerprint = Hash(JsonSerializer.SerializeToUtf8Bytes(inputs));
-        string metadataFingerprint = Hash(JsonSerializer.SerializeToUtf8Bytes(inputs.Where(p => !p.Key.StartsWith("0012/"))));
+        string metadataFingerprint = Hash(JsonSerializer.SerializeToUtf8Bytes(inputs.Where(p => !p.Key.StartsWith("0012/") && !p.Key.Contains("/0012/"))));
         var saved = ReadManifest(Path.Combine(destination, "manifest.json")); var valid = new HashSet<string>();
         var checkedDirectories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var (name, record) in saved.Files)

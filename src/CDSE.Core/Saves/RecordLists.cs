@@ -11,7 +11,7 @@ internal static class ListRow
 {
     internal static Dictionary<string, ScalarValue> Delete { get; } = [];
 }
-internal sealed record ListEdit(SaveField Field, string Type, string Key, Dictionary<uint, Dictionary<string, ScalarValue>> Changes, bool CloneLast = false,
+internal sealed record ListEdit(SaveField Field, string Type, string Key, Dictionary<uint, Dictionary<string, ScalarValue>> Changes,
     Func<byte[], ParcType, SaveField, Dictionary<string, ReadOnlyMemory<byte>>>? Salvage = null);
 
 internal static class RecordLists
@@ -113,7 +113,7 @@ internal static class RecordLists
         var records = field.Elements(type.Name).ToDictionary(r => Identity(raw, r.ChildFields.Named(edit.Key)), r => (SaveField?)r);
         foreach (uint key in edit.Changes.Where(p => ReferenceEquals(p.Value, ListRow.Delete)).Select(p => p.Key)) records.Remove(key);
         foreach (uint key in edit.Changes.Where(p => !ReferenceEquals(p.Value, ListRow.Delete)).Select(p => p.Key).Except(records.Keys).Order())
-            records.Add(key, edit.CloneLast ? field.ListElements.LastOrDefault() ?? throw new InvalidDataException("Missing insertion template.") : null);
+            records.Add(key, null);
         return ListBytes(start, type, typeIndex, records.Select(pair =>
         {
             var (key, record) = pair;
@@ -131,27 +131,28 @@ internal static class RecordLists
         }));
     }
 
+    private static readonly byte[] ListPadding = new byte[13];
+    private static void WriteU16(MemoryStream output, int value) { Span<byte> b = stackalloc byte[2]; BinaryPrimitives.WriteUInt16LittleEndian(b, checked((ushort)value)); output.Write(b); }
+    private static void WriteU32(MemoryStream output, long value) { Span<byte> b = stackalloc byte[4]; BinaryPrimitives.WriteUInt32LittleEndian(b, checked((uint)value)); output.Write(b); }
+    private static void WriteU64(MemoryStream output, ulong value) { Span<byte> b = stackalloc byte[8]; BinaryPrimitives.WriteUInt64LittleEndian(b, value); output.Write(b); }
+
     // The layout table in ParcReader, written: a row holds its fields in schema order, and a mask bit says which are there.
     private static void WriteRow(MemoryStream output, int start, ParcType type, int typeIndex, IReadOnlyDictionary<string, ReadOnlyMemory<byte>> values)
     {
         int maskSize = type.MaskSize;
-        byte[] mask = new byte[maskSize];
-        using var payload = new MemoryStream();
-        payload.Write(new byte[4]);
+        Span<byte> mask = maskSize <= 64 ? stackalloc byte[maskSize] : new byte[maskSize];
+        mask.Clear();
         for (int i = 0; i < type.Fields.Count; i++)
-            if (values.TryGetValue(type.Fields[i].Name, out var value))
-            {
-                mask[i / 8] |= (byte)(1 << (i % 8));
-                payload.Write(value.Span);
-            }
-            else if (type.Fields[i].Kind == 3) payload.WriteByte(1);
-        using var writer = new BinaryWriter(output, System.Text.Encoding.UTF8, leaveOpen: true);
-        uint address = checked((uint)(start + output.Length + 17 + maskSize));
-        writer.Write(checked((ushort)maskSize)); writer.Write(mask); writer.Write(checked((ushort)typeIndex));
-        writer.Write((byte)0); writer.Write(ulong.MaxValue); writer.Write(address);
-        writer.Flush();
-        payload.WriteTo(output);
-        writer.Write(checked((uint)payload.Length));
+            if (values.ContainsKey(type.Fields[i].Name)) mask[i / 8] |= (byte)(1 << (i % 8));
+        WriteU16(output, maskSize); output.Write(mask); WriteU16(output, typeIndex);
+        output.WriteByte(0); WriteU64(output, ulong.MaxValue);
+        long payload = output.Position + 4;
+        WriteU32(output, start + payload);
+        WriteU32(output, 0);
+        for (int i = 0; i < type.Fields.Count; i++)
+            if (values.TryGetValue(type.Fields[i].Name, out var value)) output.Write(value.Span);
+            else if (type.Fields[i].Kind == 3) output.WriteByte(1);
+        WriteU32(output, output.Position - payload);
     }
 
     // An object nested in a record (kind 4 field): its type, which the schema field does not name, and its fields.
@@ -172,15 +173,15 @@ internal static class RecordLists
         int typeIndex = layout.TypeIndex(value.Type);
         var type = layout.Types[typeIndex];
         if (value.Values.Keys.Any(name => !type.Fields.Any(f => f.Name == name))) throw new InvalidDataException($"{value.Type} has no such field.");
-        byte[] mask = new byte[type.MaskSize];
+        int maskSize = type.MaskSize;
+        Span<byte> mask = maskSize <= 64 ? stackalloc byte[maskSize] : new byte[maskSize];
+        mask.Clear();
         foreach (var f in type.Fields) if (value.Values.ContainsKey(f.Name)) mask[f.Index / 8] |= (byte)(1 << (f.Index % 8));
-        using var writer = new BinaryWriter(output, System.Text.Encoding.UTF8, leaveOpen: true);
-        writer.Write(checked((ushort)mask.Length)); writer.Write(mask); writer.Write(checked((ushort)typeIndex));
-        writer.Write((byte)0); writer.Write(ulong.MaxValue);
+        WriteU16(output, maskSize); output.Write(mask); WriteU16(output, typeIndex);
+        output.WriteByte(0); WriteU64(output, ulong.MaxValue);
         long payload = output.Position + 4;
-        writer.Write(checked((uint)(start + payload)));
-        writer.Write(0u);
-        writer.Flush();
+        WriteU32(output, start + payload);
+        WriteU32(output, 0);
         foreach (var f in type.Fields)
         {
             if (!value.Values.TryGetValue(f.Name, out var field))
@@ -193,13 +194,13 @@ internal static class RecordLists
                 case (0 or 2, byte[] bytes) when bytes.Length == f.Size && f.Size > 0: output.Write(bytes); break;
                 case (4, Nested nested): WriteObject(output, start, layout, nested); break;
                 case (6, Nested[] rows):
-                    output.WriteByte(0); output.Write(BitConverter.GetBytes(rows.Length)); output.Write(new byte[13]);
+                    output.WriteByte(0); WriteU32(output, rows.Length); output.Write(ListPadding);
                     foreach (var row in rows) WriteObject(output, start, layout, row);
                     break;
                 default: throw new InvalidDataException($"Unsupported value for {value.Type}.{f.Name}.");
             }
         }
-        writer.Write(checked((uint)(output.Position - payload)));
+        WriteU32(output, output.Position - payload);
     }
 
     internal static byte[] RowBytes(int start, ParcType type, int typeIndex, IReadOnlyDictionary<string, ReadOnlyMemory<byte>> values)

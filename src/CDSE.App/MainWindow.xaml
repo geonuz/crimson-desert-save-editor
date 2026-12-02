@@ -202,8 +202,6 @@
      <DataGridTextColumn Header="{local:Tr 'tab.sockets'}" Binding="{Binding SocketText}" Width="90"/>
     </DataGrid.Columns>
    </DataGrid>
-   <TextBlock Text="" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
-     Visibility="{Binding IsEmpty, Converter={StaticResource BooleanVisibility}}"/>
    <GridSplitter x:Name="DetailSplitter" Grid.Column="1" Width="5" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ResizeBehavior="PreviousAndNext"/>
    <ScrollViewer Background="{DynamicResource bg}" x:Name="EditorScroll" Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
    <StackPanel Margin="16,12,16,12">
@@ -276,10 +274,9 @@
     <local:PageHeader HelpTopic="tab.backup" LoadCommand="{Binding RefreshBackupsCommand}" LoadedState="{Binding HasDocument}"/>
     <DockPanel Style="{StaticResource CountRow}" Margin="0,12,0,0"><TextBlock Text="{Binding BackupCount}" Style="{StaticResource CountText}"/></DockPanel>
    </StackPanel>
-   <Grid x:Name="BackupArea" Grid.Row="1" SizeChanged="OnBackupAreaSizeChanged"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="5"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition/><RowDefinition Height="0"/><RowDefinition Height="0"/></Grid.RowDefinitions>
+   <local:DetailSplit x:Name="BackupArea" Grid.Row="1">
     <ListBox x:Name="BackupList" ItemsSource="{Binding Backups}" SelectedItem="{Binding SelectedBackup}" DisplayMemberPath="Label" IsEnabled="{Binding CanEditSelection}" ScrollViewer.HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="{local:Tr 'Backups for the current save'}"/>
-    <GridSplitter x:Name="BackupSplitter" Grid.Column="1" Width="5" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ResizeBehavior="PreviousAndNext"/>
-    <ScrollViewer x:Name="BackupActions" Grid.Column="2" VerticalScrollBarVisibility="Auto"><StackPanel Margin="16,8,16,8" MinWidth="248">
+    <ScrollViewer x:Name="BackupActions" VerticalScrollBarVisibility="Auto"><StackPanel Margin="16,8,16,8" MinWidth="248">
      <TextBlock Text="{local:Tr 'backup.selected_actions'}" Margin="0,0,0,8"/>
      <Button Style="{StaticResource AccentButton}" Content="{local:Tr 'Restore Selected'}" Command="{Binding RestoreBackupCommand}"/>
      <Button Style="{StaticResource DangerButton}" Content="{local:Tr 'Delete Selected'}" Command="{Binding DeleteBackupCommand}" Margin="0,8,0,0"/>
@@ -288,7 +285,7 @@
      <Button Content="{local:Tr 'Backup to Local Folder'}" Command="{Binding LocalBackupCommand}"/>
      <Button Content="{local:Tr 'Set Current as PRISTINE'}" Command="{Binding PristineCommand}" Margin="0,8,0,0"/>
     </StackPanel></ScrollViewer>
-   </Grid>
+   </local:DetailSplit>
    <Button Grid.Row="2" Content="{local:Tr 'Open Backup Folder'}" Command="{Binding OpenBackupFolderCommand}" HorizontalAlignment="Left" Margin="0,12,0,0"/>
   </Grid>
  </Grid>

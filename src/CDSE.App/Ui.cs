@@ -13,6 +13,13 @@ internal static class Ui
         grid.ItemsSource = rows;
         foreach (var sort in sorts) grid.Items.SortDescriptions.Add(sort);
     }
+    /// <summary>Selects every item whose key is in <paramref name="keys"/>; pair with a re-entry guard around SelectionChanged.</summary>
+    public static void SelectByKey<T, TKey>(DataGrid grid, IEnumerable<T> items, IReadOnlySet<TKey> keys, Func<T, TKey> key)
+    {
+        if (keys.Count == 0) return;
+        foreach (var item in items)
+            if (keys.Contains(key(item))) grid.SelectedItems.Add(item);
+    }
     /// <summary>Remeasures a table's Auto columns. They keep their first measurement, taken while the page was hidden or
     /// before a row's text changed in place (a house imported into a plot), so a longer value would be cut off. The collapsed
     /// layout must run before widths are restored, or Auto columns keep shrinking and star columns stop sharing the space.</summary>
@@ -115,7 +122,7 @@ public static class ThemedMessageBox
         var body = new DockPanel { Margin = new(20) };
         var footer = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new(0, 20, 0, 0) };
         DockPanel.SetDock(footer, Dock.Bottom); body.Children.Add(footer);
-        var text = Ui.Text(message); text.Text = message;
+        var text = Ui.Text(""); text.Text = message;
         if (details is null) body.Children.Add(Ui.Scroll(text));
         else
         {

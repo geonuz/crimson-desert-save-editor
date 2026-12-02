@@ -124,13 +124,6 @@ public sealed partial class SaveDocument
         return new(shop, info.Trigger, field, GameVersionText(SavedGameVersion(blob, Layout)), json, types);
     }
 
-    private static IEnumerable<string> UsedTypes(JsonNode? node) => node switch
-    {
-        JsonObject o => (o["$type"] is JsonValue v && v.TryGetValue<string>(out var t) ? [t] : Array.Empty<string>()).Concat(o.SelectMany(p => UsedTypes(p.Value))).Distinct(),
-        JsonArray a => a.SelectMany(UsedTypes).Distinct(),
-        _ => [],
-    };
-
     /// <summary>
     /// Replaces the shop's decorations with the layout's, which must come from the same shop: positions are the world's. The rows
     /// take new keys after the save's last one (ContentsMiscSaveData._lastFieldGimmickSaveDataKey, which moves on with them), and
@@ -180,13 +173,13 @@ public sealed partial class SaveDocument
             return output.ToArray();
         }));
         byte[] candidate = RecordLists.RewriteRegions(blob, EditBuffer, regions);
-        string wanted = new JsonArray(rows.Select(r => (JsonNode)r.DeepClone()).ToArray()).ToJsonString();
+        var wanted = JsonNode.Parse(new JsonArray(rows.Select(r => (JsonNode)r.DeepClone()).ToArray()).ToJsonString())!;
         ManagementState[] after = [];
         Transact(candidate, [FieldBlock, MiscBlock], (layout2, _) =>
         {
             var placed = PlacedRows(candidate, layout2, info.Trigger) ?? throw new InvalidDataException("Shop decoration verification failed.");
-            string got = new JsonArray(placed.Rows.Select(r => (JsonNode)GimmickJson(candidate, r)).ToArray()).ToJsonString();
-            if (JsonNode.Parse(got)!.ToJsonString() != wanted) throw new InvalidDataException("Shop decoration verification failed.");
+            var got = JsonNode.Parse(new JsonArray(placed.Rows.Select(r => (JsonNode)GimmickJson(candidate, r)).ToArray()).ToJsonString())!;
+            if (!JsonNode.DeepEquals(got, wanted)) throw new InvalidDataException("Shop decoration verification failed.");
             after = ManagementStates(candidate, layout2);
         });
         return after;

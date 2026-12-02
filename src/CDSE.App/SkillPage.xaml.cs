@@ -25,6 +25,7 @@ public partial class SkillPage : UserControl
 {
     private MainViewModel Model => (MainViewModel)DataContext;
     private SkillRow[] all = [];
+    private bool filling;
     public SkillPage()
     {
         InitializeComponent();
@@ -41,13 +42,19 @@ public partial class SkillPage : UserControl
     // Watchable skills in the game's key order; DLC ones only while the DLC is shown.
     private void Refresh()
     {
-        Owners();
-        uint[] selected = Selected.Select(r => r.Key).ToArray();
+        var selected = Selected.Select(r => r.Key).ToHashSet();
         all = Model.Skills is not { } state ? [] : SkillCatalog.Shared.Skills.Values
             .Where(d => d.Observe is not null && (!DlcContent.Hidden || !DlcContent.Shared.Knowledge.Contains(d.Key)))
             .OrderBy(d => d.Key).Select(d => new SkillRow(d, state)).ToArray();
-        Filter();
-        foreach (var row in Shown.Where(r => selected.Contains(r.Key))) Rows.SelectedItems.Add(row);
+        filling = true;
+        try
+        {
+            Owners();
+            Filter();
+            Ui.SelectByKey(Rows, Rows.Items.Cast<SkillRow>(), selected, r => r.Key);
+        }
+        finally { filling = false; }
+        Select();
     }
     private SkillRow[] Shown => OwnerFilter.SelectedIndex <= 0 ? all : all.Where(r => r.Definition.Owner == OwnerFilter.SelectedIndex - 1).ToArray();
     private void Filter()
@@ -55,7 +62,7 @@ public partial class SkillPage : UserControl
         var shown = Shown;
         Rows.ItemsSource = shown;
         Count.Text = Model.Skills is null ? Tr.Text("ui.load_prompt") : Tr.Count(all.Length, shown.Length, "skills.count", shown.Count(r => r.Done));
-        Select();
+        if (!filling) Select();
     }
     private SkillRow[] Selected => Rows.SelectedItems.Cast<SkillRow>().ToArray();
     private void Select()
@@ -67,8 +74,8 @@ public partial class SkillPage : UserControl
         ObserveSelected.IsEnabled = rows.Any(r => !r.Done);
         ObserveAll.IsEnabled = all.Any(r => !r.Done);
     }
-    private void OnFilterChanged(object sender, SelectionChangedEventArgs e) { if (DataContext is MainViewModel) Filter(); }
-    private void OnSelectionChanged(object sender, SelectionChangedEventArgs e) => Select();
+    private void OnFilterChanged(object sender, SelectionChangedEventArgs e) { if (!filling && DataContext is MainViewModel) Filter(); }
+    private void OnSelectionChanged(object sender, SelectionChangedEventArgs e) { if (!filling) Select(); }
     private async void OnObserveSelected(object sender, RoutedEventArgs e) => await Model.ObserveSkillsAsync(Selected.Where(r => !r.Done).Select(r => r.Key).ToArray());
     // Every skill not watched yet, whatever the character filter shows.
     private async void OnObserveAll(object sender, RoutedEventArgs e) => await Model.ObserveSkillsAsync(all.Where(r => !r.Done).Select(r => r.Key).ToArray());
