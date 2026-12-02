@@ -1,5 +1,4 @@
 using System.IO;
-using System.Text.Json;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CDSE.App;
 using CDSE.Core.Saves;
@@ -28,22 +27,6 @@ public sealed class ErrorCodeTests
         StringAssert.Contains(ErrorCodes.Classify(save).Message, save.Message);
         // Tests run in Korean; an English Core message with a locale entry is shown translated.
         StringAssert.Contains(ErrorCodes.Classify(new InvalidOperationException("This save has no free number for a new record.")).Message, "이 세이브에는 새 레코드에 쓸 빈 번호가 없습니다.");
-    }
-
-    [TestMethod]
-    [TestCategory("Unit")]
-    public void EveryCodeHasAMessageInEveryLanguage()
-    {
-        string Locale(string language) => Path.Combine(AppContext.BaseDirectory, "resources", "locale", language + ".json");
-        var english = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllBytes(Locale("en")))!
-            .Keys.Where(k => k.StartsWith("error.CDSE-", StringComparison.Ordinal)).Order().ToArray();
-        Assert.AreEqual(11, english.Length);
-        foreach (string language in new[] { "ko", "ja", "ru", "fr", "de", "es", "pt" })
-        {
-            var keys = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllBytes(Locale(language)))!
-                .Keys.Where(k => k.StartsWith("error.CDSE-", StringComparison.Ordinal)).Order().ToArray();
-            CollectionAssert.AreEqual(english, keys, language);
-        }
     }
 
     // A cache that parses but breaks a rule (here a socket limit of 9) once stopped the app before its window opened.

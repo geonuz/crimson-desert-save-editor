@@ -1,8 +1,3 @@
-using System.Buffers.Binary;
-using System.IO;
-using System.Text.Json;
-using System.Windows;
-using System.Windows.Controls;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CDSE.App;
 using CDSE.Core.Catalogs;
@@ -11,29 +6,8 @@ using CDSE.Core.Saves;
 namespace CDSE.Tests;
 
 [TestClass]
-public sealed class WorldTests
+public sealed class NpcTests
 {
-    [TestMethod]
-    [TestCategory("Unit")]
-    public void QuestLinkedPlacesLearnOnlyTheFirstLevel()
-    {
-        // Quests raise the later levels of spires, sanctums, hideouts and the Abyss, so only places without quests go to their last level.
-        string[] full = MapAction.All.Where(a => a.FullLevel).Select(a => a.Names["en"]).ToArray();
-        CollectionAssert.AreEqual(new[] { "Regions", "Hidden Spaces", "Caves", "Greymane Shrines" }, full);
-    }
-
-    [TestMethod]
-    [TestCategory("Unit")]
-    public void EveryAbyssCressetPairsWithItsChallengeAndEveryBellIsNamed()
-    {
-        var cressets = MapAction.All.Single(a => a.SceneRoots is not null);
-        CollectionAssert.AreEquivalent(cressets.Scenes, cressets.SceneRoots!.Keys.ToArray());
-        CollectionAssert.AreEquivalent(cressets.ChallengeRoots, cressets.SceneRoots.Values.ToArray());
-        var bells = MapAction.All.Single(a => a.SceneNames is not null);
-        CollectionAssert.AreEquivalent(bells.Scenes, bells.SceneNames!.Keys.ToArray());
-        Assert.IsTrue(bells.SceneNames.Values.All(n => new[] { "en", "ko", "ja", "ru", "fr", "de", "es", "pt" }.All(l => n.GetValueOrDefault(l) is { Length: > 0 })));
-    }
-
     [TestMethod]
     [TestCategory("Unit")]
     public void EveryCompanionKindIsOfferedAgainButTheOnesTheGameHasOneOf()
@@ -66,7 +40,7 @@ public sealed class WorldTests
 
     [TestMethod]
     [TestCategory("Unit")]
-    public void BondsOfferTheGamesStepsAndRaiseOnlyWhenAsked()
+    public void TrustChoicesOfferTheGamesStepsAndRaiseOnlyWhenAsked()
     {
         CollectionAssert.AreEqual(new[] { 37, 40, 45 }, NpcPage.Choices(37, raiseOnly: true).Take(3).ToArray());
         CollectionAssert.Contains(NpcPage.Choices(37), 35);

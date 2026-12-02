@@ -1,11 +1,8 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CDSE.App;
-using CDSE.Core.Catalogs;
 using CDSE.Core.Saves;
 
 namespace CDSE.Tests;
@@ -58,12 +55,12 @@ public sealed class WindowTests
     public void RepurchaseSearchListsFittingItemsAndClearsSelectionOnFilter()
     {
         TestUi.EnsureApp();
-        var window = TestUi.Hidden(new ItemSearchWindow(Sold(quantity: 2)));
+        var window = TestUi.Hidden(new ItemSearchWindow(ItemTests.Sold(quantity: 2)));
         window.Show(); window.UpdateLayout();
         var results = (DataGrid)window.FindName("Results");
         var search = (TextBox)window.FindName("SearchBox");
         Assert.IsTrue(results.Items.Count is > 0 and <= 100);
-        Assert.IsTrue(results.Items.Cast<ItemSearchWindow.Choice>().All(c => Sold(quantity: 2).CanBecome(c.Key)));
+        Assert.IsTrue(results.Items.Cast<ItemSearchWindow.Choice>().All(c => ItemTests.Sold(quantity: 2).CanBecome(c.Key)));
         results.SelectedItem = results.Items[0];
         Assert.IsNotNull(window.SelectedKey);
         search.Text = "unlikely_missing_item_12345";
@@ -98,7 +95,7 @@ public sealed class WindowTests
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     private static WeakReference OpenAndClose()
     {
-        var window = TestUi.Hidden(new ItemSearchWindow(Sold(quantity: 2)));
+        var window = TestUi.Hidden(new ItemSearchWindow(ItemTests.Sold(quantity: 2)));
         window.Show(); window.UpdateLayout(); window.Close();
         return new(window);
     }
@@ -161,51 +158,6 @@ public sealed class WindowTests
             Assert.IsTrue(page.Rows.Items.Count > 0);
         }
         finally { window.Close(); }
-    }
-
-    // Direct pixel decoding produces a frozen BitmapSource, and trimming a fully transparent image never throws.
-    [TestMethod]
-    [TestCategory("Unit")]
-    public void ItemImagesDecodesPixelsAndHandlesEmptyTrim()
-    {
-        using var temp = new TempFolder();
-        string icon = temp.Named("icon.png"), blank = temp.Named("blank.png");
-        using (var img = new ImageMagick.MagickImage(ImageMagick.MagickColors.Crimson, 8, 8)) img.Write(icon);
-        using (var empty = new ImageMagick.MagickImage(ImageMagick.MagickColors.Transparent, 8, 8)) empty.Write(blank);
-        var loaded = ItemImages.GetFile(icon, 4);
-        Assert.IsNotNull(loaded);
-        Assert.IsTrue(loaded.IsFrozen);
-        Assert.AreEqual((4, 4), (loaded.PixelWidth, loaded.PixelHeight));
-        Assert.AreSame(loaded, ItemImages.GetFile(icon, 4), "A cached icon comes back without decoding again.");
-        _ = ItemImages.GetFile(blank, 4, trim: true);
-    }
-
-    private static InventoryItem Sold(ulong quantity = 1, ushort? enchant = null, ushort endurance = ushort.MaxValue, int gems = 0, int unlocked = 0,
-        bool gear = false, bool stack = false, bool contents = false) => new(1, 1002785, quantity, 0, ItemSource.Vendor, 0, 0, Guid.Empty)
-    {
-        EnchantLevel = enchant, Endurance = endurance, HoldsGearState = gear, HoldsStackState = stack, HoldsContents = contents,
-        Sockets = new(5, unlocked, Enumerable.Repeat(new ItemSocket(1, 0, true), gems).ToArray())
-    };
-
-    [TestMethod]
-    [TestCategory("Unit")]
-    public void SoldRecordOnlyBecomesItemsThatCanHoldItsState()
-    {
-        const uint lumenSword = 1004316, stone = 1002785; // +10, 3 sockets, single / no enchant, no sockets, stacks to 50
-        Assert.IsTrue(Sold().CanBecome(lumenSword), "A plain record has the same fields as an unenchanted sword.");
-        Assert.IsTrue(Sold(enchant: 10, gems: 3, unlocked: 3, gear: true).CanBecome(lumenSword));
-        Assert.IsFalse(Sold(quantity: 2).CanBecome(lumenSword));
-        Assert.IsFalse(Sold(gems: 4).CanBecome(lumenSword));
-        Assert.IsFalse(Sold(unlocked: 4).CanBecome(lumenSword));
-        Assert.IsFalse(Sold(stack: true).CanBecome(lumenSword));
-        Assert.IsTrue(Sold(quantity: 50, stack: true).CanBecome(stone));
-        Assert.IsFalse(Sold(quantity: 51).CanBecome(stone));
-        Assert.IsFalse(Sold(enchant: 0).CanBecome(stone));
-        Assert.IsFalse(Sold(gear: true).CanBecome(stone));
-        Assert.IsFalse(Sold(gems: 1).CanBecome(stone));
-        Assert.IsFalse(Sold(endurance: 30).CanBecome(lumenSword));
-        Assert.IsFalse(Sold(contents: true).CanBecome(stone));
-        Assert.IsFalse(Sold().CanBecome(uint.MaxValue), "Unknown items are refused.");
     }
 
     [TestMethod]

@@ -1,6 +1,5 @@
 using System.IO;
 using System.Text;
-using System.Text.Json.Nodes;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CDSE.Core.Catalogs;
 using CDSE.Core.Saves;
@@ -9,10 +8,10 @@ namespace CDSE.Tests;
 
 [TestClass]
 [TestCategory("Unit")]
-public sealed class GearTests
+public sealed class DyeTests
 {
     [TestMethod]
-    public void GearCatalogIsConsistent()
+    public void DyeMountAndOutfitCatalogIsConsistent()
     {
         var catalog = GearCatalog.Shared;
         Assert.IsTrue(catalog.Dye.Count > 1000 && catalog.Dye.Values.All(p => p.Length <= GearCatalog.DyeParts && p.All("clmnx-".Contains)));

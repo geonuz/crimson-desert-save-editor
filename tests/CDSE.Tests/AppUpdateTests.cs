@@ -37,8 +37,8 @@ public sealed class AppUpdateTests
         Assert.AreEqual("https://example.test/n.json", release.NotesFile);
         Assert.AreEqual("### New\r\n\r\n- **Housing:** one\r\n  two", release.Notes, "The source link goes; the markdown stays for ReleaseNotes.");
         Assert.AreEqual(release.Notes, release.NotesIn("ko"), "Without the notes file the release page's notes stand.");
-        release = release with { Translated = AppUpdate.ReadNotes("""{"ko":"### 신규\n\n- **하우징:** `.suhouse`"}""") };
-        Assert.AreEqual("### 신규\n\n- **하우징:** `.suhouse`", release.NotesIn("ko"));
+        release = release with { Translated = AppUpdate.ReadNotes("""{"ko":"### 신규\n\n- **하우징:** `.cdse`"}""") };
+        Assert.AreEqual("### 신규\n\n- **하우징:** `.cdse`", release.NotesIn("ko"));
         Assert.AreEqual(release.Notes, release.NotesIn("de"));
     }
 

@@ -1,7 +1,5 @@
 using System.IO;
-using System.Windows.Controls;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using CDSE.App;
 using CDSE.Core.Saves;
 
 namespace CDSE.Tests;

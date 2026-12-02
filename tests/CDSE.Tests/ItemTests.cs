@@ -1,7 +1,4 @@
 using System.IO;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CDSE.App;
 using CDSE.Core.Catalogs;
@@ -10,12 +7,12 @@ using CDSE.Core.Saves;
 namespace CDSE.Tests;
 
 [TestClass]
-public sealed class ItemAreaTests
+public sealed class ItemTests
 {
-    [STATestMethod]
-    [TestCategory("UI")]
+    [TestMethod]
+    [TestCategory("Unit")]
     [DoNotParallelize]
-    public void GemPickerListsFittingAndSelectedAndImagesAreShared()
+    public void AbyssGearPickerListsFittingAndSelectedAndCatalogRulesMatch()
     {
         var catalog = ItemCatalog.Shared;
         Assert.AreEqual(210, catalog.Gems.Length, "Clear and every item the game groups as an Abyss gear.");
@@ -68,5 +65,50 @@ public sealed class ItemAreaTests
         Assert.AreEqual("캠프 의상점", catalog.Store(6700));
         Assert.AreEqual("Ceramic Artwork", catalog.Store(7000), "A store no NPC runs keeps its label.");
         Assert.AreEqual("65535", catalog.Store(65535));
+    }
+
+    // Direct pixel decoding produces a frozen BitmapSource, and trimming a fully transparent image never throws.
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void ItemImagesDecodesPixelsAndHandlesEmptyTrim()
+    {
+        using var temp = new TempFolder();
+        string icon = temp.Named("icon.png"), blank = temp.Named("blank.png");
+        using (var img = new ImageMagick.MagickImage(ImageMagick.MagickColors.Crimson, 8, 8)) img.Write(icon);
+        using (var empty = new ImageMagick.MagickImage(ImageMagick.MagickColors.Transparent, 8, 8)) empty.Write(blank);
+        var loaded = ItemImages.GetFile(icon, 4);
+        Assert.IsNotNull(loaded);
+        Assert.IsTrue(loaded.IsFrozen);
+        Assert.AreEqual((4, 4), (loaded.PixelWidth, loaded.PixelHeight));
+        Assert.AreSame(loaded, ItemImages.GetFile(icon, 4), "A cached icon comes back without decoding again.");
+        _ = ItemImages.GetFile(blank, 4, trim: true);
+    }
+
+    internal static InventoryItem Sold(ulong quantity = 1, ushort? enchant = null, ushort endurance = ushort.MaxValue, int gems = 0, int unlocked = 0,
+        bool gear = false, bool stack = false, bool contents = false) => new(1, 1002785, quantity, 0, ItemSource.Vendor, 0, 0, Guid.Empty)
+    {
+        EnchantLevel = enchant, Endurance = endurance, HoldsGearState = gear, HoldsStackState = stack, HoldsContents = contents,
+        Sockets = new(5, unlocked, Enumerable.Repeat(new ItemSocket(1, 0, true), gems).ToArray())
+    };
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void SoldRecordOnlyBecomesItemsThatCanHoldItsState()
+    {
+        const uint lumenSword = 1004316, stone = 1002785; // +10, 3 sockets, single / no enchant, no sockets, stacks to 50
+        Assert.IsTrue(Sold().CanBecome(lumenSword), "A plain record has the same fields as an unenchanted sword.");
+        Assert.IsTrue(Sold(enchant: 10, gems: 3, unlocked: 3, gear: true).CanBecome(lumenSword));
+        Assert.IsFalse(Sold(quantity: 2).CanBecome(lumenSword));
+        Assert.IsFalse(Sold(gems: 4).CanBecome(lumenSword));
+        Assert.IsFalse(Sold(unlocked: 4).CanBecome(lumenSword));
+        Assert.IsFalse(Sold(stack: true).CanBecome(lumenSword));
+        Assert.IsTrue(Sold(quantity: 50, stack: true).CanBecome(stone));
+        Assert.IsFalse(Sold(quantity: 51).CanBecome(stone));
+        Assert.IsFalse(Sold(enchant: 0).CanBecome(stone));
+        Assert.IsFalse(Sold(gear: true).CanBecome(stone));
+        Assert.IsFalse(Sold(gems: 1).CanBecome(stone));
+        Assert.IsFalse(Sold(endurance: 30).CanBecome(lumenSword));
+        Assert.IsFalse(Sold(contents: true).CanBecome(stone));
+        Assert.IsFalse(Sold().CanBecome(uint.MaxValue), "Unknown items are refused.");
     }
 }

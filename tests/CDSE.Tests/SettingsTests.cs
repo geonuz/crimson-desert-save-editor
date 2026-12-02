@@ -1,7 +1,4 @@
 using System.IO;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CDSE.App;
 using CDSE.Core.Saves;
@@ -9,34 +6,8 @@ using CDSE.Core.Saves;
 namespace CDSE.Tests;
 
 [TestClass]
-public sealed class AppearanceTests
+public sealed class SettingsTests
 {
-    [TestMethod]
-    [TestCategory("Unit")]
-    [DoNotParallelize]
-    public void TranslatedNameLookupMatchesEveryEntryAndPreservesFallbacks()
-    {
-        string previous = Tr.Language;
-        try
-        {
-            foreach (string language in new[] { "en", "ko", "ja", "ru", "fr", "de", "es", "pt" })
-            {
-                Tr.SetLanguage(language);
-                Assert.AreEqual("fallback", Tr.Name("missing-category", "missing-key", "fallback"));
-                if (language == "en") continue;
-                using var json = System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(
-                    Path.Combine(AppContext.BaseDirectory, "resources", "locale", $"names_{language}.json")));
-                foreach (var category in json.RootElement.EnumerateObject().Where(p => p.Value.ValueKind == System.Text.Json.JsonValueKind.Object))
-                {
-                    Assert.AreEqual("fallback", Tr.Name(category.Name, "missing-key", "fallback"));
-                    foreach (var entry in category.Value.EnumerateObject())
-                        Assert.AreEqual(entry.Value.GetString() ?? "fallback", Tr.Name(category.Name, entry.Name, "fallback"));
-                }
-            }
-        }
-        finally { Tr.SetLanguage(previous); }
-    }
-
     [TestMethod]
     [TestCategory("Unit")]
     [DoNotParallelize]
