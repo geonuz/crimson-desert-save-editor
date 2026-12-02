@@ -118,6 +118,21 @@ public sealed class AppUpdateTests
         Assert.AreEqual("mine", File.ReadAllText(Path.Combine(app, "game_data", "manifest.json")));
     });
 
+    // A virus scanner can hold a file of the new version for good; every other file, the program first, still goes back.
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void RollingBackPastAHeldFileRestoresTheRest() => InFolders((app, package) =>
+    {
+        InstalledRelease(app);
+        var rollBack = AppUpdate.Install(package, app);
+        using (File.Open(Path.Combine(app, "resources", "data.json"), FileMode.Open, FileAccess.Read, FileShare.None))
+            Assert.Throws<IOException>(rollBack);
+        Assert.AreEqual("old", File.ReadAllText(Path.Combine(app, "CDSE.exe")));
+        Assert.AreEqual("old", File.ReadAllText(Path.Combine(app, "removed.dll")));
+        Assert.IsFalse(File.Exists(Path.Combine(app, "added.dll")));
+        Assert.AreEqual("mine", File.ReadAllText(Path.Combine(app, "editor_config.json")));
+    });
+
     [TestMethod]
     [TestCategory("Unit")]
     public void OnlyASignalFromTheNewVersionCountsAsStarted()

@@ -9,6 +9,7 @@
 - **Select save file:** a double click or a held Enter no longer starts opening a save twice, and closing the window while the save loads no longer shows an error.
 - **Startup:** a save given to the editor as it starts (for example dropped on CDSE.exe) now also opens on the first run, after the offered game data sync; it was left unopened.
 - **All tabs:** windows with a table, such as Select save file and the item search, are freed when they close; the editor's memory use grew each time one was opened.
+- **Update:** when a new version does not start and the editor rolls back, a file another program holds (such as a virus scanner) no longer stops the other files from going back; the editor itself could be left missing.
 
 ## [1.11.1]
 

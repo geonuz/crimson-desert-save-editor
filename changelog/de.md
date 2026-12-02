@@ -9,6 +9,7 @@
 - **Spielstand wählen:** Ein Doppelklick oder gehaltenes Enter öffnet einen Spielstand nicht mehr zweimal, und das Schließen des Fensters während des Ladens zeigt keinen Fehler mehr.
 - **Start:** Ein beim Start übergebener Spielstand (etwa auf CDSE.exe gezogen) öffnet sich jetzt auch beim ersten Start, nachdem die angebotene Synchronisierung der Spieldaten fertig ist; er blieb ungeöffnet.
 - **Alle Tabs:** Fenster mit einer Tabelle, etwa „Spielstand wählen“ und die Gegenstandssuche, werden beim Schließen freigegeben; der Speicherverbrauch des Editors wuchs mit jedem Öffnen.
+- **Update:** Startet eine neue Version nicht und der Editor stellt die alte wieder her, hält eine von einem anderen Programm (etwa einem Virenscanner) gesperrte Datei die übrigen nicht mehr auf; der Editor selbst konnte fehlen.
 
 ## [1.11.1]
 

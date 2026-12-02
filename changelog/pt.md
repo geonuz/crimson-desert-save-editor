@@ -9,6 +9,7 @@
 - **Escolher save:** um clique duplo ou Enter pressionado não começa mais a abrir um save duas vezes, e fechar a janela enquanto o save carrega não mostra mais um erro.
 - **Inicialização:** um save passado ao editor ao iniciar (por exemplo, arrastado sobre o CDSE.exe) agora também abre na primeira execução, depois da sincronização de dados do jogo oferecida; antes ficava sem abrir.
 - **Todas as abas:** janelas com tabela, como Escolher save e a busca de itens, são liberadas ao fechar; o uso de memória do editor crescia a cada vez que uma era aberta.
+- **Atualizar:** quando uma nova versão não inicia e o editor volta atrás, um arquivo preso por outro programa (como um antivírus) não impede mais que os outros voltem; o próprio editor podia ficar faltando.
 
 ## [1.11.1]
 

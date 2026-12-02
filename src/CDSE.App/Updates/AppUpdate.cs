@@ -70,6 +70,8 @@ public static class AppUpdate
 
     public static async Task<string> DownloadAsync(AppRelease release, string folder, IProgress<int> progress)
     {
+        // A clean-up still running would delete what this puts in the work folder.
+        await cleaning;
         string work = Path.Combine(folder, Work), package = Path.Combine(work, "package.zip");
         if (Directory.Exists(work)) Directory.Delete(work, true);
         Directory.CreateDirectory(work);
@@ -112,9 +114,24 @@ public static class AppUpdate
         List<string> movedAside = [], placed = [];
         void Undo()
         {
-            // Moved rather than deleted: a virus scanner may still hold a file the new version just used.
-            foreach (string file in placed) Move(Path.Combine(folder, file), Path.Combine(failed, file));
-            foreach (string file in movedAside) Move(Path.Combine(old, file), Path.Combine(folder, file));
+            // Moved rather than deleted: a virus scanner may still hold a file the new version just used. A file that stays held
+            // does not stop the others, the program above all, from going back; the first such error is reported once all were tried.
+            Exception? first = null;
+            void Back(string source, string target)
+            {
+                for (int attempt = 1; ; attempt++)
+                {
+                    try { Move(source, target); return; }
+                    catch (Exception error) when (error.IsFileError())
+                    {
+                        if (attempt < 5) { Thread.Sleep(200); continue; }
+                        first ??= error; return;
+                    }
+                }
+            }
+            foreach (string file in placed) Back(Path.Combine(folder, file), Path.Combine(failed, file));
+            foreach (string file in movedAside) Back(Path.Combine(old, file), Path.Combine(folder, file));
+            if (first is not null) throw first;
         }
         try
         {
@@ -181,9 +198,13 @@ public static class AppUpdate
                 using (started) started.Set();
     }
 
-    // The previous version may still be exiting and holding its program file.
-    public static async Task CleanUpAsync(string folder)
+    // The previous version may still be exiting and holding its program file. Clean-ups run one after another, and a download
+    // waits for them.
+    private static Task cleaning = Task.CompletedTask;
+    public static Task CleanUpAsync(string folder) => cleaning = CleanUpAfter(cleaning, folder);
+    private static async Task CleanUpAfter(Task before, string folder)
     {
+        await before;
         string work = Path.Combine(folder, Work);
         for (int attempt = 0; attempt < 20 && Directory.Exists(work); attempt++)
         {
