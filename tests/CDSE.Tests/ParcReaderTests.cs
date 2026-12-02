@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.IO;
 using System.Text;
+using System.Text.Json.Nodes;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CDSE.Core.Saves;
 
@@ -10,7 +11,7 @@ namespace CDSE.Tests;
 public sealed class ParcReaderTests
 {
     // Writes a one-block stream with real addresses, so a test can state a layout byte by byte.
-    private sealed class BlobWriter
+    internal sealed class BlobWriter
     {
         private readonly MemoryStream stream = new();
         private readonly BinaryWriter writer;
@@ -96,7 +97,7 @@ public sealed class ParcReaderTests
     // Bit per field: present 0-7 and 15, absent 8-14.
     private static readonly byte[] RootMask = [0xFF, 0x80];
 
-    private static byte[] Sample()
+    internal static byte[] Sample()
     {
         var blob = new BlobWriter(0, RootType, ChildType);
         void Child(ushort value) => blob.Object(1, [1], () => blob.Bytes((byte)value, 0).Bytes(1));
@@ -339,5 +340,186 @@ public sealed class ParcReaderTests
         Assert.ThrowsExactly<InvalidDataException>(() => Relocated((list.ListElements[0].ChildPayloadOffset, list.EndOffset, [])));
         Assert.ThrowsExactly<InvalidDataException>(() => Relocated((array.StartOffset, array.EndOffset, longer), (array.StartOffset, array.EndOffset, longer)));
         Assert.ThrowsExactly<InvalidDataException>(() => Relocated((0, 1, [])));
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void SchemaExtendsAddTypesAndReparseFollowRules()
+    {
+        byte[] original = Sample();
+        var originalLayout = ParcLayout.Parse(original);
+        Assert.IsTrue(ParcLayout.Extends(original, originalLayout, original, originalLayout));
+        Assert.AreSame(original, RecordLists.AddTypes(original, []));
+
+        // Unchanged schema bytes let Reparse reuse the parsed type definitions.
+        var reparsedSame = originalLayout.Reparse(original, original);
+        Assert.AreSame(originalLayout.Types, reparsedSame.Types);
+
+        // Appending a brand-new type shifts pointers/blocks cleanly and satisfies Extends.
+        var extra = new ParcType("ExtraPart", [new("_id", "uint32", 0, 4, 0, 0), new("_pos", "float3", 0, 12, 0, 1)]);
+        byte[] grown = RecordLists.AddTypes(original, [extra]);
+        var grownLayout = ParcLayout.Parse(grown);
+        ParcReader.Validate(grown, grownLayout);
+        Assert.AreEqual(originalLayout.Types.Count + 1, grownLayout.Types.Count);
+        Assert.AreEqual("ExtraPart", grownLayout.Types[^1].Name);
+        Assert.IsTrue(ParcLayout.Extends(grown, grownLayout, original, originalLayout));
+        Assert.IsFalse(ParcLayout.Extends(original, originalLayout, grown, grownLayout), "Shrinking a schema is not an extension.");
+
+        // Reparse detects the changed schema bytes and parses the new types instead of reusing the old list.
+        var reparsedGrown = originalLayout.Reparse(grown, original);
+        Assert.AreNotSame(originalLayout.Types, reparsedGrown.Types);
+        Assert.AreEqual(grownLayout.Types.Count, reparsedGrown.Types.Count);
+        Assert.AreEqual(7ul, ParcReader.Read(grown, grownLayout, grownLayout.Blocks.Single()).Fields.Named("_fixed").Scalar(grown, "uint32", 4));
+
+        // Duplicate appended type name is refused by Extends.
+        byte[] duplicate = RecordLists.AddTypes(original, [new("Child", [new("_x", "uint32", 0, 4, 0, 0)])]);
+        Assert.IsFalse(ParcLayout.Extends(duplicate, ParcLayout.Parse(duplicate), original, originalLayout));
+
+        // Mutating an existing type's schema bytes is refused by Extends.
+        byte[] mutated = (byte[])grown.Clone();
+        mutated[0] ^= 1;
+        Assert.IsFalse(ParcLayout.Extends(mutated, ParcLayout.Parse(mutated), original, originalLayout));
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void RecordListsRewriteSalvageAndAddBlockPreserveLayout()
+    {
+        var blob = new BlobWriter(0,
+            ("Root", [("_list", "Row", 6, 0), ("_tail", "uint16", 0, 2)]),
+            ("Row", [("_key", "uint32", 0, 4), ("_level", "uint32", 0, 4), ("_flag", "uint8", 0, 1), ("_tags", "uint32", 3, 4)]),
+            ("AddedBlock", [("_value", "uint32", 0, 4)]));
+        blob.Block([0b11], () =>
+        {
+            blob.List(2);
+            blob.Object(1, [0b0111], () => blob.U32(10).U32(1).Bytes(9).Bytes(1)); // _tags absent (0x01 marker)
+            blob.Object(1, [0b1011], () => blob.U32(20).U32(2).Bytes(0).U32(1).U32(99)); // _flag absent, _tags = [99]
+            blob.Bytes(0x34, 0x12);
+        });
+        byte[] raw = blob.Finish();
+        var layout = ParcLayout.Parse(raw);
+        var list = ParcReader.Read(raw, layout, layout.Blocks.Single()).Fields.Named("_list");
+
+        // Update row 10 (change _level, remove _flag, add _tags), delete row 20, insert row 30 (with absent _tags).
+        var changes = new Dictionary<uint, Dictionary<string, ScalarValue>>
+        {
+            [10] = new() { ["_level"] = new("uint32", 4, 5), ["_flag"] = ScalarValue.Remove, ["_tags"] = new("uint32", 4, 0, [7, 8]) },
+            [20] = ListRow.Delete,
+            [30] = new() { ["_key"] = new("uint32", 4, 30), ["_level"] = new("uint32", 4, 3) },
+        };
+        byte[] edited = RecordLists.Rewrite(raw, layout, size => new byte[size], new ListEdit(list, "Row", "_key", changes));
+        var editedLayout = ParcLayout.Parse(edited);
+        ParcReader.Validate(edited, editedLayout);
+        var editedFields = ParcReader.Read(edited, editedLayout, editedLayout.Blocks.Single()).Fields;
+        var rows = editedFields.Named("_list").Elements("Row");
+        Assert.AreEqual(2, rows.Length);
+        Assert.AreEqual((10ul, 5ul, false), (rows[0].ChildFields.Named("_key").Scalar(edited, "uint32", 4), rows[0].ChildFields.Named("_level").Scalar(edited, "uint32", 4), rows[0].ChildFields.Named("_flag").Present));
+        Assert.AreEqual(5 + 8, rows[0].ChildFields.Named("_tags").EndOffset - rows[0].ChildFields.Named("_tags").StartOffset);
+        Assert.AreEqual((30ul, 3ul, false), (rows[1].ChildFields.Named("_key").Scalar(edited, "uint32", 4), rows[1].ChildFields.Named("_level").Scalar(edited, "uint32", 4), rows[1].ChildFields.Named("_tags").Present));
+        Assert.AreEqual(1, edited[rows[1].ChildFields.Named("_tags").StartOffset], "Inserted row writes the 0x01 marker for its absent array.");
+        Assert.AreEqual(0x1234ul, editedFields.Named("_tail").Scalar(edited, "uint16", 2));
+
+        // Salvaging markerless MissionStateData rows fixes DamagedRows to zero while keeping their scalars.
+        byte[] damaged = MissionRows();
+        var damagedLayout = ParcLayout.Parse(damaged);
+        Assert.AreEqual(2, ParcReader.Validate(damaged, damagedLayout).DamagedRows);
+        var missionList = ParcReader.Read(damaged, damagedLayout, damagedLayout.Blocks.Single()).Fields.Named("_list");
+        byte[] repaired = RecordLists.Rewrite(damaged, damagedLayout, size => new byte[size], new ListEdit(missionList, "MissionStateData", "_key", [],
+            (r, _, row) => new()
+            {
+                ["_key"] = r.AsMemory(row.ChildFields.Named("_key").StartOffset, 4),
+                ["_state"] = r.AsMemory(row.ChildFields.Named("_state").StartOffset, 1),
+            }));
+        var repairedLayout = ParcLayout.Parse(repaired);
+        Assert.AreEqual(0, ParcReader.Validate(repaired, repairedLayout).DamagedRows);
+        var repairedRows = ParcReader.Read(repaired, repairedLayout, repairedLayout.Blocks.Single()).Fields.Named("_list").Elements("MissionStateData");
+        CollectionAssert.AreEqual(new ulong[] { 77, 78, 79 }, repairedRows.Select(r => r.ChildFields.Named("_key").Scalar(repaired, "MissionKey", 4)).ToArray());
+
+        // AddBlock inserts a new block before Root and keeps existing block data intact.
+        byte[] withBlock = RecordLists.AddBlock(edited, "AddedBlock", "Root", _ => [1, 0, 1, 0, 0, 0, 0, 42, 0, 0, 0]);
+        var withBlockLayout = ParcLayout.Parse(withBlock);
+        ParcReader.Validate(withBlock, withBlockLayout);
+        CollectionAssert.AreEqual(new[] { "AddedBlock", "Root" }, withBlockLayout.Blocks.Select(b => b.Name).ToArray());
+        Assert.AreEqual(42ul, SaveRecords.Read(withBlock, withBlockLayout, "AddedBlock").Fields.Named("_value").Scalar(withBlock, "uint32", 4));
+        Assert.AreEqual(0x1234ul, SaveRecords.Read(withBlock, withBlockLayout, "Root").Fields.Named("_tail").Scalar(withBlock, "uint16", 2));
+        Assert.ThrowsExactly<InvalidDataException>(() => RecordLists.AddBlock(withBlock, "AddedBlock", "Root", _ => [1, 0, 0, 0, 0, 0, 0]));
+        Assert.ThrowsExactly<InvalidDataException>(() => RecordLists.AddBlock(edited, "AddedBlock", "Missing", _ => [1, 0, 0, 0, 0, 0, 0]));
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void RecordJsonRoundTripsAllFieldKindsAndRefusesInvalidValues()
+    {
+        var blob = new BlobWriter(0,
+            ("Root", [("_rec", "Record", 4, 0)]),
+            ("Record",
+            [
+                ("_i8", "int8", 0, 1), ("_u16", "uint16", 0, 2), ("_i32", "int32", 0, 4), ("_u64", "uint64", 0, 8),
+                ("_f", "float", 0, 4), ("_b", "bool", 0, 1), ("_v", "int2", 0, 8), ("_t", "Transform", 0, 40),
+                ("_raw", "Custom12", 0, 12), ("_ascii", "staticstringA", 1, 1), ("_hexPrefix", "staticstringA", 1, 1),
+                ("_nonAscii", "staticstringA", 1, 1), ("_arr", "uint32", 3, 4), ("_nested", "Sub", 4, 0),
+                ("_ptr", "Sub", 5, 0), ("_list", "Sub", 6, 0), ("_absentArr", "uint32", 3, 4),
+            ]),
+            ("Sub", [("_n", "uint16", 0, 2)]));
+        // Bits 0..15 present, bit 16 (_absentArr) absent.
+        byte[] mask = [0xFF, 0xFF, 0x00];
+        byte[] raw12 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+        byte[] hexPrefix = "hex:41"u8.ToArray();
+        byte[] nonAscii = [0xEA, 0xB0, 0x80];
+        float[] transform = [1f, 1f, 1f, 0f, 0f, 0f, 1f, 2.5f, -3.25f, 4f];
+        blob.Block([1], () => blob.Object(1, mask, () =>
+        {
+            blob.Bytes(unchecked((byte)(sbyte)-5));
+            blob.Bytes(0x34, 0x12);
+            blob.Bytes(BitConverter.GetBytes(-123456));
+            blob.Bytes(BitConverter.GetBytes(0x0102030405060708UL));
+            blob.Bytes(BitConverter.GetBytes(1.5f));
+            blob.Bytes(1);
+            blob.Bytes(BitConverter.GetBytes(-7)).Bytes(BitConverter.GetBytes(9));
+            foreach (float f in transform) blob.Bytes(BitConverter.GetBytes(f));
+            blob.Bytes(raw12);
+            blob.U32(5).Bytes("hello"u8.ToArray());
+            blob.U32((uint)hexPrefix.Length).Bytes(hexPrefix);
+            blob.U32((uint)nonAscii.Length).Bytes(nonAscii);
+            blob.Bytes(0).U32(2).U32(11).U32(22);
+            blob.Object(2, [1], () => blob.Bytes(10, 0));
+            blob.Bytes(1); blob.Object(2, [1], () => blob.Bytes(20, 0));
+            blob.List(1); blob.Object(2, [1], () => blob.Bytes(30, 0));
+            blob.Bytes(1); // _absentArr marker
+        }));
+        byte[] raw = blob.Finish();
+        var layout = ParcLayout.Parse(raw);
+        ParcReader.Validate(raw, layout);
+        var rec = ParcReader.Read(raw, layout, layout.Blocks.Single()).Fields.Named("_rec");
+
+        var json = SaveDocument.ObjectJson(raw, rec, "shop", texts: true);
+        var reparsed = (JsonObject)JsonNode.Parse(json.ToJsonString())!;
+        Assert.AreEqual("Record", reparsed["$type"]!.GetValue<string>());
+        Assert.AreEqual((sbyte)-5, reparsed["_i8"]!.GetValue<sbyte>());
+        Assert.AreEqual(true, reparsed["_b"]!.GetValue<bool>());
+        Assert.AreEqual("hello", reparsed["_ascii"]!.GetValue<string>());
+        Assert.AreEqual("hex:" + Convert.ToHexString(hexPrefix), reparsed["_hexPrefix"]!.GetValue<string>());
+        Assert.AreEqual("hex:EAB080", reparsed["_nonAscii"]!.GetValue<string>());
+        Assert.AreEqual("hex:" + Convert.ToHexString(raw12), reparsed["_raw"]!.GetValue<string>());
+        Assert.AreEqual(10, ((JsonArray)reparsed["_t"]!).Count);
+        Assert.IsFalse(reparsed.ContainsKey("_absentArr"));
+
+        // Exact byte-for-byte round-trip after JSON serialization.
+        byte[] encoded = SaveDocument.ObjectBytes(layout, reparsed, rec.StartOffset, "shop", texts: true);
+        CollectionAssert.AreEqual(raw[rec.StartOffset..rec.EndOffset], encoded);
+
+        // Refusals: texts=false on text/pointer fields, unknown field, overflow, wrong vector length, bad hex.
+        Assert.ThrowsExactly<InvalidDataException>(() => SaveDocument.ObjectJson(raw, rec, "house", texts: false));
+        Assert.ThrowsExactly<InvalidDataException>(() => SaveDocument.ObjectBytes(layout, reparsed, rec.StartOffset, "house", texts: false));
+        var bad = (JsonObject)reparsed.DeepClone(); bad["_unknown"] = 1;
+        Assert.ThrowsExactly<InvalidDataException>(() => SaveDocument.ObjectBytes(layout, bad, rec.StartOffset, "shop", texts: true));
+        bad = (JsonObject)reparsed.DeepClone(); bad["_i8"] = 500;
+        Assert.ThrowsExactly<InvalidDataException>(() => SaveDocument.ObjectBytes(layout, bad, rec.StartOffset, "shop", texts: true));
+        bad = (JsonObject)reparsed.DeepClone(); bad["_v"] = new JsonArray(1);
+        Assert.ThrowsExactly<InvalidDataException>(() => SaveDocument.ObjectBytes(layout, bad, rec.StartOffset, "shop", texts: true));
+        bad = (JsonObject)reparsed.DeepClone(); bad["_raw"] = "hex:0102";
+        Assert.ThrowsExactly<InvalidDataException>(() => SaveDocument.ObjectBytes(layout, bad, rec.StartOffset, "shop", texts: true));
+        bad = (JsonObject)reparsed.DeepClone(); bad["_ascii"] = "가";
+        Assert.ThrowsExactly<InvalidDataException>(() => SaveDocument.ObjectBytes(layout, bad, rec.StartOffset, "shop", texts: true));
     }
 }

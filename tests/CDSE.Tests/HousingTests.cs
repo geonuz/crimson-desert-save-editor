@@ -53,16 +53,27 @@ public sealed class HousingTests
         };
         var wall = Part(16960, [2, 0, 4], [10, 8, 4], [0, 0, 0, 1], [3, 0, 2]);
         wall["_textureHousingObjectKeyList"] = new JsonArray(1, 2);
+        var pillar = Part(17898, [1, 0, 1], [2, 8, 2], [0, 0, 0, 1], [1, 0, 1]);
+        var hanging = Part(17286, [2, 2, 4], [4, 4, 4], [0, 0, 0, 1], [3, 2, 2]);
         var table = Part(17183, [1, 0, 1], [3, 2, 5], [0, 0, 0, 1], [1, 0, 1.5f]);
+        var stair = new JsonObject
+        {
+            ["_housingObjectSaveData"] = Part(17000, [2, 0, 0], [6, 8, 6], [0, 0, 0, 1], [4, 0, 3]),
+            ["_stairLocalLowerLandingIndex"] = new JsonArray(2, 0, -2),
+            ["_stairLocalUpperLandingIndex"] = new JsonArray(2, 8, 6),
+        };
         var house = new JsonObject
         {
-            ["_housingObjectSaveDataList"] = new JsonArray(wall, table),
+            ["_housingObjectSaveDataList"] = new JsonArray(wall, pillar, hanging, table),
+            ["_stairHousingObjectSaveDataList"] = new JsonArray(stair),
             ["_customHouseRoomSaveDataList"] = new JsonArray(new JsonObject { ["_localAnchorIndex"] = new JsonArray(0, 5) }),
             ["_housingPlacedPathSubGridSaveDataList"] = new JsonArray(new JsonObject { ["_subGridIndex"] = new JsonArray(-1, 2), ["_placedHousingObjectKeyList"] = new JsonArray(Enumerable.Range(0, 64).Select(i => (JsonNode)i).ToArray()) })
         };
         string before = house.ToJsonString();
-        HousingPlot Plot() => new(HousingPlotInfo.All[0], true, HousingPlot.FreeHouse, true, SaveDocument.CountHouse(house));
+        HousingPlot Plot(HouseCounts? counts = null) => new(HousingPlotInfo.All[0], true, HousingPlot.FreeHouse, true, counts ?? SaveDocument.CountHouse(house));
         Assert.IsNull(SaveDocument.RotationBlock(Plot()));
+        Assert.AreEqual("curved", SaveDocument.RotationBlock(Plot(new(0, 0, 0, 0, 1, 0, 0, 0))));
+        Assert.AreEqual("holes", SaveDocument.RotationBlock(Plot(new(0, 0, 0, 0, 0, 1, 0, 0))));
         table["_housingObjectKey"] = SaveDocument.LastHousingObject + 1;
         Assert.AreEqual("newer", SaveDocument.RotationBlock(Plot()), "A part newer than the lists may be a wall.");
         table["_housingObjectKey"] = 17183;
@@ -71,16 +82,26 @@ public sealed class HousingTests
         Assert.AreEqual("[-10,0,-4]", turned[0]!["_minLocalIndex"]!.ToJsonString());
         Assert.AreEqual("[2,1]", turned[0]!["_textureHousingObjectKeyList"]!.ToJsonString(), "A wall keeps its direction and trades its sides.");
         Assert.AreEqual(1f, turned[0]!["_localTransform"]![6]!.GetValue<float>());
-        Assert.AreEqual((4, 1f), (turned[1]!["_rotationStep"]!.GetValue<int>(), turned[1]!["_localTransform"]![4]!.GetValue<float>()), "Other parts turn.");
+        Assert.AreEqual(1f, turned[1]!["_localTransform"]![6]!.GetValue<float>(), "A pillar keeps its orientation.");
+        Assert.IsFalse(((JsonObject)turned[2]!).ContainsKey("_rotationStep"), "A wall-hanging decoration holds no rotation step.");
+        Assert.AreEqual(1f, turned[2]!["_localTransform"]![4]!.GetValue<float>());
+        Assert.AreEqual((4, 1f), (turned[3]!["_rotationStep"]!.GetValue<int>(), turned[3]!["_localTransform"]![4]!.GetValue<float>()), "Other parts turn.");
+        var turnedStair = (JsonObject)house["_stairHousingObjectSaveDataList"]![0]!;
+        Assert.AreEqual("[-6,0,0]", turnedStair["_stairLocalLowerLandingIndex"]!.ToJsonString());
+        Assert.AreEqual("[-6,8,-8]", turnedStair["_stairLocalUpperLandingIndex"]!.ToJsonString());
+        Assert.AreEqual(2, turnedStair["_housingObjectSaveData"]!["_rotationStep"]!.GetValue<int>(), "Stairs turn in quarter turns.");
         Assert.AreEqual("[-1,-6]", house["_customHouseRoomSaveDataList"]![0]!["_localAnchorIndex"]!.ToJsonString());
         var grid = house["_housingPlacedPathSubGridSaveDataList"]![0]!;
         // A zero pair is left out of a row, but this one is (0, -3).
         Assert.AreEqual("[0,-3]", grid["_subGridIndex"]!.ToJsonString());
         Assert.AreEqual(63, grid["_placedHousingObjectKeyList"]![0]!.GetValue<int>());
         SaveDocument.TurnAround(house);
-        // A quaternion and its negative are one rotation; two half turns give the negative.
-        Assert.AreEqual(-1f, house["_housingObjectSaveDataList"]![1]!["_localTransform"]![6]!.GetValue<float>());
-        house["_housingObjectSaveDataList"]![1]!["_localTransform"]![6] = 1f;
+        // A quaternion and its negative are one rotation; two half turns give the negative for turned parts.
+        foreach (var obj in new[] { turned[2]!, turned[3]!, turnedStair["_housingObjectSaveData"]! })
+        {
+            Assert.AreEqual(-1f, obj["_localTransform"]![6]!.GetValue<float>());
+            obj["_localTransform"]![6] = 1f;
+        }
         Assert.IsTrue(JsonNode.DeepEquals(JsonNode.Parse(before), JsonNode.Parse(house.ToJsonString())));
     }
 
@@ -181,10 +202,38 @@ public sealed class HousingTests
 
     [TestMethod]
     [TestCategory("Unit")]
+    public void ShopFileKeepsItsShopRowsAndCounts()
+    {
+        var rows = (JsonArray)JsonNode.Parse("""
+        [
+            {"$type":"FieldGimmickSaveData","_fieldGimmickSaveDataKey":1,"_housingPlacedGamePlayTriggerInfoKey":100,"_item":{"$type":"ItemSaveData","_itemNo":12345}},
+            {"$type":"FieldGimmickSaveData","_fieldGimmickSaveDataKey":2,"_housingPlacedGamePlayTriggerInfoKey":100,"_item":{"$type":"ItemSaveData","_itemNo":18446744073709551615}},
+            {"$type":"FieldGimmickSaveData","_fieldGimmickSaveDataKey":3,"_item":{"$type":"ItemSaveData","_itemNo":67890}}
+        ]
+        """)!;
+        var types = new[] { new ParcType("FieldGimmickSaveData", [new("_fieldGimmickSaveDataKey", "FieldGimmickSaveDataKey", 0, 4, 0, 0)]) };
+        using var temp = new TempFolder();
+        string path = temp.Named("shop" + CdseFiles.Extension);
+        ShopFiles.Write(path, new(16961, 100, 1, "2.06.01", rows, types));
+        var back = ShopFiles.Read(path);
+        Assert.AreEqual((16961, 100u, 1u, "2.06.01"), ((int)back.Shop, back.Trigger, back.Field, back.GameVersion));
+        Assert.AreEqual((2, 2, 3), (back.Decorations, back.Items, back.Rows.Count), "Decorations counts root trigger rows; Items counts numbered items excluding housing book placements.");
+        Assert.AreEqual(rows.ToJsonString(), back.Rows.ToJsonString());
+        Assert.AreEqual(1, back.Types.Count);
+        CollectionAssert.AreEqual(types[0].Fields.ToArray(), back.Types[0].Fields.ToArray());
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
     public void DamagedShopFilesReadAsDamage()
     {
         const string valid = """{"format":"CDSE.Shop","version":1,"shop":1,"trigger":2,"field":3,"types":{},"rows":[]}""";
         Assert.AreEqual(0, ShopFiles.Read(Encoding.UTF8.GetBytes(valid)).Rows.Count);
+        // Cross-format files report what they hold; old SaveUltimate name and newer version are refused.
+        Assert.AreEqual("This file holds a house.", Assert.ThrowsExactly<InvalidDataException>(() => ShopFiles.Read(Encoding.UTF8.GetBytes("""{"format":"CDSE.House","version":1}"""))).Message);
+        Assert.AreEqual("This file holds dyes.", Assert.ThrowsExactly<InvalidDataException>(() => ShopFiles.Read(Encoding.UTF8.GetBytes("""{"format":"CDSE.Dye","version":1}"""))).Message);
+        Assert.ThrowsExactly<InvalidDataException>(() => ShopFiles.Read(Encoding.UTF8.GetBytes(valid.Replace("CDSE.Shop", "SaveUltimate.Shop"))));
+        Assert.ThrowsExactly<InvalidDataException>(() => ShopFiles.Read(Encoding.UTF8.GetBytes(valid.Replace("\"version\":1", "\"version\":2"))));
         // A key given twice, a number out of range, a missing value, a short field, a type not named as the game names them, not JSON.
         foreach (string damaged in new[]
         {
@@ -192,5 +241,7 @@ public sealed class HousingTests
             valid.Replace("\"types\":{}", "\"types\":{\"T\":[[\"_a\",\"int32\",0,4]]}"), valid.Replace("\"rows\":[]", "\"rows\":[{\"$type\":\"bad name\"}]"), "not json",
         })
             Assert.ThrowsExactly<InvalidDataException>(() => ShopFiles.Read(Encoding.UTF8.GetBytes(damaged)), damaged);
+        string many = string.Join(",", Enumerable.Repeat("""{"$type":"FieldGimmickSaveData"}""", ShopFiles.MaxRows + 1));
+        Assert.ThrowsExactly<InvalidDataException>(() => ShopFiles.Read(Encoding.UTF8.GetBytes(valid.Replace("\"rows\":[]", "\"rows\":[" + many + "]"))));
     }
 }

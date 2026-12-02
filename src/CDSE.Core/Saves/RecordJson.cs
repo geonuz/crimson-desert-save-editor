@@ -9,7 +9,7 @@ namespace CDSE.Core.Saves;
 // a shop's gimmick rows hold and a house never does.
 public sealed partial class SaveDocument
 {
-    private static JsonObject ObjectJson(byte[] raw, SaveField o, string what, bool texts)
+    internal static JsonObject ObjectJson(byte[] raw, SaveField o, string what, bool texts)
     {
         var json = new JsonObject { ["$type"] = o.ChildTypeName };
         foreach (var c in o.ChildFields.Where(c => c.Present))
@@ -109,7 +109,7 @@ public sealed partial class SaveDocument
         }
     }
 
-    private static byte[] ObjectBytes(ParcLayout layout, JsonObject row, int start, string what, bool texts)
+    internal static byte[] ObjectBytes(ParcLayout layout, JsonObject row, int start, string what, bool texts)
     {
         using var output = new MemoryStream();
         WriteObject(output, start, layout, row, what, texts);
