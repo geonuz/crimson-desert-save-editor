@@ -21,8 +21,8 @@ public sealed record ItemRow(InventoryItem Item, string Name, string Category = 
     public string OwnerText => ItemCatalog.Shared.Owner(Item);
     public string VendorName => ItemCatalog.Shared.Store(Item.StoreKey);
     public string CategoryHint => ItemCatalog.Shared.CategoryHint(Item.Key);
-    public System.Windows.Media.Imaging.BitmapImage? Icon => ItemImages.Get(Item.Key, 32);
-    public System.Windows.Media.Imaging.BitmapImage? DetailImage => ItemImages.Get(Item.Key, 180);
+    public System.Windows.Media.Imaging.BitmapSource? Icon => ItemImages.Get(Item.Key, 32);
+    public System.Windows.Media.Imaging.BitmapSource? DetailImage => ItemImages.Get(Item.Key, 180);
     public string Stats => ItemCatalog.Shared.Stats(Item);
     public string Description => ItemCatalog.Shared.Description(Item.Key);
     public string BagName => Item.Source == ItemSource.Equipment ? Tr.Text("Equipment Window")
@@ -150,7 +150,7 @@ public partial class MainViewModel : ObservableObject
         if (Array.IndexOf(LifePages, value) is >= 0 and var life) LifePageIndex = life;
         SetSelection([]); Selected = null;
         Search = pageSearches[(int)value];
-        ItemsView.Refresh();
+        RefreshItems();
         foreach (string property in PageProperties) OnPropertyChanged(property);
         RefreshCommands();
         // Listing backups is a quick directory read; keep the progress window and status for the explicit refresh button.
@@ -281,13 +281,18 @@ public partial class MainViewModel : ObservableObject
     partial void OnOwnerChanged(StorageFilter value) => RefreshFilter();
     private void RefreshFilter()
     {
+        // A page switch refreshes the table once the page is set.
+        bool switching = changingView;
         bool preserve = IsEquipment && !changingView;
         if (preserve) { changingView = true; ViewChanging?.Invoke(); }
         if (!changingView && !IsEquipment) { Selected = null; SetSelection([]); }
-        ItemsView.Refresh();
+        if (!switching) RefreshItems();
         if (preserve) { ViewChanged?.Invoke(); changingView = false; RefreshSockets(); }
         OnPropertyChanged(nameof(CountText));
     }
+    // Only the item pages show the table. WPF lays out a hidden table again with its last size, so a refresh there would rebuild
+    // its rows on every page switch; the other pages leave it until an item page shows it.
+    private void RefreshItems() { if (IsItemEditor) ItemsView.Refresh(); }
     public void SetSelection(IEnumerable<ItemRow> rows)
     {
         selection = rows.ToArray();
@@ -383,11 +388,12 @@ public partial class MainViewModel : ObservableObject
         }
         var pages = await Task.Run(() =>
         {
+            var shared = new SaveDocument.SharedReads();
             var challenges = Page("challenges", loaded.ReadChallenges);
             return (Skills: Page("skills", loaded.ReadSkills), Knowledge: Page("knowledge", loaded.ReadKnowledge), Records: Page("knowledge", loaded.ReadLearnRecords),
                 Challenges: challenges, Fishing: Page("fishing", loaded.ReadFishing), Map: Page("map", () => loaded.ReadMap(challenges)),
                 Companions: Page("companions", loaded.ReadCompanions), Friendship: Page("npc", loaded.ReadFriendship),
-                Management: Page("management", loaded.ReadManagement), Housing: Page("housing", loaded.ReadHousing), Clock: Page("time", loaded.ReadFieldTime), Collection: Page("collection", loaded.ReadCollection),
+                Management: Page("management", () => loaded.ReadManagement(shared)), Housing: Page("housing", () => loaded.ReadHousing(shared)), Clock: Page("time", loaded.ReadFieldTime), Collection: Page("collection", loaded.ReadCollection),
                 Furniture: Page("furniture", loaded.ReadFurniture));
         });
         // The knowledge page reads the learn-from records when Knowledge changes, so they are set first.
@@ -606,8 +612,12 @@ public partial class MainViewModel : ObservableObject
         var selectedIdentity = resetSelection ? null : Selected;
         SetSelection([]);
         releasable = null;
-        var catalog = ItemCatalog.Shared;
-        var rows = document?.Items.OrderBy(i => i.RecordOffset).Select(i => new ItemRow(i, catalog.Name(i.Key), catalog.Category(i.Key), catalog.InternalName(i.Key))).ToArray() ?? [];
+        ItemRow[] rows = [];
+        if (document is not null)
+        {
+            var catalog = ItemCatalog.Shared;
+            rows = document.Items.OrderBy(i => i.RecordOffset).Select(i => new ItemRow(i, catalog.Name(i.Key), catalog.Category(i.Key), catalog.InternalName(i.Key))).ToArray();
+        }
         foreach (var filter in StorageFilters) filter.Count = document?.Items.Count(i => MatchesStorage(i, filter)) ?? 0;
         foreach (var filter in OwnerFilters) filter.Count = document?.Items.Count(i => IsGear(i) && MatchesStorage(i, filter)) ?? 0;
         ItemsView = CollectionViewSource.GetDefaultView(rows);

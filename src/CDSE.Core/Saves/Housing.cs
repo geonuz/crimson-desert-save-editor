@@ -146,7 +146,7 @@ public sealed partial class SaveDocument
     }
 
     /// <summary>Every plot the save owns or has a free-construction row for, in catalog order.</summary>
-    public HousingPlot[] ReadHousing()
+    public HousingPlot[] ReadHousing(SharedReads? shared = null)
     {
         var owned = new Dictionary<uint, ushort>();
         // Saves before houses (2.03) and before the first house have no house list at all.
@@ -164,37 +164,97 @@ public sealed partial class SaveDocument
             foreach (var row in rows.ListElements)
             {
                 uint plot = (uint)row.ChildFields.Named(HouseOwner).Scalar(blob, "GamePlayTriggerInfoKey", 4);
-                var house = HouseJson(blob, row);
-                built[plot] = CountHouse(house);
-                tabs[plot] = DecorationTabs(house);
+                (built[plot], tabs[plot]) = CountHouseRow(blob, row);
             }
         // Once the save has a house, the DLC plots it has not activated are listed for activation.
         var sites = houses is null || DlcContent.Hidden ? [] : HousingPlotInfo.All.Where(p => p.Variable != 0).Select(p => p.Key);
         var keys = owned.Keys.Union(built.Keys).Union(sites).OrderBy(k => Array.FindIndex(HousingPlotInfo.All, p => p.Key == k) is >= 0 and var i ? i : int.MaxValue).ThenBy(k => k);
-        var placed = owned.Keys.Any(k => !built.ContainsKey(k)) ? PlacedOnPlots(blob, Layout) : [];
+        var placed = owned.Keys.Any(k => !built.ContainsKey(k)) ? PlacedOnPlots(blob, Layout, FieldObjects(shared)) : [];
         return keys.Select(k => new HousingPlot(HousingPlotInfo.Find(k), owned.ContainsKey(k), owned.TryGetValue(k, out var house) ? house : null,
             built.ContainsKey(k), built.GetValueOrDefault(k) ?? new(0, 0, 0, 0, 0, 0, 0, 0), placed.GetValueOrDefault(k)) { Tabs = tabs.GetValueOrDefault(k) ?? [] }).ToArray();
     }
 
-    internal static (ushort Tab, int Count)[] DecorationTabs(JsonObject house)
+    private static readonly Lazy<(Dictionary<int, ushort> TopByPart, ushort[] Order)> FurnitureTabs = new(() =>
     {
         var catalog = FurnitureCatalog.Shared;
-        var entries = catalog.Furniture.ToDictionary(e => (int)e.Key);
-        ushort Top(int key)
+        var top = new Dictionary<int, ushort>(catalog.Furniture.Length);
+        foreach (var entry in catalog.Furniture)
         {
-            var group = entries.TryGetValue(key, out var entry) ? catalog.Group(entry.Group) : null;
+            var group = catalog.Group(entry.Group);
             while (group is { Parent: not 0 }) group = catalog.Group(group.Parent);
-            return group?.Key ?? 0;
+            top[entry.Key] = group?.Key ?? 0;
         }
-        var counts = (house["_housingObjectSaveDataList"] as JsonArray ?? []).OfType<JsonObject>().Where(p => (p["_placementType"]?.GetValue<int>() ?? 0) == 0)
-            .GroupBy(p => Top(p["_housingObjectKey"]?.GetValue<int>() ?? 0)).ToDictionary(g => g.Key, g => g.Count());
-        ushort[] order = [.. catalog.Groups.Where(g => g.Parent == 0).Select(g => g.Key), 0];
-        return order.Where(counts.ContainsKey).Select(t => (t, counts[t])).ToArray();
+        return (top, [.. catalog.Groups.Where(g => g.Parent == 0).Select(g => g.Key), 0]);
+    });
+
+    // Counts a house row's parts and decoration tabs straight from its SaveField tree, without converting the row to JSON.
+    internal static (HouseCounts Counts, (ushort Tab, int Count)[] Tabs) CountHouseRow(byte[] raw, SaveField row)
+    {
+        static SaveField? Field(SaveField o, string name) => o.ChildFields.FirstOrDefault(c => c.Name == name);
+        static SaveField[] List(SaveField o, string name) => Field(o, name) is { Present: true } f ? f.ListElements : [];
+        static int UInt(byte[] data, SaveField o, string name) => Field(o, name) is { Present: true, MetaKind: 0 or 2 } f ? (f.EndOffset - f.StartOffset) switch
+        {
+            1 => data[f.StartOffset],
+            2 => BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(f.StartOffset)),
+            4 => BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(f.StartOffset)),
+            _ => 0,
+        } : 0;
+        static int NonZeroCells(byte[] data, SaveField grid)
+        {
+            if (Field(grid, "_placedHousingObjectKeyList") is not { Present: true, MetaKind: 3, MetaSize: > 0 } f) return 0;
+            var bytes = data.AsSpan(f.StartOffset, f.EndOffset - f.StartOffset);
+            if (bytes.Length < 5 || bytes[0] != 0) throw new InvalidDataException("Unsupported array field.");
+            int count = BinaryPrimitives.ReadInt32LittleEndian(bytes[1..]);
+            if (5L + (long)count * f.MetaSize != bytes.Length) throw new InvalidDataException("Array field size mismatch.");
+            int filled = 0;
+            for (int i = 0; i < count; i++)
+                if (bytes.Slice(5 + i * f.MetaSize, f.MetaSize).ContainsAnyExcept((byte)0)) filled++;
+            return filled;
+        }
+
+        var parts = List(row, "_housingObjectSaveDataList");
+        var fences = List(row, "_fenceHousingObjectSaveDataList");
+        var roofs = List(row, "_roofHousingObjectSaveDataList");
+        var stairs = List(row, "_stairHousingObjectSaveDataList");
+        var curved = List(row, "_curvedWallHousingObjectSaveDataList");
+        var holes = List(row, "_customHouseHoleAnchorSaveDataList");
+        var rooms = List(row, "_customHouseRoomSaveDataList");
+        var grids = List(row, "_housingPlacedPathSubGridSaveDataList");
+
+        int tiles = 0;
+        foreach (var grid in grids) tiles += NonZeroCells(raw, grid);
+        int moldings = 0;
+        foreach (var room in rooms) moldings += List(room, "_moldingHousingObjectSaveDataList").Length;
+
+        var (topByPart, order) = FurnitureTabs.Value;
+        var tabCounts = new Dictionary<ushort, int>();
+        int decorations = 0, newer = 0;
+        foreach (var part in parts)
+        {
+            int key = UInt(raw, part, "_housingObjectKey");
+            if (key > LastHousingObject) newer++;
+            if (UInt(raw, part, "_placementType") == 0)
+            {
+                decorations++;
+                ushort tab = topByPart.GetValueOrDefault(key);
+                tabCounts[tab] = tabCounts.GetValueOrDefault(tab) + 1;
+            }
+        }
+        foreach (var list in new[] { fences, roofs, stairs })
+            foreach (var item in list)
+            {
+                var part = Field(item, "_housingObjectSaveData") is { Present: true } nested ? nested : item;
+                if (UInt(raw, part, "_housingObjectKey") > LastHousingObject) newer++;
+            }
+
+        var counts = new HouseCounts(parts.Length, fences.Length, roofs.Length, stairs.Length, curved.Length, holes.Length, rooms.Length, tiles, decorations, newer, moldings);
+        var tabs = order.Where(tabCounts.ContainsKey).Select(t => (t, tabCounts[t])).ToArray();
+        return (counts, tabs);
     }
 
     // Furniture the field keeps on a plot (FieldGimmickSaveData._housingPlacedGamePlayTriggerInfoKey; switching Pailune's house to
     // free construction in the game took its six away) and path tiles kept outside a house row (HousingPlacedPathSaveData, 2.04).
-    private static Dictionary<uint, int> PlacedOnPlots(byte[] raw, ParcLayout layout)
+    private static Dictionary<uint, int> PlacedOnPlots(byte[] raw, ParcLayout layout, SaveObject[]? field)
     {
         var placed = new Dictionary<uint, int>();
         void Count(SaveField f, string name, string type)
@@ -204,10 +264,10 @@ public sealed partial class SaveDocument
             foreach (var c in f.ChildFields) Count(c, name, type);
             foreach (var e in f.ListElements) Count(e, name, type);
         }
-        foreach (var (block, field) in new[] { ("FieldSaveData", "_housingPlacedGamePlayTriggerInfoKey"), ("HousingPlacedPathSaveData", "_placedGamePlayTriggerInfoKey") })
+        foreach (var (block, name) in new[] { (FieldBlock, PlacedTrigger), ("HousingPlacedPathSaveData", "_placedGamePlayTriggerInfoKey") })
             if (layout.Blocks.Any(b => b.Name == block))
-                foreach (var o in SaveRecords.ReadObjects(raw, layout, block))
-                    foreach (var f in o.Fields) Count(f, field, "GamePlayTriggerInfoKey");
+                foreach (var o in block == FieldBlock && field is not null ? field : SaveRecords.ReadObjects(raw, layout, block))
+                    foreach (var f in o.Fields) Count(f, name, "GamePlayTriggerInfoKey");
         return placed;
     }
 

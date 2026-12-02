@@ -1,4 +1,5 @@
 using System.IO;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using ImageMagick;
 
@@ -6,32 +7,41 @@ namespace CDSE.App;
 
 public static class ItemImages
 {
-    private static readonly Dictionary<(string, uint, bool), BitmapImage?> cache = new();
+    // Up to Capacity icons, the oldest let go first, so scrolling a long table decodes only the rows coming into view.
+    private const int Capacity = 512;
+    private static readonly Dictionary<(string, uint, bool), BitmapSource?> cache = new();
+    private static readonly Queue<(string, uint, bool)> order = new();
     // Paths found missing, kept apart so they do not use up the image cache. A sync clears both.
     private static readonly HashSet<string> missing = [];
-    internal static void Clear() { cache.Clear(); missing.Clear(); }
+    internal static void Clear() { cache.Clear(); order.Clear(); missing.Clear(); }
     // Items without a game image show nothing; the Theme style collapses an Image whose Source is null.
-    public static BitmapImage? Get(uint key, uint size) => GetFile(Path.Combine(CatalogFiles.Cache, "images", "items", $"{key}.webp"), size);
+    public static BitmapSource? Get(uint key, uint size) => GetFile(Path.Combine(CatalogFiles.Cache, "images", "items", $"{key}.webp"), size);
 
-    public static BitmapImage? GetFile(string path, uint size, bool trim = false)
+    public static BitmapSource? GetFile(string path, uint size, bool trim = false)
     {
         // Rows re-request icons on every scroll; answer cached paths without touching the disk.
         if (cache.TryGetValue((path, size, trim), out var cached)) return cached;
         if (missing.Contains(path)) return null;
         if (!File.Exists(path)) { missing.Add(path); return null; }
-        BitmapImage? bitmap = null;
+        BitmapSource? bitmap = null;
         try
         {
+            // WPF cannot read WebP everywhere, so Magick.NET decodes it and hands over the pixels as they are.
             using var image = new MagickImage(path, new MagickReadSettings { BackgroundColor = MagickColors.Transparent });
             if (trim) { image.Trim(); image.ResetPage(); }
             image.Thumbnail(size, size);
-            using var stream = new MemoryStream(image.ToByteArray(MagickFormat.Png));
-            bitmap = new BitmapImage();
-            bitmap.BeginInit(); bitmap.CacheOption = BitmapCacheOption.OnLoad; bitmap.StreamSource = stream; bitmap.EndInit(); bitmap.Freeze();
+            image.Depth = 8;
+            int width = (int)image.Width, height = (int)image.Height;
+            if (width > 0 && height > 0)
+            {
+                bitmap = BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgra32, null, image.ToByteArray(MagickFormat.Bgra), width * 4);
+                bitmap.Freeze();
+            }
         }
         catch (Exception error) when (error.IsFileError() || error is MagickException) { }
-        if (cache.Count >= 512) cache.Clear();
+        if (cache.Count >= Capacity) cache.Remove(order.Dequeue());
         cache[(path, size, trim)] = bitmap;
+        order.Enqueue((path, size, trim));
         return bitmap;
     }
 }

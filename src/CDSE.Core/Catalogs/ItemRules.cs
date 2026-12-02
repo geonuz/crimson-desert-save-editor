@@ -11,18 +11,26 @@ public static class ItemRules
     private sealed record Limits(Dictionary<uint, int> Sockets, Dictionary<uint, ulong> Stacks, Dictionary<uint, int> Enchants,
         Dictionary<uint, uint> GearTags, Dictionary<uint, uint[]> EquipTags, HashSet<uint> Addable);
     private static readonly Lazy<HashSet<uint>> CollectionBox = new(() => CollectionCatalog.Shared.Items.Select(i => i.Key).ToHashSet());
-    private static Limits current = Shipped();
+    // Read on first use: the editor loads the synced cache at startup, and parsing the shipped catalog first would be wasted.
+    // A load that lands while another thread reads the shipped one is kept.
+    private static Limits? loaded;
+    private static Limits Rules => loaded ?? LoadShipped();
+    private static Limits LoadShipped()
+    {
+        var shipped = Shipped();
+        return Interlocked.CompareExchange(ref loaded, shipped, null) ?? shipped;
+    }
 
-    public static int Sockets(uint key) => current.Sockets.GetValueOrDefault(key);
+    public static int Sockets(uint key) => Rules.Sockets.GetValueOrDefault(key);
     /// <summary>How many of an item the game shows in one slot: 1 for items that never stack, 0 for an unknown item.</summary>
-    public static ulong Stack(uint key) => current.Stacks.GetValueOrDefault(key);
+    public static ulong Stack(uint key) => Rules.Stacks.GetValueOrDefault(key);
     /// <summary>Whether the game lets this equipment hold this Abyss Gear. Without known tags nothing is ruled out.</summary>
-    public static bool Fits(uint equipment, uint gear) => !current.EquipTags.TryGetValue(equipment, out var tags) ||
-        !current.GearTags.TryGetValue(gear, out uint tag) || tags.Contains(tag);
+    public static bool Fits(uint equipment, uint gear) => !Rules.EquipTags.TryGetValue(equipment, out var tags) ||
+        !Rules.GearTags.TryGetValue(gear, out uint tag) || tags.Contains(tag);
     /// <summary>Whether the item can go in the inventory as a new row. Collection box items have their own tab.</summary>
-    public static bool CanAdd(uint key) => current.Addable.Contains(key) && !CollectionBox.Value.Contains(key) && !(DlcContent.Hidden && DlcContent.Shared.Items.Contains(key));
+    public static bool CanAdd(uint key) => Rules.Addable.Contains(key) && !CollectionBox.Value.Contains(key) && !(DlcContent.Hidden && DlcContent.Shared.Items.Contains(key));
     // -1 for an item without enchant levels.
-    internal static int Enchant(uint key) => current.Enchants.GetValueOrDefault(key, -1);
+    internal static int Enchant(uint key) => Rules.Enchants.GetValueOrDefault(key, -1);
 
     internal static Rule[] ReadItems(Stream stream)
     {
@@ -49,11 +57,11 @@ public static class ItemRules
         return Read(items, enchants);
     }
 
-    public static void Reset() => current = Shipped();
+    public static void Reset() => loaded = null;
     public static void LoadCache(string root)
     {
         using var items = File.OpenRead(Path.Combine(root, "data/item_names.json"));
         using var enchants = File.OpenRead(Path.Combine(root, "data/max_enchant_map.json"));
-        current = Read(items, enchants);
+        loaded = Read(items, enchants);
     }
 }

@@ -103,6 +103,47 @@ public sealed class WindowTests
         return new(window);
     }
 
+    // Startup must not parse the item catalogs until a save opens or the database tab is shown.
+    [STATestMethod]
+    [TestCategory("UI")]
+    [DoNotParallelize]
+    public void MainWindowStartsWithoutLoadingItemCatalog()
+    {
+        TestUi.EnsureApp();
+        ItemCatalog.Reset();
+        var model = new MainViewModel();
+        var window = TestUi.Hidden(new MainWindow(model));
+        window.Show();
+        try
+        {
+            window.UpdateLayout();
+            Assert.IsFalse(ItemCatalog.Loaded, "Showing the empty window must leave ItemCatalog unloaded.");
+            model.CurrentPage = AppPage.Database;
+            window.UpdateLayout();
+            var page = (ItemDatabasePage)window.FindName("DatabaseArea");
+            Assert.IsTrue(ItemCatalog.Loaded, "Opening the Item Database tab loads ItemCatalog.");
+            Assert.IsTrue(page.Rows.Items.Count > 0);
+        }
+        finally { window.Close(); }
+    }
+
+    // Direct pixel decoding produces a frozen BitmapSource, and trimming a fully transparent image never throws.
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void ItemImagesDecodesPixelsAndHandlesEmptyTrim()
+    {
+        using var temp = new TempFolder();
+        string icon = temp.Named("icon.png"), blank = temp.Named("blank.png");
+        using (var img = new ImageMagick.MagickImage(ImageMagick.MagickColors.Crimson, 8, 8)) img.Write(icon);
+        using (var empty = new ImageMagick.MagickImage(ImageMagick.MagickColors.Transparent, 8, 8)) empty.Write(blank);
+        var loaded = ItemImages.GetFile(icon, 4);
+        Assert.IsNotNull(loaded);
+        Assert.IsTrue(loaded.IsFrozen);
+        Assert.AreEqual((4, 4), (loaded.PixelWidth, loaded.PixelHeight));
+        Assert.AreSame(loaded, ItemImages.GetFile(icon, 4), "A cached icon comes back without decoding again.");
+        _ = ItemImages.GetFile(blank, 4, trim: true);
+    }
+
     private static InventoryItem Sold(ulong quantity = 1, ushort? enchant = null, ushort endurance = ushort.MaxValue, int gems = 0, int unlocked = 0,
         bool gear = false, bool stack = false, bool contents = false) => new(1, 1002785, quantity, 0, ItemSource.Vendor, 0, 0, Guid.Empty)
     {

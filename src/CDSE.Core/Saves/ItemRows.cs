@@ -99,9 +99,16 @@ public sealed partial class SaveDocument
     private int SlotLimit(ushort bag)
     {
         if (bag != InventoryBag) return MostSlots[bag];
-        var grown = Bag(bag)?.ChildFields.Named("_varyExpandSlotCount");
-        return Math.Min(MostSlots[bag], InventorySlots + (grown is { Present: true } ? (int)grown.Scalar(blob, "TInventorySlotNo", 2) : 0));
+        // The quantity box asks on every key. Kept per state of the save: every edit and Undo gives it a new snapshot.
+        if (inventoryLimit is not { } known || known.Snapshot != snapshot)
+        {
+            var grown = Bag(bag)?.ChildFields.Named("_varyExpandSlotCount");
+            inventoryLimit = known = new(snapshot, Math.Min(MostSlots[bag], InventorySlots + (grown is { Present: true } ? (int)grown.Scalar(blob, "TInventorySlotNo", 2) : 0)));
+        }
+        return known.Slots;
     }
+    private sealed record KnownLimit(Guid Snapshot, int Slots);
+    private KnownLimit? inventoryLimit;
     private bool HasRoom(ushort bag, decimal slots) => slots <= 0 || UsedSlots(bag) + slots <= SlotLimit(bag);
     private void Room(ushort bag, decimal slots)
     {

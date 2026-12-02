@@ -54,15 +54,18 @@ public sealed partial class SaveDocument
     public string BlobSha256 => Convert.ToHexString(SHA256.HashData(blob));
     public IReadOnlyList<InventoryItem> Items { get; private set; }
 
-    internal SaveDocument(string path, byte[] file, byte[] raw)
+    internal SaveDocument(string path, byte[] file, byte[] raw) : this(path, file, raw, ParcLayout.Parse(raw), null) { }
+
+    // Save Doctor has already parsed and validated the blob, so it passes what it found instead of reading the save twice more.
+    internal SaveDocument(string path, byte[] file, byte[] raw, ParcLayout layout, int? damagedRows)
     {
         SourcePath = Path.GetFullPath(path);
         lobbyFile = ReadLobbyBeside(path);
         originalFile = file;
         blob = raw;
         savedBlob = raw;
-        Layout = ParcLayout.Parse(raw);
-        DamagedRows = ParcReader.Validate(raw, Layout).DamagedRows;
+        Layout = layout;
+        DamagedRows = damagedRows ?? ParcReader.Validate(raw, Layout).DamagedRows;
         RefuseOldGameVersion(raw, Layout);
         Items = Inventory.Read(raw, Layout, snapshot);
     }

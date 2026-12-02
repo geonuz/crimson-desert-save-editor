@@ -58,11 +58,11 @@ public sealed partial class SaveDocument
     
 
     /// <summary>Every business in the catalog, then any other running one the save holds, with what the save records for it.</summary>
-    public ManagementState[] ReadManagement() => ManagementStates(blob, Layout);
-    private static ManagementState[] ManagementStates(byte[] blob, ParcLayout Layout)
+    public ManagementState[] ReadManagement(SharedReads? shared = null) => ManagementStates(blob, Layout, FieldObjects(shared));
+    private static ManagementState[] ManagementStates(byte[] blob, ParcLayout Layout, SaveObject[]? field = null)
     {
         var rows = ManagementRows(blob, Layout).ToDictionary(r => r.State.Shop.Key, r => r.State);
-        var placed = Decorations(blob, Layout);
+        var placed = Decorations(blob, Layout, field);
         ManagementState Placed(ManagementState s) => s with { Decorations = s.Shop.Trigger == 0 ? 0 : placed.GetValueOrDefault(s.Shop.Trigger) };
         return [.. ManagementCatalog.Shared.Shops.Select(s => Placed(rows.GetValueOrDefault(s.Key) ?? new(s, false, null, null, null, null, null, null))),
             .. rows.Values.Where(r => r.Operating && !ManagementCatalog.Shared.Shops.Any(s => s.Key == r.Shop.Key)).OrderBy(r => r.Shop.Key)];

@@ -30,11 +30,13 @@ public sealed partial class SaveDocument
     private const string FurnitureList = "_registeredHousingObjectCostPlacementKeyList";
 
     /// <summary>False for saves written before 2.06, which have no housing book.</summary>
-    public bool HasFurnitureBook => FurnitureField(blob, Layout) is not null;
+    // The schema answers it, so the housing tab asks on every click without reading the block.
+    public bool HasFurnitureBook => HasFurnitureList(Layout);
 
+    private static bool HasFurnitureList(ParcLayout layout)
+        => layout.Blocks.Any(b => b.Name == MiscBlock) && layout.Types.Any(t => t.Name == MiscBlock && t.Fields.Any(f => f.Name == FurnitureList));
     private static SaveField? FurnitureField(byte[] raw, ParcLayout layout)
-        => layout.Blocks.Any(b => b.Name == MiscBlock) && layout.Types.Any(t => t.Name == MiscBlock && t.Fields.Any(f => f.Name == FurnitureList))
-            ? SaveRecords.Read(raw, layout, MiscBlock).Fields.Named(FurnitureList) : null;
+        => HasFurnitureList(layout) ? SaveRecords.Read(raw, layout, MiscBlock).Fields.Named(FurnitureList) : null;
 
     private static ushort[] FurnitureKeys(byte[] raw, SaveField field)
     {

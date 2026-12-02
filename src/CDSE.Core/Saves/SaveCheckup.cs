@@ -59,11 +59,18 @@ public static class SaveCheckup
             // Later checks still run: they decide whether the contents can be trusted enough to sign again.
             Add(signed ? new("integrity", CheckStatus.Ok) : new("integrity", CheckStatus.Error, SaveContainer.BadSignature));
         }
+        // One full read checks both: only a save that fails it is read again block by block, to name every bad block.
+        Exception? invalid = null;
         readable = readable
             && Pass("compression", () => { raw = opened.Expand(); return null; })
             && Pass("schema", () => { layout = ParcLayout.Parse(raw); return null; })
-            && Pass("blocks", () => ParcReader.BlockErrors(raw, layout) is { Length: > 0 } errors ? new("blocks", CheckStatus.Error, string.Join("\n", errors), errors.Length) : null)
-            && Pass("pointers", () => { damaged = ParcReader.Validate(raw, layout).DamagedRows; return null; });
+            && Pass("blocks", () =>
+            {
+                try { damaged = ParcReader.Validate(raw, layout).DamagedRows; return null; }
+                catch (Exception error) when (error is not OutOfMemoryException) { invalid = error; }
+                return ParcReader.BlockErrors(raw, layout) is { Length: > 0 } errors ? new("blocks", CheckStatus.Error, string.Join("\n", errors), errors.Length) : null;
+            })
+            && Pass("pointers", () => invalid is null ? null : new("pointers", CheckStatus.Error, invalid.Message));
         if (readable)
         {
             Add(damaged == 0 ? new("mission_rows", CheckStatus.Ok) : new("mission_rows", CheckStatus.Error, Count: damaged, Fix: SaveFix.MissionRows));
@@ -72,7 +79,7 @@ public static class SaveCheckup
         }
 
         if (readable && Pass("game_version", () => GameVersionFinding(SaveDocument.SavedGameVersion(raw, layout), testedGameVersion))
-            && Pass("items", () => { document = new SaveDocument(path, file, raw); return null; }))
+            && Pass("items", () => { document = new SaveDocument(path, file, raw, layout, damaged); return null; }))
         {
             ChallengeState? challenges = null;
             void Page(string id, Action read) => Pass(id, () => { read(); return null; }, CheckStatus.Suspect);

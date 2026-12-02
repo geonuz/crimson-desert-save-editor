@@ -9,9 +9,9 @@ internal sealed record CharacterText(string Name, string Title, string Area, str
     internal static void Reset() => texts = new(Load);
     internal static CharacterText Get(uint key) => texts.Value.GetValueOrDefault(key) ?? new(Tr.Format("mercenary.unknown", ("character_key", key)), "", "", "");
     // A companion's or NPC's profile is the journal description and picture of the knowledge entry that lists it.
-    internal static (string Description, System.Windows.Media.ImageSource? Picture) Profile(uint key) =>
-        CDSE.Core.Saves.KnowledgeCatalog.Shared.Characters.TryGetValue(key, out uint knowledge)
-            ? (KnowledgeText.Find(knowledge)?.Description ?? "", Picture(key, 280)) : ("", Picture(key, 280));
+    internal static (string Description, System.Windows.Media.ImageSource? Picture) Profile(uint key) => (Description(key), Picture(key, 280));
+    internal static string Description(uint key) => CDSE.Core.Saves.KnowledgeCatalog.Shared.Characters.TryGetValue(key, out uint knowledge)
+        ? KnowledgeText.Find(knowledge)?.Description ?? "" : "";
     // The cut-out picture of the game's own lists, one per color, or the journal picture for characters without one.
     internal static System.Windows.Media.ImageSource? Picture(uint key, uint size) =>
         ItemImages.GetFile(Path.Combine(CatalogFiles.Cache, "images", "characters", $"{key}.webp"), size) ??

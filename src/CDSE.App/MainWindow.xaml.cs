@@ -67,6 +67,7 @@ public partial class MainWindow : Window
     private void CaptureTable()
     {
         var model = (MainViewModel)DataContext;
+        if (!model.IsItemEditor) return;
         var scroll = FindScroll(InventoryGrid);
         tables[(int)model.CurrentPage] = new(InventoryGrid.SelectedItems.Cast<ItemRow>().ToArray(),
             InventoryGrid.SelectedItem as ItemRow, model.ItemsView.SortDescriptions.ToArray(),
@@ -79,17 +80,20 @@ public partial class MainWindow : Window
     private void RestoreTable()
     {
         var model = (MainViewModel)DataContext;
+        if (!model.IsItemEditor) return;
         var state = tables[(int)model.CurrentPage];
         restoringSelection = true;
         try
         {
-            using (model.ItemsView.DeferRefresh())
-            {
-                model.ItemsView.SortDescriptions.Clear();
-                foreach (var sort in state?.Sorts ?? []) model.ItemsView.SortDescriptions.Add(sort);
-            }
+            var sorts = state?.Sorts ?? [];
+            if (!model.ItemsView.SortDescriptions.SequenceEqual(sorts))
+                using (model.ItemsView.DeferRefresh())
+                {
+                    model.ItemsView.SortDescriptions.Clear();
+                    foreach (var sort in sorts) model.ItemsView.SortDescriptions.Add(sort);
+                }
             foreach (var column in InventoryGrid.Columns)
-                column.SortDirection = state?.Sorts.Where(s => s.PropertyName == column.SortMemberPath).Select(s => (ListSortDirection?)s.Direction).FirstOrDefault();
+                column.SortDirection = sorts.Where(s => s.PropertyName == column.SortMemberPath).Select(s => (ListSortDirection?)s.Direction).FirstOrDefault();
             InventoryGrid.SelectedItems.Clear();
             var identities = state?.Selection.Select(r => r.Identity).ToHashSet();
             var rows = model.ItemsView.Cast<ItemRow>().Where(r => identities?.Contains(r.Identity) == true).ToArray();
@@ -188,7 +192,14 @@ public partial class MainWindow : Window
 
     private void OnModelChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(MainViewModel.CurrentPage)) { UpdateColumns((MainViewModel)sender!); UpdateNavigation((MainViewModel)sender!); ((MainViewModel)sender!).RefreshAppearance(); if (HelpPanel.Visibility == Visibility.Visible) ShowHelp(CurrentTopic(), false); }
+        if (e.PropertyName == nameof(MainViewModel.CurrentPage))
+        {
+            var model = (MainViewModel)sender!;
+            if (model.IsItemEditor) UpdateColumns(model);
+            UpdateNavigation(model);
+            model.RefreshAppearance();
+            if (HelpPanel.Visibility == Visibility.Visible) ShowHelp(CurrentTopic(), false);
+        }
         if (e.PropertyName == nameof(MainViewModel.Detail)) ArrangeQuantityPanel();
         if (e.PropertyName == nameof(MainViewModel.HistoryRows)) FillHistory();
     }
@@ -198,7 +209,6 @@ public partial class MainWindow : Window
         updatingNavigation = true;
         PrimaryNavigation.SelectedIndex = model.IsItems ? 0 : model.IsCharacter ? 1 : model.IsJournal ? 2 : model.IsMap ? 3 : model.IsNpc ? 4 : model.IsPets ? 5 : model.IsLife ? 6 : model.IsMisc ? 7 : 8;
         updatingNavigation = false;
-        SetNavigationCollapsed(navigationCollapsed);
     }
 
     private void OnNavigationChanged(object sender, SelectionChangedEventArgs e)
@@ -219,7 +229,8 @@ public partial class MainWindow : Window
 
     private void OnShellSizeChanged(object sender, SizeChangedEventArgs e)
     {
-        if (!navigationManual) SetNavigationCollapsed(e.NewSize.Width < 1180);
+        bool collapse = e.NewSize.Width < 1180;
+        if (!navigationManual && collapse != navigationCollapsed) SetNavigationCollapsed(collapse);
         HeaderActions.MaxWidth = Math.Max(300, e.NewSize.Width - NavigationRail.Width - 330);
     }
 
@@ -248,7 +259,8 @@ public partial class MainWindow : Window
         {
             var item = (ListBoxItem)PrimaryNavigation.Items[i];
             var panel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            panel.Children.Add(new ActionGlyph { Kind = glyphs[i], Width = 20, Height = 20, Foreground = Appearance.Brush(item.IsSelected ? "selection_text" : "text_dim") });
+            // ActionGlyph inherits the ListBoxItem foreground (text_dim / selection_text in Theme.xaml), so switching tabs needs no rebuild.
+            panel.Children.Add(new ActionGlyph { Kind = glyphs[i], Width = 20, Height = 20 });
             if (!collapsed) panel.Children.Add(new TextBlock { Text = names[i], Margin = new(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
             item.Content = panel; item.ToolTip = names[i] + $" · F{i + 1}";
             System.Windows.Automation.AutomationProperties.SetName(item, names[i]);
@@ -273,15 +285,20 @@ public partial class MainWindow : Window
         UpdateWindowState();
         if (language != Tr.Language) { language = Tr.Language; ((MainViewModel)DataContext).RefreshLanguage(); }
         SetNavigationCollapsed(navigationCollapsed);
-        InventoryGrid.Columns[0].Visibility = SettingsStore.Current.ShowIcons ? Visibility.Visible : Visibility.Collapsed;
-        DatabaseArea.Rows.Columns[0].Visibility = CompanionArea.Rows.Columns[0].Visibility = PetArea.Rows.Columns[0].Visibility = DyeArea.PictureColumn.Visibility = FishingArea.PictureColumn.Visibility = FurnitureArea.PictureColumn.Visibility =
-            PondArea.PictureColumn.Visibility = InsectArea.PictureColumn.Visibility = InventoryGrid.Columns[0].Visibility;
+        ApplyShowIcons();
         ((MainViewModel)DataContext).RefreshAppearance(true);
+    }
+    private void ApplyShowIcons()
+    {
+        var visibility = SettingsStore.Current.ShowIcons ? Visibility.Visible : Visibility.Collapsed;
+        InventoryGrid.Columns[0].Visibility = DatabaseArea.Rows.Columns[0].Visibility = CompanionArea.Rows.Columns[0].Visibility = PetArea.Rows.Columns[0].Visibility =
+            DyeArea.PictureColumn.Visibility = FishingArea.PictureColumn.Visibility = FurnitureArea.PictureColumn.Visibility =
+            PondArea.PictureColumn.Visibility = InsectArea.PictureColumn.Visibility = visibility;
     }
     private void OnIconsChanged(object sender, RoutedEventArgs e)
     {
         if (DataContext is not MainViewModel || IconsToggle.IsChecked == SettingsStore.Current.ShowIcons) return;
-        try { SettingsStore.Save(SettingsStore.Current with { ShowIcons = IconsToggle.IsChecked == true }); ApplyAppearance(); }
+        try { SettingsStore.Save(SettingsStore.Current with { ShowIcons = IconsToggle.IsChecked == true }); ApplyShowIcons(); }
         catch (Exception error) when (error.IsFileError()) { ThemedMessageBox.Show(ErrorCodes.Describe(error)); }
     }
     public void ShowSettings(string page = "general")

@@ -44,10 +44,31 @@ public sealed partial class SaveDocument
     }
 
     // The field gimmick lists, one per field the save keeps (FieldSaveData blocks: the world, and a few others).
-    private static (uint Field, SaveField List)[] GimmickLists(byte[] raw, ParcLayout layout) =>
-        !layout.Blocks.Any(b => b.Name == FieldBlock) ? [] : SaveRecords.ReadObjects(raw, layout, FieldBlock)
-            .Select(o => (Field: o.Fields.Named("_fieldInfoKey") is { Present: true } f ? (uint)f.Scalar(raw, "FieldInfoKey", 4) : 0u, List: o.Fields.Named(GimmickList)))
-            .Where(p => p.List.Present).ToArray();
+    private static (uint Field, SaveField List)[] GimmickLists(byte[] raw, ParcLayout layout) => GimmickLists(raw, FieldObjects(raw, layout));
+    private static (uint Field, SaveField List)[] GimmickLists(byte[] raw, SaveObject[] field) => field
+        .Select(o => (Field: o.Fields.Named("_fieldInfoKey") is { Present: true } f ? (uint)f.Scalar(raw, "FieldInfoKey", 4) : 0u, List: o.Fields.Named(GimmickList)))
+        .Where(p => p.List.Present).ToArray();
+    private static SaveObject[] FieldObjects(byte[] raw, ParcLayout layout) =>
+        layout.Blocks.Any(b => b.Name == FieldBlock) ? SaveRecords.ReadObjects(raw, layout, FieldBlock) : [];
+    // The field blocks from reads sharing them, or null to read them.
+    private SaveObject[]? FieldObjects(SharedReads? shared) => shared?.Objects(this, FieldBlock, FieldObjects);
+
+    /// <summary>
+    /// Blocks that several reads need, read once when the reads run together on one state of the save, as opening it does
+    /// (the field, the largest block, for businesses and plots). Pass the same one to each read and drop it after.
+    /// </summary>
+    public sealed class SharedReads
+    {
+        private readonly Dictionary<string, SaveObject[]> blocks = [];
+        private SaveDocument? document;
+        private Guid snapshot;
+        internal SaveObject[] Objects(SaveDocument from, string name, Func<byte[], ParcLayout, SaveObject[]> read)
+        {
+            // Blocks of another save or of an earlier state are never handed out.
+            if (!ReferenceEquals(document, from) || snapshot != from.snapshot) { blocks.Clear(); (document, snapshot) = (from, from.snapshot); }
+            return blocks.TryGetValue(name, out var found) ? found : blocks[name] = read(from.blob, from.Layout);
+        }
+    }
 
     // The items of the decorations placed in any place: numbered from the item counter, unlike the field's drops.
     private static IEnumerable<ulong> PlacedItemNumbers(byte[] raw, ParcLayout layout) => GimmickLists(raw, layout)
@@ -56,10 +77,10 @@ public sealed partial class SaveDocument
             ? n.Scalar(raw, n.TypeName, 8) : ulong.MaxValue);
 
     /// <summary>The decorations placed in each place (root rows per trigger).</summary>
-    private static Dictionary<uint, int> Decorations(byte[] raw, ParcLayout layout)
+    private static Dictionary<uint, int> Decorations(byte[] raw, ParcLayout layout, SaveObject[]? field = null)
     {
         var counts = new Dictionary<uint, int>();
-        foreach (var (_, list) in GimmickLists(raw, layout))
+        foreach (var (_, list) in GimmickLists(raw, field ?? FieldObjects(raw, layout)))
             foreach (var row in list.ListElements)
                 if (RowTrigger(raw, row) is uint trigger) counts[trigger] = counts.GetValueOrDefault(trigger) + 1;
         return counts;

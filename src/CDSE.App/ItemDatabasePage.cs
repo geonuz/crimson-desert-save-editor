@@ -34,7 +34,9 @@ public sealed class ItemDatabasePage : UserControl
     private MainViewModel? Model => DataContext as MainViewModel;
     private Dictionary<uint, ulong> owned = [];
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(150) };
-    private ItemCatalog catalog = ItemCatalog.Shared;
+    // Filled on first visit rather than in the constructor, so startup does not parse the item catalogs before a save opens.
+    private ItemCatalog? catalog;
+    private bool filling;
     public ItemDatabasePage()
     {
         var root = new DockPanel(); Content = root;
@@ -47,7 +49,6 @@ public sealed class ItemDatabasePage : UserControl
         Tr.Bind(search, TagProperty, "Search name, key or category"); Tr.Bind(search, AutomationProperties.NameProperty, "Search name, key or category");
         var counts = new DockPanel(); counts.SetResourceReference(StyleProperty, "CountRow"); count.SetResourceReference(StyleProperty, "CountText");
         counts.Children.Add(count); DockPanel.SetDock(counts, Dock.Top); root.Children.Add(counts);
-        category.ItemsSource = new[] { Tr.Text("All") }.Concat(ItemCatalog.Shared.Choices.Select(c => c.Category).Distinct().Order()).ToArray(); category.SelectedIndex = 0;
         foreach (var (label, path, width) in new[] { ("ItemKey", "Key", 115d), ("Name", "Name", -1.5), ("Internal Name", "InternalName", -1d), ("Category", "Category", 200d), ("Max Stack", "MaxStack", 110d), ("items.owned", "Owned", 100d) })
         {
             // A negative width is a share of the free space, so the names take the room left over instead of an empty filler column.
@@ -79,7 +80,7 @@ public sealed class ItemDatabasePage : UserControl
         foreach (UIElement part in new UIElement[] { title, picture, quantityLabel, Quantity, AddHint, new StackPanel { Margin = new(0, 8, 0, 16), Children = { Add, AddBlock } }, description, copyKey }) detail.Children.Add(part);
         var menu = new ContextMenu(); var copy = new MenuItem(); Tr.Bind(copy, HeaderedItemsControl.HeaderProperty, "Copy Key"); copy.Click += (_, _) => Copy(); menu.Items.Add(copy); Rows.ContextMenu = menu;
         var split = new DetailSplit(); split.Children.Add(Rows); split.Children.Add(Ui.Scroll(detail)); root.Children.Add(split);
-        timer.Tick += (_, _) => Filter(); search.TextChanged += (_, _) => { timer.Stop(); timer.Start(); }; category.SelectionChanged += (_, _) => Filter();
+        timer.Tick += (_, _) => Filter(); search.TextChanged += (_, _) => { timer.Stop(); timer.Start(); }; category.SelectionChanged += (_, _) => { if (!filling) Filter(); };
         IsVisibleChanged += (_, _) => { if (IsVisible) { Filter(); Rows.Columns[0].Visibility = SettingsStore.Current.ShowIcons ? Visibility.Visible : Visibility.Collapsed; } };
         Unloaded += (_, _) => timer.Stop();
         // Edits and opened saves change what is owned and how many slots are free.
@@ -108,13 +109,19 @@ public sealed class ItemDatabasePage : UserControl
     private void Filter()
     {
         timer.Stop(); owned = Model?.OwnedCounts() ?? []; uint[] selected = Rows.SelectedItems.Cast<Row>().Select(r => r.Key).ToArray(); string text = search.Text.Trim();
-        if (!ReferenceEquals(catalog, ItemCatalog.Shared))
+        var current = ItemCatalog.Shared;
+        if (!ReferenceEquals(catalog, current))
         {
-            var key = catalog.Choices.FirstOrDefault(c => c.Category == category.SelectedItem as string)?.Key;
-            catalog = ItemCatalog.Shared;
-            string chosen = key is uint k ? catalog.Category(k) : Tr.Text("All");
-            category.ItemsSource = new[] { Tr.Text("All") }.Concat(catalog.Choices.Select(c => c.Category).Distinct().Order()).ToArray();
-            category.SelectedItem = chosen;
+            filling = true;
+            try
+            {
+                var key = catalog?.Choices.FirstOrDefault(c => c.Category == category.SelectedItem as string)?.Key;
+                catalog = current;
+                string chosen = key is uint k ? catalog.Category(k) : Tr.Text("All");
+                category.ItemsSource = new[] { Tr.Text("All") }.Concat(catalog.Choices.Select(c => c.Category).Distinct().Order()).ToArray();
+                category.SelectedItem = chosen;
+            }
+            finally { filling = false; }
         }
         var rows = ItemCatalog.Shared.Choices.Where(c => (category.SelectedIndex <= 0 || c.Category == (string)category.SelectedItem) &&
             (addable.IsChecked != true || ItemRules.CanAdd(c.Key)) && (c.Name.Contains(text, StringComparison.OrdinalIgnoreCase) || c.InternalName.Contains(text, StringComparison.OrdinalIgnoreCase) || c.Key.ToString().Contains(text))).Select(c => new Row(c, owned.GetValueOrDefault(c.Key))).ToArray();

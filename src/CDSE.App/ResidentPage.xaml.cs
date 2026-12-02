@@ -77,7 +77,7 @@ public partial class ResidentPage : UserControl
     {
         var row = Rows.SelectedItem as ResidentRow;
         SelectedTitle.Text = row?.Name ?? Tr.Text("ui.select_item");
-        string description = row is null ? "" : CharacterText.Profile(row.Record.Key).Description;
+        string description = row is null ? "" : CharacterText.Description(row.Record.Key);
         var picture = row is null ? null : ResidentRow.Image(row.Record.Key, 280);
         Picture.Source = picture;
         Picture.Visibility = picture is null ? Visibility.Collapsed : Visibility.Visible;
