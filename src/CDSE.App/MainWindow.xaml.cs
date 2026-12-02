@@ -267,7 +267,13 @@ public partial class MainWindow : Window
         MinWidth = 920 * scale; MinHeight = 640 * scale;
         Chrome.CaptionHeight = TitleBar.Height * scale - Chrome.ResizeBorderThickness.Top;
         UpdateWindowState();
-        if (language != Tr.Language) { language = Tr.Language; ((MainViewModel)DataContext).RefreshLanguage(); }
+        if (language != Tr.Language)
+        {
+            language = Tr.Language;
+            var model = (MainViewModel)DataContext;
+            model.RefreshLanguage();
+            UpdateColumns(model);
+        }
         SetNavigationCollapsed(navigationCollapsed);
         ApplyShowIcons();
         ((MainViewModel)DataContext).RefreshAppearance(true);

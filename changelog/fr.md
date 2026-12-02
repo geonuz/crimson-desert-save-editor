@@ -10,6 +10,7 @@
 - **Démarrage :** une sauvegarde transmise à l'éditeur au démarrage (par exemple déposée sur CDSE.exe) s'ouvre désormais aussi au premier lancement, après la synchronisation des données du jeu proposée ; elle restait fermée.
 - **Tous les onglets :** les fenêtres contenant un tableau, comme Choisir une sauvegarde et la recherche d'objets, sont libérées à leur fermeture ; la mémoire utilisée par l'éditeur augmentait à chaque ouverture.
 - **Mise à jour :** quand une nouvelle version ne démarre pas et que l'éditeur revient en arrière, un fichier retenu par un autre programme (un antivirus par exemple) n'empêche plus de restaurer les autres ; l'éditeur lui-même pouvait manquer.
+- **Objets → Inventaire, Échange d'objet (rachat), Personnage → Équipement :** changer de langue met immédiatement à jour l'en-tête de colonne Propriétaire / Magasins au lieu de garder la langue précédente jusqu'au changement d'onglet.
 
 ## [1.11.1]
 

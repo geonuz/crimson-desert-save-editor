@@ -10,6 +10,7 @@
 - **Start:** Ein beim Start übergebener Spielstand (etwa auf CDSE.exe gezogen) öffnet sich jetzt auch beim ersten Start, nachdem die angebotene Synchronisierung der Spieldaten fertig ist; er blieb ungeöffnet.
 - **Alle Tabs:** Fenster mit einer Tabelle, etwa „Spielstand wählen“ und die Gegenstandssuche, werden beim Schließen freigegeben; der Speicherverbrauch des Editors wuchs mit jedem Öffnen.
 - **Update:** Startet eine neue Version nicht und der Editor stellt die alte wieder her, hält eine von einem anderen Programm (etwa einem Virenscanner) gesperrte Datei die übrigen nicht mehr auf; der Editor selbst konnte fehlen.
+- **Gegenstände → Inventar, Gegenstandstausch (Rückkauf), Charakter → Ausrüstung:** Beim Sprachwechsel aktualisiert sich die Spaltenüberschrift Besitzer / Läden sofort, statt erst nach einem Tabwechsel.
 
 ## [1.11.1]
 

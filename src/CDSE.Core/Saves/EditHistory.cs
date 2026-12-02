@@ -18,7 +18,7 @@ public sealed class HistoryEntry
 public sealed partial class SaveDocument
 {
     // About 45 edits that move records on a late save, 2-3 MB each. Older entries make room.
-    internal const long HistoryLimit = 128 << 20;
+    internal long HistoryLimit { get; set; } = 128 << 20;
     private readonly List<HistoryEntry> history = [];
     /// <summary>Every edit still kept, oldest first. Entries from <see cref="Position"/> on are undone and can come back.</summary>
     public IReadOnlyList<HistoryEntry> History => history;

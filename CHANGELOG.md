@@ -10,6 +10,7 @@
 - **Startup:** a save given to the editor as it starts (for example dropped on CDSE.exe) now also opens on the first run, after the offered game data sync; it was left unopened.
 - **All tabs:** windows with a table, such as Select save file and the item search, are freed when they close; the editor's memory use grew each time one was opened.
 - **Update:** when a new version does not start and the editor rolls back, a file another program holds (such as a virus scanner) no longer stops the other files from going back; the editor itself could be left missing.
+- **Items → Inventory, Item Swap (Repurchase), Character → Equipment:** switching the language updates the Owner / Stores column header right away instead of keeping the previous language until you change tabs.
 
 ## [1.11.1]
 

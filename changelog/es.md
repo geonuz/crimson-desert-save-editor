@@ -10,6 +10,7 @@
 - **Inicio:** una partida pasada al editor al iniciarlo (por ejemplo, soltada sobre CDSE.exe) ahora también se abre en la primera ejecución, tras la sincronización de datos del juego que se ofrece; antes no se abría.
 - **Todas las pestañas:** las ventanas con una tabla, como Elegir partida y la búsqueda de objetos, se liberan al cerrarse; el uso de memoria del editor crecía cada vez que se abría una.
 - **Actualizar:** cuando una versión nueva no arranca y el editor vuelve atrás, un archivo que retiene otro programa (como un antivirus) ya no impide restaurar los demás; el propio editor podía quedar sin su ejecutable.
+- **Objetos → Inventario, Cambio de objeto (recompra), Personaje → Equipo:** al cambiar de idioma, el encabezado de columna Propietario / Tiendas se actualiza al instante en lugar de quedarse en el idioma anterior hasta cambiar de pestaña.
 
 ## [1.11.1]
 
