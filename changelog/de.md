@@ -1,5 +1,15 @@
 # Änderungsprotokoll
 
+## [Unreleased]
+
+### Behoben
+
+- **Gegenstände → Sammlung:** Die Schaltfläche „Daten laden“ lässt sich wieder drücken; sie blieb ausgegraut.
+- **Gegenstände → Inventar:** „Wichtigen Gegenstand freigeben“ verschiebt keine Gegenstände mehr in ein Inventar ohne Platz; wie bei anderen Bearbeitungen heißt es, dass der Beutel nicht genug freie Plätze hat.
+- **Spielstand wählen:** Ein Doppelklick oder gehaltenes Enter öffnet einen Spielstand nicht mehr zweimal, und das Schließen des Fensters während des Ladens zeigt keinen Fehler mehr.
+- **Start:** Ein beim Start übergebener Spielstand (etwa auf CDSE.exe gezogen) öffnet sich jetzt auch beim ersten Start, nachdem die angebotene Synchronisierung der Spieldaten fertig ist; er blieb ungeöffnet.
+- **Alle Tabs:** Fenster mit einer Tabelle, etwa „Spielstand wählen“ und die Gegenstandssuche, werden beim Schließen freigegeben; der Speicherverbrauch des Editors wuchs mit jedem Öffnen.
+
 ## [1.11.1]
 
 An Crimson Desert 2.06.01 angepasst. Getestet werden jetzt nur noch Spielstände der geprüften Spielversion; ältere 2.x-Spielstände lassen sich weiterhin öffnen und bearbeiten.

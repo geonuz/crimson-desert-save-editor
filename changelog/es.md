@@ -1,5 +1,15 @@
 # Registro de cambios
 
+## [Unreleased]
+
+### Correcciones
+
+- **Objetos → Colección:** el botón Cargar datos vuelve a poder pulsarse; se quedaba desactivado.
+- **Objetos → Inventario:** Liberar objeto importante ya no mueve objetos a un inventario sin espacio; como en otras ediciones, avisa de que la bolsa no tiene suficientes ranuras libres.
+- **Elegir partida:** un doble clic o mantener Enter ya no empieza a abrir una partida dos veces, y cerrar la ventana mientras se carga ya no muestra un error.
+- **Inicio:** una partida pasada al editor al iniciarlo (por ejemplo, soltada sobre CDSE.exe) ahora también se abre en la primera ejecución, tras la sincronización de datos del juego que se ofrece; antes no se abría.
+- **Todas las pestañas:** las ventanas con una tabla, como Elegir partida y la búsqueda de objetos, se liberan al cerrarse; el uso de memoria del editor crecía cada vez que se abría una.
+
 ## [1.11.1]
 
 Actualizado para Crimson Desert 2.06.01. Ahora solo se prueban las partidas de la versión del juego verificada; las partidas 2.x anteriores se siguen pudiendo abrir y editar.

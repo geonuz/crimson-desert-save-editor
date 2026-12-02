@@ -1,5 +1,15 @@
 # Journal des modifications
 
+## [Unreleased]
+
+### Corrections
+
+- **Objets → Collection :** le bouton Charger les données peut de nouveau être utilisé ; il restait grisé.
+- **Objets → Inventaire :** Libérer l'objet important ne déplace plus d'objets vers un inventaire sans place ; comme les autres modifications, il indique que le sac n'a pas assez d'emplacements libres.
+- **Choisir une sauvegarde :** un double-clic ou Entrée maintenue ne lance plus deux fois l'ouverture d'une sauvegarde, et fermer la fenêtre pendant le chargement n'affiche plus d'erreur.
+- **Démarrage :** une sauvegarde transmise à l'éditeur au démarrage (par exemple déposée sur CDSE.exe) s'ouvre désormais aussi au premier lancement, après la synchronisation des données du jeu proposée ; elle restait fermée.
+- **Tous les onglets :** les fenêtres contenant un tableau, comme Choisir une sauvegarde et la recherche d'objets, sont libérées à leur fermeture ; la mémoire utilisée par l'éditeur augmentait à chaque ouverture.
+
 ## [1.11.1]
 
 Mis à jour pour Crimson Desert 2.06.01. Seules les sauvegardes de la version du jeu vérifiée sont désormais testées ; les sauvegardes 2.x antérieures s'ouvrent et se modifient toujours.

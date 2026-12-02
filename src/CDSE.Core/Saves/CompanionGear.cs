@@ -116,13 +116,12 @@ public sealed partial class SaveDocument
         if (key == 0 && GearOf(companion).ElementAtOrDefault(slot) is not { Required: false }) throw new InvalidOperationException("That gear slot cannot be left empty.");
         var row = CompanionRow(companion);
         var list = row.ChildFields.Named("_equipItemList");
-        ulong SlotOf(SaveField item) => item.ChildFields.Named("_slotNo") is { Present: true } f ? f.Scalar(blob, "TItemSlotNo", 2) : 0;
         var present = list.Elements("ItemSaveData");
         var old = present.Where(r => SlotOf(r) == (ulong)slot).ToArray();
         if (old.Length > 1 || old.Length == 0 && key == 0) throw new InvalidOperationException("That gear slot is empty or holds two items.");
         ulong number = key == 0 ? 0 : NewNumbers(1)[0];
         // The game keeps worn gear in slot order.
-        var rows = present.Except(old).Select(r => (Slot: SlotOf(r), Row: Decode(r))).ToList();
+        var rows = present.Except(old).Select(r => (Slot: SlotOf(r), Row: Movable(r))).ToList();
         if (key != 0) rows.Add(((ulong)slot, NewGear(key, number, slot)));
         var regions = ListRegions(row, list, rows.OrderBy(r => r.Slot).Select(r => r.Row).ToArray());
         return CommitGear(regions, old, before, number);

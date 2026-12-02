@@ -34,6 +34,24 @@ public sealed class WindowTests
         Assert.IsNull(SaveDocument.ReadGameVersion(temp.Named("missing.save")));
     }
 
+    // A button asks its command again only when told to; a command RefreshCommands leaves out keeps the state it first showed.
+    [STATestMethod]
+    [TestCategory("UI")]
+    [DoNotParallelize]
+    public void EveryCommandAsksAgainWhenTheEditorTurnsBusyOrFree()
+    {
+        TestUi.EnsureApp();
+        var model = new MainViewModel();
+        // These run whenever asked, so they have nothing to ask again.
+        string[] always = ["CheckForUpdateCommand", "InstallUpdateCommand"];
+        var commands = typeof(MainViewModel).GetProperties()
+            .Where(p => typeof(CommunityToolkit.Mvvm.Input.IRelayCommand).IsAssignableFrom(p.PropertyType) && !always.Contains(p.Name)).ToArray();
+        var asked = new HashSet<string>();
+        foreach (var command in commands) ((CommunityToolkit.Mvvm.Input.IRelayCommand)command.GetValue(model)!).CanExecuteChanged += (_, _) => asked.Add(command.Name);
+        model.Busy = true; model.Busy = false;
+        CollectionAssert.AreEquivalent(commands.Select(c => c.Name).ToArray(), asked.ToArray());
+    }
+
     [STATestMethod]
     [TestCategory("UI")]
     [DoNotParallelize]
@@ -58,6 +76,31 @@ public sealed class WindowTests
         Assert.IsTrue(results.Items.Cast<ItemSearchWindow.Choice>().Any(c => c.Key == 1002785));
         TestUi.Capture(window, "search");
         window.Close();
+    }
+
+    // Every table fits its headers to the language as they change; a closed window must still be freed, table and all.
+    [STATestMethod]
+    [TestCategory("UI")]
+    [DoNotParallelize]
+    public void ClosedWindowWithATableIsFreed()
+    {
+        TestUi.EnsureApp();
+        var closed = OpenAndClose();
+        for (int i = 0; i < 5 && closed.IsAlive; i++)
+        {
+            var frame = new System.Windows.Threading.DispatcherFrame();
+            System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, () => frame.Continue = false);
+            System.Windows.Threading.Dispatcher.PushFrame(frame);
+            GC.Collect(); GC.WaitForPendingFinalizers();
+        }
+        Assert.IsFalse(closed.IsAlive);
+    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static WeakReference OpenAndClose()
+    {
+        var window = TestUi.Hidden(new ItemSearchWindow(Sold(quantity: 2)));
+        window.Show(); window.UpdateLayout(); window.Close();
+        return new(window);
     }
 
     private static InventoryItem Sold(ulong quantity = 1, ushort? enchant = null, ushort endurance = ushort.MaxValue, int gems = 0, int unlocked = 0,

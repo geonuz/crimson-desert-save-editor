@@ -293,7 +293,8 @@ public partial class MainWindow : Window
         catch (Exception error) when (error.IsFileError()) { ThemedMessageBox.Show(ErrorCodes.Describe(error), Tr.Text("Settings")); }
     }
     // Game images and names are not bundled; on first run point the user at the sync instead of leaving icons blank.
-    public void RecommendSync()
+    // Done once the sync is: a save opened from the command line waits for it, as the editor takes one task at a time.
+    public async Task RecommendSyncAsync()
     {
         var model = (MainViewModel)DataContext;
         // Writing the settings file marks the first run as done, so the prompt is shown once.
@@ -303,7 +304,7 @@ public partial class MainWindow : Window
         var labels = new Dictionary<MessageBoxResult, string> { [MessageBoxResult.OK] = Tr.Text(ready ? "Sync Items Local" : "Settings"), [MessageBoxResult.Cancel] = Tr.Text("ui.later") };
         if (ThemedMessageBox.Show(this, Tr.Text(ready ? "sync.first_run" : "sync.first_run_no_game"), Tr.Text("Sync Items Local"), MessageBoxButton.OKCancel,
             MessageBoxImage.Information, MessageBoxResult.OK, labels) != MessageBoxResult.OK) return;
-        if (ready) model.SyncGameDataCommand.Execute(null); else ShowSettings();
+        if (ready) await model.SyncGameDataCommand.ExecuteAsync(null); else ShowSettings();
     }
     private void OnDoctor(object sender, RoutedEventArgs e)
     {

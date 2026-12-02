@@ -60,18 +60,38 @@ public static class Appearance
             if (d is not DataGrid grid || !(bool)e.NewValue) return;
             grid.LoadingRow += (_, row) => row.Row.Header = row.Row.GetIndex() + 1;
             grid.Loaded += (_, _) => FitColumns(grid);
+            grid.Unloaded += (_, _) => { foreach (var column in grid.Columns) Unwatch(column); };
+            grid.Columns.CollectionChanged += (_, change) => { foreach (var column in change.OldItems?.Cast<DataGridColumn>() ?? []) Unwatch(column); };
         }));
     // Column widths are tuned for Korean: keep every header readable in the current language, and mark clipped cell text.
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<DataGridColumn, object> designMinimum = new();
+    // A header that changes (the language) is fitted again. The descriptor keeps what it watches until told to stop, so a table
+    // is watched only while on screen, and a column it drops is let go at once; otherwise every closed window would stay in memory.
+    private static readonly System.ComponentModel.DependencyPropertyDescriptor headerProperty =
+        System.ComponentModel.DependencyPropertyDescriptor.FromProperty(DataGridColumn.HeaderProperty, typeof(DataGridColumn));
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<DataGridColumn, EventHandler> headerWatch = new();
+    private static void Watch(DataGrid grid, DataGridColumn column)
+    {
+        if (headerWatch.TryGetValue(column, out _)) return;
+        EventHandler refit = (_, _) => FitHeader(grid, column);
+        headerWatch.Add(column, refit);
+        headerProperty.AddValueChanged(column, refit);
+    }
+    private static void Unwatch(DataGridColumn column)
+    {
+        if (!headerWatch.TryGetValue(column, out var refit)) return;
+        headerProperty.RemoveValueChanged(column, refit);
+        headerWatch.Remove(column);
+    }
     private static void FitColumns(DataGrid grid)
     {
         foreach (var column in grid.Columns)
         {
+            Watch(grid, column);
             if (!designMinimum.TryGetValue(column, out _))
             {
                 // A fixed width is the narrowest its values read in; past that the grid scrolls instead of squeezing it.
                 designMinimum.Add(column, column.Width.IsAbsolute ? Math.Max(column.MinWidth, column.Width.Value) : column.MinWidth);
-                System.ComponentModel.DependencyPropertyDescriptor.FromProperty(DataGridColumn.HeaderProperty, typeof(DataGridColumn)).AddValueChanged(column, (_, _) => FitHeader(grid, column));
                 if (column is DataGridTextColumn text)
                 {
                     var style = new Style(typeof(TextBlock), text.ElementStyle);

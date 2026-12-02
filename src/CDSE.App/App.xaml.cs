@@ -28,9 +28,9 @@ public partial class App : Application
         var window = new MainWindow(model);
         MainWindow = window;
         window.Show();
-        // Before RecommendSync: its dialog would hold back the signal an updating version waits for.
+        // Before RecommendSyncAsync: its dialog would hold back the signal an updating version waits for.
         StartUpdates(model);
-        if (firstRun && !CatalogFiles.Synced) window.RecommendSync();
+        if (firstRun && !CatalogFiles.Synced) await window.RecommendSyncAsync();
         if (e.Args.Length == 1) await model.LoadFileAsync(e.Args[0], createPristine: true);
         await model.CheckGameDataAsync();
     }

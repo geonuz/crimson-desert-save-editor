@@ -1,5 +1,15 @@
 # Registro de alterações
 
+## [Unreleased]
+
+### Correções
+
+- **Itens → Coleção:** o botão Carregar dados pode ser usado de novo; ele ficava desativado.
+- **Itens → Inventário:** Liberar item importante não move mais itens para um inventário sem espaço; como nas outras edições, avisa que a bolsa não tem espaços livres suficientes.
+- **Escolher save:** um clique duplo ou Enter pressionado não começa mais a abrir um save duas vezes, e fechar a janela enquanto o save carrega não mostra mais um erro.
+- **Inicialização:** um save passado ao editor ao iniciar (por exemplo, arrastado sobre o CDSE.exe) agora também abre na primeira execução, depois da sincronização de dados do jogo oferecida; antes ficava sem abrir.
+- **Todas as abas:** janelas com tabela, como Escolher save e a busca de itens, são liberadas ao fechar; o uso de memória do editor crescia a cada vez que uma era aberta.
+
 ## [1.11.1]
 
 Atualizado para Crimson Desert 2.06.01. Agora só são testados os saves da versão do jogo verificada; saves 2.x anteriores continuam podendo ser abertos e editados.

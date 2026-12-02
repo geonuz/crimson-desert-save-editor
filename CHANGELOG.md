@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **Items → Collection:** the Load Data button can be pressed again; it stayed greyed out.
+- **Items → Inventory:** Release Important Item no longer moves items into an inventory without room for them; as other edits do, it says the bag does not have enough empty slots.
+- **Select save file:** a double click or a held Enter no longer starts opening a save twice, and closing the window while the save loads no longer shows an error.
+- **Startup:** a save given to the editor as it starts (for example dropped on CDSE.exe) now also opens on the first run, after the offered game data sync; it was left unopened.
+- **All tabs:** windows with a table, such as Select save file and the item search, are freed when they close; the editor's memory use grew each time one was opened.
+
 ## [1.11.1]
 
 Updated to work with Crimson Desert 2.06.01. Only saves from the verified game version are tested now; earlier 2.x saves still open and edit.

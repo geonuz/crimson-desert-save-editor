@@ -67,13 +67,15 @@ public sealed partial class SaveDocument
     public static bool InQuestBag(InventoryItem item) => item.Source == ItemSource.Inventory && item.Bag == QuestBag;
 
     /// <summary>Moves collection quest items from the quest bag to the inventory and lists them as moved, as the game does when
-    /// reading one teaches new knowledge. Each keeps its item number and takes the lowest free inventory slot.</summary>
+    /// reading one teaches new knowledge. Each keeps its item number and takes the lowest free inventory slot; an inventory without
+    /// room for them all is refused, as every other edit that adds to it is.</summary>
     public void ReleaseQuestItems(IEnumerable<InventoryItem> selected)
     {
         var chosen = ValidateSelection(selected, requireStackEditable: false);
         var keys = ReleasableKeys();
         if (chosen.Length == 0 || chosen.Any(i => !InQuestBag(i) || !keys.Contains(i.Key))) throw new InvalidOperationException("Only important documents in the quest bag that the collection box can hold can be released.");
         if (chosen.Select(i => i.Key).Distinct().Count() != chosen.Length) throw new InvalidOperationException("Release one of each item at a time.");
+        Room(InventoryBag, chosen.Sum(RowSlots));
         var bags = SaveRecords.Read(blob, Layout, "InventorySaveData").Fields.Named("_inventorylist").Elements("InventoryElementSaveData");
         SaveField Bag(ushort key) => bags.SingleOrDefault(b => b.ChildFields.Named("_inventoryKey").Scalar(blob, "InventoryKey", 2) == key)?.ChildFields.Named("_itemList")
             is { Present: true } list ? list : throw new InvalidDataException($"Bag {key} has no item list.");
@@ -81,28 +83,15 @@ public sealed partial class SaveDocument
         var fromRows = from.Elements("ItemSaveData"); var toRows = to.Elements("ItemSaveData");
         var rows = chosen.Select(i => fromRows.Single(r => r.StartOffset == i.RecordOffset)).OrderBy(r => r.StartOffset).ToArray();
         if (toRows.Length == 0 || toRows[^1].EndOffset != to.EndOffset || fromRows[^1].EndOffset != from.EndOffset) throw new InvalidDataException("Item list does not end with its last row.");
-        var used = toRows.Select(r => r.ChildFields.Named("_slotNo")).Where(f => f.Present).Select(f => f.Scalar(blob, "TItemSlotNo", 2)).ToHashSet();
+        var used = toRows.Select(SlotOf).ToHashSet();
         ulong[] slots = Enumerable.Range(0, ushort.MaxValue).Select(i => (ulong)i).Where(s => !used.Contains(s)).Take(rows.Length).ToArray();
-        var moved = rows.Select((r, i) =>
-        {
-            var value = Decode(r);
-            // Rewriting the row where it is must give back its bytes, or this reader misses part of it.
-            if (!RecordLists.ObjectBytes(Layout, value, r.StartOffset).AsSpan().SequenceEqual(blob.AsSpan(r.StartOffset, r.EndOffset - r.StartOffset)))
-                throw new InvalidDataException("Unsupported item record.");
-            var values = new Dictionary<string, object>(value.Values) { ["_slotNo"] = BitConverter.GetBytes((ushort)slots[i]) };
-            return value with { Values = values };
-        }).ToArray();
+        var moved = rows.Select((r, i) => With(Movable(r), ("_slotNo", Bytes(slots[i], 2)))).ToArray();
         static byte[] Count(int value) => BitConverter.GetBytes(value);
         var regions = new List<(int Start, int End, Func<int, byte[]> Encode)>
         {
             (from.StartOffset + 1, from.StartOffset + 5, _ => Count(fromRows.Length - rows.Length)),
             (to.StartOffset + 1, to.StartOffset + 5, _ => Count(toRows.Length + rows.Length)),
-            (to.EndOffset, to.EndOffset, start =>
-            {
-                using var output = new MemoryStream();
-                foreach (var row in moved) output.Write(RecordLists.ObjectBytes(Layout, row, checked(start + (int)output.Length)));
-                return output.ToArray();
-            })
+            (to.EndOffset, to.EndOffset, start => RowsBytes(moved, start))
         };
         regions.AddRange(rows.Select(r => (r.StartOffset, r.EndOffset, (Func<int, byte[]>)(_ => []))));
         regions.AddRange(MovedRegions(chosen.Select(i => i.Key).Order().ToArray()));
@@ -111,7 +100,8 @@ public sealed partial class SaveDocument
         {
             var listed = MovedKeys(candidate, layout);
             if (chosen.Any(c => !listed.Contains(c.Key) || items.Count(i => i.Source == ItemSource.Inventory && i.Number == c.Number) != 1 ||
-                items.Single(i => i.Source == ItemSource.Inventory && i.Number == c.Number) is not { Bag: InventoryBag } after || after.Key != c.Key || after.Quantity != c.Quantity))
+                items.Single(i => i.Source == ItemSource.Inventory && i.Number == c.Number) is not { Bag: InventoryBag } after || after.Key != c.Key || after.Quantity != c.Quantity) ||
+                items.Where(i => i.Source == ItemSource.Inventory && i.Bag == InventoryBag).GroupBy(i => i.Slot).Any(g => g.Count() > 1))
                 throw new InvalidDataException("Release verification failed.");
         });
     }

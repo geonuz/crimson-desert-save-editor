@@ -61,6 +61,9 @@ public sealed class SlotsWindow : Window
     // Reading a version decodes the whole save, so a file is read again only once it changes.
     private static readonly ConcurrentDictionary<(string Path, DateTime Modified), uint?> versions = new();
     private int reading;
+    // Opening reads the file's version first, so a double click or a held Enter could start it twice; and the window can be
+    // closed while a save loads, after which it takes no answer.
+    private bool opening, closed;
     public Button OpenButton { get; }
     public Button RemoveButton { get; }
     public SlotsWindow(MainViewModel model)
@@ -97,6 +100,8 @@ public sealed class SlotsWindow : Window
         Action("ui.open_file_location", (_, _) => { if (Rows.SelectedItem is SlotVersionRow slot && Directory.Exists(Path.GetDirectoryName(slot.Path))) Process.Start(new ProcessStartInfo("explorer.exe") { ArgumentList = { "/select,", slot.Path }, UseShellExecute = true }); });
         Action("ui.copy_file_path", (_, _) => { if (Rows.SelectedItem is SlotVersionRow slot) Ui.Copy(slot.Path); });
         Rows.ContextMenu = menu; root.Children.Add(Rows); Refresh();
+        // A closed window stops reading versions, as a newer Refresh does.
+        Closed += (_, _) => { closed = true; reading++; };
     }
     // A status icon and the game version: green for the version this release was checked against, yellow for another, red for 1.x.
     private static DataGridTemplateColumn VersionColumn()
@@ -165,20 +170,23 @@ public sealed class SlotsWindow : Window
     }
     private async Task Open(string file)
     {
-        if (!ConfirmVersion(await Task.Run(() => VersionOf(file)))) return;
-        if (!await model.ConfirmLeaveAsync()) return;
-        IsEnabled = false;
+        if (opening) return;
+        opening = true;
         try
         {
+            uint? version = await Task.Run(() => VersionOf(file));
+            // Saving first, if the user chooses to, also waits; the window may be closed by then.
+            if (closed || !ConfirmVersion(version) || !await model.ConfirmLeaveAsync() || closed) return;
+            IsEnabled = false;
             if (await model.TryLoadFileAsync(file))
             {
                 try { SettingsStore.Remember(file); }
                 catch (Exception error) when (error.IsFileError())
-                { ThemedMessageBox.Show(this, ErrorCodes.Describe(error), Tr.Text("Settings"), MessageBoxButton.OK, MessageBoxImage.Warning); }
-                DialogResult = true;
+                { ThemedMessageBox.Show(closed ? Ui.Owner : this, ErrorCodes.Describe(error), Tr.Text("Settings"), MessageBoxButton.OK, MessageBoxImage.Warning); }
+                if (!closed) DialogResult = true;
             }
         }
-        finally { IsEnabled = true; }
+        finally { opening = false; IsEnabled = true; }
     }
     // A 1.x save is refused here as the loader would; another version opens only once the user agrees.
     private bool ConfirmVersion(uint? version)

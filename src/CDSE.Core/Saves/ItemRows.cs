@@ -108,6 +108,9 @@ public sealed partial class SaveDocument
         if (!HasRoom(bag, slots)) throw new InvalidOperationException("The bag does not have enough empty slots.");
     }
 
+    // An item row's slot. The game leaves out a field that is 0, so a row without one is in slot 0, as InventoryItem reads it.
+    private ulong SlotOf(SaveField item) => item.ChildFields.Named("_slotNo") is { Present: true } f ? f.Scalar(blob, "TItemSlotNo", 2) : 0;
+
     private SaveField? Bag(ushort key) => SaveRecords.Read(blob, Layout, "InventorySaveData").Fields.Named("_inventorylist").Elements("InventoryElementSaveData")
         .SingleOrDefault(b => b.ChildFields.Named("_inventoryKey").Scalar(blob, "InventoryKey", 2) == key);
     // Item records of the bags and of worn equipment, by where they start.
@@ -185,7 +188,7 @@ public sealed partial class SaveDocument
         var bag = Bag(bagKey) ?? throw new InvalidOperationException("This save does not have that bag yet.");
         var list = bag.ChildFields.Named("_itemList");
         var present = list.Present ? list.Elements("ItemSaveData") : [];
-        var used = present.Select(r => r.ChildFields.Named("_slotNo")).Where(f => f.Present).Select(f => f.Scalar(blob, "TItemSlotNo", 2)).ToHashSet();
+        var used = present.Select(SlotOf).ToHashSet();
         ulong[] slots = Enumerable.Range(0, ushort.MaxValue).Select(i => (ulong)i).Where(s => !used.Contains(s)).Take(rows.Count).ToArray();
         if (slots.Length != rows.Count) throw new InvalidOperationException("The bag does not have enough empty slots.");
         ulong pushed = (ulong)DateTimeOffset.UtcNow.ToUnixTimeSeconds();

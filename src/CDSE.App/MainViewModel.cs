@@ -308,6 +308,7 @@ public partial class MainViewModel : ObservableObject
         LoadFishingCommand.NotifyCanExecuteChanged();
         LoadMapCommand.NotifyCanExecuteChanged(); LoadCompanionsCommand.NotifyCanExecuteChanged(); LoadFriendshipCommand.NotifyCanExecuteChanged(); RevealMapCommand.NotifyCanExecuteChanged();
         LoadManagementCommand.NotifyCanExecuteChanged(); LoadHousingCommand.NotifyCanExecuteChanged(); LoadFurnitureCommand.NotifyCanExecuteChanged(); LoadClockCommand.NotifyCanExecuteChanged();
+        LoadCollectionCommand.NotifyCanExecuteChanged();
         RefreshBackupCommands();
         OpenCommand.NotifyCanExecuteChanged(); SaveCommand.NotifyCanExecuteChanged(); ReloadCommand.NotifyCanExecuteChanged();
         SwapCommand.NotifyCanExecuteChanged();

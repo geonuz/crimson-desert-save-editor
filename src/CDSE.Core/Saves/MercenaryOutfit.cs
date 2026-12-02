@@ -24,7 +24,7 @@ public sealed partial class SaveDocument
     public GearSlot[] OutfitOf(Companion companion)
     {
         if (!Dresses(companion)) return [];
-        var worn = Items.Where(i => i.Source == ItemSource.Mercenary && i.OwnerNumber == companion.Number && i.OwnerSlot == "equipped" && i.Number == Unnumbered).ToLookup(i => (int)i.Slot);
+        var worn = Items.Where(i => Worn(i, companion.Number)).ToLookup(i => (int)i.Slot);
         return GearCatalog.Shared.Outfits.Slots.Select(s => new GearSlot(s, GearCatalog.Shared.OutfitTypes(s), worn[s].FirstOrDefault())).ToArray();
     }
 
@@ -67,7 +67,6 @@ public sealed partial class SaveDocument
             !list.Present && (list.EndOffset != list.StartOffset + 1 || blob[list.StartOffset] != 1))
             throw new InvalidDataException("Unsupported mercenary record.");
         ulong NumberOf(SaveField r) => r.ChildFields.Named("_itemNo").Scalar(blob, "ItemNo", 8);
-        ulong SlotOf(SaveField r) => r.ChildFields.Named("_slotNo") is { Present: true } f ? f.Scalar(blob, "TItemSlotNo", 2) : 0;
         var present = list.Present ? list.Elements("ItemSaveData") : [];
         var rows = present.Select(r => (Slot: SlotOf(r), Look: NumberOf(r) == Unnumbered, Row: Movable(r))).ToList();
         var owned = changes.Any(c => c.Source is not null) ? OwnedRecords() : [];
@@ -109,7 +108,7 @@ public sealed partial class SaveDocument
         Transact(candidate, ["MercenaryClanSaveData"], (layout, items) =>
         {
             after = CompanionRecords(candidate, layout).Select(r => r.Value).ToArray();
-            var looks = items.Where(i => i.Source == ItemSource.Mercenary && i.OwnerNumber == companion.Number && i.Number == Unnumbered).Select(i => ((int)i.Slot, i.Key)).Order().ToArray();
+            var looks = items.Where(i => Worn(i, companion.Number)).Select(i => ((int)i.Slot, i.Key)).Order().ToArray();
             var flagged = SaveRecords.Read(candidate, layout, "MercenaryClanSaveData").Fields.Named("_mercenaryDataList").Elements("MercenarySaveData")
                 .Single(r => r.ChildFields.Named("_mercenaryNo").Scalar(candidate, "MercenaryNo", 8) == companion.Number).ChildFields.Named(OutfitFlag);
             if (!after.SequenceEqual(before) || !looks.SequenceEqual(expected.Order()) || !Outside(items, companion.Number).SequenceEqual(others) ||
@@ -119,8 +118,12 @@ public sealed partial class SaveDocument
         return after;
     }
 
+    // A look the mercenary wears: an unnumbered row of its worn list. Unnumbered rows it carries are not looks.
+    private static bool Worn(InventoryItem item, ulong mercenary) =>
+        item.Source == ItemSource.Mercenary && item.OwnerNumber == mercenary && item.OwnerSlot == "equipped" && item.Number == Unnumbered;
+
     // Every item but this mercenary's looks, which an outfit change must leave as it was.
     private static (ItemSource, ulong, uint, ulong, ushort)[] Outside(IEnumerable<InventoryItem> items, ulong mercenary) => items
-        .Where(i => !(i.Source == ItemSource.Mercenary && i.OwnerNumber == mercenary && i.Number == Unnumbered))
+        .Where(i => !Worn(i, mercenary))
         .Select(i => (i.Source, i.Number, i.Key, i.Quantity, i.Slot)).Order().ToArray();
 }
