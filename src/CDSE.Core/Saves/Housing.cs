@@ -49,6 +49,9 @@ public sealed record HouseCounts(int Parts, int Fences, int Roofs, int Stairs, i
     /// objects; no save with one was checked.
     /// </summary>
     public int Placed => Structures + Decorations;
+    /// <summary>The game's placed limit.</summary>
+    public const int PlacedLimit = 1500;
+    public bool OverLimit => Placed > PlacedLimit;
 }
 
 /// <summary>
@@ -88,6 +91,8 @@ public sealed record HousingPlot(HousingPlotInfo Info, bool Owned, ushort? House
 public sealed record HouseLayout(JsonObject House, uint? SourcePlot, string? GameVersion, string Source, IReadOnlyList<ParcType>? Types = null, HouseLeftOut? LeftOut = null)
 {
     public HouseCounts Counts => SaveDocument.CountHouse(House);
+    /// <summary>Structures more than BoxMargin past the build box.</summary>
+    public int BeyondBox => SaveDocument.CountBeyondBox(House);
 }
 
 /// <summary>Parts a layout file holds whose save rows are not known yet, so an import leaves them out.</summary>
@@ -103,6 +108,8 @@ public sealed partial class SaveDocument
     private const string HouseOwner = "_ownerGamePlayTriggerInfoKey";
     // The build box every plot holds in its level (system_boundingbox_cube256, 28 x 20 x 24 m), in half meters about the plot origin.
     internal const int BoxHalfX = 28, BoxHalfZ = 24;
+    // How far past the box a structure may reach, in half meters: a pillar on the box line, the furthest the game builds.
+    internal const int BoxMargin = 1;
 
     private static ParcType Type(string name, params (string Name, string Type, ushort Kind, ushort Size, uint Auxiliary)[] fields)
         => new(name, fields.Select((f, i) => new ParcField(f.Name, f.Type, f.Kind, f.Size, f.Auxiliary, i)).ToArray());
@@ -378,16 +385,17 @@ public sealed partial class SaveDocument
     /// construction the way the game does (its house key becomes DefaultHouse_Lv4, as saves before and after the switch show) and given its house
     /// row, in a new CustomHouseSaveData block if the save has never had one, where the game puts it. Furniture still standing on a
     /// ready-built house is left to the game, so such a plot is refused. Types the layout uses that the save has never held are
-    /// appended to its schema, from the editor's own definitions or else the file's.
+    /// appended to its schema, from the editor's own definitions or else the file's. Structures beyond the build box (BeyondBox)
+    /// are refused unless beyondBox says the player chose to take them.
     /// </summary>
-    public HousingPlot[] ImportHouse(uint plot, HouseLayout layout)
+    public HousingPlot[] ImportHouse(uint plot, HouseLayout layout, bool beyondBox = false)
     {
         var target = ReadHousing().FirstOrDefault(p => p.Key == plot);
         if (target is not { Active: true }) throw new InvalidOperationException("Activate this plot first.");
         if (!target.CanImport) throw new InvalidOperationException("Furniture still stands on this house; take it in or switch to free construction in the game first.");
         var (added, unknown) = HouseTypes(layout);
         if (unknown.Length > 0) throw new InvalidDataException("The house uses part types this editor does not know: " + string.Join(", ", unknown) + ".");
-        CheckBuildBox(layout.House);
+        if (!beyondBox && layout.BeyondBox > 0) throw new InvalidDataException("A structure stands outside the plot's build area.");
         var wanted = JsonNode.Parse(layout.House.ToJsonString())!;
         var row = HouseRow(blob, Layout, plot);
         if (row is not null && JsonNode.DeepEquals(HouseJson(blob, row), wanted) && target.HouseKey is null or HousingPlot.FreeHouse) return ReadHousing();
@@ -473,14 +481,16 @@ public sealed partial class SaveDocument
 
     private static string? GameVersionText(uint version) => version == 0 ? null : FormatGameVersion(version);
 
-    // Structures must stand in the build box; decorations (placement 0 in the object list), fences and path tiles may reach the yard.
-    private static void CheckBuildBox(JsonObject house)
+    // Decorations, fences and path tiles may reach the yard.
+    internal static int CountBeyondBox(JsonObject house)
     {
+        int count = 0;
         static bool Outside(JsonObject part)
         {
             int[] Grid(string name) => part[name] is JsonArray a ? a.Select(v => v!.GetValue<int>()).ToArray() : [0, 0, 0];
             int[] min = Grid("_minLocalIndex"), max = Grid("_maxLocalIndex");
-            return min[0] < -BoxHalfX || max[0] > BoxHalfX || min[2] < -BoxHalfZ || max[2] > BoxHalfZ;
+            const int x = BoxHalfX + BoxMargin, z = BoxHalfZ + BoxMargin;
+            return min[0] < -x || max[0] > x || min[2] < -z || max[2] > z;
         }
         foreach (var (list, nested) in new[] { ("_housingObjectSaveDataList", false), ("_roofHousingObjectSaveDataList", true), ("_stairHousingObjectSaveDataList", true), ("_curvedWallHousingObjectSaveDataList", true) })
             if (house[list] is JsonArray rows)
@@ -488,10 +498,13 @@ public sealed partial class SaveDocument
                 {
                     var part = nested ? r["_housingObjectSaveData"] as JsonObject : r;
                     if (part is null) continue;
-                    if (!nested && (part["_placementType"]?.GetValue<int>() ?? 0) == 0) continue;
-                    if (Outside(part)) throw new InvalidDataException("A structure stands outside the plot's build area.");
+                    if (!nested && IsDecoration(part)) continue;
+                    if (Outside(part)) count++;
                 }
+        return count;
     }
+
+    private static bool IsDecoration(JsonObject objectRow) => (objectRow["_placementType"]?.GetValue<int>() ?? 0) == 0;
 
     internal static HouseCounts CountHouse(JsonObject house)
     {
@@ -499,7 +512,7 @@ public sealed partial class SaveDocument
         int tiles = house["_housingPlacedPathSubGridSaveDataList"] is JsonArray grids
             ? grids.OfType<JsonObject>().Sum(g => g["_placedHousingObjectKeyList"] is JsonArray k ? k.Count(v => v?.ToJsonString() != "0") : 0) : 0;
         int decorations = house["_housingObjectSaveDataList"] is JsonArray parts
-            ? parts.OfType<JsonObject>().Count(p => (p["_placementType"]?.GetValue<int>() ?? 0) == 0) : 0;
+            ? parts.OfType<JsonObject>().Count(IsDecoration) : 0;
         int moldings = house["_customHouseRoomSaveDataList"] is JsonArray rooms
             ? rooms.OfType<JsonObject>().Sum(r => r["_moldingHousingObjectSaveDataList"] is JsonArray m ? m.Count : 0) : 0;
         int newer = new[] { "_housingObjectSaveDataList", "_fenceHousingObjectSaveDataList", "_roofHousingObjectSaveDataList", "_stairHousingObjectSaveDataList" }

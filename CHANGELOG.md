@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.11.2]
 
 ### Fixed
 
@@ -11,6 +11,13 @@
 - **All tabs:** windows with a table, such as Select save file and the item search, are freed when they close; the editor's memory use grew each time one was opened.
 - **Update:** when a new version does not start and the editor rolls back, a file another program holds (such as a virus scanner) no longer stops the other files from going back; the editor itself could be left missing.
 - **Items → Inventory, Item Swap (Repurchase), Character → Equipment:** switching the language updates the Owner / Stores column header right away instead of keeping the previous language until you change tabs.
+- **Housing → House:** layouts with pillars on the edge of the build area, which reach half a meter past it as in the game, can now be imported; they were refused as standing outside the build area. A house with structures beyond what the game builds, or more than 1,500 placed, which mods build, now asks before it goes in and warns that the game may be unstable without that mod.
+- **Housing → House:** `.shimport` layouts with stairs that have no railings can now be imported; they were reported as damaged.
+
+### Other
+
+- **Housing → House:** the import confirmation is shorter: what every import does comes first, then a warning section for houses built with a mod and a section for the parts left out, each only when it applies. The note under a house's counts is gone.
+- **All tabs:** the editor is optimized; it starts, switches tabs and reads saves faster.
 
 ## [1.11.1]
 

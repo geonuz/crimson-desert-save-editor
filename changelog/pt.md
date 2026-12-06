@@ -1,6 +1,6 @@
 # Registro de alterações
 
-## [Unreleased]
+## [1.11.2]
 
 ### Correções
 
@@ -11,6 +11,13 @@
 - **Todas as abas:** janelas com tabela, como Escolher save e a busca de itens, são liberadas ao fechar; o uso de memória do editor crescia a cada vez que uma era aberta.
 - **Atualizar:** quando uma nova versão não inicia e o editor volta atrás, um arquivo preso por outro programa (como um antivírus) não impede mais que os outros voltem; o próprio editor podia ficar faltando.
 - **Itens → Inventário, Troca de item (recompra), Personagem → Equipamento:** trocar o idioma atualiza na hora o cabeçalho da coluna Dono / Lojas em vez de manter o idioma anterior até mudar de aba.
+- **Habitação → Casa:** layouts com pilares na borda da área de construção, que passam meio metro dela como no jogo, agora podem ser importados; antes eram recusados por ficar fora dessa área. Uma casa com estruturas fora do que o jogo deixa construir, ou com mais de 1.500 itens posicionados (feita com mods), agora avisa que o jogo pode ficar instável sem esse mod e é importada se você confirmar.
+- **Habitação → Casa:** layouts `.shimport` com escadas sem corrimão agora podem ser importados; antes apareciam como danificados.
+
+### Outros
+
+- **Habitação → Casa:** a confirmação de importação ficou mais curta: primeiro o que toda importação faz e, só quando se aplica, um aviso para casas feitas com mod e as peças que ficam de fora. A nota sob as contagens da casa foi removida.
+- **Todas as abas:** o editor foi otimizado; inicia, troca de aba e lê saves mais rápido.
 
 ## [1.11.1]
 

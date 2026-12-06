@@ -104,16 +104,13 @@ public partial class MainViewModel
         return layout;
     }
 
-    /// <summary>Part kinds the import adds to this save's schema, named as the player builds them.</summary>
-    public string[] AddedHouseTypes(HouseLayout layout) => document?.AddedHouseTypes(layout).Select(HousingText.TypeName).ToArray() ?? [];
-
-    public async Task ImportHouseAsync(uint plot, HouseLayout layout)
+    public async Task ImportHouseAsync(uint plot, HouseLayout layout, bool beyondBox = false)
     {
         if (!CanSave()) return;
         var info = Housing?.FirstOrDefault(r => r.Info.Key == plot)?.Info;
         await EditAsync(Tr.Text("housing.import"), () => Caption("housing.import"), info is null ? null : () => HousingText.PlotName(info), async () =>
         {
-            Housing = await Task.Run(() => document!.ImportHouse(plot, layout));
+            Housing = await Task.Run(() => document!.ImportHouse(plot, layout, beyondBox));
             Refresh(); Status = Tr.Text("housing.imported");
         });
     }

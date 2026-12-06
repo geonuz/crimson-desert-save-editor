@@ -41,14 +41,12 @@
      <Button Style="{StaticResource AccentButton}" x:Name="Rotate" Content="{local:Tr housing.rotate}" Click="OnRotate" IsEnabled="False" ToolTip="{local:Tr housing.rotate_hint}" ToolTipService.ShowOnDisabled="True" Margin="0,0,0,6"/>
      <!-- Why the plot cannot take a house, in the same red as a read-only state. -->
      <local:NoticeBox x:Name="Hint" Margin="0,8"/>
-     <!-- What the house holds, as the game counts it: structures and decorations apart, then what the count leaves out. -->
+     <!-- What the house holds: structures and decorations apart, each by kind. -->
      <StackPanel x:Name="CountsPanel" Visibility="Collapsed" Grid.IsSharedSizeScope="True">
       <TextBlock x:Name="StructureTitle" Style="{StaticResource SectionTitle}"/>
       <ItemsControl x:Name="StructureLines" Focusable="False" ItemTemplate="{StaticResource CountLine}"/>
       <TextBlock x:Name="DecorationTitle" Style="{StaticResource SectionTitle}"/>
       <ItemsControl x:Name="DecorationLines" Focusable="False" ItemTemplate="{StaticResource CountLine}"/>
-      <TextBlock x:Name="PlacedTotal" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,12,0,4"/>
-      <TextBlock x:Name="Uncounted" TextWrapping="Wrap" Style="{StaticResource SecondaryText}"/>
      </StackPanel>
     </StackPanel>
    </ScrollViewer>

@@ -190,7 +190,7 @@ internal static class LayoutFile
                 Put(stair, "_stairUpperFloor", s.GetProperty("upperFloor").GetInt32());
                 Put(stair, "_stairInstanceCount", s.GetProperty("instanceCount").GetInt32());
                 Put(stair, "_stairWidth", s.GetProperty("width").GetInt32());
-                Put(stair, "_stairRailingHousingObjectKey", s.GetProperty("railingKey").GetInt32());
+                Put(stair, "_stairRailingHousingObjectKey", Slot(s, "railingKey"));
                 if (s.GetProperty("leftRailing").ValueKind == JsonValueKind.True) stair["_hasLeftStairRailing"] = true;
                 if (s.GetProperty("rightRailing").ValueKind == JsonValueKind.True) stair["_hasRightStairRailing"] = true;
                 stairs.Add(stair);
@@ -210,8 +210,8 @@ internal static class LayoutFile
             // which the file shows as a room with no ceiling pieces.
             if (r.TryGetProperty("ceilingPartIndices", out var ceiling) && ceiling.ValueKind == JsonValueKind.Array && ceiling.GetArrayLength() == 0)
                 room["_hasCeiling"] = false;
-            Put(room, "_floorTextureHousingObjectKey", Key(r, "floorMaterialKey"));
-            Put(room, "_ceilingTextureHousingObjectKey", Key(r, "ceilingMaterialKey"));
+            Put(room, "_floorTextureHousingObjectKey", Slot(r, "floorMaterialKey"));
+            Put(room, "_ceilingTextureHousingObjectKey", Slot(r, "ceilingMaterialKey"));
             var moldings = new JsonArray();
             if (r.TryGetProperty("moldings", out var list))
                 foreach (var m in list.EnumerateArray())
@@ -267,7 +267,15 @@ internal static class LayoutFile
         var a = values.EnumerateArray().Select(v => v.GetInt32()).ToArray();
         if (a.Any(v => v != 0)) o[name] = new JsonArray(a.Select(v => (JsonNode)v).ToArray());
     }
-    private static int Key(JsonElement r, string name) => r.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : 0;
+    // A slot naming another part (a material, a stair's railing) may be empty. The file writes null or leaves it out, the binary
+    // section FFFF, and the game's save 0, which as a field it leaves out.
+    private static int Slot(JsonElement v) => v.ValueKind switch
+    {
+        JsonValueKind.Number => v.GetInt32(),
+        JsonValueKind.Null => 0,
+        _ => throw new InvalidDataException("The house file is damaged."),
+    };
+    private static int Slot(JsonElement r, string name) => r.TryGetProperty(name, out var v) ? Slot(v) : 0;
 
     private static (int X, int Z) Turn(int x, int z, int turns) { for (int i = 0; i < turns; i++) (x, z) = (z, -x); return (x, z); }
 
@@ -340,8 +348,8 @@ internal static class LayoutFile
             rotation = [(float)(c * rx + s * rz), (float)(c * ry + s * rw), (float)(c * rz - s * rx), (float)(c * rw - s * ry)];
         }
         part["_localTransform"] = new JsonArray(scale.Concat(rotation).Concat(position).Select(v => (JsonNode)v).ToArray());
-        // A saved row always holds two material slots; the JSON drops trailing empty ones or writes an empty one as null.
-        var materials = p.GetProperty("materialKeys").EnumerateArray().Select(v => v.ValueKind == JsonValueKind.Null ? 0 : v.GetInt32()).ToList();
+        // A saved row always holds two material slots; the JSON drops trailing empty ones.
+        var materials = p.GetProperty("materialKeys").EnumerateArray().Select(Slot).ToList();
         if (materials.Count > 2) throw new InvalidDataException("The house file is damaged.");
         while (materials.Count < 2) materials.Add(0);
         if (native != null && native.TryGetValue(new(key, floor, low[0], low[1], low[2], high[0], high[1], high[2]), out var slots) && slots.TryDequeue(out var saved))

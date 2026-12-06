@@ -128,7 +128,7 @@ public partial class HousingPage : UserControl
         Rotate.IsEnabled = built && block is null;
     }
 
-    // A free construction house's structures and decorations apart, each by kind, then the game's count of the two and what it leaves out.
+    // A free construction house's structures and decorations apart, each by kind.
     private void ShowCounts(HousingPlot? plot)
     {
         CountsPanel.Visibility = plot is null ? Visibility.Collapsed : Visibility.Visible;
@@ -138,8 +138,6 @@ public partial class HousingPage : UserControl
         StructureLines.ItemsSource = HousingText.StructureLines(c);
         DecorationTitle.Text = $"{Tr.Text("housing.furnishings")} {c.Decorations:N0}";
         DecorationLines.ItemsSource = HousingText.DecorationLines(plot);
-        PlacedTotal.Text = Tr.Format("housing.placed_total", ("count", c.Placed.ToString("N0")));
-        Uncounted.Text = Tr.Format("housing.uncounted", ("rooms", c.Rooms.ToString("N0")), ("paths", c.PathTiles.ToString("N0")));
     }
 
     private void OnSelectionChanged(object sender, SelectionChangedEventArgs e) => Select();
@@ -170,15 +168,19 @@ public partial class HousingPage : UserControl
             return;
         }
         string source = layout.SourcePlot is uint plot ? HousingText.PlotName(HousingPlotInfo.Find(plot)) : Tr.Text("housing.unknown_plot");
-        // The risks first, then what changes on this plot, one bullet each.
-        var notes = new List<string> { Tr.Text("housing.import_risk"), Tr.Text("housing.replaces"), Tr.Text("housing.recall_first") };
-        if (row.Record.Kind != HouseKind.Free) notes.Add(Tr.Text("housing.switches"));
-        if (Model.AddedHouseTypes(layout) is { Length: > 0 } added) notes.Add(Tr.Format("housing.adds_types", ("types", string.Join(", ", added))));
-        if (layout.LeftOut is { CurvedWalls: > 0 } curved) notes.Add(Tr.Format("housing.left_out_curved", ("count", curved.CurvedWalls.ToString("N0"))));
-        if (layout.LeftOut is { Holes: true }) notes.Add(Tr.Text("housing.left_out_holes"));
-        string prompt = Tr.Format("housing.import_prompt", ("file", Path.GetFileName(dialog.FileName)), ("source", source),
-            ("counts", HousingText.Counts(layout.Counts)), ("notes", string.Join("\n", notes.Select(n => "• " + n))), ("plot", row.Name));
+        var warnings = new List<string>();
+        int beyond = layout.BeyondBox;
+        if (beyond > 0) warnings.Add(Tr.Format("housing.beyond_box", ("count", beyond.ToString("N0"))));
+        if (layout.Counts.OverLimit) warnings.Add(Tr.Format("housing.over_limit", ("count", layout.Counts.Placed.ToString("N0")), ("limit", HouseCounts.PlacedLimit.ToString("N0"))));
+        var leftOut = new List<string>();
+        if (layout.LeftOut is { CurvedWalls: > 0 } curved) leftOut.Add(Tr.Format("housing.left_out_curved", ("count", curved.CurvedWalls.ToString("N0"))));
+        if (layout.LeftOut is { Holes: true }) leftOut.Add(Tr.Text("housing.left_out_holes"));
+        static string Section(string heading, List<string> lines, string footer = "") => lines.Count == 0 ? ""
+            : "\n\n" + Tr.Text(heading) + string.Concat(lines.Select(l => "\n• " + l)) + footer;
+        string sections = Section("housing.import_warnings", warnings, "\n" + Tr.Text("housing.mod_built")) + Section("housing.import_left_out", leftOut);
+        string prompt = Tr.Format("housing.import_prompt", ("file", Path.GetFileName(dialog.FileName)), ("plot", row.Name), ("source", source),
+            ("counts", HousingText.Counts(layout.Counts)), ("sections", sections));
         if (ThemedMessageBox.Show(prompt, Tr.Text("housing.import"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
-        await Model.ImportHouseAsync(row.Key, layout);
+        await Model.ImportHouseAsync(row.Key, layout, beyondBox: beyond > 0);
     }
 }

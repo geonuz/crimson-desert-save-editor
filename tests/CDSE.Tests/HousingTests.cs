@@ -147,6 +147,25 @@ public sealed class HousingTests
 
     [TestMethod]
     [TestCategory("Unit")]
+    public void LayoutStairWithoutRailingsHasNoRailingKey()
+    {
+        byte[] json = Encoding.UTF8.GetBytes("""
+            {"format":"sharehouse-live-layout-v5","editorToSavedQuarterTurns":0,"rooms":[],"pathTiles":[],"parts":[{"partKey":18109,
+            "editorKind":0,"nativeCategory":10,"rotationStep":0,"placementType":0,"floorIndex":0,"minGrid":[-10,0,-25],"maxGrid":[0,8,-23],
+            "halfMeterSize":[2,2],"plotRelativeTransform":{"scaleXYZ":[1,1,1],"rotationXYZW":[0,0,0,1],"translationXYZ":[0,0,0]},"materialKeys":[],
+            "stair":{"lowerSavedGrid":[-10,0,-24],"upperSavedGrid":[0,8,-24],"lowerFloor":0,"upperFloor":1,"instanceCount":8,"width":1,
+            "railingKey":null,"leftRailing":false,"rightRailing":false}}]}
+            """);
+        byte[] noBinaryCopies = new byte[4 * sizeof(uint)];
+        byte[] file = [.. "SHPACK01"u8, .. BitConverter.GetBytes(json.Length), .. noBinaryCopies, .. json];
+        var stair = (JsonObject)HouseFiles.Read(file).House["_stairHousingObjectSaveDataList"]![0]!;
+        Assert.AreEqual(8, stair["_stairInstanceCount"]!.GetValue<int>());
+        Assert.IsFalse(stair.ContainsKey("_stairRailingHousingObjectKey"));
+        Assert.IsFalse(stair.ContainsKey("_hasLeftStairRailing") || stair.ContainsKey("_hasRightStairRailing"));
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
     public void HouseFileKeepsItsHouseAndTypes()
     {
         var house = (JsonObject)JsonNode.Parse("""{"_housingObjectSaveDataList":[{"$type":"HousingObjectSaveData","_housingObjectKey":16967,"_localTransform":[1,1,1,0,0,0,1,0.5,0,7]}]}""")!;

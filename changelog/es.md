@@ -1,6 +1,6 @@
 # Registro de cambios
 
-## [Unreleased]
+## [1.11.2]
 
 ### Correcciones
 
@@ -11,6 +11,13 @@
 - **Todas las pestañas:** las ventanas con una tabla, como Elegir partida y la búsqueda de objetos, se liberan al cerrarse; el uso de memoria del editor crecía cada vez que se abría una.
 - **Actualizar:** cuando una versión nueva no arranca y el editor vuelve atrás, un archivo que retiene otro programa (como un antivirus) ya no impide restaurar los demás; el propio editor podía quedar sin su ejecutable.
 - **Objetos → Inventario, Cambio de objeto (recompra), Personaje → Equipo:** al cambiar de idioma, el encabezado de columna Propietario / Tiendas se actualiza al instante en lugar de quedarse en el idioma anterior hasta cambiar de pestaña.
+- **Vivienda → Casa:** los diseños con pilares en el borde de la zona de construcción, que sobresalen medio metro como en el juego, ya se pueden importar; antes se rechazaban por quedar fuera de esa zona. Una casa con estructuras fuera de lo que el juego deja construir, o con más de 1.500 objetos colocados (hecha con mods), ahora avisa de que el juego podría volverse inestable sin ese mod y se importa si lo confirmas.
+- **Vivienda → Casa:** los diseños `.shimport` con escaleras sin barandilla ya se pueden importar; antes se daban por dañados.
+
+### Otros
+
+- **Vivienda → Casa:** la confirmación de importación es más corta: primero lo que hace toda importación y luego, solo cuando corresponde, un aviso para casas hechas con un mod y las piezas que se omiten. Desaparece la nota bajo los recuentos de la casa.
+- **Todas las pestañas:** el editor está optimizado; arranca, cambia de pestaña y lee partidas más rápido.
 
 ## [1.11.1]
 

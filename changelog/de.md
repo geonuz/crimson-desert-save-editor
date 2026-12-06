@@ -1,6 +1,6 @@
 # Änderungsprotokoll
 
-## [Unreleased]
+## [1.11.2]
 
 ### Behoben
 
@@ -11,6 +11,13 @@
 - **Alle Tabs:** Fenster mit einer Tabelle, etwa „Spielstand wählen“ und die Gegenstandssuche, werden beim Schließen freigegeben; der Speicherverbrauch des Editors wuchs mit jedem Öffnen.
 - **Update:** Startet eine neue Version nicht und der Editor stellt die alte wieder her, hält eine von einem anderen Programm (etwa einem Virenscanner) gesperrte Datei die übrigen nicht mehr auf; der Editor selbst konnte fehlen.
 - **Gegenstände → Inventar, Gegenstandstausch (Rückkauf), Charakter → Ausrüstung:** Beim Sprachwechsel aktualisiert sich die Spaltenüberschrift Besitzer / Läden sofort, statt erst nach einem Tabwechsel.
+- **Wohn-System → Haus:** Layouts mit Pfeilern am Rand des Baubereichs, die wie im Spiel einen halben Meter hinausragen, lassen sich jetzt importieren; sie wurden als außerhalb des Baubereichs abgelehnt. Ein Haus mit Bauwerken außerhalb dessen, was das Spiel bauen lässt, oder mehr als 1.500 platzierten Objekten (mit Mods gebaut) warnt jetzt, dass das Spiel ohne diese Mod instabil werden kann, und wird nach Bestätigung importiert.
+- **Wohn-System → Haus:** `.shimport`-Layouts mit Treppen ohne Geländer lassen sich jetzt importieren; sie galten als beschädigt.
+
+### Sonstiges
+
+- **Wohn-System → Haus:** Die Importbestätigung ist kürzer: Was jeder Import tut, steht zuerst; eine Warnung für mit einer Mod gebaute Häuser und die ausgelassenen Teile erscheinen nur, wenn sie zutreffen. Der Hinweis unter den Zahlen eines Hauses entfällt.
+- **Alle Tabs:** Der Editor ist optimiert; Start, Tabwechsel und das Lesen von Spielständen gehen schneller.
 
 ## [1.11.1]
 

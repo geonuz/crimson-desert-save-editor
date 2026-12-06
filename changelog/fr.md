@@ -1,6 +1,6 @@
 # Journal des modifications
 
-## [Unreleased]
+## [1.11.2]
 
 ### Corrections
 
@@ -11,6 +11,13 @@
 - **Tous les onglets :** les fenêtres contenant un tableau, comme Choisir une sauvegarde et la recherche d'objets, sont libérées à leur fermeture ; la mémoire utilisée par l'éditeur augmentait à chaque ouverture.
 - **Mise à jour :** quand une nouvelle version ne démarre pas et que l'éditeur revient en arrière, un fichier retenu par un autre programme (un antivirus par exemple) n'empêche plus de restaurer les autres ; l'éditeur lui-même pouvait manquer.
 - **Objets → Inventaire, Échange d'objet (rachat), Personnage → Équipement :** changer de langue met immédiatement à jour l'en-tête de colonne Propriétaire / Magasins au lieu de garder la langue précédente jusqu'au changement d'onglet.
+- **Décoration → Maison :** les plans avec des piliers au bord de la zone de construction, qui la dépassent d'un demi-mètre comme dans le jeu, peuvent désormais être importés ; ils étaient refusés comme hors de la zone de construction. Une maison dont des structures sortent de ce que le jeu permet de construire, ou qui installe plus de 1 500 objets (construite avec des mods), avertit désormais que le jeu peut devenir instable sans cette mod, puis est importée si vous confirmez.
+- **Décoration → Maison :** les plans `.shimport` avec des escaliers sans rampe peuvent désormais être importés ; ils étaient signalés comme endommagés.
+
+### Divers
+
+- **Décoration → Maison :** la confirmation d'import est plus courte : ce que fait tout import vient d'abord, puis un avertissement pour les maisons construites avec une mod et les éléments omis, seulement quand ils s'appliquent. La note sous les décomptes d'une maison a disparu.
+- **Tous les onglets :** l'éditeur est optimisé ; le démarrage, le changement d'onglet et la lecture des sauvegardes sont plus rapides.
 
 ## [1.11.1]
 
