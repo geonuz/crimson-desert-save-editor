@@ -144,7 +144,7 @@ public partial class HousingPage : UserControl
     private async void OnActivateSelected(object sender, RoutedEventArgs e) => await Model.ActivatePlotsAsync(Selected.Where(r => r.Record.CanActivate).Select(r => r.Key).ToArray());
     private async void OnActivateAll(object sender, RoutedEventArgs e) => await Model.ActivatePlotsAsync((Model.Housing ?? []).Where(r => r.CanActivate).Select(r => r.Key).ToArray());
 
-    private async void OnRotate(object sender, RoutedEventArgs e) { if (Single is { } row && Rotate.IsEnabled) await Model.RotateHouseAsync(row.Key, SettingsStore.Current.UnlockHousingLimits); }
+    private async void OnRotate(object sender, RoutedEventArgs e) { if (Single is { } row && Rotate.IsEnabled) await Model.RotateHouseAsync(row.Key, SettingsStore.Current.HousingLimitsUnlocked); }
 
     private static string FileName(string name) => string.Concat(name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
 
@@ -172,7 +172,7 @@ public partial class HousingPage : UserControl
         int beyond = layout.BeyondBox;
         if (beyond > 0) warnings.Add(Tr.Format("housing.beyond_box", ("count", beyond.ToString("N0"))));
         if (layout.Counts.OverLimit) warnings.Add(Tr.Format("housing.over_limit", ("count", layout.Counts.Placed.ToString("N0")), ("limit", HouseCounts.PlacedLimit.ToString("N0"))));
-        if (warnings.Count > 0 && !SettingsStore.Current.UnlockHousingLimits)
+        if (warnings.Count > 0 && !SettingsStore.Current.HousingLimitsUnlocked)
         {
             string blocked = Tr.Format("housing.limits_blocked", ("reasons", string.Join("\n", warnings.Select(w => "• " + w))));
             var labels = new Dictionary<MessageBoxResult, string> { [MessageBoxResult.OK] = Tr.Text("settings.open_limits"), [MessageBoxResult.Cancel] = Tr.Text("Close") };
@@ -189,6 +189,6 @@ public partial class HousingPage : UserControl
         string prompt = Tr.Format("housing.import_prompt", ("file", Path.GetFileName(dialog.FileName)), ("plot", row.Name), ("source", source),
             ("counts", HousingText.Counts(layout.Counts)), ("sections", sections));
         if (ThemedMessageBox.Show(prompt, Tr.Text("housing.import"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
-        await Model.ImportHouseAsync(row.Key, layout, allowOverLimit: SettingsStore.Current.UnlockHousingLimits);
+        await Model.ImportHouseAsync(row.Key, layout, allowOverLimit: SettingsStore.Current.HousingLimitsUnlocked);
     }
 }

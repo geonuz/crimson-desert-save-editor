@@ -18,11 +18,14 @@ public sealed class NoticeBox : Border
     public static readonly DependencyProperty TitleProperty = DependencyProperty.Register(nameof(Title), typeof(string), typeof(NoticeBox), new PropertyMetadata("", (d, _) => ((NoticeBox)d).Update()));
     public static readonly DependencyProperty TextProperty = DependencyProperty.Register(nameof(Text), typeof(string), typeof(NoticeBox), new PropertyMetadata("", (d, _) => ((NoticeBox)d).Update()));
     public static readonly DependencyProperty InfoProperty = DependencyProperty.Register(nameof(Info), typeof(bool), typeof(NoticeBox), new PropertyMetadata(false, (d, _) => ((NoticeBox)d).Paint()));
+    public static readonly DependencyProperty WarningProperty = DependencyProperty.Register(nameof(Warning), typeof(bool), typeof(NoticeBox), new PropertyMetadata(false, (d, _) => ((NoticeBox)d).Paint()));
     public static readonly DependencyProperty BannerProperty = DependencyProperty.Register(nameof(Banner), typeof(bool), typeof(NoticeBox), new PropertyMetadata(false, (d, _) => ((NoticeBox)d).Form()));
     /// <summary>An optional bold first line, for a notice that also lists steps.</summary>
     public string Title { get => (string)GetValue(TitleProperty); set => SetValue(TitleProperty, value); }
     public string Text { get => (string)GetValue(TextProperty); set => SetValue(TextProperty, value); }
     public bool Info { get => (bool)GetValue(InfoProperty); set => SetValue(InfoProperty, value); }
+    /// <summary>Amber with a warning sign: the editor can do it, at the user's own risk.</summary>
+    public bool Warning { get => (bool)GetValue(WarningProperty); set => SetValue(WarningProperty, value); }
     public bool Banner { get => (bool)GetValue(BannerProperty); set => SetValue(BannerProperty, value); }
     private readonly TextBlock title = new() { FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new(0, 0, 0, 4) };
     private readonly TextBlock text = new() { TextWrapping = TextWrapping.Wrap };
@@ -52,15 +55,15 @@ public sealed class NoticeBox : Border
         text.SetResourceReference(TextBlock.FontSizeProperty, Banner ? "BodySize" : "SmallSize");
         title.SetResourceReference(TextBlock.FontSizeProperty, "BodySize");
     }
-    /// <summary>Shows a red notice, or a blue one when <paramref name="info"/>; an empty text hides it.</summary>
-    public void Show(string text, bool info = false) { Info = info; Text = text; }
+    /// <summary>Shows a red notice, a blue one when <paramref name="info"/> or an amber one when <paramref name="warning"/>; an empty text hides it.</summary>
+    public void Show(string text, bool info = false, bool warning = false) { Info = info; Warning = warning; Text = text; }
     private void Paint()
     {
-        string color = Info ? "accent" : "error";
+        string color = Warning ? "warning" : Info ? "accent" : "error";
         SetResourceReference(BorderBrushProperty, color);
         wash.SetResourceReference(Shape.FillProperty, color);
         glyph.SetResourceReference(ActionGlyph.ForegroundProperty, color);
-        glyph.Kind = Info ? "status_info" : "status_error";
+        glyph.Kind = Warning ? "status_suspect" : Info ? "status_info" : "status_error";
     }
     private void Update()
     {

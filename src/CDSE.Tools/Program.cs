@@ -91,6 +91,18 @@ challenges.SetAction(result =>
     Console.WriteLine($"{catalog["groups"]!.AsArray().Count} challenge categories, {catalog["missions"]!.AsObject().Count} mission definitions");
 });
 root.Subcommands.Add(challenges);
+var questCatalog = new Command("catalog-quests", "Build the main and faction quest catalog (chapters, faction cards, missions, stages and branches) from an installed game");
+var questGame = new Argument<string>("game");
+var questOutput = new Argument<string>("output");
+questCatalog.Arguments.Add(questGame); questCatalog.Arguments.Add(questOutput);
+questCatalog.SetAction(result =>
+{
+    var catalog = QuestCatalogBuilder.Build(new ClientSource(new GameFiles(result.GetValue(questGame)!)));
+    WriteJson(result.GetValue(questOutput)!, catalog, compact: true);
+    var quests = catalog["quests"]!.AsObject().Select(p => p.Value!["kind"]!.GetValue<string>()).ToArray();
+    Console.WriteLine($"{catalog["chapters"]!.AsArray().Count} chapters, {quests.Count(k => k == "main")} main quests, {quests.Count(k => k == "faction")} faction quests, {catalog["missions"]!.AsObject().Count} missions");
+});
+root.Subcommands.Add(questCatalog);
 var completionCommand = new Command("challenge-completion", "Carry reviewed completion shapes to a new challenge catalog and learn from saves played without an editor: new shapes, shapes that replace series inference, used tags");
 var newCatalogPath = new Argument<string>("catalog");
 var oldCatalogPath = new Argument<string>("previous-catalog");

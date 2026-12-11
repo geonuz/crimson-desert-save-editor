@@ -7,7 +7,7 @@ namespace CDSE.App;
 public partial class MainViewModel
 {
     public bool IsChallenges => CurrentPage == AppPage.Challenges;
-    public bool IsJournal => IsKnowledge || IsChallenges || IsFishing;
+    public bool IsJournal => IsKnowledge || IsMainQuests || IsFactionQuests || IsChallenges || IsFishing;
     [ObservableProperty] private int journalPageIndex;
     partial void OnJournalPageIndexChanged(int value) { if (IsJournal) CurrentPage = JournalPages[value]; }
     [ObservableProperty] private ChallengeState? challenges;
@@ -27,6 +27,7 @@ public partial class MainViewModel
             var result = await Task.Run(() => document!.CompleteChallenges(roots, checkpoints));
             Challenges = result.State;
             if (Map is not null) Map = Map with { Progress = result.State };
+            if (QuestJournal is not null) QuestJournal = await Task.Run(() => document!.ReadQuestJournal());
             Refresh();
             Status = Tr.Text("challenge.applied").Replace("{goals}", result.Completed.ToString());
         });

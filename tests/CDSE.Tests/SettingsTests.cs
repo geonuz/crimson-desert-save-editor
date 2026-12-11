@@ -57,7 +57,7 @@ public sealed class SettingsTests
             SettingsStore.FilePath = Path.Combine(temp.Root, "config.json");
             var settings = new EditorSettings
             {
-                Theme = "system", UnlockHousingLimits = true, BackupBeforeSave = BackupMode.Always,
+                Theme = "system", UnlockLimits = true, UnlockHousingLimits = true, UnlockQuestRecovery = true, BackupBeforeSave = BackupMode.Always,
                 BackupRetention = 20, MirrorLocalBackups = false, Startup = StartupAction.OpenLastSave,
                 AutoCheckUpdates = false, AutoSyncGameData = false, WindowWidth = 1400, WindowHeight = 900,
                 WindowMaximized = true, NavigationCollapsed = true
@@ -65,7 +65,7 @@ public sealed class SettingsTests
             SettingsStore.Save(settings);
             var read = SettingsStore.Read(SettingsStore.FilePath);
             Assert.AreEqual("system", read.Theme);
-            Assert.IsTrue(read.UnlockHousingLimits);
+            Assert.IsTrue(read.UnlockLimits && read.HousingLimitsUnlocked && read.QuestRecoveryUnlocked);
             Assert.AreEqual(BackupMode.Always, read.BackupBeforeSave);
             Assert.AreEqual(20, read.BackupRetention);
             Assert.IsFalse(read.MirrorLocalBackups);
@@ -84,12 +84,36 @@ public sealed class SettingsTests
             Assert.AreEqual("dark", migrated.Theme);
             Assert.AreEqual(0, migrated.BackupRetention);
 
+            // Before Limit Unlock the housing switch unlocked on its own, so it turns the master on; a saved master stays as saved.
+            File.WriteAllText(legacy, """{"unlock_housing_limits":true}""");
+            migrated = SettingsStore.Read(legacy);
+            Assert.IsTrue(migrated.UnlockLimits && migrated.HousingLimitsUnlocked);
+            Assert.IsFalse(migrated.QuestRecoveryUnlocked);
+            File.WriteAllText(legacy, """{"unlock_limits":false,"unlock_housing_limits":true,"unlock_quest_recovery":true}""");
+            migrated = SettingsStore.Read(legacy);
+            Assert.IsFalse(migrated.UnlockLimits);
+            Assert.IsTrue(migrated.UnlockHousingLimits && migrated.UnlockQuestRecovery, "The master switch keeps each feature's own choice.");
+            Assert.IsFalse(migrated.HousingLimitsUnlocked || migrated.QuestRecoveryUnlocked || migrated.AnyLimitUnlocked, "Features stay locked while the master is off.");
+
             // System theme resolves to light or dark from the OS preference.
             CollectionAssert.AreEquivalent(new[] { "dark", "light" }, Appearance.Themes.Keys.ToArray());
             Assert.AreEqual("light", Appearance.ResolveTheme("system", systemIsLight: true));
             Assert.AreEqual(Appearance.Themes["light"].Colors["bg"], Appearance.Palette(settings, systemIsLight: true)["bg"]);
             Assert.AreEqual("dark", Appearance.ResolveTheme("system", systemIsLight: false));
             Assert.AreEqual(Appearance.Themes["dark"].Colors["bg"], Appearance.Palette(settings, systemIsLight: false)["bg"]);
+
+            // All eight presets stay available to start a custom theme from, and a custom copy of Light is Light, brand marks included.
+            CollectionAssert.AreEquivalent(new[] { "dark", "light", "charcoal_gold", "obsidian_blue", "forest_emerald", "royal_purple", "crimson_night", "slate_cyan" },
+                Appearance.Presets.Keys.ToArray());
+            var light = Appearance.Palette(new EditorSettings { Theme = "light" });
+            var copy = Appearance.Palette(new EditorSettings { Theme = "custom", CustomThemeColors = Appearance.PresetPalette("light") });
+            foreach (var (key, value) in new Dictionary<string, string> { ["brand"] = "#A61143", ["brand_end"] = "#C81D4E", ["brand_text"] = "#FFFFFF",
+                ["hover"] = "#E1E7ED", ["selected"] = "#FBE1E8", ["accent"] = "#22679A" })
+            {
+                Assert.AreEqual(value, light[key], true, key);
+                Assert.AreEqual(value, copy[key], true, "custom " + key);
+            }
+            CollectionAssert.AreEquivalent(light.ToArray(), copy.ToArray());
         }
         finally
         {
@@ -107,7 +131,7 @@ public sealed class SettingsTests
         try
         {
             EditorSettings? applied = null;
-            var initial = old with { Theme = "dark", UnlockHousingLimits = false };
+            var initial = old with { Theme = "dark", UnlockLimits = false, UnlockHousingLimits = false, UnlockQuestRecovery = false };
             Appearance.Apply(initial);
             var window = TestUi.Hidden(new SettingsWindow(page: "limits", settings: initial, onApply: s => { applied = s; SettingsStore.Save(s); Appearance.Apply(s); }));
             window.Show();
@@ -125,44 +149,97 @@ public sealed class SettingsTests
                     TestUi.Capture(window, "settings-dark-" + tabs[i]);
                 }
 
-                // Toggle unlock housing limits and apply without closing.
+                // The page warns in amber, in one card, with no separate protected-edits card.
                 window.Navigation.SelectedIndex = 1;
                 window.UpdateLayout();
-                var unlock = TestUi.Find<CheckBox>(window).Single(c => Equals(c.Content, Tr.Text("settings.unlock_housing_limits")));
-                unlock.IsChecked = true;
-                unlock.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                var banner = TestUi.Find<NoticeBox>(window).Single(n => n.IsVisible);
+                Assert.IsTrue(banner.Warning, "Editing beyond game limits warns in amber.");
+                Assert.AreEqual(Tr.Text("settings.limits_info"), banner.Text);
+                Assert.IsFalse(TestUi.Find<TextBlock>(window).Any(t => t.Text == Tr.Text("settings.protected_group")));
+
+                // Every feature switch waits for the master; turn it on, then the features, and apply without closing.
+                CheckBox Check(string key) => TestUi.Find<CheckBox>(window).Single(c => Equals(c.Content, Tr.Text(key)));
+                void Click(CheckBox check) { check.IsChecked = true; check.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); }
+                var master = Check("settings.unlock_limits");
+                string[] features = ["settings.unlock_housing_limits", "settings.unlock_quest_recovery", "settings.unlock_worker_limit",
+                    "settings.unlock_unique_companions", "settings.unlock_resident_limits", "settings.unlock_bag_limits"];
+                var switches = features.Select(Check).ToArray();
+                Assert.AreSame(window.FindResource("ToggleSwitch"), master.Style);
+                Assert.IsFalse(switches.Any(s => s.IsEnabled), "Feature switches stay off until the master is on.");
+                Click(master);
+                Assert.IsTrue(switches.All(s => s.IsEnabled));
+                foreach (var feature in switches) Click(feature);
                 var apply = TestUi.Find<Button>(window).Single(b => Equals(b.Content, Tr.Text("settings.apply")));
                 Assert.IsTrue(apply.IsEnabled);
                 apply.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
                 Assert.IsTrue(window.IsVisible, "Apply keeps the Settings window open.");
                 Assert.IsNotNull(applied);
-                Assert.IsTrue(applied!.UnlockHousingLimits);
+                Assert.IsTrue(applied!.HousingLimitsUnlocked && applied.QuestRecoveryUnlocked && applied.WorkerLimitUnlocked &&
+                    applied.UniqueCompanionsUnlocked && applied.ResidentLimitsUnlocked && applied.BagLimitsUnlocked);
                 Assert.IsFalse(apply.IsEnabled, "Apply disables once current edits are saved.");
 
-                // Switch to Light mode, apply, and capture the Appearance tab in Light mode too.
+                // Theme modes are four buttons in one group; Light previews on the whole editor before Apply.
                 window.Navigation.SelectedIndex = 3;
                 window.UpdateLayout();
-                var themeCombo = TestUi.Find<ComboBox>(window).First(c => c.Items.Count == 4 && c.Items.Cast<object>().Any(i => i.ToString()!.Contains(Tr.Text("theme.mode_light"))));
-                themeCombo.SelectedIndex = 1; // light
+                var modes = TestUi.Find<RadioButton>(window).Where(r => r.GroupName == "ThemeMode").ToArray();
+                CollectionAssert.AreEqual(new[] { "dark", "light", "system", "custom" }, modes.Select(m => (string)m.Tag).ToArray());
+                Assert.IsTrue(modes[0].IsChecked == true);
+                Assert.IsFalse(TestUi.Find<Button>(window).Any(b => b.Content is string text &&
+                    (text == Tr.Text("theme.copy") || text == Tr.Text("theme.copy_dark") || text == Tr.Text("theme.copy_light"))));
+                string lightBg = Appearance.Themes["light"].Colors["bg"];
+                modes[1].IsChecked = true;
                 window.UpdateLayout();
+                Assert.AreEqual(lightBg, ((System.Windows.Media.SolidColorBrush)Appearance.Brush("bg")).Color.ToString().Replace("#FF", "#"), true, "Light previews at once.");
+                Assert.AreEqual("dark", SettingsStore.Current.Theme, "A preview saves nothing.");
+                Assert.IsTrue(apply.IsEnabled);
                 apply.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
                 window.UpdateLayout();
+                Assert.AreEqual("light", SettingsStore.Current.Theme);
                 TestUi.Capture(window, "settings-light-theme");
 
-                // Select custom theme and verify the custom colors card expands.
-                themeCombo.SelectedIndex = 3; // custom
+                // Custom opens the colors card, whose preset list holds all eight presets.
+                modes[3].IsChecked = true;
+                window.UpdateLayout();
+                var presets = TestUi.Find<ComboBox>(window).Single(c => c.IsVisible && c.Items.Cast<object>().FirstOrDefault()?.ToString()?.Contains(Appearance.Presets.First().Value.Name) == true);
+                Assert.AreEqual(8, presets.Items.Count);
+                presets.SelectedIndex = 0;
                 window.UpdateLayout();
                 TestUi.Capture(window, "settings-light-custom");
             }
             finally { window.Close(); }
+            Assert.AreEqual("light", Appearance.Applied.Theme, "Closing without applying puts the applied theme back.");
 
-            // MainWindow status bar badge reflects UnlockHousingLimits without shifting the header.
+            // A preview that is cancelled leaves the saved settings and the shown theme as they were.
+            var cancelled = TestUi.Hidden(new SettingsWindow(page: "theme", settings: SettingsStore.Current, onApply: s => { SettingsStore.Save(s); Appearance.Apply(s); }));
+            cancelled.Show();
+            try
+            {
+                cancelled.UpdateLayout();
+                TestUi.Find<RadioButton>(cancelled).Single(r => (string)r.Tag == "dark").IsChecked = true;
+                cancelled.UpdateLayout();
+                Assert.AreEqual("dark", Appearance.Applied.Theme);
+            }
+            finally { cancelled.Close(); }
+            Assert.AreEqual("light", Appearance.Applied.Theme, "Cancel reverts the preview.");
+            Assert.AreEqual("light", SettingsStore.Current.Theme);
+
+            // MainWindow status bar badge names each unlocked feature, and Limit Unlock off hides it with the features' choices kept.
             using var session = new UiSession();
             var badge = (Button)session.Window.FindName("LimitsBadge");
             Assert.AreEqual(Visibility.Visible, badge.Visibility);
+            StringAssert.Contains((string)badge.ToolTip, Tr.Text("settings.housing_limits_group"));
+            foreach (string group in new[] { "settings.quest_recovery_group", "settings.worker_limit_group", "settings.unique_companions_group",
+                "settings.resident_limits_group", "settings.bag_limits_group" })
+                StringAssert.Contains((string)badge.ToolTip, Tr.Text(group));
+            Assert.IsTrue(session.Model.QuestRecoveryUnlocked);
             SettingsStore.Save(SettingsStore.Current with { UnlockHousingLimits = false });
             Appearance.Apply(SettingsStore.Current);
+            Assert.AreEqual(Visibility.Visible, badge.Visibility);
+            Assert.IsFalse(((string)badge.ToolTip).Contains(Tr.Text("settings.housing_limits_group")));
+            SettingsStore.Save(SettingsStore.Current with { UnlockLimits = false });
+            Appearance.Apply(SettingsStore.Current);
             Assert.AreEqual(Visibility.Collapsed, badge.Visibility);
+            Assert.IsFalse(session.Model.QuestRecoveryUnlocked);
         }
         finally
         {

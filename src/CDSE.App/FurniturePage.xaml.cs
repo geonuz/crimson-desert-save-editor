@@ -60,7 +60,7 @@ public partial class FurniturePage : UserControl
         IsVisibleChanged += (_, _) =>
         {
             if (!IsVisible) return;
-            PictureColumn.Visibility = SettingsStore.Current.ShowIcons ? Visibility.Visible : Visibility.Collapsed;
+            PictureColumn.Visibility = Appearance.Applied.ShowIcons ? Visibility.Visible : Visibility.Collapsed;
             // A table wider than its side narrows its columns to their minimum: keep the whole picture.
             PictureColumn.MinWidth = (double)FindResource("PictureSize") + 8;
             Ui.FitAutoColumns(Rows);

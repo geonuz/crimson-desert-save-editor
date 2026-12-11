@@ -203,11 +203,7 @@ Copyright in *Crimson Desert* and all game assets and data belongs to **Pearl Ab
 ## Credits
 
 - **[NattKh](https://github.com/NattKh/CRIMSON-DESERT-SAVE-EDITOR-AND-GAME-MODS)** — Original editor and CrimsonSaveEditor 2.1.0, on which CDSE builds.
-- **jacobdyoung20-tech / jkiip** — Community updates to Save Editor v1.17–v11.
-- **gek** — Original Qt desktop editor and save encryption/decryption work.
 - **potter4208467 / Potter420 & crimson_rs contributors** — Rust parsing and archive tools (archive reader derived from `crimson-rs`; MIT notice credits Tommy Tran).
-- **LukeFZ** — `pycrimson` utilities and binary/archive analysis.
-- **Tooltip** — Companion name parsing and renaming.
 - **Pretendard** — Kil Hyung-jin (orioncactus). **Rajdhani** — Indian Type Foundry. Both fonts are under the SIL Open Font License 1.1.
 
 Built with **.NET / WPF**, **CommunityToolkit.Mvvm**, **K4os.Compression.LZ4**, **Magick.NET**, and **LZ4**. Third-party notices are included in `licenses/` and **Settings → About**.

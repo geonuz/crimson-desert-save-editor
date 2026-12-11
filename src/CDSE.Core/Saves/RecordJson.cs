@@ -60,7 +60,7 @@ public sealed partial class SaveDocument
         bool signed = type.StartsWith("int", StringComparison.Ordinal);
         return b.Length switch
         {
-            1 => JsonValue.Create(signed ? (sbyte)b[0] : b[0]),
+            1 => signed ? JsonValue.Create((sbyte)b[0]) : JsonValue.Create(b[0]),
             2 => signed ? JsonValue.Create(BinaryPrimitives.ReadInt16LittleEndian(b)) : JsonValue.Create(BinaryPrimitives.ReadUInt16LittleEndian(b)),
             4 => signed ? JsonValue.Create(BinaryPrimitives.ReadInt32LittleEndian(b)) : JsonValue.Create(BinaryPrimitives.ReadUInt32LittleEndian(b)),
             8 => signed ? JsonValue.Create(BinaryPrimitives.ReadInt64LittleEndian(b)) : JsonValue.Create(BinaryPrimitives.ReadUInt64LittleEndian(b)),

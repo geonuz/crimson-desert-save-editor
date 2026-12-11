@@ -25,7 +25,21 @@ public sealed record EditorSettings
     public bool AutoGameFolder { get; init; } = true;
     public Dictionary<string, string> CustomThemeColors { get; init; } = [];
     public string[] RecentSaveFiles { get; init; } = [];
+    // Limit Unlock: the master switch, then one switch per feature it unlocks. Turning the master off keeps the features' own choices.
+    public bool UnlockLimits { get; init; }
     public bool UnlockHousingLimits { get; init; }
+    public bool UnlockQuestRecovery { get; init; }
+    public bool UnlockWorkerLimit { get; init; }
+    public bool UnlockUniqueCompanions { get; init; }
+    public bool UnlockResidentLimits { get; init; }
+    public bool UnlockBagLimits { get; init; }
+    [JsonIgnore] public bool HousingLimitsUnlocked => UnlockLimits && UnlockHousingLimits;
+    [JsonIgnore] public bool QuestRecoveryUnlocked => UnlockLimits && UnlockQuestRecovery;
+    [JsonIgnore] public bool WorkerLimitUnlocked => UnlockLimits && UnlockWorkerLimit;
+    [JsonIgnore] public bool UniqueCompanionsUnlocked => UnlockLimits && UnlockUniqueCompanions;
+    [JsonIgnore] public bool ResidentLimitsUnlocked => UnlockLimits && UnlockResidentLimits;
+    [JsonIgnore] public bool BagLimitsUnlocked => UnlockLimits && UnlockBagLimits;
+    [JsonIgnore] public bool AnyLimitUnlocked => HousingLimitsUnlocked || QuestRecoveryUnlocked || WorkerLimitUnlocked || UniqueCompanionsUnlocked || ResidentLimitsUnlocked || BagLimitsUnlocked;
     public BackupMode BackupBeforeSave { get; init; } = BackupMode.Ask;
     public int BackupRetention { get; init; } = 10;
     public bool MirrorLocalBackups { get; init; } = true;
@@ -52,9 +66,14 @@ public static class SettingsStore
     {
         try
         {
-            var value = JsonSerializer.Deserialize<EditorSettings>(File.ReadAllBytes(path), json) ?? new();
+            byte[] bytes = File.ReadAllBytes(path);
+            var value = JsonSerializer.Deserialize<EditorSettings>(bytes, json) ?? new();
+            // Settings from before Limit Unlock had only the housing switch, which then unlocked on its own.
+            using var document = JsonDocument.Parse(bytes);
+            bool legacy = value.UnlockHousingLimits && document.RootElement.ValueKind == JsonValueKind.Object && !document.RootElement.TryGetProperty("unlock_limits", out _);
             return value with
             {
+                UnlockLimits = value.UnlockLimits || legacy,
                 Language = value.Language ?? "en",
                 Theme = Appearance.NormalizeTheme(value.Theme),
                 SaveRoot = value.SaveRoot ?? "", AdditionalSaveRoot = value.AdditionalSaveRoot ?? "", GameInstallPath = value.GameInstallPath ?? "",
@@ -160,8 +179,13 @@ public static class Appearance
     }
     public static bool GetRowNumbers(DependencyObject target) => (bool)target.GetValue(RowNumbersProperty);
     public static void SetRowNumbers(DependencyObject target, bool value) => target.SetValue(RowNumbersProperty, value);
-    public static readonly Dictionary<string, ThemeDefinition> Themes = JsonSerializer.Deserialize<Dictionary<string, ThemeDefinition>>(
+    /// <summary>Every palette in ui_themes.json, in file order: the two CDSE themes, then the presets a custom theme can start from.</summary>
+    public static readonly Dictionary<string, ThemeDefinition> Presets = JsonSerializer.Deserialize<Dictionary<string, ThemeDefinition>>(
         File.ReadAllBytes(Path.Combine(CatalogFiles.Resources, "data/ui_themes.json")), new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
+    /// <summary>The theme modes with a palette of their own; a custom theme starts from one of <see cref="Presets"/>.</summary>
+    public static readonly Dictionary<string, ThemeDefinition> Themes = new() { ["dark"] = Presets["dark"], ["light"] = Presets["light"] };
+    /// <summary>The settings last shown, which a Settings preview may differ from <see cref="SettingsStore.Current"/>.</summary>
+    public static EditorSettings Applied { get; private set; } = SettingsStore.Current;
     public static event Action? Changed;
     private static bool watchingSystemTheme;
     public static string NormalizeTheme(string? theme) => theme is "dark" or "light" or "system" or "custom" ? theme : "dark";
@@ -200,21 +224,34 @@ public static class Appearance
         var colors = new Dictionary<string, string>(Themes.GetValueOrDefault(resolved, Themes["dark"]).Colors);
         if (resolved == "custom")
         {
-            // A custom accent carries the brand marks too, so they never clash with it.
-            if (settings.CustomThemeColors.TryGetValue("accent", out var accent) && ValidColor(accent) && !accent.Equals(colors["accent"], StringComparison.OrdinalIgnoreCase))
-                foreach (string brand in new[] { "brand", "brand_end", "brand_text" }) colors.Remove(brand);
-            foreach (var (key, value) in settings.CustomThemeColors)
-                if (colors.ContainsKey(key) && ValidColor(value)) colors[key] = value;
+            var custom = settings.CustomThemeColors;
+            // A custom accent without brand colors of its own carries the brand marks too, so they never clash with it.
+            bool ownBrand = custom.TryGetValue("brand", out var brand) && ValidColor(brand);
+            if (!ownBrand && custom.TryGetValue("accent", out var accent) && ValidColor(accent) && !accent.Equals(colors["accent"], StringComparison.OrdinalIgnoreCase))
+                foreach (string key in new[] { "brand", "brand_end", "brand_text" }) colors.Remove(key);
+            foreach (var (key, value) in custom)
+                if ((colors.ContainsKey(key) || key is "brand" or "brand_end" or "brand_text" or "hover") && ValidColor(value)) colors[key] = value;
         }
-        // The custom editor saves every key it was shown, brand ones included; an accent change above dropped them first.
-        // Only the CDSE themes name brand colors and a hover surface; the others take them from their accent and selection.
+        Complete(colors);
+        return colors;
+    }
+    /// <summary>A preset's whole palette, as the custom colors editor starts from it.</summary>
+    public static Dictionary<string, string> PresetPalette(string key)
+    {
+        var colors = new Dictionary<string, string>(Presets.GetValueOrDefault(key, Presets["dark"]).Colors);
+        Complete(colors);
+        return colors;
+    }
+    // Only the CDSE themes name brand colors and a hover surface; the others take them from their accent and selection.
+    private static void Complete(Dictionary<string, string> colors)
+    {
         if (!colors.ContainsKey("brand")) { colors["brand"] = colors["accent"]; colors["brand_end"] = colors["accent"]; colors["brand_text"] = colors["accent_text"]; }
         colors.TryAdd("brand_end", colors["brand"]); colors.TryAdd("brand_text", colors["accent_text"]); colors.TryAdd("hover", colors["selected"]);
-        return colors;
     }
     public static bool ValidColor(string text) => text is { Length: 7 } && text[0] == '#' && text.Skip(1).All(Uri.IsHexDigit);
     public static void Apply(EditorSettings settings)
     {
+        Applied = settings;
         var resources = Application.Current.Resources;
         var palette = Palette(settings);
         foreach (var (key, value) in palette)

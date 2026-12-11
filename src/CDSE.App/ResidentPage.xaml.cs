@@ -39,11 +39,12 @@ public partial class ResidentPage : UserControl
         IsVisibleChanged += (_, _) =>
         {
             if (!IsVisible) return;
-            PictureColumn.Visibility = SettingsStore.Current.ShowIcons ? Visibility.Visible : Visibility.Collapsed;
+            PictureColumn.Visibility = Appearance.Applied.ShowIcons ? Visibility.Visible : Visibility.Collapsed;
             PictureColumn.MinWidth = (double)FindResource("PictureSize") + 8;
             Refresh();
         };
         Ui.Follow(this, nameof(MainViewModel.Companions), Refresh);
+        Ui.Follow(this, nameof(MainViewModel.ResidentLimitsUnlocked), Refresh);
     }
     private void Refresh()
     {
@@ -64,7 +65,7 @@ public partial class ResidentPage : UserControl
             Tr.Format("resident.capacity", ("count", counted.ToString("N0")), ("limit", SaveDocument.ResidentLimit.ToString("N0")), ("unique", unique.ToString("N0")));
         // A new one stands where the last one does, so the game must have put one there first.
         string? block = Model.Companions is null ? "ui.load_prompt" : !Model.CanAddTo(Group) ? Keys + ".first"
-            : SaveDocument.CompanionChoices(Group, Model.Companions).Length == 0 ? Keys + ".full" : null;
+            : SaveDocument.CompanionChoices(Group, Model.Companions, SettingsStore.Current.ResidentLimitsUnlocked).Length == 0 ? Keys + ".full" : null;
         Add.IsEnabled = block is null;
         Add.ToolTip = Tr.Text(block ?? Keys + ".add_hint");
         // Why nothing can be added holds for the whole tab: red when the game has to put one there first, blue when it is full.
@@ -93,16 +94,17 @@ public partial class ResidentPage : UserControl
     private void OnSearch(object sender, TextChangedEventArgs e) => (typing ??= new(() => { if (DataContext is MainViewModel) Filter(); })).Restart(sender);
     private void OnSelect(object sender, SelectionChangedEventArgs e) => Select();
     // The kinds the game takes in as items (a unique one once); the internal name tells apart kinds that share a name.
-    private ItemSearchWindow Picker() => new(SaveDocument.CompanionChoices(Group, Model.Companions ?? []).Select(k =>
+    private ItemSearchWindow Picker(bool allowOverLimit) => new(SaveDocument.CompanionChoices(Group, Model.Companions ?? [], allowOverLimit).Select(k =>
     {
         var text = CharacterText.Get(k);
         return new ItemSearchWindow.Choice(k, text.Name, text.InternalName.Replace("Animal_", "").Replace('_', ' '), text.InternalName, key => ResidentRow.Image(key, 96));
     }).OrderBy(c => c.Name, StringComparer.CurrentCulture).ToArray(), Tr.Text(Keys + ".pick"), Tr.Text(Keys + ".pick_hint"), Tr.Text("Internal Name"));
     private async void OnAdd(object sender, RoutedEventArgs e)
     {
-        var dialog = Picker(); dialog.Owner = Window.GetWindow(this);
+        bool allowOverLimit = SettingsStore.Current.ResidentLimitsUnlocked;
+        var dialog = Picker(allowOverLimit); dialog.Owner = Window.GetWindow(this);
         if (dialog.ShowDialog() != true || dialog.SelectedKey is not uint key) return;
-        await Model.AddCompanionAsync(key);
+        await Model.AddCompanionAsync(key, allowOverLimit);
         // Show the new one, which the game lists last.
         Rows.SelectedItem = Rows.Items.Cast<ResidentRow>().LastOrDefault(r => r.Record.Key == key);
         if (Rows.SelectedItem is { } row) Rows.ScrollIntoView(row);

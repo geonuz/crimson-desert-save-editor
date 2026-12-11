@@ -141,12 +141,21 @@ public sealed partial class SaveDocument
 
     // Matthias joins through a quest, not a festival: he is in every DLC save, with equipment.
     private const uint QuestGuestWorker = 50901;
-    /// <summary>Grey-0 and the NPCs a festival recruits (MercenaryInfo 73, Mercenary_GuestWorker) can be added and removed.</summary>
-    public static bool IsWorker(uint key) => key == RobotWorker || key != QuestGuestWorker && CompanionTypes.Shared.Characters.GetValueOrDefault(key) == 73;
-    /// <summary>Workers an addition can create: Grey-0 any number of times, each recruitable NPC once.</summary>
-    public static uint[] WorkerChoices(IEnumerable<Companion> roster)
+    /// <summary>How many festival recruits a camp hires at most (the game stops offering them at 100); Grey-0 does not count.</summary>
+    public const int GuestWorkerLimit = 100;
+    /// <summary>An NPC a festival recruits (MercenaryInfo 73, Mercenary_GuestWorker).</summary>
+    public static bool IsGuestWorker(uint key) => key != QuestGuestWorker && CompanionTypes.Shared.Characters.GetValueOrDefault(key) == 73;
+    /// <summary>Grey-0 and the NPCs a festival recruits can be added and removed.</summary>
+    public static bool IsWorker(uint key) => key == RobotWorker || IsGuestWorker(key);
+    /// <summary>The festival recruits in the roster, which <see cref="GuestWorkerLimit"/> counts.</summary>
+    public static int GuestWorkerCount(IEnumerable<Companion> roster) => roster.Count(c => IsGuestWorker(c.Key));
+    /// <summary>Workers an addition can create: Grey-0 any number of times, each recruitable NPC once while fewer than
+    /// <see cref="GuestWorkerLimit"/> are hired, or past it when <paramref name="allowOverLimit"/>.</summary>
+    public static uint[] WorkerChoices(IEnumerable<Companion> roster, bool allowOverLimit = false)
     {
-        var present = roster.Select(c => c.Key).ToHashSet();
+        var all = roster as IReadOnlyCollection<Companion> ?? roster.ToArray();
+        if (!allowOverLimit && GuestWorkerCount(all) >= GuestWorkerLimit) return [RobotWorker];
+        var present = all.Select(c => c.Key).ToHashSet();
         // Festivals are DLC content, so a game without the DLC is offered Grey-0 only.
         return [RobotWorker, .. CompanionTypes.Shared.Characters.Keys.Where(k => !DlcContent.Hidden && k != RobotWorker && IsWorker(k) && !present.Contains(k)).Order()];
     }
@@ -172,7 +181,7 @@ public sealed partial class SaveDocument
         !IsWorker(worker.Key) ? "quest"
         : detail?.Workplace is not null ? "workplace"
         : factionWorkers.Contains(worker.Number) ? "spawn" : null;
-    public Companion[] AddWorker(uint key) => EditWorkers(key, null);
+    public Companion[] AddWorker(uint key, bool allowOverLimit = false) => EditWorkers(key, null, allowOverLimit);
     public Companion[] RemoveWorker(Companion worker) => EditWorkers(0, worker);
 
     // A pet's record is a recruit's record plus where it stands (90 of 96 pets in eight saves hold nothing else but worn pet
@@ -186,11 +195,12 @@ public sealed partial class SaveDocument
         CompanionTypes.Shared.Group((uint)r.ChildFields.Named("_characterKey").Scalar(blob, "CharacterKey", 4)) == group &&
         SpawnFields.All(n => r.ChildFields.Named(n) is { Present: true, MetaKind: 0 or 2 }));
     public bool CanAddPets => CanAddWorkers && Home("pet") is not null;
-    /// <summary>Pets an addition can create: any kind, one the game has one of only while not in the roster; DLC ones only with the DLC.</summary>
-    public static uint[] PetChoices(IEnumerable<Companion> roster)
+    /// <summary>Pets an addition can create: any kind, one the game has one of only while not in the roster (or again when
+    /// <paramref name="allowOverLimit"/>); DLC ones only with the DLC.</summary>
+    public static uint[] PetChoices(IEnumerable<Companion> roster, bool allowOverLimit = false)
     {
         var present = roster.Select(c => c.Key).ToHashSet();
-        return CompanionTypes.Shared.Characters.Keys.Where(k => CompanionTypes.Shared.Group(k) == "pet" && CompanionTypes.Shared.Repeats(k, present) &&
+        return CompanionTypes.Shared.Characters.Keys.Where(k => CompanionTypes.Shared.Group(k) == "pet" && (allowOverLimit || CompanionTypes.Shared.Repeats(k, present)) &&
             !(DlcContent.Hidden && DlcContent.Shared.Characters.Contains(k))).Order().ToArray();
     }
     /// <summary>How many fish the pond, or insects the enclosure, holds besides the unique ones (the game shows n / 30; user, 2.06.00).</summary>
@@ -204,15 +214,17 @@ public sealed partial class SaveDocument
         return (mine.Length - unique, unique);
     }
     /// <summary>Fish the pond or insects the enclosure can take: the kinds the game takes in as items, a kind as often as wanted until
-    /// the limit, a unique one once and outside the limit; DLC ones only with the DLC.</summary>
-    public static uint[] ResidentChoices(string group, IEnumerable<Companion> roster)
+    /// the limit, a unique one once and outside the limit; DLC ones only with the DLC. <paramref name="allowOverLimit"/> lifts the
+    /// limit and lets a unique one in again.</summary>
+    public static uint[] ResidentChoices(string group, IEnumerable<Companion> roster, bool allowOverLimit = false)
     {
-        var present = roster.Select(c => c.Key).ToHashSet();
-        bool full = ResidentCount(group, roster).Counted >= ResidentLimit;
-        return CompanionTypes.Shared.Residents.Where(p => CompanionTypes.Shared.Group(p.Key) == group && (p.Value.Unique ? !present.Contains(p.Key) : !full) &&
+        var all = roster as IReadOnlyCollection<Companion> ?? roster.ToArray();
+        var present = all.Select(c => c.Key).ToHashSet();
+        bool full = !allowOverLimit && ResidentCount(group, all).Counted >= ResidentLimit;
+        return CompanionTypes.Shared.Residents.Where(p => CompanionTypes.Shared.Group(p.Key) == group && (p.Value.Unique ? allowOverLimit || !present.Contains(p.Key) : !full) &&
             !(DlcContent.Hidden && DlcContent.Shared.Characters.Contains(p.Key))).Select(p => p.Key).Order().ToArray();
     }
-    public Companion[] AddPet(uint key) => AddResident(key, "pet", PetChoices(ReadCompanions()));
+    public Companion[] AddPet(uint key, bool allowOverLimit = false) => AddResident(key, "pet", PetChoices(ReadCompanions(), allowOverLimit));
     private Companion[] AddResident(uint key, string group, uint[] choices)
     {
         var before = ReadCompanions();
@@ -255,13 +267,15 @@ public sealed partial class SaveDocument
 
     // Grey-0 robots and festival recruits hold only their key, number, pay times and flags. Only FactionSaveData names them
     // elsewhere (workplace operators, camp spawns), so an addition, or a removal of one it does not name, touches only this list.
-    private Companion[] EditWorkers(uint add, Companion? remove)
+    private Companion[] EditWorkers(uint add, Companion? remove, bool allowOverLimit = false)
     {
         var before = ReadCompanions();
         if (remove is not null && (!IsWorker(remove.Key) || !before.Contains(remove)))
             throw new InvalidOperationException("The mercenary selection changed. Load the save again.");
         if (remove is null && (!IsWorker(add) || add != RobotWorker && before.Any(c => c.Key == add)))
             throw new InvalidOperationException("This character cannot be added or is already in the roster.");
+        if (remove is null && !allowOverLimit && IsGuestWorker(add) && GuestWorkerCount(before) >= GuestWorkerLimit)
+            throw new InvalidOperationException("The guest worker limit has been reached.");
         if (remove is null) DlcContent.Refuse(add != RobotWorker);
         if (!MercenaryList(blob, Layout).Present) throw new InvalidOperationException("This save has no companion list yet.");
         if (remove is null)

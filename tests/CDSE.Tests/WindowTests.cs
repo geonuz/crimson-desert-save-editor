@@ -200,6 +200,11 @@ public sealed class WindowTests
                 CollectionAssert.AreEqual(new object[] { fileMenu, viewMenu, helpMenu }, menu.Items.Cast<object>().ToArray());
                 Assert.IsTrue(viewMenu.Items.Count < 15, "ViewMenu must not list all 24 pages.");
                 Assert.IsNull(window.FindName("IconsToggle"));
+                // Reload lives on the toolbar and page help in View, so neither repeats in File or Help.
+                bool Lists(MenuItem parent, string header) => parent.Items.OfType<MenuItem>().Any(m => Equals(m.Header, header));
+                Assert.IsFalse(Lists(fileMenu, "menu.reload") || Lists(fileMenu, Tr.Text("Reload")));
+                Assert.IsFalse(Lists(helpMenu, "menu.page_help"));
+                Assert.IsNotNull(window.FindName("HelpPanelMenuItem"));
 
                 var titleText = (TextBlock)window.FindName("TitleDocumentText");
                 Assert.AreEqual("CDSE", titleText.Text);
@@ -271,5 +276,54 @@ public sealed class WindowTests
             SettingsStore.Save(old);
             Appearance.Apply(old);
         }
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void AboutLicensesListCdseFirstAndLeaveTheIndexOut()
+    {
+        using var temp = new TempFolder();
+        File.WriteAllText(Path.Combine(temp.Root, "LICENSE"), "MIT");
+        File.WriteAllText(Path.Combine(temp.Root, "LICENSES.md"), "index");
+        File.WriteAllText(Path.Combine(temp.Root, "Rajdhani-OFL.txt"), "ofl");
+        File.WriteAllText(Path.Combine(temp.Root, "crimson-rs-MIT.txt"), "mit");
+        File.WriteAllText(Path.Combine(temp.Root, "Zeta.txt"), "other");
+        var licenses = AboutWindow.Licenses(temp.Root);
+        CollectionAssert.AreEqual(new[] { "CDSE (MIT)", "crimson-rs (MIT)", "Rajdhani (SIL OFL 1.1)", "Zeta" }, licenses.Select(l => l.Label).ToArray());
+        Assert.AreEqual(Path.Combine(temp.Root, "LICENSE"), licenses[0].FullPath);
+    }
+
+    [STATestMethod]
+    [TestCategory("UI")]
+    public void AboutWindowShowsBrandCreditsAndMonospacedLicenses()
+    {
+        TestUi.EnsureApp();
+        var window = TestUi.Hidden(new AboutWindow());
+        window.Show();
+        try
+        {
+            window.UpdateLayout();
+            var texts = TestUi.Find<TextBlock>(window).Select(t => t.Text).ToArray();
+            CollectionAssert.Contains(texts, "CDSE");
+            CollectionAssert.Contains(texts, "Crimson Desert Save Editor");
+            Assert.IsTrue(texts.Any(t => t.StartsWith("v", StringComparison.Ordinal) && char.IsDigit(t.ElementAtOrDefault(1))), "The header shows the version.");
+            foreach (string removed in new[] { "jacobdyoung20-tech", "LukeFZ", "Tooltip" })
+                Assert.IsFalse(Tr.Text("about.credits").Contains(removed), removed);
+            TestUi.Capture(window, "about-credits");
+
+            var tabs = TestUi.Find<TabControl>(window).Single();
+            tabs.SelectedIndex = 1;
+            window.UpdateLayout();
+            var selector = TestUi.Find<ComboBox>(window).Single();
+            var first = (AboutWindow.LicenseEntry)selector.Items[0];
+            Assert.AreEqual("CDSE (MIT)", first.Label);
+            Assert.IsFalse(selector.Items.Cast<AboutWindow.LicenseEntry>().Any(l => l.FullPath.EndsWith("LICENSES.md", StringComparison.OrdinalIgnoreCase)));
+            var notice = TestUi.Find<TextBox>(window).Single();
+            Assert.AreEqual("Consolas", notice.FontFamily.Source);
+            Assert.IsTrue(notice.IsReadOnly);
+            Assert.IsTrue(notice.Text.Length > 0);
+            TestUi.Capture(window, "about-licenses");
+        }
+        finally { window.Close(); }
     }
 }

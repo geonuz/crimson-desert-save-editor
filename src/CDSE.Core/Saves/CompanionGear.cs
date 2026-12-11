@@ -15,12 +15,12 @@ public sealed partial class SaveDocument
 
     /// <summary>The kinds of a group an addition can create: any kind, one the game has one of (<see cref="CompanionTypes.Single"/>)
     /// only while not in the roster; DLC ones only with the DLC.</summary>
-    public static uint[] CompanionChoices(string group, IEnumerable<Companion> roster)
+    public static uint[] CompanionChoices(string group, IEnumerable<Companion> roster, bool allowOverLimit = false)
     {
-        if (group == "pet") return PetChoices(roster);
-        if (group is "fish" or "insect") return ResidentChoices(group, roster);
+        if (group == "pet") return PetChoices(roster, allowOverLimit);
+        if (group is "fish" or "insect") return ResidentChoices(group, roster, allowOverLimit);
         var present = roster.Select(c => c.Key).ToHashSet();
-        return GearCatalog.Shared.Addable.GetValueOrDefault(group, []).Where(k => k != StoryShip && CompanionTypes.Shared.Repeats(k, present)
+        return GearCatalog.Shared.Addable.GetValueOrDefault(group, []).Where(k => k != StoryShip && (allowOverLimit || CompanionTypes.Shared.Repeats(k, present))
             && !(DlcContent.Hidden && DlcContent.Shared.Characters.Contains(k))).ToArray();
     }
     // The story opens wagons and ships, so a save has to have one first; a pet, fish or insect stands where one already does.
@@ -29,13 +29,13 @@ public sealed partial class SaveDocument
 
     /// <summary>Adds a pet or mount. A mount starts as one never called out: the record of a recruit and, for a ship, the gear it
     /// comes with, which is what saves hold for such mounts; a pet also takes a place to stand (see AddPet).</summary>
-    public Companion[] AddCompanion(uint key)
+    public Companion[] AddCompanion(uint key, bool allowOverLimit = false)
     {
         string group = CompanionTypes.Shared.Group(key);
-        if (group == "pet") return AddPet(key);
-        if (group is "fish" or "insect") return AddResident(key, group, ResidentChoices(group, ReadCompanions()));
+        if (group == "pet") return AddPet(key, allowOverLimit);
+        if (group is "fish" or "insect") return AddResident(key, group, ResidentChoices(group, ReadCompanions(), allowOverLimit));
         var before = ReadCompanions();
-        if (!CompanionChoices(group, before).Contains(key)) throw new InvalidOperationException("This character cannot be added or is already in the roster.");
+        if (!CompanionChoices(group, before, allowOverLimit).Contains(key)) throw new InvalidOperationException("This character cannot be added or is already in the roster.");
         if (!CanAddTo(group)) throw new InvalidOperationException("This save's format has no room for a new mount yet. Get one in the game first.");
         var gear = GearCatalog.Shared.Comes.GetValueOrDefault(key, []).Select(k => (Slot: Enumerable.Range(0, GearCatalog.Shared.SlotsOf(key).Length).Single(s => GearCatalog.Shared.CanWear(key, s, k)), Key: k)).OrderBy(g => g.Slot).ToArray();
         ulong[] numbers = NewNumbers(1 + gear.Length);

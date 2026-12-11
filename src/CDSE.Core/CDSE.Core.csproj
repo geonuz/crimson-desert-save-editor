@@ -12,6 +12,7 @@
     <EmbeddedResource Include="../../resources/data/learn_sources.json" LogicalName="LearnSources.json" />
     <EmbeddedResource Include="../../resources/data/challenge_catalog.json" LogicalName="Challenges.json" />
     <EmbeddedResource Include="../../resources/data/challenge_completion.json" LogicalName="ChallengeCompletion.json" />
+    <EmbeddedResource Include="../../resources/data/quest_catalog.json" LogicalName="QuestCatalog.json" />
     <EmbeddedResource Include="../../resources/data/skills.json" LogicalName="Skills.json" />
     <EmbeddedResource Include="../../resources/data/max_enchant_map.json" LogicalName="MaxEnchant.json" />
     <EmbeddedResource Include="../../resources/data/item_names.json" LogicalName="ItemCatalog.json" />

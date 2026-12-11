@@ -81,12 +81,7 @@ public partial class MainViewModel
             if (Knowledge is not null || Fishing is not null || Map is not null)
                 UpdateKnowledgeViews(Skills?.Levels ?? await Task.Run(() => document!.ReadKnowledge()));
         }
-        if (changed.Contains("QuestSaveData") && (Challenges is not null || Map is not null))
-        {
-            var progress = await Task.Run(() => document!.ReadChallenges());
-            if (Challenges is not null) Challenges = progress;
-            if (Map is not null) Map = Map with { Progress = progress };
-        }
+        if (changed.Contains("QuestSaveData")) await ReadQuestProgressAsync();
         if (Fishing is not null && changed.Contains("ContentsMiscSaveData")) Fishing = await Task.Run(() => document!.ReadFishing());
         if (Map is not null && (changed.Contains("FogSaveData") || changed.Contains("DiscoveredLevelGimmickSceneObjectSaveData"))) Map = await Task.Run(() => document!.ReadMap());
         if (Companions is not null && changed.Contains("MercenaryClanSaveData")) Companions = await Task.Run(() => document!.ReadCompanions());

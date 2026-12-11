@@ -21,11 +21,11 @@ public sealed partial class SettingsWindow
         var row = new DockPanel { Margin = new(0, 4, 0, 0) };
         var check = Ui.Button("menu.check_update", (_, _) =>
         {
-            if ((Owner as MainWindow)?.DataContext is MainViewModel model && model.CanUpdate)
+            if ((Owner as MainWindow)?.DataContext is MainViewModel model && !model.Busy)
                 model.CheckForUpdateCommand.Execute(null);
         });
         check.Margin = default;
-        Loaded += (_, _) => check.IsEnabled = AppUpdate.CanInstall && (Owner as MainWindow)?.DataContext is MainViewModel;
+        Loaded += (_, _) => check.IsEnabled = (Owner as MainWindow)?.DataContext is MainViewModel;
         DockPanel.SetDock(check, Dock.Right);
         row.Children.Add(check);
         versionSummary = new TextBlock { VerticalAlignment = VerticalAlignment.Center };

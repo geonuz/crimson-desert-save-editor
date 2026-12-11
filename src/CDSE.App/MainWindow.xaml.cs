@@ -293,12 +293,20 @@ public partial class MainWindow : Window
         }
         SetNavigationCollapsed(navigationCollapsed);
         ApplyShowIcons();
-        LimitsBadge.Visibility = SettingsStore.Current.UnlockHousingLimits ? Visibility.Visible : Visibility.Collapsed;
+        var settings = SettingsStore.Current;
+        LimitsBadge.Visibility = settings.AnyLimitUnlocked ? Visibility.Visible : Visibility.Collapsed;
+        string[] unlocked = new (bool On, string Key)[]
+        {
+            (settings.HousingLimitsUnlocked, "settings.housing_limits_group"), (settings.QuestRecoveryUnlocked, "settings.quest_recovery_group"),
+            (settings.WorkerLimitUnlocked, "settings.worker_limit_group"), (settings.UniqueCompanionsUnlocked, "settings.unique_companions_group"),
+            (settings.ResidentLimitsUnlocked, "settings.resident_limits_group"), (settings.BagLimitsUnlocked, "settings.bag_limits_group")
+        }.Where(f => f.On).Select(f => Tr.Text(f.Key)).ToArray();
+        LimitsBadge.ToolTip = Tr.Format("settings.limits_unlocked_tip", ("features", string.Join(", ", unlocked)));
         ((MainViewModel)DataContext).RefreshAppearance(true);
     }
     private void ApplyShowIcons()
     {
-        var visibility = SettingsStore.Current.ShowIcons ? Visibility.Visible : Visibility.Collapsed;
+        var visibility = Appearance.Applied.ShowIcons ? Visibility.Visible : Visibility.Collapsed;
         InventoryGrid.Columns[0].Visibility = DatabaseArea.Rows.Columns[0].Visibility = CompanionArea.Rows.Columns[0].Visibility = PetArea.Rows.Columns[0].Visibility =
             DyeArea.PictureColumn.Visibility = FishingArea.PictureColumn.Visibility = FurnitureArea.PictureColumn.Visibility =
             PondArea.PictureColumn.Visibility = InsectArea.PictureColumn.Visibility = visibility;
@@ -314,7 +322,12 @@ public partial class MainWindow : Window
     private void OnToggleHelp(object sender, RoutedEventArgs e) => ShowHelp(CurrentTopic(), toggle: true);
     private void OnToggleIcons(object sender, RoutedEventArgs e)
     {
-        try { SettingsStore.Save(SettingsStore.Current with { ShowIcons = !SettingsStore.Current.ShowIcons }); ApplyShowIcons(); }
+        try
+        {
+            var next = SettingsStore.Current with { ShowIcons = !SettingsStore.Current.ShowIcons };
+            SettingsStore.Save(next);
+            Appearance.Apply(next);
+        }
         catch (Exception error) when (error.IsFileError()) { ThemedMessageBox.Show(ErrorCodes.Describe(error)); }
     }
     private void OnToggleCompact(object sender, RoutedEventArgs e)

@@ -46,7 +46,7 @@ public partial class StorageFilter(string name, ushort? Bag = null, bool Other =
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(Label))] private int count;
     public string Label => $"{Name} ({Count:N0})";
 }
-public enum AppPage { Inventory, Repurchase, Equipment, Backups, Skills, Knowledge, Challenges, Fishing, Map, Companions, Friendship, Database, Pets, Management, FieldTime, Collection, MapFragments, MapEnvironment, Doctor, Housing, Dyes, Furniture, Pond, Insects }
+public enum AppPage { Inventory, Repurchase, Equipment, Backups, Skills, Knowledge, Challenges, Fishing, Map, Companions, Friendship, Database, Pets, Management, FieldTime, Collection, MapFragments, MapEnvironment, Doctor, Housing, Dyes, Furniture, Pond, Insects, MainQuests, FactionQuests }
 public static class AppPages
 {
     /// <summary>Every page in View menu order: its title key, which is also its help topic, and the name of its help text.</summary>
@@ -54,7 +54,8 @@ public static class AppPages
     [
         (AppPage.Inventory, "tab.inventory", "inventory"), (AppPage.Repurchase, "tab.repurchase", "repurchase"), (AppPage.Collection, "collection.title", "collection"), (AppPage.Database, "tab.database", "items_db"),
         (AppPage.Equipment, "tab.equipment", "equipment"), (AppPage.Skills, "skills.title", "skills"), (AppPage.Dyes, "dye.title", "dye"),
-        (AppPage.Knowledge, "tab.knowledge", "knowledge"), (AppPage.Challenges, "Challenges", "challenges"), (AppPage.Fishing, "tab.fishing", "fishing"),
+        (AppPage.Knowledge, "tab.knowledge", "knowledge"), (AppPage.MainQuests, "quest.main_title", "main_quests"), (AppPage.FactionQuests, "quest.faction_title", "faction_quests"),
+        (AppPage.Challenges, "Challenges", "challenges"), (AppPage.Fishing, "tab.fishing", "fishing"),
         (AppPage.Map, "map.group_places", "maps"), (AppPage.MapFragments, "map.group_fragments", "maps_fragments"), (AppPage.MapEnvironment, "map.group_environment", "maps_environment"),
         (AppPage.Companions, "companion.title", "companions"), (AppPage.Friendship, "npc.title", "npc"),
         (AppPage.Pets, "companion.pets", "pets"), (AppPage.Housing, "housing.title", "housing"), (AppPage.Management, "management.title", "management"), (AppPage.Furniture, "furniture.title", "furniture"),
@@ -106,7 +107,7 @@ public partial class MainViewModel : ObservableObject
     // Each section's tabs in display order.
     private static readonly AppPage[] ItemPages = [AppPage.Inventory, AppPage.Repurchase, AppPage.Collection, AppPage.Database];
     private static readonly AppPage[] CharacterPages = [AppPage.Equipment, AppPage.Skills, AppPage.Dyes];
-    private static readonly AppPage[] JournalPages = [AppPage.Knowledge, AppPage.Challenges, AppPage.Fishing];
+    private static readonly AppPage[] JournalPages = [AppPage.Knowledge, AppPage.MainQuests, AppPage.FactionQuests, AppPage.Challenges, AppPage.Fishing];
     private static readonly AppPage[] NpcPages = [AppPage.Companions, AppPage.Friendship];
     // A navigation entry opens its section at the tab last shown.
     public AppPage SectionPage(AppPage page) => page switch
@@ -187,7 +188,7 @@ public partial class MainViewModel : ObservableObject
             if (Quantity(QuantityText) is not ulong value) return Tr.Text("Enter a whole quantity from 1 to 999,999,999.");
             var effects = items.ToLookup(i => SaveDocument.EffectOf(i, value));
             int split = effects[QuantityEffect.Split].Count();
-            string space = split == 0 ? "" : "\n" + string.Join("\n", effects[QuantityEffect.Split].GroupBy(SaveDocument.CopyBag).Select(g => SpaceText(document.BagSpace(g.Key), g.Count() * (decimal)(value - 1))));
+            string space = split == 0 ? "" : "\n" + string.Join("\n", effects[QuantityEffect.Split].GroupBy(SaveDocument.CopyBag).Select(g => SpaceText(document.BagSpace(g.Key), g.Count() * (decimal)(value - 1), BagLimitsUnlocked)));
             if (items.Length > 1)
                 return Tr.Format("quantity.several", ("set", effects[QuantityEffect.Set].Count().ToString("N0")), ("split", split.ToString("N0")), ("refused", effects[QuantityEffect.Refused].Count().ToString("N0"))) + space;
             var item = items[0];
@@ -197,16 +198,22 @@ public partial class MainViewModel : ObservableObject
                 : stack > 1 ? Tr.Format("quantity.stack", ("max", stack.ToString("N0")), ("slots", SaveDocument.SlotsFor(item.Key, value).ToString("N0"))) : "";
         }
     }
-    internal static string SpaceText((decimal Used, int Total) space, decimal more) => Tr.Format("quantity.space", ("free", Math.Max(0, space.Total - space.Used).ToString("N0")), ("more", more.ToString("N0")))
-        + (space.Used + more > space.Total ? " " + Tr.Text("quantity.no_space") : "");
+    /// <summary>The bag's free slots and what an edit takes; past the game's slots it says whether Limit Unlock lets it through.</summary>
+    internal static string SpaceText((decimal Used, int Total) space, decimal more, bool allowOverLimit = false) => Tr.Format("quantity.space", ("free", Math.Max(0, space.Total - space.Used).ToString("N0")), ("more", more.ToString("N0")))
+        + (space.Used + more > space.Total ? " " + Tr.Text(allowOverLimit && space.Used + more <= ushort.MaxValue ? "quantity.over_space" : "quantity.no_space") : "");
     // What the quantity can be set on. Copies that do not fit their bag hold back the whole edit, so the button stays off.
     private InventoryItem[] QuantityTargets()
     {
         if (document is null || Quantity(QuantityText) is not ulong value) return [];
         var targets = SelectedItems().Where(i => SaveDocument.EffectOf(i, value) != QuantityEffect.Refused).ToArray();
         return targets.Where(i => SaveDocument.EffectOf(i, value) == QuantityEffect.Split).GroupBy(SaveDocument.CopyBag)
-            .All(g => document.BagSpace(g.Key) is var space && space.Used + (decimal)g.Count() * (value - 1) <= space.Total) ? targets : [];
+            .All(g => document.BagSpace(g.Key) is var space && space.Used + (decimal)g.Count() * (value - 1) <= (BagLimitsUnlocked ? ushort.MaxValue : space.Total)) ? targets : [];
     }
+    /// <summary>Limit Unlock and its switch for each limit are both on; Settings raises these when applied.</summary>
+    public bool WorkerLimitUnlocked => SettingsStore.Current.WorkerLimitUnlocked;
+    public bool UniqueCompanionsUnlocked => SettingsStore.Current.UniqueCompanionsUnlocked;
+    public bool ResidentLimitsUnlocked => SettingsStore.Current.ResidentLimitsUnlocked;
+    public bool BagLimitsUnlocked => SettingsStore.Current.BagLimitsUnlocked;
     [ObservableProperty] private ushort enchantLevel = 1;
     public IReadOnlyList<ushort> EnchantLevels { get; } = Enumerable.Range(1, 10).Select(i => (ushort)i).ToArray();
     [ObservableProperty] private ItemRow? selected;
@@ -309,7 +316,7 @@ public partial class MainViewModel : ObservableObject
         RevertCommand.NotifyCanExecuteChanged();
         LoadSkillsCommand.NotifyCanExecuteChanged();
         LoadKnowledgeCommand.NotifyCanExecuteChanged();
-        LoadChallengesCommand.NotifyCanExecuteChanged();
+        LoadChallengesCommand.NotifyCanExecuteChanged(); LoadQuestJournalCommand.NotifyCanExecuteChanged();
         LoadFishingCommand.NotifyCanExecuteChanged();
         LoadMapCommand.NotifyCanExecuteChanged(); LoadCompanionsCommand.NotifyCanExecuteChanged(); LoadFriendshipCommand.NotifyCanExecuteChanged(); RevealMapCommand.NotifyCanExecuteChanged();
         LoadManagementCommand.NotifyCanExecuteChanged(); LoadHousingCommand.NotifyCanExecuteChanged(); LoadFurnitureCommand.NotifyCanExecuteChanged(); LoadClockCommand.NotifyCanExecuteChanged();
@@ -392,7 +399,7 @@ public partial class MainViewModel : ObservableObject
             var shared = new SaveDocument.SharedReads();
             var challenges = Page("challenges", loaded.ReadChallenges);
             return (Skills: Page("skills", loaded.ReadSkills), Knowledge: Page("knowledge", loaded.ReadKnowledge), Records: Page("knowledge", loaded.ReadLearnRecords),
-                Challenges: challenges, Fishing: Page("fishing", loaded.ReadFishing), Map: Page("map", () => loaded.ReadMap(challenges)),
+                Challenges: challenges, Quests: Page("quests", loaded.ReadQuestJournal), Fishing: Page("fishing", loaded.ReadFishing), Map: Page("map", () => loaded.ReadMap(challenges)),
                 Companions: Page("companions", loaded.ReadCompanions), Friendship: Page("npc", loaded.ReadFriendship),
                 Management: Page("management", () => loaded.ReadManagement(shared)), Housing: Page("housing", () => loaded.ReadHousing(shared)), Clock: Page("time", loaded.ReadFieldTime), Collection: Page("collection", loaded.ReadCollection),
                 Furniture: Page("furniture", loaded.ReadFurniture));
@@ -400,8 +407,8 @@ public partial class MainViewModel : ObservableObject
         // The knowledge page reads the learn-from records when Knowledge changes, so they are set first.
         LearnRecords = pages.Records ?? new Dictionary<uint, uint>();
         collectionStale = false;
-        (Skills, Knowledge, Challenges, Fishing, Map, Companions, Friendship, Management, Housing, Clock, Collection, Furniture) =
-            (pages.Skills, pages.Knowledge, pages.Challenges, pages.Fishing, pages.Map, pages.Companions, pages.Friendship, pages.Management, pages.Housing, pages.Clock, pages.Collection, pages.Furniture);
+        (Skills, Knowledge, Challenges, QuestJournal, Fishing, Map, Companions, Friendship, Management, Housing, Clock, Collection, Furniture) =
+            (pages.Skills, pages.Knowledge, pages.Challenges, pages.Quests, pages.Fishing, pages.Map, pages.Companions, pages.Friendship, pages.Management, pages.Housing, pages.Clock, pages.Collection, pages.Furniture);
         return failed.Count > 0 ? " " + string.Join(" · ", failed) : "";
     }
 
@@ -416,7 +423,8 @@ public partial class MainViewModel : ObservableObject
         uint[] keys = selectedItems.Select(i => i.Key).ToArray();
         await EditAsync(Tr.Text("Validating changes…"), () => Join(Tr.Text("Set Stack"), quantity.ToString("N0")), () => ItemNames(keys), async () =>
         {
-            await Task.Run(() => document!.SetQuantity(selectedItems, quantity));
+            bool allowOverLimit = BagLimitsUnlocked;
+            await Task.Run(() => document!.SetQuantity(selectedItems, quantity, allowOverLimit));
             Refresh();
             Status = Tr.Format("port.quantity_applied", ("count", selectedItems.Length.ToString("N0")), ("quantity", quantity.ToString("N0")), ("skipped", skipped.ToString("N0"))) +
                 (copies > 0 ? " " + Tr.Format("quantity.copied", ("count", copies.ToString("N0"))) : "");
@@ -435,7 +443,8 @@ public partial class MainViewModel : ObservableObject
         if (!CanSave() || keys.Length == 0) return;
         await EditAsync(Tr.Text("items.add"), () => Join(Tr.Text("items.add"), quantity.ToString("N0")), () => ItemNames(keys), async () =>
         {
-            await Task.Run(() => document!.AddItems(keys, quantity));
+            bool allowOverLimit = BagLimitsUnlocked;
+            await Task.Run(() => document!.AddItems(keys, quantity, allowOverLimit));
             Refresh();
             Status = Tr.Format("items.added", ("count", keys.Length.ToString("N0")), ("quantity", quantity.ToString("N0")));
         });
@@ -605,7 +614,7 @@ public partial class MainViewModel : ObservableObject
 
     private void Refresh(bool resetSelection = false, bool collectionChanged = true)
     {
-        if (resetSelection) { Skills = null; Knowledge = null; Challenges = null; Fishing = null; Map = null; Companions = null; Friendship = null; Management = null; Housing = null; Clock = null; Collection = null; Furniture = null; }
+        if (resetSelection) { Skills = null; Knowledge = null; Challenges = null; QuestJournal = null; Fishing = null; Map = null; Companions = null; Friendship = null; Management = null; Housing = null; Clock = null; Collection = null; Furniture = null; }
         if (resetSelection) collectionStale = false;
         else if (collectionChanged && Collection is not null && document is not null)
         {
@@ -650,7 +659,10 @@ public partial class MainViewModel : ObservableObject
     public void RefreshAppearance(bool settingsChanged = false)
     {
         if (settingsChanged) { gameFolder = DetectDlc(SaveLocations.GameFolder(SettingsStore.Current)); SyncGameDataCommand.NotifyCanExecuteChanged(); }
-        foreach (string property in new[] { nameof(LoadedPath), nameof(HasDocument), nameof(HasUnsavedChanges), nameof(FileName), nameof(TitleBarText), nameof(FileState), nameof(FileTone), nameof(SaveFolderText), nameof(GameFolderText), nameof(ItemHelpTopic) }) OnPropertyChanged(property);
+        foreach (string property in new[] { nameof(LoadedPath), nameof(HasDocument), nameof(HasUnsavedChanges), nameof(FileName), nameof(TitleBarText), nameof(FileState), nameof(FileTone), nameof(SaveFolderText), nameof(GameFolderText), nameof(ItemHelpTopic),
+            nameof(QuestRecoveryUnlocked), nameof(WorkerLimitUnlocked), nameof(UniqueCompanionsUnlocked), nameof(ResidentLimitsUnlocked), nameof(BagLimitsUnlocked) }) OnPropertyChanged(property);
+        // A Limit Unlock switch changes what the quantity box allows on the open page.
+        if (settingsChanged) { OnPropertyChanged(nameof(QuantityHint)); ApplyCommand.NotifyCanExecuteChanged(); }
     }
     public void RefreshLanguage()
     {
@@ -664,7 +676,7 @@ public partial class MainViewModel : ObservableObject
         Refresh(collectionChanged: false);
         if (!Busy) Status = FileState;
         // Pages compose their counts and summaries in code, so each one rebuilds from its data in the new language.
-        foreach (string property in new[] { nameof(Knowledge), nameof(Challenges), nameof(Fishing), nameof(Collection), nameof(Map), nameof(Companions), nameof(Friendship), nameof(Skills), nameof(Management), nameof(Housing), nameof(Clock), nameof(Furniture) }) OnPropertyChanged(property);
+        foreach (string property in new[] { nameof(Knowledge), nameof(Challenges), nameof(QuestJournal), nameof(Fishing), nameof(Collection), nameof(Map), nameof(Companions), nameof(Friendship), nameof(Skills), nameof(Management), nameof(Housing), nameof(Clock), nameof(Furniture) }) OnPropertyChanged(property);
         LanguageChanged?.Invoke();
     }
     private static string SocketText(InventoryItem target, bool owned) =>

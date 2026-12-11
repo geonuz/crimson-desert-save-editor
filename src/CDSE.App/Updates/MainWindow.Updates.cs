@@ -11,7 +11,7 @@ public partial class MainWindow
 
     partial void AddUpdateControls(MainViewModel model)
     {
-        var check = new MenuItem { Command = model.CheckForUpdateCommand, IsEnabled = model.CanUpdate };
+        var check = new MenuItem { Command = model.CheckForUpdateCommand };
         Tr.Bind(check, HeaderedItemsControl.HeaderProperty, "menu.check_update");
         HelpMenu.Items.Insert(HelpMenu.Items.IndexOf(HelpUpdatesSeparator) + 1, check);
         updateButton = new Button { Command = model.InstallUpdateCommand, Style = (Style)FindResource("PrimaryButton"), Margin = new(0, 0, 0, 8) };

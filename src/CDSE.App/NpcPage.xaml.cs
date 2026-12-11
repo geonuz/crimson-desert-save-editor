@@ -45,7 +45,7 @@ public partial class NpcPage : UserControl
     {
         InitializeComponent();
         // Character pictures follow the same icon setting as item tables.
-        IsVisibleChanged += (_, _) => { if (IsVisible) Rows.Columns[0].Visibility = SettingsStore.Current.ShowIcons ? Visibility.Visible : Visibility.Collapsed; };
+        IsVisibleChanged += (_, _) => { if (IsVisible) Rows.Columns[0].Visibility = Appearance.Applied.ShowIcons ? Visibility.Visible : Visibility.Collapsed; };
         Ui.Follow(this, nameof(MainViewModel.Friendship), Refresh);
     }
     private void Refresh()

@@ -66,10 +66,13 @@ public partial class CompanionPage : UserControl
     {
         InitializeComponent();
         // Character pictures follow the same icon setting as item tables.
-        IsVisibleChanged += (_, _) => { if (IsVisible) { Rows.Columns[0].Visibility = SettingsStore.Current.ShowIcons ? Visibility.Visible : Visibility.Collapsed; SelectPet(); } };
+        IsVisibleChanged += (_, _) => { if (IsVisible) { Rows.Columns[0].Visibility = Appearance.Applied.ShowIcons ? Visibility.Visible : Visibility.Collapsed; SelectPet(); } };
         Ui.Follow(this, nameof(MainViewModel.Companions), Refresh);
         // What can be worn and removed depends on the inventory.
         Ui.Follow(this, nameof(MainViewModel.ItemsView), SelectPet);
+        // Settings can lift the guest worker limit or the one-of-a-kind rule while the page is open.
+        Ui.Follow(this, nameof(MainViewModel.WorkerLimitUnlocked), () => { if (!Pets) Filter(); });
+        Ui.Follow(this, nameof(MainViewModel.UniqueCompanionsUnlocked), () => { if (Pets) Filter(); });
     }
     private void Refresh()
     {
@@ -103,12 +106,16 @@ public partial class CompanionPage : UserControl
             .Where(r => $"{r.Record.Key} {r.Record.Number} {r.Name} {r.Skills} {r.Role} {r.Category}".Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray());
         Rows.SelectedItem = Rows.Items.Cast<CompanionRow>().FirstOrDefault(r => r.Record.Number == selected);
         Count.Text = Model.Companions is null ? Tr.Text("ui.load_prompt") : Tr.Count(Model.Companions.Count(c => InTab(c) && InGroup(c, group)), Rows.Items.Count);
+        // Festival recruits are DLC content: the count shows with the DLC, or when a save holds some anyway.
+        int guests = SaveDocument.GuestWorkerCount(Model.Companions ?? []);
+        if (!Pets && Model.Companions is not null && (!DlcContent.Hidden || guests > 0))
+            Count.Text += " · " + Tr.Format("companion.guest_count", ("count", guests.ToString("N0")), ("limit", SaveDocument.GuestWorkerLimit.ToString("N0")));
         int named = Named().Length;
         ClearAll.IsEnabled = Pets && named > 0;
         ClearAll.Header = Tr.Text("Reset All to Default") + (named > 0 ? $" ({named})" : "");
         // The button keeps its place on the tabs that cannot add, disabled, as the move buttons do.
         string? block = !SaveDocument.AddableGroups.Contains(group) ? "companion.add_tab" : Model.Companions is null ? "ui.load_prompt" : !Model.CanAddTo(group) ? "companion.add_first"
-            : SaveDocument.CompanionChoices(group, Model.Companions).Length == 0 ? "companion.add_none" : null;
+            : SaveDocument.CompanionChoices(group, Model.Companions, SettingsStore.Current.UniqueCompanionsUnlocked).Length == 0 ? "companion.add_none" : null;
         AddPet.IsEnabled = Pets && block is null;
         AddPet.ToolTip = Tr.Text(block ?? "companion.add_hint");
         Header.Notice.Show(Pets && block is not null and not "ui.load_prompt" ? Tr.Text(block) : "", info: block == "companion.add_none");
@@ -144,7 +151,10 @@ public partial class CompanionPage : UserControl
             return;
         }
         AddRobot.IsEnabled = Model.Companions is not null && Model.CanAddWorkers;
-        Header.Notice.Show(Model.Companions is not null && !Model.CanAddWorkers ? Tr.Text("companion.robot_first") : "");
+        bool guestsFull = Model.Companions is not null && Model.CanAddWorkers && !SettingsStore.Current.WorkerLimitUnlocked &&
+            SaveDocument.GuestWorkerCount(Model.Companions) >= SaveDocument.GuestWorkerLimit;
+        if (guestsFull) Header.Notice.Show(Tr.Format("companion.guest_limit_reached", ("limit", SaveDocument.GuestWorkerLimit.ToString("N0"))), info: true);
+        else Header.Notice.Show(Model.Companions is not null && !Model.CanAddWorkers ? Tr.Text("companion.robot_first") : "");
         AddRobot.ToolTip = Header.Notice.Text.Length == 0 ? null : Header.Notice.Text;
         string? block = row is null ? null : SaveDocument.RemoveBlock(row.Record, row.Detail, factionWorkers);
         RemoveRobot.IsEnabled = row is not null && block is null;
@@ -157,14 +167,14 @@ public partial class CompanionPage : UserControl
         ResetOutfit.IsEnabled = dresses && Outfit.Items.Cast<GearRow>().Any(g => g.Slot.Item is not null);
         OutfitNote.Text = row is null || dresses ? "" : Tr.Text("companion.outfit_block");
     }
-    public static ItemSearchWindow WorkerPicker(Companion[] roster) => new(SaveDocument.WorkerChoices(roster).Select(k =>
+    public static ItemSearchWindow WorkerPicker(Companion[] roster, bool allowOverLimit = false) => new(SaveDocument.WorkerChoices(roster, allowOverLimit).Select(k =>
     {
         var text = CharacterText.Get(k);
         string skills = CompanionRow.SkillText(k);
         return new ItemSearchWindow.Choice(k, text.Name, skills, $"{text.Title} {text.Area} {skills}", key => CharacterText.Picture(key, 96));
     }).ToArray(), Tr.Text("companion.worker_pick"), Tr.Text("companion.worker_pick_hint"), Tr.Text("companion.skills"));
     // Many breeds share one game name, so the variant column tells them apart, as on the Knowledge page.
-    public static ItemSearchWindow PetPicker(Companion[] roster, string group = "pet") => new(SaveDocument.CompanionChoices(group, roster).Select(k =>
+    public static ItemSearchWindow PetPicker(Companion[] roster, string group = "pet", bool allowOverLimit = false) => new(SaveDocument.CompanionChoices(group, roster, allowOverLimit).Select(k =>
     {
         var text = CharacterText.Get(k);
         string variant = text.InternalName.Replace("Animal_", "").Replace('_', ' ');
@@ -210,17 +220,19 @@ public partial class CompanionPage : UserControl
     private void OnMore(object sender, RoutedEventArgs e) { More.ContextMenu.PlacementTarget = More; More.ContextMenu.Placement = PlacementMode.Bottom; More.ContextMenu.IsOpen = true; }
     private async void OnAddPet(object sender, RoutedEventArgs e)
     {
-        var dialog = PetPicker(Model.Companions ?? [], Tab); dialog.Owner = Window.GetWindow(this);
+        bool allowOverLimit = SettingsStore.Current.UniqueCompanionsUnlocked;
+        var dialog = PetPicker(Model.Companions ?? [], Tab, allowOverLimit); dialog.Owner = Window.GetWindow(this);
         if (dialog.ShowDialog() != true || dialog.SelectedKey is not uint key) return;
-        await Model.AddCompanionAsync(key);
+        await Model.AddCompanionAsync(key, allowOverLimit);
         // Show the new one, which the game lists last.
         Rows.SelectedItem = Rows.Items.Cast<CompanionRow>().LastOrDefault(r => r.Record.Key == key);
         if (Rows.SelectedItem is { } row) Rows.ScrollIntoView(row);
     }
     private async void OnAddRobot(object sender, RoutedEventArgs e)
     {
-        var dialog = WorkerPicker(Model.Companions ?? []); dialog.Owner = Window.GetWindow(this);
-        if (dialog.ShowDialog() == true && dialog.SelectedKey is uint key) await Model.EditWorkersAsync(key, null);
+        bool allowOverLimit = SettingsStore.Current.WorkerLimitUnlocked;
+        var dialog = WorkerPicker(Model.Companions ?? [], allowOverLimit); dialog.Owner = Window.GetWindow(this);
+        if (dialog.ShowDialog() == true && dialog.SelectedKey is uint key) await Model.EditWorkersAsync(key, null, allowOverLimit);
     }
     private async void OnRemoveRobot(object sender, RoutedEventArgs e)
     {

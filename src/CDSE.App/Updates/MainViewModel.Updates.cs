@@ -23,11 +23,27 @@ public partial class MainViewModel
     private async Task CheckForUpdateAsync()
     {
         bool answered = false;
-        await RunAsync(Tr.Text("ui.update_checking"), async () => { AvailableUpdate = await AppUpdate.CheckAsync(); answered = true; });
+        AppRelease? found = null;
+        await RunAsync(Tr.Text("ui.update_checking"), async () => { found = await AppUpdate.CheckAsync(); answered = true; });
         if (!answered) return;
         Status = FileState;
-        if (AvailableUpdate is null) ThemedMessageBox.Show(Tr.Format("ui.update_latest", ("version", AppUpdate.Current)));
-        else await InstallUpdateAsync();
+        if (found is null)
+        {
+            AvailableUpdate = null;
+            ThemedMessageBox.Show(Tr.Format("ui.update_latest", ("version", AppUpdate.Current)));
+        }
+        else if (!AppUpdate.CanInstall)
+        {
+            // A source or developer build can see the release but cannot replace itself: it says where to get it.
+            AvailableUpdate = null;
+            ThemedMessageBox.Show(Tr.Format("ui.update_available_manual", ("version", found.Version), ("current", AppUpdate.Current)), Tr.Text("ui.update_title"),
+                MessageBoxButton.OK, MessageBoxImage.Information, MessageBoxResult.OK, details: ReleaseNotes.View(found.NotesIn(Tr.Language)));
+        }
+        else
+        {
+            AvailableUpdate = found;
+            await InstallUpdateAsync();
+        }
     }
 
     [RelayCommand]

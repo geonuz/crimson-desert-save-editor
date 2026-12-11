@@ -50,7 +50,7 @@ public partial class DyeImportWindow : Window
         // Alone, an entry is only refused for its parts or for an item the player has none of and cannot make.
         rows = entries.Select(e => model.PlanDyes([e], true)[0].Problem is { } problem ? new Row(e, [], problem, Chosen) : new Row(e, Options(e), null, Chosen)).ToArray();
         InitializeComponent();
-        PictureColumn.Visibility = SettingsStore.Current.ShowIcons ? Visibility.Visible : Visibility.Collapsed;
+        PictureColumn.Visibility = Appearance.Applied.ShowIcons ? Visibility.Visible : Visibility.Collapsed;
         Loaded += (_, _) => (Content as FrameworkElement)?.SetResourceReference(LayoutTransformProperty, "UiTransform");
         // Owned items go to the entries in file order, worn ones first; an entry without dye would take the dye off an item the
         // player has, so that one is asked for. An entry left without a free item starts unchecked.

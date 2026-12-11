@@ -75,11 +75,12 @@ public sealed class ItemDatabasePage : UserControl
         var menu = new ContextMenu(); var copy = new MenuItem(); Tr.Bind(copy, HeaderedItemsControl.HeaderProperty, "Copy Key"); copy.Click += (_, _) => Copy(); menu.Items.Add(copy); Rows.ContextMenu = menu;
         var split = new DetailSplit(); split.Children.Add(Rows); split.Children.Add(Ui.Scroll(detail)); root.Children.Add(split);
         timer.Tick += (_, _) => Filter(); search.TextChanged += (_, _) => { timer.Stop(); timer.Start(); }; category.SelectionChanged += (_, _) => { if (!filling) Filter(); };
-        IsVisibleChanged += (_, _) => { if (IsVisible) { Filter(); Rows.Columns[0].Visibility = SettingsStore.Current.ShowIcons ? Visibility.Visible : Visibility.Collapsed; } };
+        IsVisibleChanged += (_, _) => { if (IsVisible) { Filter(); Rows.Columns[0].Visibility = Appearance.Applied.ShowIcons ? Visibility.Visible : Visibility.Collapsed; } };
         Unloaded += (_, _) => timer.Stop();
         // Edits and opened saves change what is owned and how many slots are free.
         Ui.Follow(this, nameof(MainViewModel.ItemsView), () => { if (IsVisible) Filter(); });
         Ui.Follow(this, nameof(MainViewModel.Busy), UpdateAdd);
+        Ui.Follow(this, nameof(MainViewModel.BagLimitsUnlocked), UpdateAdd);
     }
     /// <summary>Lists what can be added, ready for typing a name.</summary>
     public void ShowAddable() { addable.IsChecked = true; Filter(); search.Focus(); }
@@ -91,13 +92,14 @@ public sealed class ItemDatabasePage : UserControl
         Quantity.IsEnabled = addable;
         var quantity = MainViewModel.Quantity(Quantity.Text);
         var space = quantity is ulong value && keys.Length > 0 ? Model?.SpaceToAdd(keys, value) : null;
-        Add.IsEnabled = addable && space is { } s && s.Space.Used + s.More <= s.Space.Total;
+        bool allowOverLimit = Model?.BagLimitsUnlocked == true;
+        Add.IsEnabled = addable && space is { } s && s.Space.Used + s.More <= (allowOverLimit ? ushort.MaxValue : s.Space.Total);
         bool blocked = selected.Length > 0 && Model?.HasDocument == true && keys.Length == 0;
         AddBlock.Text = !blocked ? "" : Tr.Text(selected.Length == 1 && CollectionCatalog.Shared.Items.Any(i => i.Key == selected[0]) ? "items.block_collection" : "items.block");
         AddHint.Text = selected.Length == 0 || blocked ? "" : Model?.HasDocument != true ? Tr.Text("Open a save file. Ctrl+O")
             : quantity is null ? Tr.Text("Enter a whole quantity from 1 to 999,999,999.")
             : (keys.Length < selected.Length ? Tr.Format("items.addable", ("count", keys.Length.ToString("N0")), ("total", selected.Length.ToString("N0"))) + "\n" : "")
-                + (space is { } t ? MainViewModel.SpaceText(t.Space, t.More) : "");
+                + (space is { } t ? MainViewModel.SpaceText(t.Space, t.More, allowOverLimit) : "");
     }
     private void UpdateSelection()
     {

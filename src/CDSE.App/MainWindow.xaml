@@ -24,7 +24,6 @@
      <Separator/>
      <MenuItem Header="{local:Tr Save}" Command="{Binding SaveCommand}" InputGestureText="Ctrl+S"/>
      <MenuItem Header="{local:Tr 'Save As...'}" Command="{Binding SaveAsCommand}" InputGestureText="Ctrl+Shift+S"/>
-     <MenuItem Header="{local:Tr menu.reload}" Command="{Binding ReloadCommand}"/>
      <Separator/>
      <MenuItem Header="{local:Tr menu.open_save_folder}" Click="OnOpenSaveFolder"/>
      <MenuItem Header="{local:Tr 'Open Backup Folder'}" Command="{Binding OpenBackupFolderCommand}"/>
@@ -44,7 +43,6 @@
      <MenuItem Header="{local:Tr settings.reset_layout}" Click="OnResetWindowLayout"/>
     </MenuItem>
     <MenuItem x:Name="HelpMenu" Header="{local:Tr ui.help}">
-     <MenuItem Header="{local:Tr menu.page_help}" Click="OnToggleHelp"/>
      <MenuItem x:Name="DoctorMenuItem" Header="{local:Tr ui.doctor}" Click="OnDoctor"/>
      <MenuItem Header="{local:Tr 'Sync Items Local'}" Command="{Binding SyncGameDataCommand}"/>
      <Separator x:Name="HelpUpdatesSeparator"/>
@@ -68,7 +66,7 @@
  <Border DockPanel.Dock="Top" Height="1" Background="{StaticResource BrandRule}"/>
  <Border DockPanel.Dock="Bottom" Background="{DynamicResource header}" BorderBrush="{DynamicResource border}" BorderThickness="0,1,0,0" Padding="12,4">
   <DockPanel>
-   <Button x:Name="LimitsBadge" DockPanel.Dock="Right" Click="OnLimitsSettings" Visibility="Collapsed" Margin="12,0,0,0" Padding="8,2" MinHeight="24" BorderBrush="{DynamicResource warning}" Foreground="{DynamicResource warning}" Background="Transparent" ToolTip="{local:Tr settings.limits_unlocked_tip}" AutomationProperties.Name="{local:Tr settings.limits_unlocked_badge}">
+   <Button x:Name="LimitsBadge" DockPanel.Dock="Right" Click="OnLimitsSettings" Visibility="Collapsed" Margin="12,0,0,0" Padding="8,2" MinHeight="24" BorderBrush="{DynamicResource warning}" Foreground="{DynamicResource warning}" Background="Transparent" AutomationProperties.Name="{local:Tr settings.limits_unlocked_badge}">
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
      <local:ActionGlyph Kind="status_suspect" Width="13" Height="13" Margin="0,0,5,0" Foreground="{DynamicResource warning}"/>
      <TextBlock Text="{local:Tr settings.limits_unlocked_badge}" FontSize="{DynamicResource SmallSize}" FontWeight="SemiBold"/>
@@ -175,10 +173,12 @@
    <TabItem Header="{local:Tr 'tab.equipment'}"/><TabItem Header="{local:Tr skills.title}"/><TabItem Header="{local:Tr dye.title}"/>
   </TabControl>
   <TabControl x:Name="JournalTabs" SelectedIndex="{Binding JournalPageIndex}" Grid.Row="1" Visibility="{Binding IsJournal, Converter={StaticResource BooleanVisibility}}" IsEnabled="{Binding CanEditSelection}" Margin="20,0,0,0">
-   <TabItem Header="{local:Tr 'tab.knowledge'}"/><TabItem Header="{local:Tr 'Challenges'}"/>
-   <TabItem Header="{local:Tr 'tab.fishing'}"/>
+   <TabItem Header="{local:Tr 'tab.knowledge'}"/><TabItem Header="{local:Tr quest.main_title}"/><TabItem Header="{local:Tr quest.faction_title}"/>
+   <TabItem Header="{local:Tr 'Challenges'}"/><TabItem Header="{local:Tr 'tab.fishing'}"/>
   </TabControl>
   <local:KnowledgePage x:Name="KnowledgeArea" Grid.Row="3" Visibility="{Binding IsKnowledge, Converter={StaticResource BooleanVisibility}}"/>
+  <local:QuestPage x:Name="MainQuestArea" Kind="main" Grid.Row="3" Visibility="{Binding IsMainQuests, Converter={StaticResource BooleanVisibility}}"/>
+  <local:QuestPage x:Name="FactionQuestArea" Kind="faction" Grid.Row="3" Visibility="{Binding IsFactionQuests, Converter={StaticResource BooleanVisibility}}"/>
   <local:ChallengePage x:Name="ChallengeArea" Grid.Row="3" Visibility="{Binding IsChallenges, Converter={StaticResource BooleanVisibility}}"/>
   <local:FishingPage x:Name="FishingArea" Grid.Row="3" Visibility="{Binding IsFishing, Converter={StaticResource BooleanVisibility}}"/>
   <TabControl x:Name="MapTabs" SelectedIndex="{Binding MapPageIndex}" Grid.Row="1" Visibility="{Binding IsMap, Converter={StaticResource BooleanVisibility}}" IsEnabled="{Binding CanEditSelection}" Margin="20,0,0,0">

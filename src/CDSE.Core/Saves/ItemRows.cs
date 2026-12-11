@@ -30,11 +30,12 @@ public sealed partial class SaveDocument
     /// <summary>The bag a split item's copies go to. Worn equipment has no bag of its own, so its copies go to the inventory.</summary>
     public static ushort CopyBag(InventoryItem item) => item.Source == ItemSource.Inventory ? item.Bag : InventoryBag;
 
-    public void SetQuantity(InventoryItem item, ulong value) => SetQuantity([item], value);
+    public void SetQuantity(InventoryItem item, ulong value, bool allowOverLimit = false) => SetQuantity([item], value, allowOverLimit);
 
     /// <summary>Sets the quantity of every item, as one edit. Items that never stack become that many separate items, each a copy
-    /// of the chosen one with its own number.</summary>
-    public void SetQuantity(IEnumerable<InventoryItem> selected, ulong value)
+    /// of the chosen one with its own number. <paramref name="allowOverLimit"/> lets the copies fill a bag past the slots the game
+    /// gives it, up to the slot numbers a row can hold.</summary>
+    public void SetQuantity(IEnumerable<InventoryItem> selected, ulong value, bool allowOverLimit = false)
     {
         if (value is 0 or > MaxQuantity) throw new ArgumentOutOfRangeException(nameof(value), "Quantity must be 1–999,999,999.");
         var items = ValidateSelection(selected);
@@ -50,7 +51,8 @@ public sealed partial class SaveDocument
         }
         var records = OwnedRecords();
         var rows = new List<(ushort Bag, RecordLists.Nested Row)>();
-        foreach (var bag in split.GroupBy(CopyBag)) Room(bag.Key, checked((decimal)bag.Count() * (value - 1)));
+        if (!allowOverLimit)
+            foreach (var bag in split.GroupBy(CopyBag)) Room(bag.Key, checked((decimal)bag.Count() * (value - 1)));
         foreach (var item in split)
         {
             var row = Copyable(records[item.RecordOffset]);
@@ -60,8 +62,9 @@ public sealed partial class SaveDocument
         AddRows(rows, patches);
     }
 
-    /// <summary>Puts this many of each item in the inventory: on the item's row when it stacks and has one, otherwise on new rows.</summary>
-    public void AddItems(IEnumerable<uint> keys, ulong quantity)
+    /// <summary>Puts this many of each item in the inventory: on the item's row when it stacks and has one, otherwise on new rows.
+    /// <paramref name="allowOverLimit"/> lets them fill the inventory past the slots the game gives it.</summary>
+    public void AddItems(IEnumerable<uint> keys, ulong quantity, bool allowOverLimit = false)
     {
         uint[] chosen = keys.Distinct().ToArray();
         if (chosen.Length == 0) return;
@@ -70,7 +73,7 @@ public sealed partial class SaveDocument
         var held = Items.Where(i => i.Source == ItemSource.Inventory && i.Bag == InventoryBag).ToLookup(i => i.Key);
         var rows = new List<(ushort, RecordLists.Nested)>();
         var patches = new List<(int, int, byte[])>();
-        Room(InventoryBag, SlotsToAdd(chosen, quantity));
+        if (!allowOverLimit) Room(InventoryBag, SlotsToAdd(chosen, quantity));
         foreach (uint key in chosen)
         {
             bool stacks = ItemRules.Stack(key) != 1;

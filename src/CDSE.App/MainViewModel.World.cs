@@ -88,14 +88,14 @@ public partial class MainViewModel
     }
     public Dictionary<ulong, CompanionDetail> CompanionDetails() => document?.ReadCompanionDetails() ?? [];
     public HashSet<ulong> FactionWorkers() => document?.FactionWorkers() ?? [];
-    public async Task EditWorkersAsync(uint add, Companion? remove)
+    public async Task EditWorkersAsync(uint add, Companion? remove, bool allowOverLimit = false)
     {
         if (!CanSave() || Companions is null) return;
         string key = remove is null ? "companion.robot_add" : "companion.robot_remove";
         uint character = remove?.Key ?? add;
         await EditAsync(Tr.Text(key), () => Caption(key), () => CharacterText.Get(character).Name, async () =>
         {
-            Companions = await Task.Run(() => remove is null ? document!.AddWorker(add) : document!.RemoveWorker(remove));
+            Companions = await Task.Run(() => remove is null ? document!.AddWorker(add, allowOverLimit) : document!.RemoveWorker(remove));
             Refresh(); Status = Tr.Text("companion.robot_changed");
         });
     }
@@ -119,12 +119,12 @@ public partial class MainViewModel
             Refresh(); Status = Tr.Text("companion.outfit_changed");
         });
     }
-    public async Task AddCompanionAsync(uint key)
+    public async Task AddCompanionAsync(uint key, bool allowOverLimit = false)
     {
         if (!CanSave() || Companions is null) return;
         await EditAsync(Tr.Text("companion.add"), () => Caption("companion.add"), () => CharacterText.Get(key).Name, async () =>
         {
-            Companions = await Task.Run(() => document!.AddCompanion(key));
+            Companions = await Task.Run(() => document!.AddCompanion(key, allowOverLimit));
             Refresh(); Status = Tr.Text("companion.added");
         });
     }

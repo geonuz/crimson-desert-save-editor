@@ -42,7 +42,7 @@ public partial class OutfitPickerWindow : Window
     {
         InitializeComponent();
         Title = title;
-        PictureColumn.Visibility = SettingsStore.Current.ShowIcons ? Visibility.Visible : Visibility.Collapsed;
+        PictureColumn.Visibility = Appearance.Applied.ShowIcons ? Visibility.Visible : Visibility.Collapsed;
         Loaded += (_, _) => (Content as FrameworkElement)?.SetResourceReference(LayoutTransformProperty, "UiTransform");
         DyePart[] Dye(InventoryItem i) => dyes.GetValueOrDefault((i.Number, i.Key)) ?? [];
         Option[] Options(uint key)

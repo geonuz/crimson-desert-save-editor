@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using Microsoft.Win32;
 using CDSE.Core.Catalogs;
@@ -14,23 +15,27 @@ public sealed partial class SettingsWindow : Window
     private static readonly string[] PageKeys = ["general", "limits", "backups", "theme", "data"];
     private static readonly double[] ScalePresets = [0.8, 0.9, 1.0, 1.1, 1.25, 1.5];
     private static readonly int[] RetentionPresets = [5, 10, 20, 50, 0];
+    private static readonly string[] ThemeModes = ["dark", "light", "system", "custom"];
 
     private EditorSettings baseline;
     private readonly string? currentFile;
     private readonly Action<EditorSettings>? onApply;
     private readonly ComboBox language = new(), startup = new(), backupMode = new(), retention = new();
-    private readonly ComboBox theme = new(), font = new(), scale = new();
+    private readonly ComboBox font = new(), scale = new(), preset = new();
+    private readonly Dictionary<string, RadioButton> themeButtons = [];
+    private string selectedTheme = "dark";
     private readonly CheckBox autoSave = new(), autoGame = new(), compact = new(), showIcons = new();
-    private readonly CheckBox unlockHousing = new(), mirrorBackups = new(), autoSync = new();
+    private readonly CheckBox unlockLimits = new(), unlockHousing = new(), unlockQuestRecovery = new(), unlockWorkerLimit = new(), unlockUniqueCompanions = new(),
+        unlockResidentLimits = new(), unlockBagLimits = new(), mirrorBackups = new(), autoSync = new();
+    // The switches Limit Unlock holds, each with its hint, in the order the card lists them.
+    private readonly (CheckBox Box, string Key)[] limitSwitches;
     private readonly TextBox saveRoot = new(), extraRoot = new(), gameRoot = new();
     private readonly Dictionary<string, TextBox> edits = [];
     private readonly Dictionary<string, Border> swatches = [];
     private Dictionary<string, string> custom;
     private readonly Border preview = new() { Padding = new(12), BorderThickness = new(1), CornerRadius = new(8) };
     private readonly Grid pages = new();
-    private readonly NoticeBox housingWarning = new() { Margin = new(26, 8, 0, 0) };
     private readonly TextBlock systemThemeHint = new() { TextWrapping = TextWrapping.Wrap, Margin = new(0, 0, 0, 10) };
-    private readonly Button copyToCustomButton;
     private readonly Border customColorsCard;
     private readonly TextBlock recentSummary = new() { TextWrapping = TextWrapping.Wrap };
     private readonly Button cleanRecentButton, clearRecentButton;
@@ -43,6 +48,8 @@ public sealed partial class SettingsWindow : Window
     private string[] recentFiles;
     private bool resetLayoutRequested;
     private bool updating, synchronizing;
+    // The appearance on screen is a draft from this window; closing without applying puts the baseline back.
+    private bool previewed;
 
     public ListBox Navigation { get; } = new()
     {
@@ -131,19 +138,25 @@ public sealed partial class SettingsWindow : Window
         AddUpdateCard(generalPage);
 
         var limitsPage = Page("settings.nav_limits", "settings.limits_subtitle");
-        var limitsInfo = new NoticeBox { Banner = true, Info = true, Margin = new(0, 0, 0, 16) };
+        var limitsInfo = new NoticeBox { Banner = true, Warning = true, Margin = new(0, 0, 0, 16) };
         Tr.Bind(limitsInfo, NoticeBox.TextProperty, "settings.limits_info");
         limitsPage.Children.Add(limitsInfo);
 
-        var housingCard = Card(limitsPage, "settings.housing_limits_group");
-        BindCheck(unlockHousing, "settings.unlock_housing_limits");
-        unlockHousing.Click += (_, _) => { UpdateHousingWarning(); MarkDirty(); };
-        housingCard.Children.Add(unlockHousing);
-        Hint(housingCard, "settings.unlock_housing_limits_hint", indent: true);
-        housingCard.Children.Add(housingWarning);
-
-        var protectedCard = Card(limitsPage, "settings.protected_group");
-        Hint(protectedCard, "settings.protected_hint", indent: false, bottomMargin: 0);
+        // One card: the master switch, then the limits it can lift, indented under it.
+        var limitsCard = Card(limitsPage, "settings.limit_mode_group");
+        Switch(limitsCard, unlockLimits, "settings.unlock_limits", bottomMargin: 0);
+        var divider = new Border { Height = 1, Margin = new(0, 10, 0, 12) };
+        divider.SetResourceReference(BackgroundProperty, "border");
+        limitsCard.Children.Add(divider);
+        var features = new StackPanel();
+        var indent = new Border { BorderThickness = new(2, 0, 0, 0), Padding = new(14, 2, 0, 2), Margin = new(2, 0, 0, 0), Child = features };
+        indent.SetResourceReference(BorderBrushProperty, "border");
+        limitsCard.Children.Add(indent);
+        limitSwitches = [(unlockHousing, "settings.unlock_housing_limits"), (unlockQuestRecovery, "settings.unlock_quest_recovery"),
+            (unlockWorkerLimit, "settings.unlock_worker_limit"), (unlockUniqueCompanions, "settings.unlock_unique_companions"),
+            (unlockResidentLimits, "settings.unlock_resident_limits"), (unlockBagLimits, "settings.unlock_bag_limits")];
+        foreach (var (box, key) in limitSwitches) Switch(features, box, key, bottomMargin: box == unlockBagLimits ? 0 : 14);
+        foreach (var box in limitSwitches.Select(s => s.Box).Prepend(unlockLimits)) box.Click += (_, _) => { UpdateLimitSwitches(); MarkDirty(); };
 
         var backupsPage = Page("settings.nav_backups", "settings.backups_subtitle");
         var savesCard = Card(backupsPage, "settings.saves_group");
@@ -202,27 +215,42 @@ public sealed partial class SettingsWindow : Window
 
         var themePage = Page("settings.nav_appearance", "settings.appearance_subtitle");
         var themeCard = Card(themePage, "ui.theme");
-        theme.DisplayMemberPath = nameof(Choice.Label);
-        theme.SelectionChanged += (_, _) => { UpdatePreview(); MarkDirty(); };
-        Row(themeCard, "ui.theme", theme);
+        var modes = new UniformGrid { Columns = ThemeModes.Length, Margin = new(0, 0, -8, 12) };
+        foreach (string key in ThemeModes)
+        {
+            var mode = new RadioButton { GroupName = "ThemeMode", Tag = key };
+            mode.SetResourceReference(StyleProperty, "ThemeModeButton");
+            Tr.Bind(mode, ContentControl.ContentProperty, "theme.mode_" + key);
+            mode.Checked += (_, _) =>
+            {
+                selectedTheme = key;
+                if (updating) return;
+                UpdatePreview();
+                PreviewAppearance();
+                MarkDirty();
+            };
+            themeButtons[key] = mode;
+            modes.Children.Add(mode);
+        }
+        themeCard.Children.Add(modes);
         systemThemeHint.SetResourceReference(StyleProperty, "SecondaryText");
         themeCard.Children.Add(systemThemeHint);
-        preview.Margin = new(0, 4, 0, 12);
+        preview.Margin = new(0, 4, 0, 0);
         themeCard.Children.Add(preview);
-        copyToCustomButton = Ui.Button("theme.copy", (_, _) =>
-        {
-            custom = CurrentPalette();
-            SelectChoice(theme, "custom");
-            UpdatePreview();
-            MarkDirty();
-        });
-        themeCard.Children.Add(WrapLeft(copyToCustomButton));
 
         var colorsBody = Card(themePage, "settings.colors_group", out customColorsCard);
-        var seedRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new(0, 0, 0, 12) };
-        seedRow.Children.Add(Ui.Button("theme.copy_dark", (_, _) => { custom = Appearance.Palette(baseline with { Theme = "dark" }); UpdatePreview(); MarkDirty(); }));
-        seedRow.Children.Add(Ui.Button("theme.copy_light", (_, _) => { custom = Appearance.Palette(baseline with { Theme = "light" }); UpdatePreview(); MarkDirty(); }));
-        colorsBody.Children.Add(seedRow);
+        // A custom theme starts from any preset, the two CDSE themes included, and changes from there.
+        preset.DisplayMemberPath = nameof(Choice.Label);
+        foreach (var (key, definition) in Appearance.Presets) preset.Items.Add(new Choice(key, definition.Name));
+        preset.SelectionChanged += (_, _) =>
+        {
+            if (updating || preset.SelectedItem is not Choice chosen) return;
+            custom = Appearance.PresetPalette(chosen.Key);
+            UpdatePreview();
+            PreviewAppearance();
+            MarkDirty();
+        };
+        Row(colorsBody, "settings.theme_preset", preset);
         foreach (string key in new[] { "bg", "panel", "header", "accent", "text", "selected", "border" })
         {
             var swatch = new Border { Width = 28, Height = 28, CornerRadius = new(5), BorderThickness = new(1), Margin = new(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
@@ -248,18 +276,18 @@ public sealed partial class SettingsWindow : Window
         Hint(colorsBody, "theme.draft_hint", indent: false, bottomMargin: 0);
 
         var displayCard = Card(themePage, "settings.display_group");
-        font.SelectionChanged += (_, _) => MarkDirty();
-        scale.SelectionChanged += (_, _) => MarkDirty();
+        font.SelectionChanged += (_, _) => { PreviewAppearance(); MarkDirty(); };
+        scale.SelectionChanged += (_, _) => { PreviewAppearance(); MarkDirty(); };
         Row(displayCard, "Font Size", font);
         Row(displayCard, "UI Scale", scale);
         BindCheck(compact, "Compact Mode");
         compact.Margin = new(0, 4, 0, 0);
-        compact.Click += (_, _) => MarkDirty();
+        compact.Click += (_, _) => { PreviewAppearance(); MarkDirty(); };
         displayCard.Children.Add(compact);
         Hint(displayCard, "settings.compact_hint", indent: true);
         BindCheck(showIcons, "Show Local Icons");
         showIcons.Margin = new(0, 4, 0, 0);
-        showIcons.Click += (_, _) => MarkDirty();
+        showIcons.Click += (_, _) => { PreviewAppearance(); MarkDirty(); };
         displayCard.Children.Add(showIcons);
         Hint(displayCard, "settings.icons_hint", indent: true);
         var resetLayoutBtn = Ui.Button("settings.reset_layout", (_, _) =>
@@ -300,6 +328,8 @@ public sealed partial class SettingsWindow : Window
         diagCard.Children.Add(WrapLeft(Ui.Button("settings.open_app_folder", (_, _) => OpenFolder(AppContext.BaseDirectory))));
 
         Closing += (_, e) => e.Cancel = synchronizing;
+        // Cancel, the close button and OK without changes all end here: a preview never outlives the window unapplied.
+        Closed += (_, _) => { if (previewed) Appearance.Apply(baseline); };
 
         PopulateDynamicChoices();
         LoadFrom(baseline);
@@ -361,6 +391,17 @@ public sealed partial class SettingsWindow : Window
     }
 
     private static void BindCheck(CheckBox box, string key) => Tr.Bind(box, ContentControl.ContentProperty, key);
+
+    // A labelled switch with its hint (the key plus "_hint") under it.
+    private static void Switch(Panel parent, CheckBox box, string key, double bottomMargin)
+    {
+        box.SetResourceReference(StyleProperty, "ToggleSwitch");
+        BindCheck(box, key);
+        Tr.Bind(box, AutomationProperties.NameProperty, key);
+        parent.Children.Add(box);
+        Hint(parent, key + "_hint", indent: false, bottomMargin);
+        ((FrameworkElement)parent.Children[^1]).Margin = new(0, 2, 54, bottomMargin);
+    }
 
     private static void Hint(Panel parent, string key, bool indent, double bottomMargin = 12)
     {
@@ -428,12 +469,15 @@ public sealed partial class SettingsWindow : Window
             (nameof(BackupMode.Never), Tr.Text("settings.backup_never"))
         ]);
         Fill(retention, RetentionPresets.Select(n => (n.ToString(), n == 0 ? Tr.Text("settings.retention_unlimited") : Tr.Format("settings.retention_count", ("count", n)))).ToArray());
-        Fill(theme, [
-            ("dark", Tr.Text("theme.mode_dark")),
-            ("light", Tr.Text("theme.mode_light")),
-            ("system", Tr.Text("theme.mode_system")),
-            ("custom", Tr.Text("theme.mode_custom"))
-        ]);
+    }
+
+    private void SelectTheme(string key)
+    {
+        selectedTheme = Appearance.NormalizeTheme(key);
+        bool prev = updating;
+        updating = true;
+        try { themeButtons[selectedTheme].IsChecked = true; }
+        finally { updating = prev; }
     }
 
     private void LoadFrom(EditorSettings source)
@@ -443,7 +487,13 @@ public sealed partial class SettingsWindow : Window
         {
             SelectChoice(language, source.Language);
             SelectChoice(startup, source.Startup.ToString());
+            unlockLimits.IsChecked = source.UnlockLimits;
             unlockHousing.IsChecked = source.UnlockHousingLimits;
+            unlockQuestRecovery.IsChecked = source.UnlockQuestRecovery;
+            unlockWorkerLimit.IsChecked = source.UnlockWorkerLimit;
+            unlockUniqueCompanions.IsChecked = source.UnlockUniqueCompanions;
+            unlockResidentLimits.IsChecked = source.UnlockResidentLimits;
+            unlockBagLimits.IsChecked = source.UnlockBagLimits;
             autoSave.IsChecked = source.SaveRoot.Length == 0;
             saveRoot.Text = source.SaveRoot;
             extraRoot.Text = source.AdditionalSaveRoot;
@@ -451,7 +501,7 @@ public sealed partial class SettingsWindow : Window
             EnsureRetention(source.BackupRetention);
             mirrorBackups.IsChecked = source.MirrorLocalBackups;
             recentFiles = [.. source.RecentSaveFiles];
-            SelectChoice(theme, Appearance.NormalizeTheme(source.Theme));
+            SelectTheme(source.Theme);
             custom = Appearance.Palette(source with { Theme = "custom" });
             Scales(font, source.FontScale);
             Scales(scale, source.UiScale / 100d);
@@ -463,7 +513,7 @@ public sealed partial class SettingsWindow : Window
             resetLayoutRequested = false;
             LoadUpdateSettings(source);
             UpdatePaths();
-            UpdateHousingWarning();
+            UpdateLimitSwitches();
             UpdateRecentSummary();
             UpdateDataStatus();
             UpdatePreview();
@@ -501,9 +551,11 @@ public sealed partial class SettingsWindow : Window
         applyFeedback.Text = "";
     }
 
-    private void UpdateHousingWarning()
+    // A feature switch keeps its choice while Limit Unlock is off, but only counts while Limit Unlock is on.
+    private void UpdateLimitSwitches()
     {
-        housingWarning.Show(unlockHousing.IsChecked == true ? Tr.Text("settings.unlock_housing_warning") : "");
+        bool master = unlockLimits.IsChecked == true;
+        foreach (var (box, _) in limitSwitches) box.IsEnabled = master;
     }
 
     private void UpdatePaths()
@@ -562,10 +614,24 @@ public sealed partial class SettingsWindow : Window
         }
     }
 
-    private Dictionary<string, string> CurrentPalette()
+    private Dictionary<string, string> CurrentPalette() => Appearance.Palette(baseline with { Theme = selectedTheme, CustomThemeColors = custom });
+
+    // What the appearance controls show, on the whole editor before it is applied; nothing is saved until Apply or OK.
+    private EditorSettings AppearanceDraft() => baseline with
     {
-        string key = (theme.SelectedItem as Choice)?.Key ?? "dark";
-        return Appearance.Palette(baseline with { Theme = key, CustomThemeColors = custom });
+        Theme = selectedTheme,
+        CustomThemeColors = new(custom),
+        FontScale = font.SelectedItem is ComboBoxItem { Tag: double f } ? f : baseline.FontScale,
+        UiScale = scale.SelectedItem is ComboBoxItem { Tag: double s } ? (int)Math.Round(s * 100) : baseline.UiScale,
+        CompactMode = compact.IsChecked == true,
+        ShowIcons = showIcons.IsChecked == true
+    };
+
+    private void PreviewAppearance()
+    {
+        if (updating) return;
+        previewed = true;
+        Appearance.Apply(AppearanceDraft());
     }
 
     private void EditColor(string key)
@@ -578,9 +644,13 @@ public sealed partial class SettingsWindow : Window
         if (key == "bg") colors["input_bg"] = value;
         string? foreground = key switch { "panel" => "panel_text", "header" => "primary_text", "accent" => "accent_text", "selected" => "selection_text", _ => null };
         if (foreground is not null) colors[foreground] = Appearance.Contrast(value);
+        // The brand marks follow a chosen accent, and the hover surface a chosen selection, so neither clashes with it.
+        if (key == "accent") { colors["brand"] = colors["brand_end"] = value; colors["brand_text"] = Appearance.Contrast(value); }
+        if (key == "selected") colors["hover"] = value;
         custom = colors;
-        SelectChoice(theme, "custom");
+        SelectTheme("custom");
         UpdatePreview();
+        PreviewAppearance();
         MarkDirty();
     }
 
@@ -590,11 +660,12 @@ public sealed partial class SettingsWindow : Window
         updating = true;
         try
         {
-            string selectedKey = (theme.SelectedItem as Choice)?.Key ?? "dark";
-            bool isCustom = selectedKey == "custom";
+            bool isCustom = selectedTheme == "custom";
             customColorsCard.Visibility = isCustom ? Visibility.Visible : Visibility.Collapsed;
-            copyToCustomButton.Visibility = isCustom ? Visibility.Collapsed : Visibility.Visible;
-            if (selectedKey == "system")
+            // The preset list names the preset the custom colors still match, if any.
+            preset.SelectedItem = preset.Items.Cast<Choice>().FirstOrDefault(c => Appearance.PresetPalette(c.Key) is var p && p.Count == custom.Count &&
+                p.All(e => custom.TryGetValue(e.Key, out var v) && v.Equals(e.Value, StringComparison.OrdinalIgnoreCase)));
+            if (selectedTheme == "system")
             {
                 string osMode = Tr.Text(Appearance.SystemIsLight() ? "theme.mode_light" : "theme.mode_dark");
                 systemThemeHint.Text = Tr.Format("settings.system_theme_current", ("mode", osMode));
@@ -698,6 +769,7 @@ public sealed partial class SettingsWindow : Window
         var defaults = new EditorSettings { Language = baseline.Language, RecentSaveFiles = recentFiles };
         LoadFrom(defaults);
         resetLayoutRequested = true;
+        PreviewAppearance();
         MarkDirty();
     }
 
@@ -715,14 +787,20 @@ public sealed partial class SettingsWindow : Window
         {
             Language = ((Choice)language.SelectedItem).Key,
             Startup = Enum.Parse<StartupAction>(((Choice)startup.SelectedItem).Key),
+            UnlockLimits = unlockLimits.IsChecked == true,
             UnlockHousingLimits = unlockHousing.IsChecked == true,
+            UnlockQuestRecovery = unlockQuestRecovery.IsChecked == true,
+            UnlockWorkerLimit = unlockWorkerLimit.IsChecked == true,
+            UnlockUniqueCompanions = unlockUniqueCompanions.IsChecked == true,
+            UnlockResidentLimits = unlockResidentLimits.IsChecked == true,
+            UnlockBagLimits = unlockBagLimits.IsChecked == true,
             SaveRoot = root,
             AdditionalSaveRoot = extra,
             BackupBeforeSave = Enum.Parse<BackupMode>(((Choice)backupMode.SelectedItem).Key),
             BackupRetention = int.Parse(((Choice)retention.SelectedItem).Key),
             MirrorLocalBackups = mirrorBackups.IsChecked == true,
             RecentSaveFiles = [.. recentFiles],
-            Theme = ((Choice)theme.SelectedItem).Key,
+            Theme = selectedTheme,
             FontScale = (double)((ComboBoxItem)font.SelectedItem).Tag,
             UiScale = (int)Math.Round((double)((ComboBoxItem)scale.SelectedItem).Tag * 100),
             CompactMode = compact.IsChecked == true,
@@ -759,6 +837,7 @@ public sealed partial class SettingsWindow : Window
         }
         baseline = next;
         Result = next;
+        previewed = false;
         resetLayoutRequested = false;
         if (close)
         {
@@ -773,9 +852,9 @@ public sealed partial class SettingsWindow : Window
             SelectChoice(startup, next.Startup.ToString());
             SelectChoice(backupMode, next.BackupBeforeSave.ToString());
             EnsureRetention(next.BackupRetention);
-            SelectChoice(theme, Appearance.NormalizeTheme(next.Theme));
+            SelectTheme(next.Theme);
             RefreshUpdateLabels();
-            UpdateHousingWarning();
+            UpdateLimitSwitches();
             UpdateRecentSummary();
             UpdateDataStatus();
             UpdatePreview();

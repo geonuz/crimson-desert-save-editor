@@ -87,7 +87,7 @@ public partial class DyePage : UserControl
         InitializeComponent();
         // Every edit, undo and language switch gives the model new item rows.
         Ui.Follow(this, nameof(MainViewModel.ItemsView), () => { stale = true; Refresh(); });
-        IsVisibleChanged += (_, _) => { if (IsVisible) { PictureColumn.Visibility = SettingsStore.Current.ShowIcons ? Visibility.Visible : Visibility.Collapsed; Refresh(); } };
+        IsVisibleChanged += (_, _) => { if (IsVisible) { PictureColumn.Visibility = Appearance.Applied.ShowIcons ? Visibility.Visible : Visibility.Collapsed; Refresh(); } };
         // Each export goes to a file or, as a code, to the clipboard; an import comes from either. The wear-set menu lists each
         // character with its two actions in one popup: a submenu would open over the list.
         foreach (int owner in new[] { 1, 2, 3 })
