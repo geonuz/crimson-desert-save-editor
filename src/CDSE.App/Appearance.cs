@@ -1,10 +1,15 @@
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using Microsoft.Win32;
 
 namespace CDSE.App;
+
+public enum BackupMode { Ask, Always, Never }
+public enum StartupAction { Empty, OpenSlots, OpenLastSave }
 
 public sealed record EditorSettings
 {
@@ -20,11 +25,27 @@ public sealed record EditorSettings
     public bool AutoGameFolder { get; init; } = true;
     public Dictionary<string, string> CustomThemeColors { get; init; } = [];
     public string[] RecentSaveFiles { get; init; } = [];
+    public bool UnlockHousingLimits { get; init; }
+    public BackupMode BackupBeforeSave { get; init; } = BackupMode.Ask;
+    public int BackupRetention { get; init; } = 10;
+    public bool MirrorLocalBackups { get; init; } = true;
+    public StartupAction Startup { get; init; } = StartupAction.Empty;
+    public bool AutoCheckUpdates { get; init; } = true;
+    public bool AutoSyncGameData { get; init; } = true;
+    public double WindowWidth { get; init; }
+    public double WindowHeight { get; init; }
+    public bool WindowMaximized { get; init; }
+    public bool? NavigationCollapsed { get; init; }
 }
 
 public static class SettingsStore
 {
-    private static readonly JsonSerializerOptions json = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower, WriteIndented = true };
+    private static readonly JsonSerializerOptions json = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower) }
+    };
     public static string FilePath { get; set; } = Path.Combine(AppContext.BaseDirectory, "editor_config.json");
     public static EditorSettings Current { get; private set; } = Read(FilePath);
     public static EditorSettings Read(string path)
@@ -34,10 +55,14 @@ public static class SettingsStore
             var value = JsonSerializer.Deserialize<EditorSettings>(File.ReadAllBytes(path), json) ?? new();
             return value with
             {
-                Language = value.Language ?? "en", Theme = value.Theme ?? "dark",
+                Language = value.Language ?? "en",
+                Theme = Appearance.NormalizeTheme(value.Theme),
                 SaveRoot = value.SaveRoot ?? "", AdditionalSaveRoot = value.AdditionalSaveRoot ?? "", GameInstallPath = value.GameInstallPath ?? "",
                 CustomThemeColors = value.CustomThemeColors ?? [],
-                RecentSaveFiles = (value.RecentSaveFiles ?? []).Where(p => !string.IsNullOrWhiteSpace(p) && Path.IsPathFullyQualified(p)).ToArray()
+                RecentSaveFiles = (value.RecentSaveFiles ?? []).Where(p => !string.IsNullOrWhiteSpace(p) && Path.IsPathFullyQualified(p)).ToArray(),
+                BackupRetention = Math.Max(0, value.BackupRetention),
+                WindowWidth = double.IsFinite(value.WindowWidth) ? Math.Max(0, value.WindowWidth) : 0,
+                WindowHeight = double.IsFinite(value.WindowHeight) ? Math.Max(0, value.WindowHeight) : 0
             };
         }
         catch (Exception e) when (e.IsFileError() || e is JsonException) { return new(); }
@@ -138,16 +163,42 @@ public static class Appearance
     public static readonly Dictionary<string, ThemeDefinition> Themes = JsonSerializer.Deserialize<Dictionary<string, ThemeDefinition>>(
         File.ReadAllBytes(Path.Combine(CatalogFiles.Resources, "data/ui_themes.json")), new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
     public static event Action? Changed;
+    private static bool watchingSystemTheme;
+    public static string NormalizeTheme(string? theme) => theme is "dark" or "light" or "system" or "custom" ? theme : "dark";
+    public static bool SystemIsLight()
+    {
+        try
+        {
+            return Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 0) is int value && value != 0;
+        }
+        catch (Exception e) when (e is UnauthorizedAccessException or System.Security.SecurityException or IOException) { return false; }
+    }
+    public static string ResolveTheme(string? theme, bool? systemIsLight = null) => NormalizeTheme(theme) switch
+    {
+        "system" => (systemIsLight ?? SystemIsLight()) ? "light" : "dark",
+        var known => known
+    };
+    public static void WatchSystemTheme()
+    {
+        if (watchingSystemTheme) return;
+        watchingSystemTheme = true;
+        SystemEvents.UserPreferenceChanged += (_, e) =>
+        {
+            if (e.Category != UserPreferenceCategory.General || SettingsStore.Current.Theme != "system") return;
+            Application.Current?.Dispatcher.BeginInvoke(() => { if (SettingsStore.Current.Theme == "system") Apply(SettingsStore.Current); });
+        };
+    }
     public static Brush Brush(string key) => (Brush)Application.Current.Resources[key];
     public static string Contrast(string hex)
     {
         var c = (Color)ColorConverter.ConvertFromString(hex);
         return (c.R * 299 + c.G * 587 + c.B * 114) / 1000 >= 150 ? "#111111" : "#FFFFFF";
     }
-    public static Dictionary<string, string> Palette(EditorSettings settings)
+    public static Dictionary<string, string> Palette(EditorSettings settings, bool? systemIsLight = null)
     {
-        var colors = new Dictionary<string, string>(Themes.GetValueOrDefault(settings.Theme, Themes["dark"]).Colors);
-        if (settings.Theme == "custom")
+        string resolved = ResolveTheme(settings.Theme, systemIsLight);
+        var colors = new Dictionary<string, string>(Themes.GetValueOrDefault(resolved, Themes["dark"]).Colors);
+        if (resolved == "custom")
         {
             // A custom accent carries the brand marks too, so they never clash with it.
             if (settings.CustomThemeColors.TryGetValue("accent", out var accent) && ValidColor(accent) && !accent.Equals(colors["accent"], StringComparison.OrdinalIgnoreCase))

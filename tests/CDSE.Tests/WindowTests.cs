@@ -172,4 +172,104 @@ public sealed class WindowTests
         Assert.IsTrue(read.Length > 5, "The page list in ReadPagesAsync was not found.");
         CollectionAssert.AreEquivalent(read, cleared);
     }
+
+    [STATestMethod]
+    [TestCategory("UI")]
+    [DoNotParallelize]
+    public void TopMenuBarAndCollapsedSettingsGearWorkAndRenderCleanly()
+    {
+        TestUi.EnsureApp();
+        var old = SettingsStore.Current;
+        try
+        {
+            var dark = old with { Theme = "dark", ShowIcons = true, CompactMode = false, NavigationCollapsed = false };
+            SettingsStore.Save(dark);
+            Appearance.Apply(dark);
+
+            var window = TestUi.Hidden(new MainWindow(new MainViewModel()));
+            window.Show();
+            try
+            {
+                window.UpdateLayout();
+
+                var menu = TestUi.Find<Menu>(window).Single();
+                var fileMenu = (MenuItem)window.FindName("FileMenu");
+                var viewMenu = (MenuItem)window.FindName("ViewMenu");
+                var helpMenu = (MenuItem)window.FindName("HelpMenu");
+                Assert.AreEqual(3, menu.Items.Count);
+                CollectionAssert.AreEqual(new object[] { fileMenu, viewMenu, helpMenu }, menu.Items.Cast<object>().ToArray());
+                Assert.IsTrue(viewMenu.Items.Count < 15, "ViewMenu must not list all 24 pages.");
+                Assert.IsNull(window.FindName("IconsToggle"));
+
+                var titleText = (TextBlock)window.FindName("TitleDocumentText");
+                Assert.AreEqual("CDSE", titleText.Text);
+
+                TestUi.Capture(window, "main-dark-expanded");
+
+                var navToggleItem = (MenuItem)window.FindName("NavToggleMenuItem");
+                var historyItem = (MenuItem)window.FindName("HistoryMenuItem");
+                var helpPanelItem = (MenuItem)window.FindName("HelpPanelMenuItem");
+                var showIconsItem = (MenuItem)window.FindName("ShowIconsMenuItem");
+                var compactItem = (MenuItem)window.FindName("CompactModeMenuItem");
+                var inventoryGrid = (DataGrid)window.FindName("InventoryGrid");
+
+                viewMenu.RaiseEvent(new RoutedEventArgs(MenuItem.SubmenuOpenedEvent));
+                Assert.IsTrue(navToggleItem.IsChecked);
+                Assert.IsFalse(historyItem.IsChecked);
+                Assert.IsFalse(helpPanelItem.IsChecked);
+                Assert.IsTrue(showIconsItem.IsChecked);
+                Assert.IsFalse(compactItem.IsChecked);
+
+                showIconsItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Assert.IsFalse(SettingsStore.Current.ShowIcons);
+                Assert.AreEqual(Visibility.Collapsed, inventoryGrid.Columns[0].Visibility);
+                viewMenu.RaiseEvent(new RoutedEventArgs(MenuItem.SubmenuOpenedEvent));
+                Assert.IsFalse(showIconsItem.IsChecked);
+
+                showIconsItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Assert.IsTrue(SettingsStore.Current.ShowIcons);
+                Assert.AreEqual(Visibility.Visible, inventoryGrid.Columns[0].Visibility);
+
+                compactItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Assert.IsTrue(SettingsStore.Current.CompactMode);
+                viewMenu.RaiseEvent(new RoutedEventArgs(MenuItem.SubmenuOpenedEvent));
+                Assert.IsTrue(compactItem.IsChecked);
+
+                compactItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Assert.IsFalse(SettingsStore.Current.CompactMode);
+
+                navToggleItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                window.UpdateLayout();
+                var rail = (Border)window.FindName("NavigationRail");
+                var settingsBtn = (Button)window.FindName("SettingsButton");
+                Assert.AreEqual(68, rail.Width);
+                var gear = settingsBtn.Content as ActionGlyph;
+                Assert.IsNotNull(gear);
+                Assert.AreEqual("settings", gear.Kind);
+                Assert.AreEqual(18, gear.ActualWidth, 0.5);
+                Assert.AreEqual(18, gear.ActualHeight, 0.5);
+                viewMenu.RaiseEvent(new RoutedEventArgs(MenuItem.SubmenuOpenedEvent));
+                Assert.IsFalse(navToggleItem.IsChecked);
+
+                TestUi.Capture(window, "main-dark-collapsed");
+
+                navToggleItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                window.UpdateLayout();
+                Assert.IsTrue(rail.Width >= 212);
+                Assert.AreEqual(Tr.Text("Settings"), settingsBtn.Content);
+
+                var light = SettingsStore.Current with { Theme = "light" };
+                SettingsStore.Save(light);
+                Appearance.Apply(light);
+                window.UpdateLayout();
+                TestUi.Capture(window, "main-light-expanded");
+            }
+            finally { window.Close(); }
+        }
+        finally
+        {
+            SettingsStore.Save(old);
+            Appearance.Apply(old);
+        }
+    }
 }

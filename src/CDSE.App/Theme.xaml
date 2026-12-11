@@ -140,19 +140,21 @@
  <!-- The system template paints a light column for icons, which no menu here has. -->
  <Style TargetType="ContextMenu"><Setter Property="FontFamily" Value="{StaticResource BodyFont}"/><Setter Property="FontSize" Value="{DynamicResource BodySize}"/><Setter Property="Background" Value="{DynamicResource panel}"/><Setter Property="Foreground" Value="{DynamicResource text}"/><Setter Property="BorderBrush" Value="{DynamicResource border}"/><Setter Property="HasDropShadow" Value="False"/>
   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ContextMenu"><Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="0,4" MinWidth="120"><StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/></Border></ControlTemplate></Setter.Value></Setter></Style>
- <!-- The system MenuItem template paints submenu popups light grey; this one uses the theme colors. No nested submenus or check marks are used. -->
+ <!-- The system MenuItem template paints submenu popups light grey; this one uses the theme colors and supports checkable submenu items. -->
  <Style TargetType="MenuItem"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{DynamicResource text}"/><Setter Property="Padding" Value="12,6"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="MenuItem">
   <Border x:Name="Bd" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="4" Margin="4,0">
-   <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-    <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center"/>
-    <TextBlock x:Name="Gesture" Grid.Column="1" Text="{TemplateBinding InputGestureText}" Foreground="{DynamicResource text_dim}" Margin="32,0,0,0" VerticalAlignment="Center"/>
+   <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <Path x:Name="CheckMark" Grid.Column="0" Data="M2.5,7.5 L5.5,10.5 11.5,3.5" Stroke="{DynamicResource accent}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="14" Height="14" Margin="0,0,8,0" VerticalAlignment="Center" Visibility="Hidden"/>
+    <ContentPresenter Grid.Column="1" ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center"/>
+    <TextBlock x:Name="Gesture" Grid.Column="2" Text="{TemplateBinding InputGestureText}" Foreground="{DynamicResource text_dim}" Margin="32,0,0,0" VerticalAlignment="Center"/>
     <Popup x:Name="PART_Popup" IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}" Placement="Bottom" AllowsTransparency="True" Focusable="False" PopupAnimation="Fade">
      <Border Background="{DynamicResource panel}" BorderBrush="{DynamicResource border}" BorderThickness="1" CornerRadius="8" Padding="0,4" MinWidth="200"><StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/></Border>
     </Popup>
    </Grid>
   </Border>
   <ControlTemplate.Triggers>
-   <Trigger Property="Role" Value="TopLevelHeader"><Setter TargetName="Gesture" Property="Visibility" Value="Collapsed"/><Setter Property="Padding" Value="10,4"/><Setter TargetName="Bd" Property="Margin" Value="0,4"/></Trigger>
+   <Trigger Property="IsChecked" Value="True"><Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/></Trigger>
+   <Trigger Property="Role" Value="TopLevelHeader"><Setter TargetName="CheckMark" Property="Visibility" Value="Collapsed"/><Setter TargetName="Gesture" Property="Visibility" Value="Collapsed"/><Setter Property="Padding" Value="10,5"/><Setter TargetName="Bd" Property="CornerRadius" Value="5"/><Setter TargetName="Bd" Property="Margin" Value="1,4"/></Trigger>
    <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource hover}"/></Trigger>
    <Trigger Property="IsSubmenuOpen" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource hover}"/></Trigger>
    <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger>

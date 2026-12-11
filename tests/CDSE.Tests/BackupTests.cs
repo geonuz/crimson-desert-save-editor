@@ -66,4 +66,17 @@ public sealed class BackupTests
         SaveBackups.Pristine(source, appDirectory: app);
         Assert.IsTrue(File.Exists(Path.Combine(old, "notes.txt")));
     }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void CustomRetentionPrunesToConfiguredCountAndZeroKeepsAll()
+    {
+        using var temp = new TempFolder();
+        string source = Path.Combine(temp.Root, "slot.save");
+        File.WriteAllText(source, "backup content");
+        for (int i = 0; i < 6; i++) SaveBackups.Create(source, retention: 3);
+        Assert.AreEqual(3, SaveBackups.List(source).Length);
+        for (int i = 0; i < 4; i++) SaveBackups.Create(source, retention: 0);
+        Assert.AreEqual(7, SaveBackups.List(source).Length);
+    }
 }

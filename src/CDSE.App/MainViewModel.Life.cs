@@ -104,24 +104,24 @@ public partial class MainViewModel
         return layout;
     }
 
-    public async Task ImportHouseAsync(uint plot, HouseLayout layout, bool beyondBox = false)
+    public async Task ImportHouseAsync(uint plot, HouseLayout layout, bool allowOverLimit = false)
     {
         if (!CanSave()) return;
         var info = Housing?.FirstOrDefault(r => r.Info.Key == plot)?.Info;
         await EditAsync(Tr.Text("housing.import"), () => Caption("housing.import"), info is null ? null : () => HousingText.PlotName(info), async () =>
         {
-            Housing = await Task.Run(() => document!.ImportHouse(plot, layout, beyondBox));
+            Housing = await Task.Run(() => document!.ImportHouse(plot, layout, allowOverLimit));
             Refresh(); Status = Tr.Text("housing.imported");
         });
     }
 
-    public async Task RotateHouseAsync(uint plot)
+    public async Task RotateHouseAsync(uint plot, bool allowOverLimit = false)
     {
         if (!CanSave()) return;
         var info = Housing?.FirstOrDefault(r => r.Info.Key == plot)?.Info;
         await EditAsync("housing.rotate", info is null ? null : () => HousingText.PlotName(info), async () =>
         {
-            Housing = await Task.Run(() => document!.RotateHouse(plot));
+            Housing = await Task.Run(() => document!.RotateHouse(plot, allowOverLimit));
             Refresh(); Status = Tr.Text("housing.rotated");
         });
     }

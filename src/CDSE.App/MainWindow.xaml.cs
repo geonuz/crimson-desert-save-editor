@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -37,19 +38,14 @@ public partial class MainWindow : Window
         foreach (UIElement child in ContentArea.Children)
             if (child is UserControl || child is Grid && Grid.GetRow(child) == 3 && child != ItemArea)
                 ((FrameworkElement)child).Margin = new(20, 16, 20, 16);
-        foreach (var (page, name, _) in AppPages.All)
-        { var item = new MenuItem(); Tr.Bind(item, HeaderedItemsControl.HeaderProperty, name); item.Click += (_, _) => { if (!model.Busy) model.CurrentPage = page; }; ViewMenu.Items.Add(item); }
-        IconsToggle.IsChecked = SettingsStore.Current.ShowIcons;
         Appearance.Changed += ApplyAppearance;
         ApplyAppearance();
         // Open wide enough that two-table pages and the item editor keep their side panels, scaled with the UI but never past the screen.
-        double uiScale = ((ScaleTransform)AppShell.LayoutTransform).ScaleX;
-        var area = SystemParameters.WorkArea;
-        Width = Math.Max(MinWidth, Math.Min(Width * uiScale, area.Width * 0.95));
-        Height = Math.Max(MinHeight, Math.Min(Height * uiScale, area.Height * 0.95));
+        RestoreWindowLayout();
         PreviewKeyDown += OnNavigationKey;
         Closed += (_, _) =>
         {
+            SaveWindowLayout();
             model.PropertyChanged -= OnModelChanged;
             model.ViewChanging -= CaptureTable;
             model.ViewChanged -= RestoreTable;
@@ -204,7 +200,15 @@ public partial class MainWindow : Window
 
     private void OnNavigationKey(object sender, KeyEventArgs e)
     {
-        if (Keyboard.Modifiers != ModifierKeys.None || DataContext is not MainViewModel { Busy: false }) return;
+        if (DataContext is not MainViewModel { Busy: false } model) return;
+        if (Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            if (e.Key == Key.OemComma) { ShowSettings(); e.Handled = true; return; }
+            if (e.Key == Key.B) { navigationManual = true; SetNavigationCollapsed(!navigationCollapsed); e.Handled = true; return; }
+            if (e.Key == Key.H && model.HasDocument) { ShowHistory(HistoryPanel.Visibility != Visibility.Visible); e.Handled = true; return; }
+            return;
+        }
+        if (Keyboard.Modifiers != ModifierKeys.None) return;
         if (e.Key == Key.Escape && HelpPanel.Visibility == Visibility.Visible) { HelpPanel.Visibility = Visibility.Collapsed; e.Handled = true; return; }
         if (e.Key == Key.Escape && HistoryPanel.Visibility == Visibility.Visible) { ShowHistory(false); e.Handled = true; return; }
         int index = e.Key - Key.F1;
@@ -233,7 +237,20 @@ public partial class MainWindow : Window
         NavigationToggle.ToolTip = collapsed ? Tr.Text("Expand navigation") : Tr.Text("Collapse navigation");
         System.Windows.Automation.AutomationProperties.SetName(NavigationToggle, (string)NavigationToggle.ToolTip);
         string[] names = new[] { "tab.items", "tab.character", "tab.knowledge_quest", "tab.maps", "tab.mercenary", "companion.pets", "tab.life", "tab.misc", "tab.backup" }.Select(Tr.Text).ToArray();
-        SettingsButton.Content = collapsed ? new ActionGlyph { Kind = "settings", Width = 18, Height = 18, Foreground = Appearance.Brush("text") } : Tr.Text("Settings");
+        if (collapsed)
+        {
+            SettingsButton.Padding = new Thickness(0);
+            SettingsButton.Height = 36;
+            var gear = new ActionGlyph { Kind = "settings", Width = 18, Height = 18, Foreground = Appearance.Brush("text") };
+            ActionGlyph.SetShow(gear, true);
+            SettingsButton.Content = gear;
+        }
+        else
+        {
+            SettingsButton.ClearValue(Control.PaddingProperty);
+            SettingsButton.ClearValue(FrameworkElement.HeightProperty);
+            SettingsButton.Content = Tr.Text("Settings");
+        }
         SettingsButton.ToolTip = Tr.Text("Settings");
         LabelUpdateButton(collapsed);
         GameVersion.Text = Tr.Format("ui.game_version", ("version", Ui.GameVersion));
@@ -276,6 +293,7 @@ public partial class MainWindow : Window
         }
         SetNavigationCollapsed(navigationCollapsed);
         ApplyShowIcons();
+        LimitsBadge.Visibility = SettingsStore.Current.UnlockHousingLimits ? Visibility.Visible : Visibility.Collapsed;
         ((MainViewModel)DataContext).RefreshAppearance(true);
     }
     private void ApplyShowIcons()
@@ -285,19 +303,54 @@ public partial class MainWindow : Window
             DyeArea.PictureColumn.Visibility = FishingArea.PictureColumn.Visibility = FurnitureArea.PictureColumn.Visibility =
             PondArea.PictureColumn.Visibility = InsectArea.PictureColumn.Visibility = visibility;
     }
-    private void OnIconsChanged(object sender, RoutedEventArgs e)
+    private void OnViewMenuOpened(object sender, RoutedEventArgs e)
     {
-        if (DataContext is not MainViewModel || IconsToggle.IsChecked == SettingsStore.Current.ShowIcons) return;
-        try { SettingsStore.Save(SettingsStore.Current with { ShowIcons = IconsToggle.IsChecked == true }); ApplyShowIcons(); }
+        NavToggleMenuItem.IsChecked = !navigationCollapsed;
+        HistoryMenuItem.IsChecked = HistoryPanel.Visibility == Visibility.Visible;
+        HelpPanelMenuItem.IsChecked = HelpPanel.Visibility == Visibility.Visible;
+        ShowIconsMenuItem.IsChecked = SettingsStore.Current.ShowIcons;
+        CompactModeMenuItem.IsChecked = SettingsStore.Current.CompactMode;
+    }
+    private void OnToggleHelp(object sender, RoutedEventArgs e) => ShowHelp(CurrentTopic(), toggle: true);
+    private void OnToggleIcons(object sender, RoutedEventArgs e)
+    {
+        try { SettingsStore.Save(SettingsStore.Current with { ShowIcons = !SettingsStore.Current.ShowIcons }); ApplyShowIcons(); }
         catch (Exception error) when (error.IsFileError()) { ThemedMessageBox.Show(ErrorCodes.Describe(error)); }
     }
+    private void OnToggleCompact(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var next = SettingsStore.Current with { CompactMode = !SettingsStore.Current.CompactMode };
+            SettingsStore.Save(next);
+            Appearance.Apply(next);
+        }
+        catch (Exception error) when (error.IsFileError()) { ThemedMessageBox.Show(ErrorCodes.Describe(error)); }
+    }
+    private void OnResetWindowLayout(object sender, RoutedEventArgs e)
+    {
+        ResetWindowLayout();
+        try { SettingsStore.Save(SettingsStore.Current with { WindowWidth = 0, WindowHeight = 0, WindowMaximized = false, NavigationCollapsed = null }); }
+        catch (Exception error) when (error.IsFileError()) { ThemedMessageBox.Show(ErrorCodes.Describe(error)); }
+    }
+    private void OnOpenSaveFolder(object sender, RoutedEventArgs e)
+    {
+        string path = DataContext is MainViewModel { LoadedPath: string loaded }
+            ? Path.GetDirectoryName(loaded) ?? ""
+            : SaveLocations.Roots(SettingsStore.Current).FirstOrDefault().Path ?? "";
+        Ui.OpenFolder(this, path, Tr.Text("menu.open_save_folder"), create: false);
+    }
+    private void OnOpenAppFolder(object sender, RoutedEventArgs e) => Ui.OpenFolder(this, AppContext.BaseDirectory, Tr.Text("settings.open_app_folder"), create: true);
+    private void OnAbout(object sender, RoutedEventArgs e) => new AboutWindow { Owner = this }.ShowDialog();
     public void ShowSettings(string page = "general")
     {
         if (DataContext is not MainViewModel { Busy: false } model) return;
-        var dialog = new SettingsWindow(model.LoadedPath, page) { Owner = this };
-        if (dialog.ShowDialog() != true || dialog.Result is null) return;
-        try { SettingsStore.Save(dialog.Result); Appearance.Apply(dialog.Result); }
-        catch (Exception error) when (error.IsFileError()) { ThemedMessageBox.Show(ErrorCodes.Describe(error), Tr.Text("Settings")); }
+        var dialog = new SettingsWindow(model.LoadedPath, page, onApply: next =>
+        {
+            SettingsStore.Save(next);
+            Appearance.Apply(next);
+        }) { Owner = this };
+        dialog.ShowDialog();
     }
     // Game images and names are not bundled; on first run point the user at the sync instead of leaving icons blank.
     // Done once the sync is: a save opened from the command line waits for it, as the editor takes one task at a time.
@@ -326,6 +379,47 @@ public partial class MainWindow : Window
     }
     private void OnSettings(object sender, RoutedEventArgs e) => ShowSettings();
     private void OnThemeSettings(object sender, RoutedEventArgs e) => ShowSettings("theme");
+    private void OnLimitsSettings(object sender, RoutedEventArgs e) => ShowSettings("limits");
+
+    private void RestoreWindowLayout()
+    {
+        double uiScale = ((ScaleTransform)AppShell.LayoutTransform).ScaleX;
+        var area = SystemParameters.WorkArea;
+        var saved = SettingsStore.Current;
+        double targetW = saved.WindowWidth > 0 ? saved.WindowWidth : 1680 * uiScale;
+        double targetH = saved.WindowHeight > 0 ? saved.WindowHeight : 980 * uiScale;
+        Width = Math.Max(MinWidth, Math.Min(targetW, area.Width * 0.95));
+        Height = Math.Max(MinHeight, Math.Min(targetH, area.Height * 0.95));
+        if (saved.WindowMaximized) WindowState = WindowState.Maximized;
+        if (saved.NavigationCollapsed is bool collapsed) { navigationManual = true; SetNavigationCollapsed(collapsed); }
+    }
+
+    public void ResetWindowLayout()
+    {
+        WindowState = WindowState.Normal;
+        double uiScale = ((ScaleTransform)AppShell.LayoutTransform).ScaleX;
+        var area = SystemParameters.WorkArea;
+        Width = Math.Max(MinWidth, Math.Min(1680 * uiScale, area.Width * 0.95));
+        Height = Math.Max(MinHeight, Math.Min(980 * uiScale, area.Height * 0.95));
+        Left = area.Left + (area.Width - Width) / 2;
+        Top = area.Top + (area.Height - Height) / 2;
+        navigationManual = false;
+        SetNavigationCollapsed(Width < 1180);
+    }
+
+    private void SaveWindowLayout()
+    {
+        // Off-screen windows created by automated UI tests must never overwrite persisted layout.
+        if (Left <= -5000 || double.IsNaN(ActualWidth) || ActualWidth <= 0) return;
+        bool maximized = WindowState == WindowState.Maximized;
+        var bounds = maximized ? RestoreBounds : new Rect(Left, Top, ActualWidth, ActualHeight);
+        double w = Math.Round(bounds.Width), h = Math.Round(bounds.Height);
+        bool? nav = navigationManual ? navigationCollapsed : null;
+        var current = SettingsStore.Current;
+        if (current.WindowWidth == w && current.WindowHeight == h && current.WindowMaximized == maximized && current.NavigationCollapsed == nav) return;
+        try { SettingsStore.Save(current with { WindowWidth = w, WindowHeight = h, WindowMaximized = maximized, NavigationCollapsed = nav }); }
+        catch (Exception error) when (error.IsFileError()) { }
+    }
     private void OnExit(object sender, RoutedEventArgs e) => Close();
     private void OnMinimize(object sender, RoutedEventArgs e) => SystemCommands.MinimizeWindow(this);
     private void OnMaximize(object sender, RoutedEventArgs e) { if (WindowState == WindowState.Maximized) SystemCommands.RestoreWindow(this); else SystemCommands.MaximizeWindow(this); }

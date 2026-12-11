@@ -32,6 +32,7 @@ public sealed class NoticeBox : Border
     private readonly DockPanel body = new();
     public NoticeBox()
     {
+        ActionGlyph.SetShow(glyph, true);
         DockPanel.SetDock(glyph, Dock.Left);
         body.Children.Add(glyph);
         body.Children.Add(new StackPanel { Children = { title, text } });

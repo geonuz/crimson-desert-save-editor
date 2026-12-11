@@ -84,6 +84,7 @@ public partial class MainViewModel : ObservableObject
     public bool HasDocument => document is not null;
     public bool HasUnsavedChanges => !Busy && document?.IsDirty == true;
     public string FileName => LoadedPath is null ? Tr.Text("No file loaded") : SaveSlot.FriendlyName(Path.GetFileName(Path.GetDirectoryName(LoadedPath))!) + " · " + Path.GetFileName(LoadedPath);
+    public string TitleBarText => LoadedPath is null ? "CDSE" : FileName;
     public string FileState => Tr.Text(document is null ? "ui.choose_save" : document.IsDirty ? "ui.unsaved" : savedInSession ? "ui.applied" : "ui.saved");
     public string FileTone => document is null ? "" : document.IsDirty ? "warning" : savedInSession ? "success" : "";
     public string SaveFolderText => Tr.Text("ui.save_folder") + ": " + (LoadedPath is null ? Tr.Text("ui.path_not_found") : Path.GetDirectoryName(LoadedPath));
@@ -122,8 +123,6 @@ public partial class MainViewModel : ObservableObject
     partial void OnCharacterPageIndexChanged(int value) { if (IsCharacter) CurrentPage = CharacterPages[value]; }
     public bool IsCharacter => Array.IndexOf(CharacterPages, CurrentPage) >= 0;
     public bool IsDyes => CurrentPage == AppPage.Dyes;
-    // The pages whose tables can hide their pictures.
-    public bool IsPictured => IsItems || IsEquipment || IsDyes || IsPets || IsFishing || IsFurniture || IsPond || IsInsects;
     public bool IsDatabase => CurrentPage == AppPage.Database;
     public bool IsItemEditor => IsInventory || IsRepurchase || IsEquipment;
     public bool IsInventory => CurrentPage == AppPage.Inventory;
@@ -367,7 +366,8 @@ public partial class MainViewModel : ObservableObject
                 try
                 {
                     await Task.Run(() => SaveBackups.Pristine(path, appDirectory: AppContext.BaseDirectory));
-                    Status += await Task.Run(() => SecondaryBackup(() => SaveBackups.MirrorPristine(path, AppContext.BaseDirectory)));
+                    if (SettingsStore.Current.MirrorLocalBackups)
+                        Status += await Task.Run(() => SecondaryBackup(() => SaveBackups.MirrorPristine(path, AppContext.BaseDirectory)));
                 }
                 catch (Exception error) when (error.IsFileError()) { Status += Tr.Text(" PRISTINE backup failed: ") + ErrorCodes.Describe(error); }
             }
@@ -650,7 +650,7 @@ public partial class MainViewModel : ObservableObject
     public void RefreshAppearance(bool settingsChanged = false)
     {
         if (settingsChanged) { gameFolder = DetectDlc(SaveLocations.GameFolder(SettingsStore.Current)); SyncGameDataCommand.NotifyCanExecuteChanged(); }
-        foreach (string property in new[] { nameof(LoadedPath), nameof(HasDocument), nameof(HasUnsavedChanges), nameof(FileName), nameof(FileState), nameof(FileTone), nameof(SaveFolderText), nameof(GameFolderText), nameof(ItemHelpTopic) }) OnPropertyChanged(property);
+        foreach (string property in new[] { nameof(LoadedPath), nameof(HasDocument), nameof(HasUnsavedChanges), nameof(FileName), nameof(TitleBarText), nameof(FileState), nameof(FileTone), nameof(SaveFolderText), nameof(GameFolderText), nameof(ItemHelpTopic) }) OnPropertyChanged(property);
     }
     public void RefreshLanguage()
     {

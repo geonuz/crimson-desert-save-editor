@@ -13,13 +13,13 @@ public sealed partial class SaveDocument
 
     public static string? RotationBlock(HousingPlot plot) => plot.Counts.CurvedWalls > 0 ? "curved" : plot.Counts.Holes > 0 ? "holes" : plot.Counts.Newer > 0 ? "newer" : null;
 
-    public HousingPlot[] RotateHouse(uint plot)
+    public HousingPlot[] RotateHouse(uint plot, bool allowOverLimit = false)
     {
         var layout = ExportHouse(plot);
         if (ReadHousing().Single(p => p.Key == plot) is var target && RotationBlock(target) is not null) throw new InvalidOperationException("This house holds parts that cannot be turned.");
         var turned = (JsonObject)layout.House.DeepClone();
         TurnAround(turned);
-        return ImportHouse(plot, layout with { House = (JsonObject)JsonNode.Parse(turned.ToJsonString())! });
+        return ImportHouse(plot, layout with { House = (JsonObject)JsonNode.Parse(turned.ToJsonString())! }, allowOverLimit);
     }
 
     internal static void TurnAround(JsonObject house)

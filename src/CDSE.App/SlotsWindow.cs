@@ -72,7 +72,7 @@ public sealed class SlotsWindow : Window
         var root = new DockPanel { Margin = new(20) }; root.SetResourceReference(LayoutTransformProperty, "UiTransform"); Content = root;
         var top = new DockPanel { Margin = new(0, 0, 0, 12) }; DockPanel.SetDock(top, Dock.Top); root.Children.Add(top);
         var actions = new StackPanel { Orientation = Orientation.Horizontal }; DockPanel.SetDock(actions, Dock.Right); top.Children.Add(actions);
-        actions.Children.Add(Ui.Button("ui.folder_settings", (_, _) => { if (Owner is MainWindow main) main.ShowSettings(); Refresh(); }));
+        actions.Children.Add(Ui.Button("ui.folder_settings", (_, _) => { if (Owner is MainWindow main) main.ShowSettings("backups"); Refresh(); }));
         actions.Children.Add(Ui.Button("Refresh", (_, _) => Refresh())); top.Children.Add(heading);
         var footer = new StackPanel(); DockPanel.SetDock(footer, Dock.Bottom); root.Children.Add(footer); footer.Children.Add(path);
         var buttons = new DockPanel(); footer.Children.Add(buttons);

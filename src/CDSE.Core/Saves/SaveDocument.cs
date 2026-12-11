@@ -308,7 +308,7 @@ public sealed partial class SaveDocument
     /// <summary>The lobby backup the last <see cref="SaveTo"/> made, for the caller to copy to the app folder too.</summary>
     public (string Source, string Backup)? LobbyBackup { get; private set; }
 
-    public string? SaveTo(string destination, bool backup = true, byte[]? expectedDestinationHash = null)
+    public string? SaveTo(string destination, bool backup = true, byte[]? expectedDestinationHash = null, int retention = 10)
     {
         destination = Path.GetFullPath(destination);
         LobbyBackup = null;
@@ -318,8 +318,8 @@ public sealed partial class SaveDocument
         try
         {
             byte[] written = SaveContainer.Write(originalFile, blob, prepared);
-            byte[]? lobby = WriteLobby(destination, backup);
-            string? recovery = SaveBackups.ReplacePrepared(prepared, destination, expectedDestinationHash, backup);
+            byte[]? lobby = WriteLobby(destination, backup, retention);
+            string? recovery = SaveBackups.ReplacePrepared(prepared, destination, expectedDestinationHash, backup, retention);
             originalFile = written;
             lobbyFile = lobby;
             SourcePath = destination;

@@ -11,30 +11,72 @@
   <KeyBinding Key="Y" Modifiers="Control" Command="{Binding RedoCommand}"/>
   <KeyBinding Key="Z" Modifiers="Control+Shift" Command="{Binding RedoCommand}"/>
  </Window.InputBindings>
- <WindowChrome.WindowChrome><WindowChrome x:Name="Chrome" CaptionHeight="36" GlassFrameThickness="0,0,0,1" CornerRadius="0" ResizeBorderThickness="6" UseAeroCaptionButtons="False"/></WindowChrome.WindowChrome>
+ <WindowChrome.WindowChrome><WindowChrome x:Name="Chrome" CaptionHeight="38" GlassFrameThickness="0,0,0,1" CornerRadius="0" ResizeBorderThickness="6" UseAeroCaptionButtons="False"/></WindowChrome.WindowChrome>
  <DockPanel x:Name="AppShell" LayoutTransform="{DynamicResource UiTransform}">
- <!-- The window's own title bar: icon, menus, and the caption buttons Windows would draw. -->
- <DockPanel x:Name="TitleBar" DockPanel.Dock="Top" Height="36" Background="{DynamicResource header}">
- <Image Source="{StaticResource BrandMark}" DockPanel.Dock="Left" Width="20" Height="20" Margin="12,0,6,0"/>
- <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-  <Button x:Name="MinimizeButton" Style="{StaticResource CaptionButton}" Click="OnMinimize" ToolTip="{local:Tr window.minimize}" AutomationProperties.Name="{local:Tr window.minimize}"><local:ActionGlyph Kind="window_minimize" Width="15" Height="15"/></Button>
-  <Button x:Name="MaximizeButton" Style="{StaticResource CaptionButton}" Click="OnMaximize"><local:ActionGlyph x:Name="MaximizeGlyph" Kind="window_maximize" Width="15" Height="15"/></Button>
-  <Button x:Name="CloseButton" Style="{StaticResource CloseCaptionButton}" Click="OnExit" ToolTip="{local:Tr window.close}" AutomationProperties.Name="{local:Tr window.close}"><local:ActionGlyph Kind="window_close" Width="15" Height="15"/></Button>
- </StackPanel>
- <Menu DockPanel.Dock="Left" VerticalAlignment="Stretch" VerticalContentAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
-  <MenuItem x:Name="FileMenu" Header="{local:Tr File}">
-   <MenuItem Header="{local:Tr ui.slots}" Command="{Binding OpenCommand}" InputGestureText="Ctrl+O"/>
-   <Separator/><MenuItem Header="{local:Tr Save}" Command="{Binding SaveCommand}" InputGestureText="Ctrl+S"/>
-   <MenuItem Header="{local:Tr 'Save As...'}" Command="{Binding SaveAsCommand}" InputGestureText="Ctrl+Shift+S"/>
-   <MenuItem x:Name="DoctorMenuItem" Header="{local:Tr ui.doctor}" Click="OnDoctor"/>
-   <MenuItem Header="{local:Tr Settings}" Click="OnSettings"/><Separator/><MenuItem Header="{local:Tr Exit}" Click="OnExit" InputGestureText="Alt+F4"/>
-  </MenuItem>
-  <MenuItem x:Name="ViewMenu" Header="{local:Tr View}"><MenuItem Header="{local:Tr ui.theme}" Click="OnThemeSettings"/><Separator/></MenuItem>
- </Menu>
- <Border/>
- </DockPanel>
+ <!-- The window's own title bar: brand + menus on the left, document title centered, window controls on the right. -->
+ <Grid x:Name="TitleBar" DockPanel.Dock="Top" Height="38" Background="{DynamicResource header}">
+  <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+  <StackPanel Grid.Column="0" Orientation="Horizontal">
+   <Image Source="{StaticResource BrandMark}" Width="20" Height="20" Margin="12,0,8,0" VerticalAlignment="Center"/>
+   <Menu VerticalAlignment="Stretch" VerticalContentAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
+    <MenuItem x:Name="FileMenu" Header="{local:Tr File}">
+     <MenuItem Header="{local:Tr ui.slots}" Command="{Binding OpenCommand}" InputGestureText="Ctrl+O"/>
+     <Separator/>
+     <MenuItem Header="{local:Tr Save}" Command="{Binding SaveCommand}" InputGestureText="Ctrl+S"/>
+     <MenuItem Header="{local:Tr 'Save As...'}" Command="{Binding SaveAsCommand}" InputGestureText="Ctrl+Shift+S"/>
+     <MenuItem Header="{local:Tr menu.reload}" Command="{Binding ReloadCommand}"/>
+     <Separator/>
+     <MenuItem Header="{local:Tr menu.open_save_folder}" Click="OnOpenSaveFolder"/>
+     <MenuItem Header="{local:Tr 'Open Backup Folder'}" Command="{Binding OpenBackupFolderCommand}"/>
+     <Separator/>
+     <MenuItem Header="{local:Tr Settings}" Click="OnSettings" InputGestureText="Ctrl+,"/>
+     <MenuItem Header="{local:Tr Exit}" Click="OnExit" InputGestureText="Alt+F4"/>
+    </MenuItem>
+    <MenuItem x:Name="ViewMenu" Header="{local:Tr View}" SubmenuOpened="OnViewMenuOpened">
+     <MenuItem x:Name="NavToggleMenuItem" Header="{local:Tr menu.toggle_sidebar}" IsCheckable="True" Click="OnNavigationToggle" InputGestureText="Ctrl+B"/>
+     <MenuItem x:Name="HistoryMenuItem" Header="{local:Tr history.title}" IsCheckable="True" Click="OnHistory" IsEnabled="{Binding HasDocument}" InputGestureText="Ctrl+H"/>
+     <MenuItem x:Name="HelpPanelMenuItem" Header="{local:Tr menu.help_panel}" IsCheckable="True" Click="OnToggleHelp"/>
+     <Separator/>
+     <MenuItem x:Name="ShowIconsMenuItem" Header="{local:Tr 'Show Local Icons'}" IsCheckable="True" Click="OnToggleIcons"/>
+     <MenuItem x:Name="CompactModeMenuItem" Header="{local:Tr 'Compact Mode'}" IsCheckable="True" Click="OnToggleCompact"/>
+     <Separator/>
+     <MenuItem Header="{local:Tr settings.nav_appearance}" Click="OnThemeSettings"/>
+     <MenuItem Header="{local:Tr settings.reset_layout}" Click="OnResetWindowLayout"/>
+    </MenuItem>
+    <MenuItem x:Name="HelpMenu" Header="{local:Tr ui.help}">
+     <MenuItem Header="{local:Tr menu.page_help}" Click="OnToggleHelp"/>
+     <MenuItem x:Name="DoctorMenuItem" Header="{local:Tr ui.doctor}" Click="OnDoctor"/>
+     <MenuItem Header="{local:Tr 'Sync Items Local'}" Command="{Binding SyncGameDataCommand}"/>
+     <Separator x:Name="HelpUpdatesSeparator"/>
+     <MenuItem Header="{local:Tr settings.open_app_folder}" Click="OnOpenAppFolder"/>
+     <Separator/>
+     <MenuItem Header="{local:Tr About}" Click="OnAbout"/>
+    </MenuItem>
+   </Menu>
+  </StackPanel>
+  <Grid Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16,0" IsHitTestVisible="False">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+   <Ellipse Width="7" Height="7" Fill="{DynamicResource warning}" Margin="0,1,7,0" VerticalAlignment="Center" Visibility="{Binding HasUnsavedChanges, Converter={StaticResource BooleanVisibility}}"/>
+   <TextBlock x:Name="TitleDocumentText" Grid.Column="1" Text="{Binding TitleBarText}" Style="{StaticResource SecondaryText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+  </Grid>
+  <StackPanel Grid.Column="2" Orientation="Horizontal">
+   <Button x:Name="MinimizeButton" Style="{StaticResource CaptionButton}" Click="OnMinimize" ToolTip="{local:Tr window.minimize}" AutomationProperties.Name="{local:Tr window.minimize}"><local:ActionGlyph Kind="window_minimize" Width="15" Height="15"/></Button>
+   <Button x:Name="MaximizeButton" Style="{StaticResource CaptionButton}" Click="OnMaximize"><local:ActionGlyph x:Name="MaximizeGlyph" Kind="window_maximize" Width="15" Height="15"/></Button>
+   <Button x:Name="CloseButton" Style="{StaticResource CloseCaptionButton}" Click="OnExit" ToolTip="{local:Tr window.close}" AutomationProperties.Name="{local:Tr window.close}"><local:ActionGlyph Kind="window_close" Width="15" Height="15"/></Button>
+  </StackPanel>
+ </Grid>
  <Border DockPanel.Dock="Top" Height="1" Background="{StaticResource BrandRule}"/>
- <Border DockPanel.Dock="Bottom" Background="{DynamicResource header}" BorderBrush="{DynamicResource border}" BorderThickness="0,1,0,0" Padding="12,4"><TextBlock Text="{Binding Status}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Status}" AutomationProperties.LiveSetting="Polite"/></Border>
+ <Border DockPanel.Dock="Bottom" Background="{DynamicResource header}" BorderBrush="{DynamicResource border}" BorderThickness="0,1,0,0" Padding="12,4">
+  <DockPanel>
+   <Button x:Name="LimitsBadge" DockPanel.Dock="Right" Click="OnLimitsSettings" Visibility="Collapsed" Margin="12,0,0,0" Padding="8,2" MinHeight="24" BorderBrush="{DynamicResource warning}" Foreground="{DynamicResource warning}" Background="Transparent" ToolTip="{local:Tr settings.limits_unlocked_tip}" AutomationProperties.Name="{local:Tr settings.limits_unlocked_badge}">
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+     <local:ActionGlyph Kind="status_suspect" Width="13" Height="13" Margin="0,0,5,0" Foreground="{DynamicResource warning}"/>
+     <TextBlock Text="{local:Tr settings.limits_unlocked_badge}" FontSize="{DynamicResource SmallSize}" FontWeight="SemiBold"/>
+    </StackPanel>
+   </Button>
+   <TextBlock Text="{Binding Status}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Status}" AutomationProperties.LiveSetting="Polite"/>
+  </DockPanel>
+ </Border>
  <Border x:Name="HelpPanel" DockPanel.Dock="Right" Width="340" Background="{DynamicResource panel}" BorderBrush="{DynamicResource border}" BorderThickness="1,0,0,0" Visibility="Collapsed">
   <DockPanel><DockPanel DockPanel.Dock="Top" Background="{DynamicResource header}"><Button Content="×" Click="OnCloseHelp" DockPanel.Dock="Right" Padding="8,0" AutomationProperties.Name="{local:Tr 'Close help'}"/><TextBlock x:Name="HelpTitle" Margin="12"/></DockPanel><ScrollViewer x:Name="HelpScroll" VerticalScrollBarVisibility="Auto"/></DockPanel>
  </Border>
@@ -125,13 +167,11 @@
     </DockPanel>
    </StackPanel>
   </Border>
-  <!-- Spans into the page row, so it takes no height of its own where the page brings its tabs. -->
-  <CheckBox x:Name="IconsToggle" Grid.Row="1" Grid.RowSpan="3" Panel.ZIndex="2" Content="{local:Tr 'Show Local Icons'}" Checked="OnIconsChanged" Unchecked="OnIconsChanged" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,14,20,0" Visibility="{Binding IsPictured, Converter={StaticResource BooleanVisibility}}"/>
-  <TabControl x:Name="ItemTabs" Grid.Row="1" SelectedIndex="{Binding ItemPageIndex}" Visibility="{Binding IsItems, Converter={StaticResource BooleanVisibility}}" IsEnabled="{Binding CanEditSelection}" Margin="20,0,220,0">
+  <TabControl x:Name="ItemTabs" Grid.Row="1" SelectedIndex="{Binding ItemPageIndex}" Visibility="{Binding IsItems, Converter={StaticResource BooleanVisibility}}" IsEnabled="{Binding CanEditSelection}" Margin="20,0,0,0">
    <TabItem Header="{local:Tr 'tab.inventory'}"/><TabItem Header="{local:Tr 'tab.repurchase'}"/><TabItem Header="{local:Tr collection.title}"/>
    <TabItem Header="{local:Tr tab.database}"/>
   </TabControl>
-  <TabControl x:Name="CharacterTabs" Grid.Row="1" SelectedIndex="{Binding CharacterPageIndex}" Visibility="{Binding IsCharacter, Converter={StaticResource BooleanVisibility}}" IsEnabled="{Binding CanEditSelection}" Margin="20,0,220,0">
+  <TabControl x:Name="CharacterTabs" Grid.Row="1" SelectedIndex="{Binding CharacterPageIndex}" Visibility="{Binding IsCharacter, Converter={StaticResource BooleanVisibility}}" IsEnabled="{Binding CanEditSelection}" Margin="20,0,0,0">
    <TabItem Header="{local:Tr 'tab.equipment'}"/><TabItem Header="{local:Tr skills.title}"/><TabItem Header="{local:Tr dye.title}"/>
   </TabControl>
   <TabControl x:Name="JournalTabs" SelectedIndex="{Binding JournalPageIndex}" Grid.Row="1" Visibility="{Binding IsJournal, Converter={StaticResource BooleanVisibility}}" IsEnabled="{Binding CanEditSelection}" Margin="20,0,0,0">

@@ -57,7 +57,7 @@ public sealed partial class SaveDocument
     // Writes the lobby beside a slot's save.save before the save itself: a counter ahead of its save only skips numbers.
     // A save from another slot brings its own lobby; one from outside a slot raises the lobby already there. The counter
     // never goes below what the lobby on disk holds, in case the game saved there since this document was read.
-    private byte[]? WriteLobby(string destination, bool backup)
+    private byte[]? WriteLobby(string destination, bool backup, int retention = 10)
     {
         if (LobbyPath(destination) is not { } path) return lobbyFile;
         byte[]? current = ReadLobbyBeside(destination);
@@ -79,7 +79,7 @@ public sealed partial class SaveDocument
             if (!File.Exists(path)) File.Move(prepared, path);
             else
             {
-                if (backup && SaveBackups.Create(path) is { } copy) LobbyBackup = (path, copy);
+                if (backup && SaveBackups.Create(path, retention: retention) is { } copy) LobbyBackup = (path, copy);
                 File.Replace(prepared, path, null);
             }
             return written;

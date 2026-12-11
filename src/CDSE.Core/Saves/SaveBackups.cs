@@ -33,22 +33,22 @@ public static class SaveBackups
             && p.EndsWith(".bak", StringComparison.Ordinal)).OrderDescending(StringComparer.Ordinal).ToArray() : [];
     public static byte[] Hash(string path) { using var stream = File.OpenRead(path); return SHA256.HashData(stream); }
 
-    public static string? Create(string source, string? directory = null)
+    public static string? Create(string source, string? directory = null, int retention = 10)
     {
         if (!File.Exists(source)) return null;
         directory ??= DirectoryFor(source);
         Directory.CreateDirectory(directory);
         string path = Path.Combine(directory, $"{Path.GetFileName(source)}.{DateTime.Now:yyyyMMdd_HHmmss_ffffff}_{Guid.NewGuid().ToString("N")[..8]}.bak");
         CopyVerified(source, path);
-        Prune(directory, Path.GetFileName(source));
+        Prune(directory, Path.GetFileName(source), retention);
         return path;
     }
 
-    public static void Mirror(string source, string backup, string appDirectory)
+    public static void Mirror(string source, string backup, string appDirectory, int retention = 10)
     {
         string directory = OpenMirror(source, appDirectory);
         CopyVerified(backup, Path.Combine(directory, Path.GetFileName(backup)));
-        Prune(directory, Path.GetFileName(source));
+        Prune(directory, Path.GetFileName(source), retention);
     }
 
     public static string OpenMirror(string source, string appDirectory)
@@ -79,10 +79,11 @@ public static class SaveBackups
         if (!Directory.EnumerateFileSystemEntries(old).Any()) Directory.Delete(old);
     }
 
-    private static void Prune(string directory, string sourceName)
+    private static void Prune(string directory, string sourceName, int retention)
     {
+        if (retention <= 0) return;
         var pattern = new Regex("^" + Regex.Escape(sourceName) + @"\.\d{8}_\d{6}(?:_\d{6}_[0-9a-f]{8})?\.bak$");
-        foreach (string old in Directory.EnumerateFiles(directory).Where(p => pattern.IsMatch(Path.GetFileName(p))).OrderDescending(StringComparer.Ordinal).Skip(10))
+        foreach (string old in Directory.EnumerateFiles(directory).Where(p => pattern.IsMatch(Path.GetFileName(p))).OrderDescending(StringComparer.Ordinal).Skip(retention))
             File.Delete(old);
     }
 
@@ -134,14 +135,14 @@ public static class SaveBackups
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
     }
 
-    internal static string? ReplacePrepared(string temporary, string destination, byte[]? expectedHash, bool backup)
+    internal static string? ReplacePrepared(string temporary, string destination, byte[]? expectedHash, bool backup, int retention = 10)
     {
         if (expectedHash is null) { File.Move(temporary, destination); return null; }
         // Keep ordinary writers out while checking, backing up and replacing the file.
         using var current = new FileStream(destination, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
         if (!SHA256.HashData(current).AsSpan().SequenceEqual(expectedHash))
             throw new IOException("The destination changed on disk. Reload it before saving or restoring.");
-        string? recovery = backup ? Create(destination) : null;
+        string? recovery = backup ? Create(destination, retention: retention) : null;
         if (!Hash(destination).AsSpan().SequenceEqual(expectedHash)) throw new IOException("The destination changed during backup.");
         File.Replace(temporary, destination, null);
         return recovery;

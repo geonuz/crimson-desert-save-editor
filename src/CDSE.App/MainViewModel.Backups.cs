@@ -58,10 +58,20 @@ public partial class MainViewModel
         await RunAsync(Tr.Text("Preparing to save…"), async () =>
         {
             byte[]? expected = File.Exists(path) ? SaveBackups.Hash(path) : null;
-            var reply = ThemedMessageBox.Show(Tr.Text("Back up the current file before saving changes?\nYou can restore it from Backup/Restore."),
-                Tr.Text("Save Backup"), MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Yes);
-            if (reply == MessageBoxResult.Cancel) { Status = Tr.Text("Save canceled."); return; }
-            string? recovery = await Task.Run(() => document!.SaveTo(path, reply == MessageBoxResult.Yes, expected));
+            bool makeBackup;
+            switch (SettingsStore.Current.BackupBeforeSave)
+            {
+                case BackupMode.Always: makeBackup = true; break;
+                case BackupMode.Never: makeBackup = false; break;
+                default:
+                    var reply = ThemedMessageBox.Show(Tr.Text("Back up the current file before saving changes?\nYou can restore it from Backup/Restore."),
+                        Tr.Text("Save Backup"), MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Yes);
+                    if (reply == MessageBoxResult.Cancel) { Status = Tr.Text("Save canceled."); return; }
+                    makeBackup = reply == MessageBoxResult.Yes;
+                    break;
+            }
+            int retention = SettingsStore.Current.BackupRetention;
+            string? recovery = await Task.Run(() => document!.SaveTo(path, makeBackup, expected, retention));
             var lobby = document!.LobbyBackup;
             var made = new List<(string Source, string Backup)>();
             if (recovery is not null) made.Add((path, recovery));
@@ -80,7 +90,11 @@ public partial class MainViewModel
         catch (Exception error) when (error.IsFileError()) { return Tr.Text(" Secondary backup failed: ") + ErrorCodes.Describe(error); }
     }
     internal static string MirrorBackups(IEnumerable<(string Source, string Backup)> made) =>
-        SecondaryBackup(() => { foreach (var (source, backup) in made) SaveBackups.Mirror(source, backup, AppContext.BaseDirectory); });
+        !SettingsStore.Current.MirrorLocalBackups ? "" : SecondaryBackup(() =>
+        {
+            int retention = SettingsStore.Current.BackupRetention;
+            foreach (var (source, backup) in made) SaveBackups.Mirror(source, backup, AppContext.BaseDirectory, retention);
+        });
 
     [RelayCommand(CanExecute = nameof(CanUseBackup))]
     private async Task RestoreBackupAsync()
@@ -119,7 +133,7 @@ public partial class MainViewModel
     private async Task LocalBackupAsync() => await RunAsync(Tr.Text("Backing up to the local folder…"), async () =>
     {
         string path = document!.SourcePath;
-        string? backup = await Task.Run(() => SaveBackups.Create(path, SaveBackups.OpenMirror(path, AppContext.BaseDirectory)));
+        string? backup = await Task.Run(() => SaveBackups.Create(path, SaveBackups.OpenMirror(path, AppContext.BaseDirectory), SettingsStore.Current.BackupRetention));
         Status = backup is null ? Tr.Text("Save file not found on disk.") : Tr.Text("Backup location: ") + backup;
     });
 
@@ -133,7 +147,8 @@ public partial class MainViewModel
             string path = document!.SourcePath;
             await Task.Run(() => SaveBackups.Pristine(path, replace: true));
             ReadBackups(); Status = Tr.Text("PRISTINE reference updated.");
-            Status += await Task.Run(() => SecondaryBackup(() => SaveBackups.MirrorPristine(path, AppContext.BaseDirectory, replace: true)));
+            if (SettingsStore.Current.MirrorLocalBackups)
+                Status += await Task.Run(() => SecondaryBackup(() => SaveBackups.MirrorPristine(path, AppContext.BaseDirectory, replace: true)));
         });
     }
 

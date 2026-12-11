@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -93,6 +95,23 @@ internal static class Ui
             string problem = Tr.Text("Operation failed: ") + error.Message;
             ThemedMessageBox.Show(problem, title, MessageBoxButton.OK, MessageBoxImage.Error);
             return problem;
+        }
+    }
+    public static void OpenFolder(Window? owner, string path, string title = "CDSE", bool create = false)
+    {
+        if (!create && (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path)))
+        {
+            ThemedMessageBox.Show(owner, Tr.Text("ui.path_not_found"), title, MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        try
+        {
+            if (create) Directory.CreateDirectory(path);
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+        }
+        catch (Exception error) when (error.IsFileError() || error is System.ComponentModel.Win32Exception)
+        {
+            ThemedMessageBox.Show(owner, ErrorCodes.Describe(error), title, MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
     public static ScrollViewer Scroll(UIElement content) => new() { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };

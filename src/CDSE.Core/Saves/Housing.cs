@@ -386,16 +386,17 @@ public sealed partial class SaveDocument
     /// row, in a new CustomHouseSaveData block if the save has never had one, where the game puts it. Furniture still standing on a
     /// ready-built house is left to the game, so such a plot is refused. Types the layout uses that the save has never held are
     /// appended to its schema, from the editor's own definitions or else the file's. Structures beyond the build box (BeyondBox)
-    /// are refused unless beyondBox says the player chose to take them.
+    /// or over the vanilla placed limit (OverLimit) are refused unless allowOverLimit says the player unlocked vanilla limits.
     /// </summary>
-    public HousingPlot[] ImportHouse(uint plot, HouseLayout layout, bool beyondBox = false)
+    public HousingPlot[] ImportHouse(uint plot, HouseLayout layout, bool allowOverLimit = false)
     {
         var target = ReadHousing().FirstOrDefault(p => p.Key == plot);
         if (target is not { Active: true }) throw new InvalidOperationException("Activate this plot first.");
         if (!target.CanImport) throw new InvalidOperationException("Furniture still stands on this house; take it in or switch to free construction in the game first.");
         var (added, unknown) = HouseTypes(layout);
         if (unknown.Length > 0) throw new InvalidDataException("The house uses part types this editor does not know: " + string.Join(", ", unknown) + ".");
-        if (!beyondBox && layout.BeyondBox > 0) throw new InvalidDataException("A structure stands outside the plot's build area.");
+        if (!allowOverLimit && layout.BeyondBox > 0) throw new InvalidDataException("A structure stands outside the plot's build area.");
+        if (!allowOverLimit && layout.Counts.OverLimit) throw new InvalidDataException("The house exceeds the game's placed item limit.");
         var wanted = JsonNode.Parse(layout.House.ToJsonString())!;
         var row = HouseRow(blob, Layout, plot);
         if (row is not null && JsonNode.DeepEquals(HouseJson(blob, row), wanted) && target.HouseKey is null or HousingPlot.FreeHouse) return ReadHousing();

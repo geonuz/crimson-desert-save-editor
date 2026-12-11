@@ -24,6 +24,11 @@ public static class CatalogFiles
         }
         catch { enabled = false; ItemRules.Reset(); Tr.ReloadNames(); ItemCatalog.Reset(); throw; }
     }
+    public static void ClearCache()
+    {
+        if (Directory.Exists(Cache)) Directory.Delete(Cache, recursive: true);
+        Reload();
+    }
     // At startup a broken cache must not stop the editor: the shipped data stays in use and the reason comes back.
     public static string? TryReload()
     {

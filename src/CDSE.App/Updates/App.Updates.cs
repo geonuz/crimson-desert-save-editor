@@ -6,6 +6,6 @@ public partial class App
     {
         AppUpdate.ReportStarted();
         _ = AppUpdate.CleanUpAsync(AppContext.BaseDirectory);
-        _ = model.FindUpdateAsync();
+        if (SettingsStore.Current.AutoCheckUpdates) _ = model.FindUpdateAsync();
     }
 }
