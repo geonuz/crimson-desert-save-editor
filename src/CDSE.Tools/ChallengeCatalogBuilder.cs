@@ -6,18 +6,14 @@ using CDSE.Core.Catalogs;
 
 namespace CDSE.Tools;
 
-// Port of the Python quest_catalog builder: journal groups, quests and challenge missions from the installed client,
-// including DLC tables.
 public static partial class ChallengeCatalogBuilder
 {
-    // Tables mark an empty hashed key with this value.
     private const uint EmptyKey = 0xEAC5E173;
+    private const int QuestTypeOffset = 4, QuestCategoryOffset = 5, QuestGroupOffset = 14, QuestFactionOffset = 20, QuestLabelOffset = 77;
     private sealed record Group(uint Key, string Internal, int Type, string Label, uint[] Quests);
     private sealed record Quest(uint Key, string Internal, string Label, uint Group, int Category, int Type, uint Faction, string Kind);
     private sealed record Mission(uint Key, string Internal, uint Quest, uint[] Children, uint[] Stages, string Label, uint[] Tags);
 
-    // A mission's trigger groups name their tag in a u32-counted array of stringinfo keys. On 1,291 of 1,294 challenge missions completed
-    // in saves this is exactly what _usedTagList holds besides Start, Complete and the empty string; two of the rest gained patch_2_04_06 after those saves.
     private static uint[] DefinedTags(ClientRecord record, HashSet<uint> strings)
     {
         const uint Start = 0x872571C6, Complete = 0x599D2AA7;
@@ -57,9 +53,9 @@ public static partial class ChallengeCatalogBuilder
         var quests = new Dictionary<uint, Quest>();
         foreach (var (key, record) in ClientTables.Records(source.Tables("questinfo")))
         {
-            var span = record.Bytes.Span; int type = span[record.Prefix + 4], category = span[record.Prefix + 5];
-            uint group = BitConverter.ToUInt16(span.Slice(record.Prefix + 10, 2)), faction = BitConverter.ToUInt32(span.Slice(record.Prefix + 16, 4));
-            var r = new ClientReader(record.Bytes, record.Prefix + 73); string label = StringRef(r); StringRef(r);
+            var span = record.Bytes.Span; int type = span[record.Prefix + QuestTypeOffset], category = span[record.Prefix + QuestCategoryOffset];
+            uint group = BitConverter.ToUInt16(span.Slice(record.Prefix + QuestGroupOffset, 2)), faction = BitConverter.ToUInt32(span.Slice(record.Prefix + QuestFactionOffset, 4));
+            var r = new ClientReader(record.Bytes, record.Prefix + QuestLabelOffset); string label = StringRef(r); StringRef(r);
             if (group != 0 && !groups.ContainsKey(group)) throw new InvalidDataException("Unresolved quest group.");
             string kind = groups.GetValueOrDefault(group)?.Type == 3 ? "challenge" : category == 13 ? "main" : category == 12 ? "regional" : "other";
             quests[key] = new(key, record.Name, label, group, category, type, faction, kind);
@@ -71,7 +67,6 @@ public static partial class ChallengeCatalogBuilder
             var r = new ClientReader(record.Bytes, record.Prefix + 32);
             uint owner = r.U32(); r.Take(8);
             uint[] children = r.Array32();
-            // Stage entries are 25 bytes led by the stage key. Stages only gate the reviewed objective layout below.
             uint[] stages = Enumerable.Range(0, r.Count()).Select(_ => { uint s = r.U32(); r.Take(21); return s; }).ToArray()
                 .Where(s => s != 0 && s != EmptyKey).ToArray();
             byte[] body = record.Bytes.ToArray();
@@ -121,7 +116,6 @@ public static partial class ChallengeCatalogBuilder
             objectives[rootKey] = new JsonObject { ["prerequisite"] = acquire[0], ["artifact"] = use[0], ["goals"] = new JsonArray(goals.Select(g => (JsonNode)g).ToArray()) };
             foreach (uint goal in goals)
             {
-                // shortcut: objective blocks are not decoded, so the reviewed value in the previous catalog is reused.
                 if (missions[goal].Label.Length == 0 || previousMissions?[goal.ToString()] is not JsonObject old ||
                     old["quest"]?.GetValue<uint>() != missions[goal].Quest || old["objectiveEdit"] is not JsonObject kept) continue;
                 var info = (JsonObject)kept.DeepClone();

@@ -23,10 +23,8 @@ internal sealed class ImageManifest
 
 internal static class ClientImages
 {
-    // CharacterInfo: the symbol of the character's list picture.
-    private const int CharacterPortrait = 192;
-    // The square of a 512×512 journal picture that every mercenary portrait in cd_image_portrait_00.xml takes (2.05.01).
-    private static readonly int[] JournalFace = [127, 37, 256, 256];
+    private const int CharacterPortraitOffset = 196;
+    private static readonly int[] JournalFaceCrop = [127, 37, 256, 256];
 
     public static ImageManifest Extract(GameFiles game, Dictionary<uint, uint[]> icons,
         string stage, SyncManifest previous, IReadOnlySet<string> valid, Dictionary<string, CacheFile> files,
@@ -34,10 +32,8 @@ internal static class ClientImages
     {
         Dictionary<uint, ClientRecord> Records(string name) => ClientTables.Records(game.Tables(name));
         var symbols = new Dictionary<uint, string>();
-        // StringInfo's records are unnamed: each holds one symbol.
         foreach (var (key, record) in ClientTables.Records(game.Tables("stringinfo"), emptyNames: true))
             symbols[key] = new ClientReader(record.Bytes, record.Prefix).Text().ToLowerInvariant();
-        // DLC archives add icons and replace base files with the same path.
         var owners = new Dictionary<string, GameArchive>(StringComparer.Ordinal);
         var paths = new Dictionary<string, string>();
         foreach (var layer in game.Layers("0012"))
@@ -78,7 +74,6 @@ internal static class ClientImages
             Add($"items/{key}.webp", path, null, 256, 256);
         }
         var knowledge = Records("knowledgeinfo");
-        // Fish and the profiles of companions and NPCs share the journal picture of their knowledge entry.
         foreach (uint key in FishingCatalog.Shared.Fish.Select(f => f.Key).Concat(KnowledgeCatalog.Shared.Characters.Values).Distinct())
         {
             if (!knowledge.TryGetValue(key, out var record)) continue;
@@ -87,20 +82,16 @@ internal static class ClientImages
             Add($"knowledge/{key}.webp", entry is null ? null : Resolve(entry.Attribute("Filename")!.Value), null, 320, 240);
         }
         static int[] Rect(XElement entry) => entry.Attribute("GetRect")!.Value.Split(',').Select(int.Parse).ToArray() is { Length: 4 } rect ? rect : throw new InvalidDataException("Invalid image crop.");
-        // The picture the game's own lists show a pet, mount or mercenary by: a cut-out per color for animals, and for people a
-        // square of their journal picture named in cd_image_portrait_*.xml.
         var characters = Records("characterinfo");
         foreach (uint key in CompanionTypes.Shared.Characters.Keys.Where(k => CompanionTypes.Shared.Group(k) is "pet" or "horse" or "special" or "dedicated" or "wagon" or "ship" or "domestic" or "fish" or "insect" or "mercenary"))
         {
             if (!characters.TryGetValue(key, out var record)) continue;
-            string symbol = symbols.GetValueOrDefault(new ClientReader(record.Bytes, record.Prefix + CharacterPortrait).U32(), "");
+            string symbol = symbols.GetValueOrDefault(new ClientReader(record.Bytes, record.Prefix + CharacterPortraitOffset).U32(), "");
             if (entries.TryGetValue(symbol, out var portrait)) Add($"characters/{key}.webp", Resolve(portrait.Attribute("Filename")!.Value), Rect(portrait), 256, 256);
             else if (symbol.Length > 0) Add($"characters/{key}.webp", Resolve((symbol.StartsWith("itemicon_", StringComparison.Ordinal) ? "ui/texture/icon/" : "") + symbol + ".dds"), null, 256, 256);
-            // A mercenary without one gets the same square of its journal picture, so the list shows every face alike. Some
-            // wagons and ships have none either; they keep the journal picture.
             else if (CompanionTypes.Shared.Group(key) == "mercenary" && KnowledgeCatalog.Shared.Characters.TryGetValue(key, out uint journal) &&
                 result.Records.TryGetValue($"knowledge/{journal}.webp", out var picture))
-                Add($"characters/{key}.webp", picture.Source, [.. JournalFace, 512], 256, 256);
+                Add($"characters/{key}.webp", picture.Source, [.. JournalFaceCrop, 512], 256, 256);
         }
         var aliases = Embedded.Load<Dictionary<string, Dictionary<string, string>>>("ClientImageAliases.json");
         var skills = Records("skill");
@@ -124,7 +115,6 @@ internal static class ClientImages
         int done = 0, reads = 0, decoded = 0, written = 0;
         var sources = new System.Collections.Concurrent.ConcurrentDictionary<string, ImageSource>();
         var outputs = new System.Collections.Concurrent.ConcurrentDictionary<string, CacheFile>();
-        // Each worker holds one decoded texture, so a few at a time keep the sync's peak memory bounded.
         var options = new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount, 1, 6), CancellationToken = cancel };
         try { Parallel.ForEach(result.Records.GroupBy(p => p.Value.Source).ToArray(), options, Encode); }
         catch (AggregateException error)
@@ -175,15 +165,12 @@ internal static class ClientImages
                             {
                                 if (task.Crop is { } rect)
                                 {
-                                    // A fifth value is the size of the square the rect was measured on; the texture may be another size.
                                     if (rect.Length == 5) rect = rect[..4].Select((v, i) => (int)((long)v * (i % 2 == 0 ? image.Width : image.Height) / rect[4])).ToArray();
                                     if (rect[0] < 0 || rect[1] < 0 || rect[2] <= 0 || rect[3] <= 0 || (long)rect[0] + rect[2] > image.Width || (long)rect[1] + rect[3] > image.Height)
                                         throw new InvalidDataException("Image crop exceeds texture.");
                                     image.Crop(new MagickGeometry(rect[0], rect[1], (uint)rect[2], (uint)rect[3])); image.ResetPage();
                                 }
                                 if (image.Width > task.Width || image.Height > task.Height) image.Thumbnail(task.Width, task.Height);
-                                // Lossy q90 is a quarter to a sixth of lossless WebP for pictures shown at 32-180 px; alpha stays lossless.
-                                // Skill icons stay PNG (zlib level 1): they are few and are trimmed by their alpha.
                                 image.Settings.SetDefine(MagickFormat.WebP, "method", 4);
                                 image.Quality = name.EndsWith(".png") ? 10u : 90u;
                                 byte[] bytes = image.ToByteArray(name.EndsWith(".webp") ? MagickFormat.WebP : MagickFormat.Png);

@@ -4,16 +4,9 @@ using CDSE.Core.Catalogs;
 
 namespace CDSE.Tools;
 
-// The furniture the housing book lists (2.06): the members of the HousingGroup_Collection_* groups that stand for a gimmick.
-// Each such HousingObjectInfo record names its gimmick 16 bytes in and holds what placing one costs in camp currencies; the
-// gimmick record holds the life stats it brings (Logging 35, Forging 17 ...) and the item it is picked up as names the gimmick
-// 88 bytes into its fixed block. Path tiles are members too but have no gimmick; they are built, not registered.
 public static class FurnitureCatalogBuilder
 {
-    private const int ObjectGimmick = 16, ObjectGroup = 22, ItemGimmick = 88, StatusKnowledge = 20;
-    // The life stats furniture brings (statusinfo Service, Logging, Forging, Smelting, Crafting, Foodprocessing, Weaving; the
-    // editor's column order, Service first because decorations bring only it) and the camp currencies (Camp Funds 11 ... Camp
-    // Weapons 15).
+    private const int ObjectGimmick = 16, ObjectGroup = 24, ItemGimmick = 88, StatusKnowledge = 20;
     private static readonly uint[] Stats = [1000079, 1000056, 1000057, 1000080, 1000062, 1000061, 1000060];
     private static readonly uint[] Currencies = [11, 12, 13, 14, 15];
 
@@ -71,13 +64,12 @@ public static class FurnitureCatalogBuilder
         return new JsonObject
         {
             ["source"] = "housingobjectgroupinfo HousingGroup_Collection_* (parent, then the member parts at the record end; group names housingobjectgroup.paloc (key << 32) | 0x3C0), " +
-                "housingobjectinfo (gimmick +16, group +22, the placement cost per cost variant: [hash][count][item, u64 amount, u64 amount, u64 amount + 1]), " +
+                "housingobjectinfo (gimmick +16, group +24, the placement cost per cost variant: [hash][count][item, u64 amount, u64 amount, u64 amount + 1]), " +
                 "gimmickinfo (life stats: [1][count][status, u32 value]), iteminfo (gimmick +88 of the fixed block) and statusinfo (knowledge +20, whose name [9][0x490][owner] is the stat's).",
             ["groups"] = groupRows, ["stats"] = statRows, ["furniture"] = rows, ["sourceSha256"] = source.Digests()
         };
     }
 
-    // The life-stat knowledge entries name themselves under a hashed owner, not their key: [9][u32 0x490][u32 owner][text].
     private static string KnowledgeName(ClientRecord record)
     {
         var span = record.Bytes.Span;
@@ -90,7 +82,6 @@ public static class FurnitureCatalogBuilder
     private static uint U32(ClientRecord record, int offset) => BinaryPrimitives.ReadUInt32LittleEndian(record.Bytes.Span[(record.Prefix + offset)..]);
 
     private sealed record Group(uint Parent, uint[] Children, uint[] Members);
-    // [hash][name reference][u16 parent][u32 count][child groups][u32 count][member parts], ending the record.
     private static SortedDictionary<uint, Group> Groups(Dictionary<uint, (string Name, ClientReader Reader)> records)
     {
         var result = new SortedDictionary<uint, Group>();
@@ -110,8 +101,6 @@ public static class FurnitureCatalogBuilder
         return result;
     }
 
-    // A furniture part costs the same in each of its variants (4 in 2.06, keyed by hashes the record lists again right after):
-    // [u32 variants][[hash][u32 currencies][[u32 item][u64 amount][u64 amount][u64 amount + 1]] ...][u32 variants][hashes].
     private static JsonArray Cost(ClientReader reader, uint key)
     {
         var data = reader.Take(reader.Remaining).ToArray();
@@ -154,7 +143,6 @@ public static class FurnitureCatalogBuilder
         catch (InvalidDataException error) when (error.Message.StartsWith("Truncated", StringComparison.Ordinal) || error.Message.StartsWith("Invalid client", StringComparison.Ordinal)) { return null; }
     }
 
-    // [1][u32 count][[u32 status][u32 value] ...] with life stats only; one such list or none.
     private static JsonArray StatList(ClientRecord record, uint key)
     {
         var span = record.Bytes.Span; JsonArray? found = null;

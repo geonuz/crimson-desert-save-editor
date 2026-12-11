@@ -4,20 +4,11 @@ using CDSE.Core.Catalogs;
 
 namespace CDSE.Tools;
 
-// Port of the Python character name, companion type and NPC catalog builders, including DLC tables. CharacterInfo is
-// only partly decoded: owned localization references are located by their self-identifying bytes, and the
-// MercenaryInfo and NpcInfo links sit at fixed offsets.
 public static class CharacterCatalogBuilder
 {
     private const uint NameMember = 0x30, CompanionMember = 0x32, TitleMember = 226;
-    private const int NpcStoreOffset = 14;
-    // A fish or insect names the item it is caught as 120 bytes into its record (0 for the eleven jellyfish, which are not
-    // caught). That item is what the camp pond or insect enclosure takes in and gives back. The item's byte 14 is 0 for exactly the
-    // ones the box counts as unique creatures (one each, outside the 30), and 1 for every other fish and insect (2.06.00).
-    private const int ResidentItem = 120, ItemCountsTowardLimit = 14;
-    // A character byte that is 0 for the 179 the world has one of: the cast (Damian, Oongka, ...), the legendary horses, the
-    // phoenix and other unique pets, the pink and golden sea mounts, the eastern and ghost ships; 1 for every other (2.06.00).
-    private const int CharacterRepeats = 21;
+    private const int NpcStoreOffset = 14, CharacterNpcOffset = 216, CharacterCompanionTypeOffset = 220;
+    private const int ResidentItemOffset = 120, ItemCountsTowardLimitOffset = 14, CharacterRepeatsOffset = 21;
     private const uint CampCostumeStore = 6700, CampTailor = 1000351;
     private static readonly (string Field, uint Member, string Section)[] NpcLabels =
         [("title", TitleMember, "npc_titles"), ("service", 228, "npc_services"), ("areaOrAffiliation", 229, "npc_areas")];
@@ -37,33 +28,29 @@ public static class CharacterCatalogBuilder
             string label = (((ulong)key << 32) | NameMember).ToString();
             nameRows[key.ToString()] = new JsonObject { ["name"] = names["en"].GetValueOrDefault(label, ""), ["internalName"] = record.Name, ["stringKey"] = label };
             var span = record.Bytes.Span;
-            uint npc = BitConverter.ToUInt32(span[(record.Prefix + 212)..]);
-            int type = ClientTables.Anchor(record, 3, CompanionMember, key) >= 0 ? span[record.Prefix + 216] : -1;
+            uint npc = BitConverter.ToUInt32(span[(record.Prefix + CharacterNpcOffset)..]);
+            int type = ClientTables.Anchor(record, 3, CompanionMember, key) >= 0 ? span[record.Prefix + CharacterCompanionTypeOffset] : -1;
             if (npc != 0 && !npcs.ContainsKey(npc)) throw new InvalidDataException("Unresolved character NPC link.");
             if (npc != 0) links[key.ToString()] = npc;
             if (type >= 0 && types.ContainsKey((uint)type)) companions[key.ToString()] = type;
         }
 
         var items = ClientTables.Records(source.Tables("iteminfo"));
-        var single = new JsonArray(companions.Select(p => uint.Parse(p.Key)).Where(k => characters[k].Bytes.Span[characters[k].Prefix + CharacterRepeats] == 0)
+        var single = new JsonArray(companions.Select(p => uint.Parse(p.Key)).Where(k => characters[k].Bytes.Span[characters[k].Prefix + CharacterRepeatsOffset] == 0)
             .Order().Select(k => (JsonNode)k).ToArray());
         var residents = new JsonObject(); var taken = new HashSet<uint>();
         foreach (var (key, type) in companions.Select(p => (uint.Parse(p.Key), (int)p.Value!)).Where(p => p.Item2 is 69 or 84).OrderBy(p => p.Item1))
         {
             var record = characters[key];
-            uint item = BitConverter.ToUInt32(record.Bytes.Span[(record.Prefix + ResidentItem)..]);
+            uint item = BitConverter.ToUInt32(record.Bytes.Span[(record.Prefix + ResidentItemOffset)..]);
             if (item == 0) continue;
             var found = items.TryGetValue(item, out var itemRecord) ? itemRecord : throw new InvalidDataException($"Fish or insect {key} names unknown item {item}.");
-            byte counts = found.Bytes.Span[found.Prefix + ItemCountsTowardLimit];
+            byte counts = found.Bytes.Span[found.Prefix + ItemCountsTowardLimitOffset];
             if (counts > 1) throw new InvalidDataException($"Unexpected pond flag {counts} on item {item}.");
-            // shortcut: two kinds (Wild_1, Wild_2) of nine tropical fish share an item; the lower key stands for it, as which one the
-            // game makes of the item is not known.
             if (!taken.Add(item)) continue;
             residents[key.ToString()] = new JsonObject { ["item"] = item, ["unique"] = counts == 0 };
         }
 
-        // Work skills (farming, smelting, ...) are Knowledge_Skill_* entries; a mercenary lists their skill keys as
-        // [count][skill keys] runs, one per skill slot, in the order the game shows them.
         var knowledge = KnowledgeCatalogBuilder.Records(source, KnowledgeCatalogBuilder.Groups(source).Keys.ToHashSet()).Values;
         var skillKnowledge = knowledge.Where(k => k.Internal.StartsWith("Knowledge_Skill_") && k.Skill != 0).GroupBy(k => k.Skill).ToDictionary(g => g.Key, g => g.Min(k => k.Key));
         var skills = new JsonObject();
@@ -75,15 +62,11 @@ public static class CharacterCatalogBuilder
         var npcRows = new JsonObject();
         foreach (uint key in npcs.Keys) npcRows[key.ToString()] = new JsonObject { ["ko"] = Fields("ko", key), ["en"] = Fields("en", key) };
 
-        // StoreInfo holds no display name: a store is called by the title of the NPC who runs it.
         var stores = ClientTables.Records16(source.Tables("storeinfo"));
         var sellers = npcs.Keys.Order().GroupBy(k => (uint)BitConverter.ToUInt16(npcs[k].Bytes.Span[(npcs[k].Prefix + NpcStoreOffset)..])).Where(g => g.Key != 0).ToDictionary(g => g.Key, g => g.ToArray());
         if (sellers.Keys.Any(k => !stores.ContainsKey(k))) throw new InvalidDataException("Unresolved NPC store link.");
-        // Barbers in every region share the camp's costume store, which is the camp tailor's.
         sellers[CampCostumeStore] = [CampTailor];
-        // shortcut: NPCs sharing a store with different titles take the most common, then the lowest NPC key, so a store shared across regions (3500, 3802, 5502) shows one region's name.
         string StoreName(string code, uint[] owners) => owners.Select(n => Label(code, n, TitleMember)).Where(t => t.Length > 0).GroupBy(t => t).OrderByDescending(g => g.Count()).FirstOrDefault()?.Key ?? "";
-        // Stores no NPC runs keep their label.
         var storeNames = load("data/store_names.json").AsObject();
         foreach (var (store, owners) in sellers.OrderBy(p => p.Key))
             if (StoreName("en", owners) is { Length: > 0 } name) storeNames[store.ToString()] = name;
@@ -96,7 +79,7 @@ public static class CharacterCatalogBuilder
             {
                 ["sourceSha256"] = digests.DeepClone(), ["characters"] = companions, ["skills"] = skills, ["residents"] = residents, ["single"] = single,
                 ["types"] = new JsonObject(types.Select(t => KeyValuePair.Create<string, JsonNode?>(t.Key.ToString(), t.Value.Name))),
-                ["method"] = "Owned CharacterInfo localization reference 0x32; MercenaryInfo key at +214. Unresolved keys omitted. Residents: fish and insects with a catch item (CharacterInfo +120), one per item, unique when the item's byte 14 is 0. Single: companions whose CharacterInfo byte 21 is 0, of which the game has one."
+                ["method"] = "Owned CharacterInfo localization reference 0x32; MercenaryInfo key at +220. Unresolved keys omitted. Residents: fish and insects with a catch item (CharacterInfo +120), one per item, unique when the item's byte 14 is 0. Single: companions whose CharacterInfo byte 21 is 0, of which the game has one."
             },
             ["data/npc_catalog.json"] = new JsonObject { ["sourceSha256"] = digests.DeepClone(), ["characters"] = links, ["npcs"] = npcRows },
             ["data/store_names.json"] = storeNames
@@ -108,7 +91,6 @@ public static class CharacterCatalogBuilder
                 .Where(p => p.Text.Length > 0).Select(p => KeyValuePair.Create<string, JsonNode?>(p.k.ToString(), p.Text)));
             pack["stores"] = new JsonObject(sellers.OrderBy(p => p.Key).Select(p => (p.Key, Text: StoreName(code, p.Value)))
                 .Where(p => p.Text.Length > 0).Select(p => KeyValuePair.Create<string, JsonNode?>(p.Key.ToString(), p.Text)));
-            // Rebuilt rather than updated: 2.04 renumbers NpcInfo keys.
             foreach (var (_, member, section) in NpcLabels.Where(l => pack[l.Section] is not null))
                 pack[section] = new JsonObject(npcs.Keys.Select(k => (k, Text: Label(code, k, member)))
                     .Where(p => p.Text.Length > 0).Select(p => KeyValuePair.Create<string, JsonNode?>(p.k.ToString(), p.Text)));
@@ -117,9 +99,6 @@ public static class CharacterCatalogBuilder
         return outputs;
     }
 
-    // shortcut: the CharacterInfo fields around the skill slots are not decoded, so slots are found as [count 1-8][count
-    // known work-skill keys] runs. That matched the in-game list of every mercenary checked (Devan, Wybert, Fritz,
-    // Matilda); walk the fields once they are decoded.
     private static List<uint> WorkSkills(ClientRecord record, Dictionary<uint, uint> skillKnowledge)
     {
         var span = record.Bytes.Span; var found = new List<uint>();

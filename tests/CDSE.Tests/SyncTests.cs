@@ -34,7 +34,6 @@ public sealed class SyncTests
     {
         using var header = new MemoryStream(); using var h = new BinaryWriter(header);
         using var body = new MemoryStream(); using var b = new BinaryWriter(body);
-        // 2.06 names the records in the header; before, each record opened with its name and the header held key and offset only.
         h.Write((ushort)rows.Length);
         uint row = 0;
         foreach (var (key, name, payload) in rows)
@@ -118,14 +117,14 @@ public sealed class SyncTests
     public void InstalledGameSyncMatchesShippedMetadataAndReusesValidatedCache()
     {
         string game = Environment.GetEnvironmentVariable("CDSE_GAME") ?? throw new AssertInconclusiveException("Set game.");
-        using var temp = new TempFolder(); // The sync's lock file sits beside its cache, so the cache gets a folder of its own.
+        using var temp = new TempFolder();
         string destination = temp.Named("cache");
         string resources = Path.Combine(AppContext.BaseDirectory, "resources");
         Assert.IsFalse(GameDataSync.IsCurrent(game, resources, destination));
         var result = GameDataSync.Run(game, resources, destination);
         Assert.IsFalse(result.Reused); Assert.IsTrue(result.Items > 0 && result.Images > 0);
+        Assert.IsTrue(Directory.GetFiles(Path.Combine(destination, "images", "characters"), "*.webp").Length > 600);
         Assert.IsTrue(GameDataSync.IsCurrent(game, resources, destination));
-        // refresh-items ships exactly what a sync of the installed game writes.
         JsonNode Load(string folder, string name) => JsonNode.Parse(File.ReadAllBytes(Path.Combine(folder, name)))!;
         string repository = TestFiles.Resources;
         foreach (string name in new[] { "data/item_names.json", "data/max_enchant_map.json" }.Concat(ClientMetadata.Languages.Keys.Where(c => c != "en").Select(c => $"locale/names_{c}.json")))
@@ -145,7 +144,6 @@ public sealed class SyncTests
         Assert.AreEqual(0, repair.Decoded, "Metadata repair must preserve valid images.");
     }
 
-    // The rotation keeps these lists by hand; a game patch that adds parts shows here.
     [TestMethod]
     [TestCategory("Game")]
     public void HouseRotationKnowsEveryPartOfTheInstalledGame()
@@ -153,9 +151,8 @@ public sealed class SyncTests
         string game = Environment.GetEnvironmentVariable("CDSE_GAME") ?? throw new AssertInconclusiveException("Set game.");
         var parts = ClientTables.Records16(new CDSE.Core.Archives.GameFiles(game).Tables("housingobjectinfo")).ToDictionary(p => (int)p.Key, p =>
         {
-            // 2.06 put one more byte before the placement (+23 → +24).
-            byte[] fields = p.Value.Reader.Take(25).ToArray();
-            return (Category: fields[0], Place: fields[24]);
+            byte[] fields = p.Value.Reader.Take(27).ToArray();
+            return (Category: fields[0], Place: fields[26]);
         });
         Assert.AreEqual(SaveDocument.LastHousingObject, parts.Keys.Max());
         CollectionAssert.AreEquivalent(SaveDocument.Walls.ToArray(), parts.Where(p => p.Value.Category == 2).Select(p => p.Key).ToArray());
@@ -163,7 +160,6 @@ public sealed class SyncTests
         CollectionAssert.AreEquivalent(parts.Keys.Where(SaveDocument.Hangs).ToArray(), parts.Where(p => p.Value.Place == 2).Select(p => p.Key).ToArray());
     }
 
-    // Exercises every client-table reader against the installed game and catches shipped resources drifting from it.
     [TestMethod]
     [TestCategory("Game")]
     public void ShippedCatalogsAreWhatTheBuildersReadFromTheInstalledGame()

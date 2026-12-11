@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## [1.11.3]
+
+An Crimson Desert 2.07.00 angepasst. Gegenstände, Möbel, Herausforderungen und Sammlungseinträge entsprechen nun dem Spielstand des Updates (entfernte Einträge sind weg, 24 DLC-Zäune sind im Möbelkatalog neu dabei), und die Synchronisierung der Spieldaten liest Begleiterbilder aus einer 2.07.00-Installation.
+
+### Behoben
+
+- **Charakter → Färbung:** Spielstände aus Version 2.07.00 zeigen und übernehmen wieder Färbungen. Das Update hat ein Feld der Färbedaten umbenannt, daher konnte der Editor sie nicht lesen und lehnte jedes Anwenden ab.
+
 ## [1.11.2]
 
 ### Behoben

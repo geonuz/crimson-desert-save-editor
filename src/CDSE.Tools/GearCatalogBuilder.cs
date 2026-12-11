@@ -7,31 +7,19 @@ using CDSE.Core.Saves;
 
 namespace CDSE.Tools;
 
-// Which parts of an item take dye, and which gear a companion can wear. An item names its models (prefabs) by symbol; a prefab
-// file names its meshes, and PartPrefabDyeSlotInfo holds the dye parts of each mesh. The wearable rule is the game's own tables:
-// a character's tribe and slot set, the types a slot takes, and the tribes an item has models for.
-// Checked against every save (2026-11-25): 131 dyed items and 153 pairs of companion and worn item, no exception.
 public static class GearCatalogBuilder
 {
-    private const int CharacterTribe = 142, CharacterPortrait = 192, CharacterSlots = 204;
-    // Story and encounter animals, which the game gives itself.
+    private const int CharacterTribe = 142, CharacterPortrait = 196, CharacterSlots = 208;
     private static readonly Regex Story = new("MainVehicle|Boss|Quest|Unique|Marius|Summoner|Bandits");
-    // The wagons and ships players own; the rest are traffic, pirates and story props.
     private static readonly Regex Owned = new(@"Wagon_TwoHorseFourWheel_Player_\d$|Player_(Small_|Big_)?ship_(Graymane|Demeniss|Delesyia|Hernand|TurtleShip|PanokSeon)$|ghost_Big_Ship_01$|Monster_ship_02$", RegexOptions.IgnoreCase);
-    // Stages that run a stable, a wagon yard, a harbor or a livestock yard. They name whichever mount the player last brought there.
     private static readonly Regex Service = new(@"^(Shop_\w+_(Ship|Carriage|Stable)|\w+Store_(\w*Fence|Stable\w*)|BaseCamp_(Pailune_)?Func_\w+_(Carriage|Stable))$");
-    // Slot sets of Blackstar, the ships and the A.T.A.G. Their parts are left out of the items an inventory can be given.
     private static bool PartSet(uint set) => set is 203 or 750 or >= 205 and <= 209;
     private static readonly Regex Tribe = new("^[a-z0-9_]+_(none|male|female)$"), Meshes = new(@"[A-Za-z0-9_/]+\.pac");
-    // Mercenaries (MercenaryInfo 70 melee and 71 ranged; not the festival's guest workers) can take the look of the player's armor in
-    // the slots of their set that the game dresses (2.06 slot: helm 3, body 4, hands 5, feet 6, cloak 15). The slot set is one for all;
-    // the catalog keeps only those slots of it.
     private const uint OutfitSet = 701;
     private static readonly int[] OutfitSlots = [3, 4, 5, 6, 15];
 
     public static JsonObject Build(GameFiles game)
     {
-        // Pets, mounts, wagons and ships; people's slots are not edited.
         var companions = CompanionTypes.Shared.Characters.Keys.Where(k => CompanionTypes.Shared.Group(k) is "pet" or "horse" or "special" or "dedicated" or "wagon" or "ship").ToHashSet();
         var source = new ClientSource(game);
         var items = ClientTables.Records(source.Tables("iteminfo"));
@@ -40,8 +28,6 @@ public static class GearCatalogBuilder
         var symbols = new Dictionary<uint, string>();
         foreach (var (key, record) in ClientTables.Records(source.Tables("stringinfo"), emptyNames: true))
             symbols[key] = new ClientReader(record.Bytes, record.Prefix).Text().ToLowerInvariant();
-        // shortcut: the item fields before the models are not decoded, so every 4 bytes are looked up; a symbol is a hash, so a
-        // chance match is unlikely to name a model or tribe. Walk the fields once they are decoded.
         IEnumerable<(uint Key, string Name)> Named(ClientRecord r)
         {
             for (int i = r.Prefix; i + 4 <= r.Bytes.Length; i++)
@@ -98,20 +84,16 @@ public static class GearCatalogBuilder
         {
             uint type = ClientTables.ItemU32(record, ClientTables.ItemEquipType);
             if (!usedTypes.Contains(type)) continue;
-            // A look comes only from what the player can wear: broken armor and test gear have the type but are not worn.
             if (outfitTypes.Contains(type) && record.Bytes.Span[record.Prefix + ClientTables.ItemEquipable] != 1) continue;
             var tribes = Named(record).Where(s => Tribe.IsMatch(s.Name)).Select(s => s.Key).Distinct().Order();
             wearables[key.ToString()] = new JsonArray(tribes.Prepend(type).Select(v => (JsonNode)v).ToArray());
         }
 
-        // What can be made for those sets: what the game would put in the inventory, with the charges it holds.
         var tables = source.Tables("entitlementinfo");
         var partTypes = usedSets.Where(PartSet).SelectMany(s => sets[s]).SelectMany(t => t).ToHashSet();
         var parted = new JsonObject(items.Where(p => wearables.ContainsKey(p.Key.ToString()) && partTypes.Contains(ClientTables.ItemU32(p.Value, ClientTables.ItemEquipType)) && ClientTables.PickupBag(p.Value) == 2 &&
             tables.All(t => t.Body.AsSpan().IndexOf(BitConverter.GetBytes(p.Key)) < 0)).OrderBy(p => p.Key).Select(p => KeyValuePair.Create<string, JsonNode?>(p.Key.ToString(), ClientTables.ItemU32(p.Value, ClientTables.ItemCharges))));
 
-        // What a ship or the A.T.A.G. comes with: [count] entries of 64 bytes, the item key first. The fields before are not decoded,
-        // so it is the one run of items the mount can wear.
         var comes = new JsonObject();
         foreach (var (name, mount) in mounts.Where(m => PartSet(m.Value![1]!.GetValue<uint>())))
         {
@@ -132,7 +114,6 @@ public static class GearCatalogBuilder
         }
         JsonArray Owns(string group) => new(companions.Where(k => CompanionTypes.Shared.Group(k) == group && characters.TryGetValue(k, out var r) && Owned.IsMatch(r.Name)).Order().Select(k => (JsonNode)k).ToArray());
 
-        // One of each look: breeds repeat a list picture for every way they are dressed, and the wild animal is the plain one.
         JsonArray Addable(string group) => new(companions.Where(k => CompanionTypes.Shared.Group(k) == group && characters.TryGetValue(k, out var r) && !Story.IsMatch(r.Name))
             .GroupBy(k => ClientTables.ItemU32(characters[k], CharacterPortrait)).Where(g => symbols.TryGetValue(g.Key, out var picture) && picture.Length > 0)
             .Select(g => g.OrderByDescending(k => characters[k].Name.Contains("_Wild_")).ThenBy(k => k).First()).Order().Select(k => (JsonNode)k).ToArray());
@@ -158,8 +139,6 @@ public static class GearCatalogBuilder
         };
     }
 
-    // PartPrefabDyeSlotInfo by mesh and by record name: [count] parts of [name][dye part of channels R, G and B, 255 for none]
-    // [material of each channel][12 flags][byte][count of variants: 3 materials, 12 flags, a byte], then the mesh path.
     private static Dictionary<string, HashSet<(int Part, char Material)>> DyeParts(ClientSource source)
     {
         var result = new Dictionary<string, HashSet<(int, char)>>();
@@ -194,7 +173,6 @@ public static class GearCatalogBuilder
         return result;
     }
 
-    // The equipment types each slot takes, by slot number: [count][types][hash][u16 slot] runs; the fields between are not decoded.
     private static uint[][] Slots(ClientRecord record, Dictionary<uint, ClientRecord> types)
     {
         var span = record.Bytes.Span;

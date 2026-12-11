@@ -3720,6 +3720,86 @@
         1001016
       ]
     },
+    "1000121": {
+      "key": 1000121,
+      "internalName": "Contents_MiniGame_PistolShot_Mission",
+      "name": "Shooting",
+      "nameKo": "사격술",
+      "group": 6007,
+      "category": 0,
+      "type": 2,
+      "faction": 0,
+      "kind": "challenge",
+      "missions": [
+        1000196,
+        1000304
+      ]
+    },
+    "1000839": {
+      "key": 1000839,
+      "internalName": "Contents_MiniGame_Armwrest_Mission",
+      "name": "Test of Strength",
+      "nameKo": "힘겨루기",
+      "group": 6007,
+      "category": 0,
+      "type": 2,
+      "faction": 0,
+      "kind": "challenge",
+      "missions": [
+        1003192,
+        1003193,
+        1003194,
+        1002159
+      ]
+    },
+    "1000413": {
+      "key": 1000413,
+      "internalName": "Contents_MiniGame_Duel_Unarmed_Mission",
+      "name": "Duel",
+      "nameKo": "결투",
+      "group": 6007,
+      "category": 0,
+      "type": 2,
+      "faction": 0,
+      "kind": "challenge",
+      "missions": [
+        1002160,
+        1000396,
+        1002161,
+        1002162,
+        1002163
+      ]
+    },
+    "1000286": {
+      "key": 1000286,
+      "internalName": "Contents_MiniGame_Race_Mission",
+      "name": "Racing",
+      "nameKo": "경주",
+      "group": 6007,
+      "category": 0,
+      "type": 2,
+      "faction": 0,
+      "kind": "challenge",
+      "missions": [
+        1000423
+      ]
+    },
+    "1000296": {
+      "key": 1000296,
+      "internalName": "Contents_MiniGame_Seotda_Mission",
+      "name": "Mind Games",
+      "nameKo": "수싸움",
+      "group": 6007,
+      "category": 0,
+      "type": 2,
+      "faction": 0,
+      "kind": "challenge",
+      "missions": [
+        1002158,
+        1000625,
+        1002164
+      ]
+    },
     "1000390": {
       "key": 1000390,
       "internalName": "Challenge_LegendAnimal_II",
@@ -4146,87 +4226,6 @@
         1000144,
         1001202,
         1001203
-      ]
-    },
-    "1000121": {
-      "key": 1000121,
-      "internalName": "Contents_MiniGame_PistolShot_Mission",
-      "name": "Shooting",
-      "nameKo": "사격술",
-      "group": 6007,
-      "category": 0,
-      "type": 2,
-      "faction": 0,
-      "kind": "challenge",
-      "missions": [
-        1000196,
-        1000304
-      ]
-    },
-    "1000839": {
-      "key": 1000839,
-      "internalName": "Contents_MiniGame_Armwrest_Mission",
-      "name": "Test of Strength",
-      "nameKo": "힘겨루기",
-      "group": 6007,
-      "category": 0,
-      "type": 2,
-      "faction": 0,
-      "kind": "challenge",
-      "missions": [
-        1003192,
-        1003193,
-        1003194,
-        1002159
-      ]
-    },
-    "1000413": {
-      "key": 1000413,
-      "internalName": "Contents_MiniGame_Duel_Unarmed_Mission",
-      "name": "Duel",
-      "nameKo": "결투",
-      "group": 6007,
-      "category": 0,
-      "type": 2,
-      "faction": 0,
-      "kind": "challenge",
-      "missions": [
-        1002160,
-        1000396,
-        1002161,
-        1002162,
-        1002163
-      ]
-    },
-    "1000286": {
-      "key": 1000286,
-      "internalName": "Contents_MiniGame_Race_Mission",
-      "name": "Racing",
-      "nameKo": "경주",
-      "group": 6007,
-      "category": 0,
-      "type": 2,
-      "faction": 0,
-      "kind": "challenge",
-      "missions": [
-        1000423
-      ]
-    },
-    "1000296": {
-      "key": 1000296,
-      "internalName": "Contents_MiniGame_Seotda_Mission",
-      "name": "Mind Games",
-      "nameKo": "수싸움",
-      "group": 6007,
-      "category": 0,
-      "type": 2,
-      "faction": 0,
-      "kind": "challenge",
-      "missions": [
-        1002158,
-        1000625,
-        1002164,
-        1004818
       ]
     },
     "1000060": {
@@ -13800,7 +13799,7 @@
       "group": 0,
       "category": 0,
       "type": 2,
-      "faction": 1000115,
+      "faction": 1000073,
       "kind": "other"
     },
     "1000966": {
@@ -13808,6 +13807,17 @@
       "internalName": "Quest_Node_Ocean_Wanted",
       "name": "Outlaws of the Ocean",
       "nameKo": "대양 해적선 수배",
+      "group": 0,
+      "category": 0,
+      "type": 2,
+      "faction": 1000115,
+      "kind": "other"
+    },
+    "1001283": {
+      "key": 1001283,
+      "internalName": "Quest_Node_Ocean_Wanted_After",
+      "name": "Outlaws of the Ocean Completion Schedule",
+      "nameKo": "대양 해적선 수배 완료 후 스케줄",
       "group": 0,
       "category": 0,
       "type": 2,
@@ -16597,6 +16607,204 @@
       "stages": [],
       "name": "Dangerous Sparkle",
       "nameKo": "위험한 반짝임"
+    },
+    "1000196": {
+      "key": 1000196,
+      "internalName": "Mission_MiniGame_ArrowShot",
+      "quest": 1000121,
+      "children": [
+        4294966577,
+        4294966576,
+        1002805
+      ],
+      "stages": [],
+      "name": "Hawkeye",
+      "nameKo": "매의 눈"
+    },
+    "1000304": {
+      "key": 1000304,
+      "internalName": "Mission_MiniGame_PistolShot",
+      "quest": 1000121,
+      "children": [
+        1002165,
+        1002166,
+        1002811
+      ],
+      "stages": [],
+      "name": "Silver Trigger",
+      "nameKo": "은빛 방아쇠"
+    },
+    "1003192": {
+      "key": 1003192,
+      "internalName": "Mission_MiniGame_Armwrest_Hernand",
+      "quest": 1000839,
+      "children": [
+        1003195,
+        1003196,
+        1003197
+      ],
+      "stages": [],
+      "name": "Hero's Handshake I",
+      "nameKo": "영웅의 악수 I"
+    },
+    "1003193": {
+      "key": 1003193,
+      "internalName": "Mission_MiniGame_Armwrest_Calphade",
+      "quest": 1000839,
+      "children": [
+        1003198,
+        1003199,
+        1003200
+      ],
+      "stages": [],
+      "name": "Hero's Handshake II",
+      "nameKo": "영웅의 악수 II"
+    },
+    "1003194": {
+      "key": 1003194,
+      "internalName": "Mission_MiniGame_Armwrest_Pailunese",
+      "quest": 1000839,
+      "children": [
+        1003201,
+        1003202,
+        1003203
+      ],
+      "stages": [],
+      "name": "Hero's Handshake III",
+      "nameKo": "영웅의 악수 III"
+    },
+    "1002159": {
+      "key": 1002159,
+      "internalName": "Mission_MiniGame_Handwrest",
+      "quest": 1000839,
+      "children": [
+        1002170,
+        1002171,
+        1002844
+      ],
+      "stages": [],
+      "name": "Freesword's Grasp",
+      "nameKo": "용병의 손아귀"
+    },
+    "1002160": {
+      "key": 1002160,
+      "internalName": "Mission_MiniGame_Duel_Unarmed",
+      "quest": 1000413,
+      "children": [
+        1002173,
+        1002174,
+        1002845
+      ],
+      "stages": [],
+      "name": "Steel Fist",
+      "nameKo": "강철의 주먹"
+    },
+    "1000396": {
+      "key": 1000396,
+      "internalName": "Mission_MiniGame_Duel",
+      "quest": 1000413,
+      "children": [
+        4294966571,
+        4294966570,
+        1002846
+      ],
+      "stages": [],
+      "name": "Throne of the War God",
+      "nameKo": "투신의 왕좌"
+    },
+    "1002161": {
+      "key": 1002161,
+      "internalName": "Mission_MiniGame_Duel_Wrestling",
+      "quest": 1000413,
+      "children": [
+        1002177,
+        1002178,
+        1002847
+      ],
+      "stages": [],
+      "name": "Indomitable Will",
+      "nameKo": "불굴의 의지"
+    },
+    "1002162": {
+      "key": 1002162,
+      "internalName": "Mission_MiniGame_Duel_Spear",
+      "quest": 1000413,
+      "children": [
+        1002180,
+        1002181,
+        1002848
+      ],
+      "stages": [],
+      "name": "Dragon's Fang",
+      "nameKo": "용의 송곳니"
+    },
+    "1002163": {
+      "key": 1002163,
+      "internalName": "Mission_MiniGame_Duel_MainWeapon",
+      "quest": 1000413,
+      "children": [
+        1002183,
+        1002184,
+        1002849
+      ],
+      "stages": [],
+      "name": "Undying Knight",
+      "nameKo": "불멸의 기사"
+    },
+    "1000423": {
+      "key": 1000423,
+      "internalName": "Mission_MiniGame_Race",
+      "quest": 1000286,
+      "children": [
+        4294966569,
+        4294966568,
+        1002850
+      ],
+      "stages": [],
+      "name": "Darkhooves Grand Prix",
+      "nameKo": "흑발굽 그랑프리"
+    },
+    "1002158": {
+      "key": 1002158,
+      "internalName": "Mission_MiniGame_RockPaperSci",
+      "quest": 1000296,
+      "children": [
+        1002168,
+        1002812
+      ],
+      "stages": [],
+      "name": "A Silent War",
+      "nameKo": "소리 없는 전쟁"
+    },
+    "1000625": {
+      "key": 1000625,
+      "internalName": "Mission_MiniGame_Seotda",
+      "quest": 1000296,
+      "children": [
+        4294966567,
+        4294966566,
+        4294966565,
+        4294966564,
+        1002851
+      ],
+      "stages": [],
+      "name": "A Bloom of High Stakes",
+      "nameKo": "사선의 꽃"
+    },
+    "1002164": {
+      "key": 1002164,
+      "internalName": "Mission_MiniGame_Variant_Seotda",
+      "quest": 1000296,
+      "children": [
+        1002187,
+        1002188,
+        1002263,
+        1002264,
+        1002852
+      ],
+      "stages": [],
+      "name": "Key of Destiny",
+      "nameKo": "운명의 열쇠"
     },
     "1003957": {
       "key": 1003957,
@@ -20114,204 +20322,6 @@
         4104166156
       ]
     },
-    "1000196": {
-      "key": 1000196,
-      "internalName": "Mission_MiniGame_ArrowShot",
-      "quest": 1000121,
-      "children": [
-        4294966577,
-        4294966576,
-        1002805
-      ],
-      "stages": [],
-      "name": "Hawkeye",
-      "nameKo": "매의 눈"
-    },
-    "1000304": {
-      "key": 1000304,
-      "internalName": "Mission_MiniGame_PistolShot",
-      "quest": 1000121,
-      "children": [
-        1002165,
-        1002166,
-        1002811
-      ],
-      "stages": [],
-      "name": "Silver Trigger",
-      "nameKo": "은빛 방아쇠"
-    },
-    "1003192": {
-      "key": 1003192,
-      "internalName": "Mission_MiniGame_Armwrest_Hernand",
-      "quest": 1000839,
-      "children": [
-        1003195,
-        1003196,
-        1003197
-      ],
-      "stages": [],
-      "name": "Hero's Handshake I",
-      "nameKo": "영웅의 악수 I"
-    },
-    "1003193": {
-      "key": 1003193,
-      "internalName": "Mission_MiniGame_Armwrest_Calphade",
-      "quest": 1000839,
-      "children": [
-        1003198,
-        1003199,
-        1003200
-      ],
-      "stages": [],
-      "name": "Hero's Handshake II",
-      "nameKo": "영웅의 악수 II"
-    },
-    "1003194": {
-      "key": 1003194,
-      "internalName": "Mission_MiniGame_Armwrest_Pailunese",
-      "quest": 1000839,
-      "children": [
-        1003201,
-        1003202,
-        1003203
-      ],
-      "stages": [],
-      "name": "Hero's Handshake III",
-      "nameKo": "영웅의 악수 III"
-    },
-    "1002159": {
-      "key": 1002159,
-      "internalName": "Mission_MiniGame_Handwrest",
-      "quest": 1000839,
-      "children": [
-        1002170,
-        1002171,
-        1002844
-      ],
-      "stages": [],
-      "name": "Freesword's Grasp",
-      "nameKo": "용병의 손아귀"
-    },
-    "1002160": {
-      "key": 1002160,
-      "internalName": "Mission_MiniGame_Duel_Unarmed",
-      "quest": 1000413,
-      "children": [
-        1002173,
-        1002174,
-        1002845
-      ],
-      "stages": [],
-      "name": "Steel Fist",
-      "nameKo": "강철의 주먹"
-    },
-    "1000396": {
-      "key": 1000396,
-      "internalName": "Mission_MiniGame_Duel",
-      "quest": 1000413,
-      "children": [
-        4294966571,
-        4294966570,
-        1002846
-      ],
-      "stages": [],
-      "name": "Throne of the War God",
-      "nameKo": "투신의 왕좌"
-    },
-    "1002161": {
-      "key": 1002161,
-      "internalName": "Mission_MiniGame_Duel_Wrestling",
-      "quest": 1000413,
-      "children": [
-        1002177,
-        1002178,
-        1002847
-      ],
-      "stages": [],
-      "name": "Indomitable Will",
-      "nameKo": "불굴의 의지"
-    },
-    "1002162": {
-      "key": 1002162,
-      "internalName": "Mission_MiniGame_Duel_Spear",
-      "quest": 1000413,
-      "children": [
-        1002180,
-        1002181,
-        1002848
-      ],
-      "stages": [],
-      "name": "Dragon's Fang",
-      "nameKo": "용의 송곳니"
-    },
-    "1002163": {
-      "key": 1002163,
-      "internalName": "Mission_MiniGame_Duel_MainWeapon",
-      "quest": 1000413,
-      "children": [
-        1002183,
-        1002184,
-        1002849
-      ],
-      "stages": [],
-      "name": "Undying Knight",
-      "nameKo": "불멸의 기사"
-    },
-    "1000423": {
-      "key": 1000423,
-      "internalName": "Mission_MiniGame_Race",
-      "quest": 1000286,
-      "children": [
-        4294966569,
-        4294966568,
-        1002850
-      ],
-      "stages": [],
-      "name": "Darkhooves Grand Prix",
-      "nameKo": "흑발굽 그랑프리"
-    },
-    "1002158": {
-      "key": 1002158,
-      "internalName": "Mission_MiniGame_RockPaperSci",
-      "quest": 1000296,
-      "children": [
-        1002168,
-        1002812
-      ],
-      "stages": [],
-      "name": "A Silent War",
-      "nameKo": "소리 없는 전쟁"
-    },
-    "1000625": {
-      "key": 1000625,
-      "internalName": "Mission_MiniGame_Seotda",
-      "quest": 1000296,
-      "children": [
-        4294966567,
-        4294966566,
-        4294966565,
-        4294966564,
-        1002851
-      ],
-      "stages": [],
-      "name": "A Bloom of High Stakes",
-      "nameKo": "사선의 꽃"
-    },
-    "1002164": {
-      "key": 1002164,
-      "internalName": "Mission_MiniGame_Variant_Seotda",
-      "quest": 1000296,
-      "children": [
-        1002187,
-        1002188,
-        1002263,
-        1002264,
-        1002852
-      ],
-      "stages": [],
-      "name": "Key of Destiny",
-      "nameKo": "운명의 열쇠"
-    },
     "4294967294": {
       "key": 4294967294,
       "internalName": "Challenge_Abyss_0001_0",
@@ -23709,6 +23719,438 @@
       "stages": [],
       "name": "Defeat the {StaticInfo:Knowledge:Knowledge_LandSpider_BismuthQueen#Queen Bismuth Oreback Crab}",
       "nameKo": "{StaticInfo:Knowledge:Knowledge_LandSpider_BismuthQueen#비스무트 여왕 돌멘게} 처치하기"
+    },
+    "4294966577": {
+      "key": 4294966577,
+      "internalName": "Mission_MiniGame_ArrowShot_0",
+      "quest": 1000121,
+      "children": [],
+      "stages": [],
+      "name": "Win once in the archery contest",
+      "nameKo": "궁술 대회 1승 하기"
+    },
+    "4294966576": {
+      "key": 4294966576,
+      "internalName": "Mission_MiniGame_ArrowShot_1",
+      "quest": 1000121,
+      "children": [],
+      "stages": [],
+      "name": "Have a win streak in the archery contest",
+      "nameKo": "궁술 대회 연승하기"
+    },
+    "1002805": {
+      "key": 1002805,
+      "internalName": "Mission_MiniGame_ArrowShot_2",
+      "quest": 1000121,
+      "children": [],
+      "stages": [],
+      "name": "Beat the champion",
+      "nameKo": "우승자에게 승리하기"
+    },
+    "1002165": {
+      "key": 1002165,
+      "internalName": "Mission_MiniGame_PistolShot_0",
+      "quest": 1000121,
+      "children": [],
+      "stages": [],
+      "name": "Win once in the shooting contest",
+      "nameKo": "사격술 대회 1승 하기"
+    },
+    "1002166": {
+      "key": 1002166,
+      "internalName": "Mission_MiniGame_PistolShot_1",
+      "quest": 1000121,
+      "children": [],
+      "stages": [],
+      "name": "Have a win streak in the shooting contest",
+      "nameKo": "사격술 대회 연승하기"
+    },
+    "1002811": {
+      "key": 1002811,
+      "internalName": "Mission_MiniGame_PistolShot_2",
+      "quest": 1000121,
+      "children": [],
+      "stages": [],
+      "name": "Beat the champion",
+      "nameKo": "우승자에게 승리하기"
+    },
+    "1003195": {
+      "key": 1003195,
+      "internalName": "Mission_MiniGame_Armwrest_Hernand_0",
+      "quest": 1000839,
+      "children": [],
+      "stages": [],
+      "name": "Win an arm wrestling match",
+      "nameKo": "팔씨름 1승 하기"
+    },
+    "1003196": {
+      "key": 1003196,
+      "internalName": "Mission_MiniGame_Armwrest_Hernand_1",
+      "quest": 1000839,
+      "children": [],
+      "stages": [],
+      "name": "Have a win streak in arm wrestling",
+      "nameKo": "팔씨름 연승하기"
+    },
+    "1003197": {
+      "key": 1003197,
+      "internalName": "Mission_MiniGame_Armwrest_Hernand_2",
+      "quest": 1000839,
+      "children": [],
+      "stages": [],
+      "name": "Beat the champion",
+      "nameKo": "우승자에게 승리하기"
+    },
+    "1003198": {
+      "key": 1003198,
+      "internalName": "Mission_MiniGame_Armwrest_Calphade_0",
+      "quest": 1000839,
+      "children": [],
+      "stages": [],
+      "name": "Win an arm wrestling match",
+      "nameKo": "팔씨름 1승 하기"
+    },
+    "1003199": {
+      "key": 1003199,
+      "internalName": "Mission_MiniGame_Armwrest_Calphade_1",
+      "quest": 1000839,
+      "children": [],
+      "stages": [],
+      "name": "Have a win streak in arm wrestling",
+      "nameKo": "팔씨름 연승하기"
+    },
+    "1003200": {
+      "key": 1003200,
+      "internalName": "Mission_MiniGame_Armwrest_Calphade_2",
+      "quest": 1000839,
+      "children": [],
+      "stages": [],
+      "name": "Beat the champion",
+      "nameKo": "우승자에게 승리하기"
+    },
+    "1003201": {
+      "key": 1003201,
+      "internalName": "Mission_MiniGame_Armwrest_Pailunese_0",
+      "quest": 1000839,
+      "children": [],
+      "stages": [],
+      "name": "Win an arm wrestling match",
+      "nameKo": "팔씨름 1승 하기"
+    },
+    "1003202": {
+      "key": 1003202,
+      "internalName": "Mission_MiniGame_Armwrest_Pailunese_1",
+      "quest": 1000839,
+      "children": [],
+      "stages": [],
+      "name": "Have a win streak in arm wrestling",
+      "nameKo": "팔씨름 연승하기"
+    },
+    "1003203": {
+      "key": 1003203,
+      "internalName": "Mission_MiniGame_Armwrest_Pailunese_2",
+      "quest": 1000839,
+      "children": [],
+      "stages": [],
+      "name": "Beat the champion",
+      "nameKo": "우승자에게 승리하기"
+    },
+    "1002170": {
+      "key": 1002170,
+      "internalName": "Mission_MiniGame_Handwrest_0",
+      "quest": 1000839,
+      "children": [],
+      "stages": [],
+      "name": "Win an hand wrestling match",
+      "nameKo": "손씨름 1승 하기"
+    },
+    "1002171": {
+      "key": 1002171,
+      "internalName": "Mission_MiniGame_Handwrest_1",
+      "quest": 1000839,
+      "children": [],
+      "stages": [],
+      "name": "Have a win streak in hand wrestling",
+      "nameKo": "손씨름 연승하기"
+    },
+    "1002844": {
+      "key": 1002844,
+      "internalName": "Mission_MiniGame_Handwrest_2",
+      "quest": 1000839,
+      "children": [],
+      "stages": [],
+      "name": "Beat the champion",
+      "nameKo": "우승자에게 승리하기"
+    },
+    "1002173": {
+      "key": 1002173,
+      "internalName": "Mission_MiniGame_Duel_Unarmed_0",
+      "quest": 1000413,
+      "children": [],
+      "stages": [],
+      "name": "Win once in an unarmed duel",
+      "nameKo": "맨손 결투 1승 하기"
+    },
+    "1002174": {
+      "key": 1002174,
+      "internalName": "Mission_MiniGame_Duel_Unarmed_1",
+      "quest": 1000413,
+      "children": [],
+      "stages": [],
+      "name": "Have a win streak in unarmed duels",
+      "nameKo": "맨손 결투 연승하기"
+    },
+    "1002845": {
+      "key": 1002845,
+      "internalName": "Mission_MiniGame_Duel_Unarmed_2",
+      "quest": 1000413,
+      "children": [],
+      "stages": [],
+      "name": "Beat the champion",
+      "nameKo": "우승자에게 승리하기"
+    },
+    "4294966571": {
+      "key": 4294966571,
+      "internalName": "Mission_MiniGame_Duel_0",
+      "quest": 1000413,
+      "children": [],
+      "stages": [],
+      "name": "Win once in an all-out duel",
+      "nameKo": "종합 결투 1승 하기"
+    },
+    "4294966570": {
+      "key": 4294966570,
+      "internalName": "Mission_MiniGame_Duel_1",
+      "quest": 1000413,
+      "children": [],
+      "stages": [],
+      "name": "Have a win streak in an all-out duel",
+      "nameKo": "종합 결투 연승하기"
+    },
+    "1002846": {
+      "key": 1002846,
+      "internalName": "Mission_MiniGame_Duel_2",
+      "quest": 1000413,
+      "children": [],
+      "stages": [],
+      "name": "Beat the champion",
+      "nameKo": "우승자에게 승리하기"
+    },
+    "1002177": {
+      "key": 1002177,
+      "internalName": "Mission_MiniGame_Duel_Wrestling_0",
+      "quest": 1000413,
+      "children": [],
+      "stages": [],
+      "name": "Win once in a wrestling match",
+      "nameKo": "잡기 결투 1승 하기"
+    },
+    "1002178": {
+      "key": 1002178,
+      "internalName": "Mission_MiniGame_Duel_Wrestling_1",
+      "quest": 1000413,
+      "children": [],
+      "stages": [],
+      "name": "Have a win streak in wrestling",
+      "nameKo": "잡기 결투 연승하기"
+    },
+    "1002847": {
+      "key": 1002847,
+      "internalName": "Mission_MiniGame_Duel_Wrestling_2",
+      "quest": 1000413,
+      "children": [],
+      "stages": [],
+      "name": "Beat the champion",
+      "nameKo": "우승자에게 승리하기"
+    },
+    "1002180": {
+      "key": 1002180,
+      "internalName": "Mission_MiniGame_Duel_Spear_0",
+      "quest": 1000413,
+      "children": [],
+      "stages": [],
+      "name": "Win once in a spearsmanship contest",
+      "nameKo": "창술 대회 1승 하기"
+    },
+    "1002181": {
+      "key": 1002181,
+      "internalName": "Mission_MiniGame_Duel_Spear_1",
+      "quest": 1000413,
+      "children": [],
+      "stages": [],
+      "name": "Have a win streak in the spearsmanship contest",
+      "nameKo": "창술 대회 연승하기"
+    },
+    "1002848": {
+      "key": 1002848,
+      "internalName": "Mission_MiniGame_Duel_Spear_2",
+      "quest": 1000413,
+      "children": [],
+      "stages": [],
+      "name": "Beat the champion",
+      "nameKo": "우승자에게 승리하기"
+    },
+    "1002183": {
+      "key": 1002183,
+      "internalName": "Mission_MiniGame_Duel_MainWeapon_0",
+      "quest": 1000413,
+      "children": [],
+      "stages": [],
+      "name": "Win once in the swordsmanship contest",
+      "nameKo": "검술 대회 1승하기"
+    },
+    "1002184": {
+      "key": 1002184,
+      "internalName": "Mission_MiniGame_Duel_MainWeapon_1",
+      "quest": 1000413,
+      "children": [],
+      "stages": [],
+      "name": "Have a win streak in the swordsmanship contest",
+      "nameKo": "검술 대회 연승하기"
+    },
+    "1002849": {
+      "key": 1002849,
+      "internalName": "Mission_MiniGame_Duel_MainWeapon_2",
+      "quest": 1000413,
+      "children": [],
+      "stages": [],
+      "name": "Beat the champion",
+      "nameKo": "우승자에게 승리하기"
+    },
+    "4294966569": {
+      "key": 4294966569,
+      "internalName": "Mission_MiniGame_Race_0",
+      "quest": 1000286,
+      "children": [],
+      "stages": [],
+      "name": "Win once in horse racing",
+      "nameKo": "말 경주 1승하기"
+    },
+    "4294966568": {
+      "key": 4294966568,
+      "internalName": "Mission_MiniGame_Race_1",
+      "quest": 1000286,
+      "children": [],
+      "stages": [],
+      "name": "Have a win streak in horse racing",
+      "nameKo": "말 경주 연승하기"
+    },
+    "1002850": {
+      "key": 1002850,
+      "internalName": "Mission_MiniGame_Race_2",
+      "quest": 1000286,
+      "children": [],
+      "stages": [],
+      "name": "Beat the champion",
+      "nameKo": "우승자에게 승리하기"
+    },
+    "1002168": {
+      "key": 1002168,
+      "internalName": "Mission_MiniGame_RockPaperSci_0",
+      "quest": 1000296,
+      "children": [],
+      "stages": [],
+      "name": "Win a game of Rock, Paper, Scissors",
+      "nameKo": "가위바위보 1승 하기"
+    },
+    "1002812": {
+      "key": 1002812,
+      "internalName": "Mission_MiniGame_RockPaperSci_1",
+      "quest": 1000296,
+      "children": [],
+      "stages": [],
+      "name": "Win in Rock, Paper, Scissors",
+      "nameKo": "가위바위보 승리하기"
+    },
+    "4294966567": {
+      "key": 4294966567,
+      "internalName": "Mission_MiniGame_Seotda_0",
+      "quest": 1000296,
+      "children": [],
+      "stages": [],
+      "name": "Win a Duo match",
+      "nameKo": "투전 1승 하기"
+    },
+    "4294966566": {
+      "key": 4294966566,
+      "internalName": "Mission_MiniGame_Seotda_1",
+      "quest": 1000296,
+      "children": [],
+      "stages": [],
+      "name": "Have a win streak in Duo",
+      "nameKo": "투전 연승하기"
+    },
+    "4294966565": {
+      "key": 4294966565,
+      "internalName": "Mission_MiniGame_Seotda_2",
+      "quest": 1000296,
+      "children": [],
+      "stages": [],
+      "name": "Win against 1 opponent",
+      "nameKo": "1명을 상대로 승리"
+    },
+    "4294966564": {
+      "key": 4294966564,
+      "internalName": "Mission_MiniGame_Seotda_3",
+      "quest": 1000296,
+      "children": [],
+      "stages": [],
+      "name": "Win against 2 opponents",
+      "nameKo": "2명을 상대로 승리"
+    },
+    "1002851": {
+      "key": 1002851,
+      "internalName": "Mission_MiniGame_Seotda_4",
+      "quest": 1000296,
+      "children": [],
+      "stages": [],
+      "name": "Win against 3 opponents",
+      "nameKo": "3명을 상대로 승리"
+    },
+    "1002187": {
+      "key": 1002187,
+      "internalName": "Mission_MiniGame_Variant_Seotda_0",
+      "quest": 1000296,
+      "children": [],
+      "stages": [],
+      "name": "Win a game of Five-Card",
+      "nameKo": "짓고땡 1승 하기"
+    },
+    "1002188": {
+      "key": 1002188,
+      "internalName": "Mission_MiniGame_Variant_Seotda_1",
+      "quest": 1000296,
+      "children": [],
+      "stages": [],
+      "name": "Have a win streak in Five-Card",
+      "nameKo": "짓고땡 연승하기"
+    },
+    "1002263": {
+      "key": 1002263,
+      "internalName": "Mission_MiniGame_Variant_Seotda_2",
+      "quest": 1000296,
+      "children": [],
+      "stages": [],
+      "name": "Win against 1 opponent",
+      "nameKo": "1명을 상대로 승리"
+    },
+    "1002264": {
+      "key": 1002264,
+      "internalName": "Mission_MiniGame_Variant_Seotda_3",
+      "quest": 1000296,
+      "children": [],
+      "stages": [],
+      "name": "Win against 2 opponents",
+      "nameKo": "2명을 상대로 승리"
+    },
+    "1002852": {
+      "key": 1002852,
+      "internalName": "Mission_MiniGame_Variant_Seotda_4",
+      "quest": 1000296,
+      "children": [],
+      "stages": [],
+      "name": "Win against 3 opponents",
+      "nameKo": "3명을 상대로 승리"
     },
     "1003960": {
       "key": 1003960,
@@ -28979,438 +29421,6 @@
       "name": "Use the sealed Abyss artifact",
       "nameKo": "봉인된 어비스 아티팩트 사용하기"
     },
-    "4294966577": {
-      "key": 4294966577,
-      "internalName": "Mission_MiniGame_ArrowShot_0",
-      "quest": 1000121,
-      "children": [],
-      "stages": [],
-      "name": "Win once in the archery contest",
-      "nameKo": "궁술 대회 1승 하기"
-    },
-    "4294966576": {
-      "key": 4294966576,
-      "internalName": "Mission_MiniGame_ArrowShot_1",
-      "quest": 1000121,
-      "children": [],
-      "stages": [],
-      "name": "Have a win streak in the archery contest",
-      "nameKo": "궁술 대회 연승하기"
-    },
-    "1002805": {
-      "key": 1002805,
-      "internalName": "Mission_MiniGame_ArrowShot_2",
-      "quest": 1000121,
-      "children": [],
-      "stages": [],
-      "name": "Beat the champion",
-      "nameKo": "우승자에게 승리하기"
-    },
-    "1002165": {
-      "key": 1002165,
-      "internalName": "Mission_MiniGame_PistolShot_0",
-      "quest": 1000121,
-      "children": [],
-      "stages": [],
-      "name": "Win once in the shooting contest",
-      "nameKo": "사격술 대회 1승 하기"
-    },
-    "1002166": {
-      "key": 1002166,
-      "internalName": "Mission_MiniGame_PistolShot_1",
-      "quest": 1000121,
-      "children": [],
-      "stages": [],
-      "name": "Have a win streak in the shooting contest",
-      "nameKo": "사격술 대회 연승하기"
-    },
-    "1002811": {
-      "key": 1002811,
-      "internalName": "Mission_MiniGame_PistolShot_2",
-      "quest": 1000121,
-      "children": [],
-      "stages": [],
-      "name": "Beat the champion",
-      "nameKo": "우승자에게 승리하기"
-    },
-    "1003195": {
-      "key": 1003195,
-      "internalName": "Mission_MiniGame_Armwrest_Hernand_0",
-      "quest": 1000839,
-      "children": [],
-      "stages": [],
-      "name": "Win an arm wrestling match",
-      "nameKo": "팔씨름 1승 하기"
-    },
-    "1003196": {
-      "key": 1003196,
-      "internalName": "Mission_MiniGame_Armwrest_Hernand_1",
-      "quest": 1000839,
-      "children": [],
-      "stages": [],
-      "name": "Have a win streak in arm wrestling",
-      "nameKo": "팔씨름 연승하기"
-    },
-    "1003197": {
-      "key": 1003197,
-      "internalName": "Mission_MiniGame_Armwrest_Hernand_2",
-      "quest": 1000839,
-      "children": [],
-      "stages": [],
-      "name": "Beat the champion",
-      "nameKo": "우승자에게 승리하기"
-    },
-    "1003198": {
-      "key": 1003198,
-      "internalName": "Mission_MiniGame_Armwrest_Calphade_0",
-      "quest": 1000839,
-      "children": [],
-      "stages": [],
-      "name": "Win an arm wrestling match",
-      "nameKo": "팔씨름 1승 하기"
-    },
-    "1003199": {
-      "key": 1003199,
-      "internalName": "Mission_MiniGame_Armwrest_Calphade_1",
-      "quest": 1000839,
-      "children": [],
-      "stages": [],
-      "name": "Have a win streak in arm wrestling",
-      "nameKo": "팔씨름 연승하기"
-    },
-    "1003200": {
-      "key": 1003200,
-      "internalName": "Mission_MiniGame_Armwrest_Calphade_2",
-      "quest": 1000839,
-      "children": [],
-      "stages": [],
-      "name": "Beat the champion",
-      "nameKo": "우승자에게 승리하기"
-    },
-    "1003201": {
-      "key": 1003201,
-      "internalName": "Mission_MiniGame_Armwrest_Pailunese_0",
-      "quest": 1000839,
-      "children": [],
-      "stages": [],
-      "name": "Win an arm wrestling match",
-      "nameKo": "팔씨름 1승 하기"
-    },
-    "1003202": {
-      "key": 1003202,
-      "internalName": "Mission_MiniGame_Armwrest_Pailunese_1",
-      "quest": 1000839,
-      "children": [],
-      "stages": [],
-      "name": "Have a win streak in arm wrestling",
-      "nameKo": "팔씨름 연승하기"
-    },
-    "1003203": {
-      "key": 1003203,
-      "internalName": "Mission_MiniGame_Armwrest_Pailunese_2",
-      "quest": 1000839,
-      "children": [],
-      "stages": [],
-      "name": "Beat the champion",
-      "nameKo": "우승자에게 승리하기"
-    },
-    "1002170": {
-      "key": 1002170,
-      "internalName": "Mission_MiniGame_Handwrest_0",
-      "quest": 1000839,
-      "children": [],
-      "stages": [],
-      "name": "Win an hand wrestling match",
-      "nameKo": "손씨름 1승 하기"
-    },
-    "1002171": {
-      "key": 1002171,
-      "internalName": "Mission_MiniGame_Handwrest_1",
-      "quest": 1000839,
-      "children": [],
-      "stages": [],
-      "name": "Have a win streak in hand wrestling",
-      "nameKo": "손씨름 연승하기"
-    },
-    "1002844": {
-      "key": 1002844,
-      "internalName": "Mission_MiniGame_Handwrest_2",
-      "quest": 1000839,
-      "children": [],
-      "stages": [],
-      "name": "Beat the champion",
-      "nameKo": "우승자에게 승리하기"
-    },
-    "1002173": {
-      "key": 1002173,
-      "internalName": "Mission_MiniGame_Duel_Unarmed_0",
-      "quest": 1000413,
-      "children": [],
-      "stages": [],
-      "name": "Win once in an unarmed duel",
-      "nameKo": "맨손 결투 1승 하기"
-    },
-    "1002174": {
-      "key": 1002174,
-      "internalName": "Mission_MiniGame_Duel_Unarmed_1",
-      "quest": 1000413,
-      "children": [],
-      "stages": [],
-      "name": "Have a win streak in unarmed duels",
-      "nameKo": "맨손 결투 연승하기"
-    },
-    "1002845": {
-      "key": 1002845,
-      "internalName": "Mission_MiniGame_Duel_Unarmed_2",
-      "quest": 1000413,
-      "children": [],
-      "stages": [],
-      "name": "Beat the champion",
-      "nameKo": "우승자에게 승리하기"
-    },
-    "4294966571": {
-      "key": 4294966571,
-      "internalName": "Mission_MiniGame_Duel_0",
-      "quest": 1000413,
-      "children": [],
-      "stages": [],
-      "name": "Win once in an all-out duel",
-      "nameKo": "종합 결투 1승 하기"
-    },
-    "4294966570": {
-      "key": 4294966570,
-      "internalName": "Mission_MiniGame_Duel_1",
-      "quest": 1000413,
-      "children": [],
-      "stages": [],
-      "name": "Have a win streak in an all-out duel",
-      "nameKo": "종합 결투 연승하기"
-    },
-    "1002846": {
-      "key": 1002846,
-      "internalName": "Mission_MiniGame_Duel_2",
-      "quest": 1000413,
-      "children": [],
-      "stages": [],
-      "name": "Beat the champion",
-      "nameKo": "우승자에게 승리하기"
-    },
-    "1002177": {
-      "key": 1002177,
-      "internalName": "Mission_MiniGame_Duel_Wrestling_0",
-      "quest": 1000413,
-      "children": [],
-      "stages": [],
-      "name": "Win once in a wrestling match",
-      "nameKo": "잡기 결투 1승 하기"
-    },
-    "1002178": {
-      "key": 1002178,
-      "internalName": "Mission_MiniGame_Duel_Wrestling_1",
-      "quest": 1000413,
-      "children": [],
-      "stages": [],
-      "name": "Have a win streak in wrestling",
-      "nameKo": "잡기 결투 연승하기"
-    },
-    "1002847": {
-      "key": 1002847,
-      "internalName": "Mission_MiniGame_Duel_Wrestling_2",
-      "quest": 1000413,
-      "children": [],
-      "stages": [],
-      "name": "Beat the champion",
-      "nameKo": "우승자에게 승리하기"
-    },
-    "1002180": {
-      "key": 1002180,
-      "internalName": "Mission_MiniGame_Duel_Spear_0",
-      "quest": 1000413,
-      "children": [],
-      "stages": [],
-      "name": "Win once in a spearsmanship contest",
-      "nameKo": "창술 대회 1승 하기"
-    },
-    "1002181": {
-      "key": 1002181,
-      "internalName": "Mission_MiniGame_Duel_Spear_1",
-      "quest": 1000413,
-      "children": [],
-      "stages": [],
-      "name": "Have a win streak in the spearsmanship contest",
-      "nameKo": "창술 대회 연승하기"
-    },
-    "1002848": {
-      "key": 1002848,
-      "internalName": "Mission_MiniGame_Duel_Spear_2",
-      "quest": 1000413,
-      "children": [],
-      "stages": [],
-      "name": "Beat the champion",
-      "nameKo": "우승자에게 승리하기"
-    },
-    "1002183": {
-      "key": 1002183,
-      "internalName": "Mission_MiniGame_Duel_MainWeapon_0",
-      "quest": 1000413,
-      "children": [],
-      "stages": [],
-      "name": "Win once in the swordsmanship contest",
-      "nameKo": "검술 대회 1승하기"
-    },
-    "1002184": {
-      "key": 1002184,
-      "internalName": "Mission_MiniGame_Duel_MainWeapon_1",
-      "quest": 1000413,
-      "children": [],
-      "stages": [],
-      "name": "Have a win streak in the swordsmanship contest",
-      "nameKo": "검술 대회 연승하기"
-    },
-    "1002849": {
-      "key": 1002849,
-      "internalName": "Mission_MiniGame_Duel_MainWeapon_2",
-      "quest": 1000413,
-      "children": [],
-      "stages": [],
-      "name": "Beat the champion",
-      "nameKo": "우승자에게 승리하기"
-    },
-    "4294966569": {
-      "key": 4294966569,
-      "internalName": "Mission_MiniGame_Race_0",
-      "quest": 1000286,
-      "children": [],
-      "stages": [],
-      "name": "Win once in horse racing",
-      "nameKo": "말 경주 1승하기"
-    },
-    "4294966568": {
-      "key": 4294966568,
-      "internalName": "Mission_MiniGame_Race_1",
-      "quest": 1000286,
-      "children": [],
-      "stages": [],
-      "name": "Have a win streak in horse racing",
-      "nameKo": "말 경주 연승하기"
-    },
-    "1002850": {
-      "key": 1002850,
-      "internalName": "Mission_MiniGame_Race_2",
-      "quest": 1000286,
-      "children": [],
-      "stages": [],
-      "name": "Beat the champion",
-      "nameKo": "우승자에게 승리하기"
-    },
-    "1002168": {
-      "key": 1002168,
-      "internalName": "Mission_MiniGame_RockPaperSci_0",
-      "quest": 1000296,
-      "children": [],
-      "stages": [],
-      "name": "Win a game of Rock, Paper, Scissors",
-      "nameKo": "가위바위보 1승 하기"
-    },
-    "1002812": {
-      "key": 1002812,
-      "internalName": "Mission_MiniGame_RockPaperSci_1",
-      "quest": 1000296,
-      "children": [],
-      "stages": [],
-      "name": "Win in Rock, Paper, Scissors",
-      "nameKo": "가위바위보 승리하기"
-    },
-    "4294966567": {
-      "key": 4294966567,
-      "internalName": "Mission_MiniGame_Seotda_0",
-      "quest": 1000296,
-      "children": [],
-      "stages": [],
-      "name": "Win a Duo match",
-      "nameKo": "투전 1승 하기"
-    },
-    "4294966566": {
-      "key": 4294966566,
-      "internalName": "Mission_MiniGame_Seotda_1",
-      "quest": 1000296,
-      "children": [],
-      "stages": [],
-      "name": "Have a win streak in Duo",
-      "nameKo": "투전 연승하기"
-    },
-    "4294966565": {
-      "key": 4294966565,
-      "internalName": "Mission_MiniGame_Seotda_2",
-      "quest": 1000296,
-      "children": [],
-      "stages": [],
-      "name": "Win against 1 opponent",
-      "nameKo": "1명을 상대로 승리"
-    },
-    "4294966564": {
-      "key": 4294966564,
-      "internalName": "Mission_MiniGame_Seotda_3",
-      "quest": 1000296,
-      "children": [],
-      "stages": [],
-      "name": "Win against 2 opponents",
-      "nameKo": "2명을 상대로 승리"
-    },
-    "1002851": {
-      "key": 1002851,
-      "internalName": "Mission_MiniGame_Seotda_4",
-      "quest": 1000296,
-      "children": [],
-      "stages": [],
-      "name": "Win against 3 opponents",
-      "nameKo": "3명을 상대로 승리"
-    },
-    "1002187": {
-      "key": 1002187,
-      "internalName": "Mission_MiniGame_Variant_Seotda_0",
-      "quest": 1000296,
-      "children": [],
-      "stages": [],
-      "name": "Win a game of Five-Card",
-      "nameKo": "짓고땡 1승 하기"
-    },
-    "1002188": {
-      "key": 1002188,
-      "internalName": "Mission_MiniGame_Variant_Seotda_1",
-      "quest": 1000296,
-      "children": [],
-      "stages": [],
-      "name": "Have a win streak in Five-Card",
-      "nameKo": "짓고땡 연승하기"
-    },
-    "1002263": {
-      "key": 1002263,
-      "internalName": "Mission_MiniGame_Variant_Seotda_2",
-      "quest": 1000296,
-      "children": [],
-      "stages": [],
-      "name": "Win against 1 opponent",
-      "nameKo": "1명을 상대로 승리"
-    },
-    "1002264": {
-      "key": 1002264,
-      "internalName": "Mission_MiniGame_Variant_Seotda_3",
-      "quest": 1000296,
-      "children": [],
-      "stages": [],
-      "name": "Win against 2 opponents",
-      "nameKo": "2명을 상대로 승리"
-    },
-    "1002852": {
-      "key": 1002852,
-      "internalName": "Mission_MiniGame_Variant_Seotda_4",
-      "quest": 1000296,
-      "children": [],
-      "stages": [],
-      "name": "Win against 3 opponents",
-      "nameKo": "3명을 상대로 승리"
-    },
     "1004919": {
       "key": 1004919,
       "internalName": "Challenge_Beyond_The_Horizon_I",
@@ -30273,21 +30283,6 @@
       "stages": [],
       "name": "The Value of Harmony",
       "nameKo": "어울림이 빚은 가치"
-    },
-    "1004818": {
-      "key": 1004818,
-      "internalName": "Mission_MiniGame_Ceelo",
-      "quest": 1000296,
-      "children": [
-        1004819,
-        1004820,
-        1004821,
-        1004822,
-        1004823
-      ],
-      "stages": [],
-      "name": "Three Eyes",
-      "nameKo": "세 개의 눈"
     },
     "1004648": {
       "key": 1004648,
@@ -31484,51 +31479,6 @@
         295057620
       ]
     },
-    "1004819": {
-      "key": 1004819,
-      "internalName": "Mission_MiniGame_Ceelo_0",
-      "quest": 1000296,
-      "children": [],
-      "stages": [],
-      "name": "Win a round of Banker's Dice",
-      "nameKo": "주사위 놀이 1승 하기"
-    },
-    "1004820": {
-      "key": 1004820,
-      "internalName": "Mission_MiniGame_Ceelo_1",
-      "quest": 1000296,
-      "children": [],
-      "stages": [],
-      "name": "Win consecutive rounds of Banker's Dice",
-      "nameKo": "주사위 놀이 연승하기"
-    },
-    "1004821": {
-      "key": 1004821,
-      "internalName": "Mission_MiniGame_Ceelo_2",
-      "quest": 1000296,
-      "children": [],
-      "stages": [],
-      "name": "Win against 1 opponent",
-      "nameKo": "1명을 상대로 승리"
-    },
-    "1004822": {
-      "key": 1004822,
-      "internalName": "Mission_MiniGame_Ceelo_3",
-      "quest": 1000296,
-      "children": [],
-      "stages": [],
-      "name": "Win against 2 opponents",
-      "nameKo": "2명을 상대로 승리"
-    },
-    "1004823": {
-      "key": 1004823,
-      "internalName": "Mission_MiniGame_Ceelo_4",
-      "quest": 1000296,
-      "children": [],
-      "stages": [],
-      "name": "Win against 3 opponents",
-      "nameKo": "3명을 상대로 승리"
-    },
     "1004650": {
       "key": 1004650,
       "internalName": "Mission_BossRush_Spearman_0",
@@ -32412,6 +32362,21 @@
     "1000832": 1001028,
     "1000982": 1001028,
     "1001016": 1001028,
+    "1000196": 1000121,
+    "1000304": 1000121,
+    "1003192": 1000839,
+    "1003193": 1000839,
+    "1003194": 1000839,
+    "1002159": 1000839,
+    "1002160": 1000413,
+    "1000396": 1000413,
+    "1002161": 1000413,
+    "1002162": 1000413,
+    "1002163": 1000413,
+    "1000423": 1000286,
+    "1002158": 1000296,
+    "1000625": 1000296,
+    "1002164": 1000296,
     "1003957": 1000390,
     "1003958": 1000390,
     "1004549": 1000390,
@@ -32567,21 +32532,6 @@
     "1000144": 1000704,
     "1001202": 1000704,
     "1001203": 1000704,
-    "1000196": 1000121,
-    "1000304": 1000121,
-    "1003192": 1000839,
-    "1003193": 1000839,
-    "1003194": 1000839,
-    "1002159": 1000839,
-    "1002160": 1000413,
-    "1000396": 1000413,
-    "1002161": 1000413,
-    "1002162": 1000413,
-    "1002163": 1000413,
-    "1000423": 1000286,
-    "1002158": 1000296,
-    "1000625": 1000296,
-    "1002164": 1000296,
     "1001993": 1000165,
     "1001994": 1000969,
     "1000550": 1000025,
@@ -34937,6 +34887,54 @@
     "4294966753": 1001028,
     "4294966752": 1001028,
     "4294966751": 1001028,
+    "4294966577": 1000121,
+    "4294966576": 1000121,
+    "1002805": 1000121,
+    "1002165": 1000121,
+    "1002166": 1000121,
+    "1002811": 1000121,
+    "1003195": 1000839,
+    "1003196": 1000839,
+    "1003197": 1000839,
+    "1003198": 1000839,
+    "1003199": 1000839,
+    "1003200": 1000839,
+    "1003201": 1000839,
+    "1003202": 1000839,
+    "1003203": 1000839,
+    "1002170": 1000839,
+    "1002171": 1000839,
+    "1002844": 1000839,
+    "1002173": 1000413,
+    "1002174": 1000413,
+    "1002845": 1000413,
+    "4294966571": 1000413,
+    "4294966570": 1000413,
+    "1002846": 1000413,
+    "1002177": 1000413,
+    "1002178": 1000413,
+    "1002847": 1000413,
+    "1002180": 1000413,
+    "1002181": 1000413,
+    "1002848": 1000413,
+    "1002183": 1000413,
+    "1002184": 1000413,
+    "1002849": 1000413,
+    "4294966569": 1000286,
+    "4294966568": 1000286,
+    "1002850": 1000286,
+    "1002168": 1000296,
+    "1002812": 1000296,
+    "4294966567": 1000296,
+    "4294966566": 1000296,
+    "4294966565": 1000296,
+    "4294966564": 1000296,
+    "1002851": 1000296,
+    "1002187": 1000296,
+    "1002188": 1000296,
+    "1002263": 1000296,
+    "1002264": 1000296,
+    "1002852": 1000296,
     "1003960": 1000390,
     "1003961": 1000390,
     "1004036": 1000390,
@@ -35429,54 +35427,6 @@
     "4294966579": 1000704,
     "4294966578": 1000704,
     "1003422": 1000704,
-    "4294966577": 1000121,
-    "4294966576": 1000121,
-    "1002805": 1000121,
-    "1002165": 1000121,
-    "1002166": 1000121,
-    "1002811": 1000121,
-    "1003195": 1000839,
-    "1003196": 1000839,
-    "1003197": 1000839,
-    "1003198": 1000839,
-    "1003199": 1000839,
-    "1003200": 1000839,
-    "1003201": 1000839,
-    "1003202": 1000839,
-    "1003203": 1000839,
-    "1002170": 1000839,
-    "1002171": 1000839,
-    "1002844": 1000839,
-    "1002173": 1000413,
-    "1002174": 1000413,
-    "1002845": 1000413,
-    "4294966571": 1000413,
-    "4294966570": 1000413,
-    "1002846": 1000413,
-    "1002177": 1000413,
-    "1002178": 1000413,
-    "1002847": 1000413,
-    "1002180": 1000413,
-    "1002181": 1000413,
-    "1002848": 1000413,
-    "1002183": 1000413,
-    "1002184": 1000413,
-    "1002849": 1000413,
-    "4294966569": 1000286,
-    "4294966568": 1000286,
-    "1002850": 1000286,
-    "1002168": 1000296,
-    "1002812": 1000296,
-    "4294966567": 1000296,
-    "4294966566": 1000296,
-    "4294966565": 1000296,
-    "4294966564": 1000296,
-    "1002851": 1000296,
-    "1002187": 1000296,
-    "1002188": 1000296,
-    "1002263": 1000296,
-    "1002264": 1000296,
-    "1002852": 1000296,
     "4294966504": 1000902,
     "4294966503": 1000902,
     "4294966502": 1000902,
@@ -38618,7 +38568,6 @@
     "1005302": 1000972,
     "1005311": 1000972,
     "1005312": 1000972,
-    "1004818": 1000296,
     "1004648": 1000764,
     "1004658": 1000764,
     "1004637": 1000764,
@@ -38874,11 +38823,6 @@
     "1005305": 1000972,
     "1005318": 1000972,
     "1005319": 1000972,
-    "1004819": 1000296,
-    "1004820": 1000296,
-    "1004821": 1000296,
-    "1004822": 1000296,
-    "1004823": 1000296,
     "1004650": 1000764,
     "1004660": 1000764,
     "1004647": 1000764,
@@ -39190,23 +39134,23 @@
     "1005333": 1001248
   },
   "sourceSha256": {
-    "eng_quest.paloc": "500da729d001084b456eff537b794af7637ab02085e652652b8b5d214ca0e84b",
-    "kor_quest.paloc": "f05461a6e408f27e720c835f61847f38bd73f7b4903398f196c9a2b31b11f2a3",
-    "missioninfo.dlc_01.staticinfobody": "54e2032df3a27952c925ed11b8651ff1049f8b04699ae37d6f6b155bc3385913",
-    "missioninfo.dlc_01.staticinfoheader": "44bd97e974cff75d5135ef147671eb79347d6eb0b4a6dc0c11297f2ade15bafa",
-    "missioninfo.staticinfobody": "ef495b1d9123a31e1e4d1dfe696b1c4f0448197f7a8b594818c58cd8f93eaebd",
-    "missioninfo.staticinfoheader": "1416fe62882c8cd62eef5bd4551e4e918b747379dfed774545d37b3c200ec18f",
+    "eng_quest.paloc": "5fa0cd2cee601f3f50215e139e198a07836ceadac55a42c810c7b9af92d3964e",
+    "kor_quest.paloc": "54303085dc53da203d8a283665b96e7fcfb9bbb33656afabb7756998b11c4e91",
+    "missioninfo.dlc_01.staticinfobody": "bcb92b4b2a0876e81e4137a7976ecead5616c005e7d3d28e8c01d6d639e7093b",
+    "missioninfo.dlc_01.staticinfoheader": "69a2f5332e24351fb5f6b0b24765c44877fe9684630c1c10ed69e7eb591ead76",
+    "missioninfo.staticinfobody": "0a6ec04a4b6c63ec798be5afb2246129b5bd4dd8bf56a80d23f053399ccb4104",
+    "missioninfo.staticinfoheader": "a70cffa0a1ab8e78af47b70726d892434dc81bc126f70bd2b2228310ae9236c4",
     "questgroupinfo.dlc_01.staticinfobody": "1b2f537b6a7d65b874e4fe6f71ec85f7baec5ebf65283154813cc017b3247533",
     "questgroupinfo.dlc_01.staticinfoheader": "122de8dcc7b4167bd912a645a67a179fbddde5a05bcaf012228954a3044b0ab2",
     "questgroupinfo.staticinfobody": "b0d9853077a93e3cd57a6f3910daa444065fb896c0984210f0ec420897f3e5d3",
     "questgroupinfo.staticinfoheader": "44b40e3c67b6420c7f0396e0c05c6cd3fafdabc4eadc5216f564de3c5b7bf72a",
-    "questinfo.dlc_01.staticinfobody": "dcdf1639834d8b882b0cbf7065f88631eb5a6ad02ea36687f7e3568f0698a8d1",
-    "questinfo.dlc_01.staticinfoheader": "5abb6f2b04dcefc22ff980a5d9ef0bb512d6e00249572f0e0213ceb7d81c29d0",
-    "questinfo.staticinfobody": "34532270a22ed2fa04cb84405c2c545e1a6dd5a7abd70bac5db2947244f89a47",
-    "questinfo.staticinfoheader": "eea9c27d8a2d5f5058e6936ead9ffd345accdf5e1721ef30911e4f4e70489cde",
-    "stringinfo.dlc_01.staticinfobody": "6b0e8432e698b4e1deb2879fb2da7c497a773d6402d50944674190f84674711d",
-    "stringinfo.dlc_01.staticinfoheader": "3a71dee22d2f343de6e122fff0fe7358db6effcba3bbce06c11b85e054496960",
-    "stringinfo.staticinfobody": "c318635f3df5a923a7ebe297a0605479f6a6983ec8204c6dd7950b0cdc342116",
-    "stringinfo.staticinfoheader": "02c3c41badcd3752c0e7a3501ec2a40d6033ddd00779d24c34bb7d1440d90465"
+    "questinfo.dlc_01.staticinfobody": "e0dbccccb3ab376ed703f950e67aa71b8a900328cd8c5296b70b497dc521ffbf",
+    "questinfo.dlc_01.staticinfoheader": "84836ad06778f6405baa3209aa58b60d1474b54efc53fffb2f28d749555d4533",
+    "questinfo.staticinfobody": "6cbc9cf12815157329cba5e16cf3ea0c2b0674d2849cde7228baeb941def7cfe",
+    "questinfo.staticinfoheader": "bcffb5248b9118295a9618e84c29dc1adba38a96ce48b62921439a12a6fdf290",
+    "stringinfo.dlc_01.staticinfobody": "5df13e58188b1c3c6cb64f48231f6be81ef946a9da11a66f9b4a3c98f0508735",
+    "stringinfo.dlc_01.staticinfoheader": "150fcd28f8e3b0a68bc7a173d648d5d8097235e74d01a1a821a1ba31a0962e71",
+    "stringinfo.staticinfobody": "5dbb1fa2b541de012a8c1b5f88891083e4b052fc10f80ed2ed0e99157b12a91d",
+    "stringinfo.staticinfoheader": "26a261ba783d9723071aa60aede61144915b37accb7ab82d93335c17558fecc8"
   }
 }

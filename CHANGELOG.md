@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.11.3]
+
+Updated to work with Crimson Desert 2.07.00. The items, furniture, challenges and collection entries are updated to match the game (including removed entries and the 24 DLC fences added to the furniture catalog), and game data sync reads companion pictures from a 2.07.00 install.
+
+### Fixed
+
+- **Character → Dyes:** saves from game 2.07.00 show and take dyes again. The update renamed a field of dye records, so the editor could not read their dyes and refused to apply any.
+
 ## [1.11.2]
 
 ### Fixed

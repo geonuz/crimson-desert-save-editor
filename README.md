@@ -38,12 +38,12 @@
 
 | Game version | Status |
 | --- | --- |
-| **2.06.01** (with or without DLC 1) | Verified with this release (green in **Select save file**) |
+| **2.07.00** (with or without DLC 1) | Verified with this release (green in **Select save file**) |
 | **Earlier 2.x** | Opens and edits, not tested with this release (yellow; asks before opening) |
 | **1.x** | Not supported (red; cannot be opened, `[CDSE-301]`) |
 
 > [!NOTE]
-> - **Game Data Sync** requires an installed game folder of **2.06.00** or later (that update changed the layout of every game data table).
+> - **Game Data Sync** requires an installed game folder of **2.07.00** or later (2.06.00 changed the layout of every game data table, and 2.07.00 that of characters, which the companion pictures come from).
 > - **DLC Detection**: Without `dlc/dlc_01` in the game folder, the header says so, and DLC items, knowledge, fish, skills, challenges, and map places are hidden and cannot be edited.
 > - **Settings** shows the editor version and the game version it was verified with; **Select save file** shows the game version each save was last saved in.
 > - Game names, icons, and descriptions are read directly from your local installation's localization data.

@@ -1,24 +1,24 @@
 {
   "sourceSha256": "6d2bf125ae04bd5be2de3b70fcc742405ae9838001655572e086e47ad934960e",
   "clientSources": {
-    "eng_quest.paloc": "500da729d001084b456eff537b794af7637ab02085e652652b8b5d214ca0e84b",
-    "kor_quest.paloc": "f05461a6e408f27e720c835f61847f38bd73f7b4903398f196c9a2b31b11f2a3",
-    "missioninfo.dlc_01.staticinfobody": "54e2032df3a27952c925ed11b8651ff1049f8b04699ae37d6f6b155bc3385913",
-    "missioninfo.dlc_01.staticinfoheader": "44bd97e974cff75d5135ef147671eb79347d6eb0b4a6dc0c11297f2ade15bafa",
-    "missioninfo.staticinfobody": "ef495b1d9123a31e1e4d1dfe696b1c4f0448197f7a8b594818c58cd8f93eaebd",
-    "missioninfo.staticinfoheader": "1416fe62882c8cd62eef5bd4551e4e918b747379dfed774545d37b3c200ec18f",
+    "eng_quest.paloc": "5fa0cd2cee601f3f50215e139e198a07836ceadac55a42c810c7b9af92d3964e",
+    "kor_quest.paloc": "54303085dc53da203d8a283665b96e7fcfb9bbb33656afabb7756998b11c4e91",
+    "missioninfo.dlc_01.staticinfobody": "bcb92b4b2a0876e81e4137a7976ecead5616c005e7d3d28e8c01d6d639e7093b",
+    "missioninfo.dlc_01.staticinfoheader": "69a2f5332e24351fb5f6b0b24765c44877fe9684630c1c10ed69e7eb591ead76",
+    "missioninfo.staticinfobody": "0a6ec04a4b6c63ec798be5afb2246129b5bd4dd8bf56a80d23f053399ccb4104",
+    "missioninfo.staticinfoheader": "a70cffa0a1ab8e78af47b70726d892434dc81bc126f70bd2b2228310ae9236c4",
     "questgroupinfo.dlc_01.staticinfobody": "1b2f537b6a7d65b874e4fe6f71ec85f7baec5ebf65283154813cc017b3247533",
     "questgroupinfo.dlc_01.staticinfoheader": "122de8dcc7b4167bd912a645a67a179fbddde5a05bcaf012228954a3044b0ab2",
     "questgroupinfo.staticinfobody": "b0d9853077a93e3cd57a6f3910daa444065fb896c0984210f0ec420897f3e5d3",
     "questgroupinfo.staticinfoheader": "44b40e3c67b6420c7f0396e0c05c6cd3fafdabc4eadc5216f564de3c5b7bf72a",
-    "questinfo.dlc_01.staticinfobody": "dcdf1639834d8b882b0cbf7065f88631eb5a6ad02ea36687f7e3568f0698a8d1",
-    "questinfo.dlc_01.staticinfoheader": "5abb6f2b04dcefc22ff980a5d9ef0bb512d6e00249572f0e0213ceb7d81c29d0",
-    "questinfo.staticinfobody": "34532270a22ed2fa04cb84405c2c545e1a6dd5a7abd70bac5db2947244f89a47",
-    "questinfo.staticinfoheader": "eea9c27d8a2d5f5058e6936ead9ffd345accdf5e1721ef30911e4f4e70489cde",
-    "stringinfo.dlc_01.staticinfobody": "6b0e8432e698b4e1deb2879fb2da7c497a773d6402d50944674190f84674711d",
-    "stringinfo.dlc_01.staticinfoheader": "3a71dee22d2f343de6e122fff0fe7358db6effcba3bbce06c11b85e054496960",
-    "stringinfo.staticinfobody": "c318635f3df5a923a7ebe297a0605479f6a6983ec8204c6dd7950b0cdc342116",
-    "stringinfo.staticinfoheader": "02c3c41badcd3752c0e7a3501ec2a40d6033ddd00779d24c34bb7d1440d90465"
+    "questinfo.dlc_01.staticinfobody": "e0dbccccb3ab376ed703f950e67aa71b8a900328cd8c5296b70b497dc521ffbf",
+    "questinfo.dlc_01.staticinfoheader": "84836ad06778f6405baa3209aa58b60d1474b54efc53fffb2f28d749555d4533",
+    "questinfo.staticinfobody": "6cbc9cf12815157329cba5e16cf3ea0c2b0674d2849cde7228baeb941def7cfe",
+    "questinfo.staticinfoheader": "bcffb5248b9118295a9618e84c29dc1adba38a96ce48b62921439a12a6fdf290",
+    "stringinfo.dlc_01.staticinfobody": "5df13e58188b1c3c6cb64f48231f6be81ef946a9da11a66f9b4a3c98f0508735",
+    "stringinfo.dlc_01.staticinfoheader": "150fcd28f8e3b0a68bc7a173d648d5d8097235e74d01a1a821a1ba31a0962e71",
+    "stringinfo.staticinfobody": "5dbb1fa2b541de012a8c1b5f88891083e4b052fc10f80ed2ed0e99157b12a91d",
+    "stringinfo.staticinfoheader": "26a261ba783d9723071aa60aede61144915b37accb7ab82d93335c17558fecc8"
   },
   "roots": [
     1000066,
@@ -384,7 +384,6 @@
     1002158,
     1000625,
     1002164,
-    1004818,
     1003957,
     1003958,
     1004549,
@@ -1519,6 +1518,88 @@
       "_uiState": 1,
       "branched": false
     },
+    "1000196": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": false
+    },
+    "1000304": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": false,
+      "emptyTag": false
+    },
+    "1003192": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": false
+    },
+    "1003193": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": false,
+      "emptyTag": false
+    },
+    "1003194": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": false,
+      "emptyTag": false
+    },
+    "1002159": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": false
+    },
+    "1002160": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": false
+    },
+    "1000396": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": false,
+      "emptyTag": false
+    },
+    "1002161": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": false,
+      "emptyTag": false
+    },
+    "1002162": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": false
+    },
+    "1002163": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": true
+    },
+    "1000423": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": false,
+      "emptyTag": false
+    },
+    "1002158": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": true
+    },
+    "1000625": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": true
+    },
+    "1002164": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": true,
+      "emptyTag": false
+    },
     "1003957": {
       "_completeCount": null,
       "_uiState": 1,
@@ -2305,88 +2386,6 @@
       "_completeCount": null,
       "_uiState": 1,
       "branched": false
-    },
-    "1000196": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": false
-    },
-    "1000304": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": false,
-      "emptyTag": false
-    },
-    "1003192": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": false
-    },
-    "1003193": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": false,
-      "emptyTag": false
-    },
-    "1003194": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": false,
-      "emptyTag": false
-    },
-    "1002159": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": false
-    },
-    "1002160": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": false
-    },
-    "1000396": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": false,
-      "emptyTag": false
-    },
-    "1002161": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": false,
-      "emptyTag": false
-    },
-    "1002162": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": false
-    },
-    "1002163": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": true
-    },
-    "1000423": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": false,
-      "emptyTag": false
-    },
-    "1002158": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": true
-    },
-    "1000625": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": true
-    },
-    "1002164": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": true,
-      "emptyTag": false
     },
     "4294967294": {
       "_completeCount": null,
@@ -4177,6 +4176,265 @@
       "_completeCount": null,
       "_uiState": 1,
       "branched": true
+    },
+    "4294966577": {
+      "_completeCount": null,
+      "_uiState": null,
+      "branched": false
+    },
+    "4294966576": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": false
+    },
+    "1002805": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": false
+    },
+    "1002165": {
+      "_completeCount": null,
+      "_uiState": null,
+      "branched": false,
+      "emptyTag": false
+    },
+    "1002166": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": false,
+      "emptyTag": false
+    },
+    "1002811": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": false,
+      "emptyTag": false
+    },
+    "1003195": {
+      "_completeCount": null,
+      "_uiState": null,
+      "branched": false
+    },
+    "1003196": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": false
+    },
+    "1003197": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": false
+    },
+    "1003198": {
+      "_completeCount": null,
+      "_uiState": null,
+      "branched": false
+    },
+    "1003199": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": false
+    },
+    "1003200": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": false,
+      "emptyTag": false
+    },
+    "1003201": {
+      "_completeCount": null,
+      "_uiState": null,
+      "branched": false,
+      "emptyTag": false
+    },
+    "1003202": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": false,
+      "emptyTag": false
+    },
+    "1003203": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": false,
+      "emptyTag": false
+    },
+    "1002170": {
+      "_completeCount": null,
+      "_uiState": null,
+      "branched": false
+    },
+    "1002171": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": false
+    },
+    "1002844": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": false
+    },
+    "1002173": {
+      "_completeCount": null,
+      "_uiState": null,
+      "branched": false
+    },
+    "1002174": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": false
+    },
+    "1002845": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": false
+    },
+    "4294966571": {
+      "_completeCount": null,
+      "_uiState": null,
+      "branched": false,
+      "emptyTag": false
+    },
+    "4294966570": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": false,
+      "emptyTag": false
+    },
+    "1002846": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": false,
+      "emptyTag": false
+    },
+    "1002177": {
+      "_completeCount": null,
+      "_uiState": null,
+      "branched": false,
+      "emptyTag": false
+    },
+    "1002178": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": false,
+      "emptyTag": false
+    },
+    "1002847": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": false,
+      "emptyTag": false
+    },
+    "1002180": {
+      "_completeCount": null,
+      "_uiState": null,
+      "branched": false
+    },
+    "1002181": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": false
+    },
+    "1002848": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": false
+    },
+    "1002183": {
+      "_completeCount": null,
+      "_uiState": null,
+      "branched": true
+    },
+    "1002184": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": true
+    },
+    "1002849": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": true
+    },
+    "4294966569": {
+      "_completeCount": null,
+      "_uiState": null,
+      "branched": false,
+      "emptyTag": false
+    },
+    "4294966568": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": false,
+      "emptyTag": false
+    },
+    "1002850": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": false,
+      "emptyTag": false
+    },
+    "1002168": {
+      "_completeCount": null,
+      "_uiState": null,
+      "branched": true
+    },
+    "1002812": {
+      "_completeCount": 2,
+      "_uiState": 1,
+      "branched": true
+    },
+    "4294966567": {
+      "_completeCount": null,
+      "_uiState": null,
+      "branched": true
+    },
+    "4294966566": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": true
+    },
+    "4294966565": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": true
+    },
+    "4294966564": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": true
+    },
+    "1002851": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": true
+    },
+    "1002187": {
+      "_completeCount": null,
+      "_uiState": null,
+      "branched": true
+    },
+    "1002188": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": true,
+      "emptyTag": false
+    },
+    "1002263": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": true
+    },
+    "1002264": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": true,
+      "emptyTag": false
+    },
+    "1002852": {
+      "_completeCount": null,
+      "_uiState": 1,
+      "branched": true,
+      "emptyTag": false
     },
     "1003960": {
       "_completeCount": null,
@@ -6662,265 +6920,6 @@
       "_uiState": 1,
       "branched": true
     },
-    "4294966577": {
-      "_completeCount": null,
-      "_uiState": null,
-      "branched": false
-    },
-    "4294966576": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": false
-    },
-    "1002805": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": false
-    },
-    "1002165": {
-      "_completeCount": null,
-      "_uiState": null,
-      "branched": false,
-      "emptyTag": false
-    },
-    "1002166": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": false,
-      "emptyTag": false
-    },
-    "1002811": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": false,
-      "emptyTag": false
-    },
-    "1003195": {
-      "_completeCount": null,
-      "_uiState": null,
-      "branched": false
-    },
-    "1003196": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": false
-    },
-    "1003197": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": false
-    },
-    "1003198": {
-      "_completeCount": null,
-      "_uiState": null,
-      "branched": false
-    },
-    "1003199": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": false
-    },
-    "1003200": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": false,
-      "emptyTag": false
-    },
-    "1003201": {
-      "_completeCount": null,
-      "_uiState": null,
-      "branched": false,
-      "emptyTag": false
-    },
-    "1003202": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": false,
-      "emptyTag": false
-    },
-    "1003203": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": false,
-      "emptyTag": false
-    },
-    "1002170": {
-      "_completeCount": null,
-      "_uiState": null,
-      "branched": false
-    },
-    "1002171": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": false
-    },
-    "1002844": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": false
-    },
-    "1002173": {
-      "_completeCount": null,
-      "_uiState": null,
-      "branched": false
-    },
-    "1002174": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": false
-    },
-    "1002845": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": false
-    },
-    "4294966571": {
-      "_completeCount": null,
-      "_uiState": null,
-      "branched": false,
-      "emptyTag": false
-    },
-    "4294966570": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": false,
-      "emptyTag": false
-    },
-    "1002846": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": false,
-      "emptyTag": false
-    },
-    "1002177": {
-      "_completeCount": null,
-      "_uiState": null,
-      "branched": false,
-      "emptyTag": false
-    },
-    "1002178": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": false,
-      "emptyTag": false
-    },
-    "1002847": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": false,
-      "emptyTag": false
-    },
-    "1002180": {
-      "_completeCount": null,
-      "_uiState": null,
-      "branched": false
-    },
-    "1002181": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": false
-    },
-    "1002848": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": false
-    },
-    "1002183": {
-      "_completeCount": null,
-      "_uiState": null,
-      "branched": true
-    },
-    "1002184": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": true
-    },
-    "1002849": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": true
-    },
-    "4294966569": {
-      "_completeCount": null,
-      "_uiState": null,
-      "branched": false,
-      "emptyTag": false
-    },
-    "4294966568": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": false,
-      "emptyTag": false
-    },
-    "1002850": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": false,
-      "emptyTag": false
-    },
-    "1002168": {
-      "_completeCount": null,
-      "_uiState": null,
-      "branched": true
-    },
-    "1002812": {
-      "_completeCount": 2,
-      "_uiState": 1,
-      "branched": true
-    },
-    "4294966567": {
-      "_completeCount": null,
-      "_uiState": null,
-      "branched": true
-    },
-    "4294966566": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": true
-    },
-    "4294966565": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": true
-    },
-    "4294966564": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": true
-    },
-    "1002851": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": true
-    },
-    "1002187": {
-      "_completeCount": null,
-      "_uiState": null,
-      "branched": true
-    },
-    "1002188": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": true,
-      "emptyTag": false
-    },
-    "1002263": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": true
-    },
-    "1002264": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": true,
-      "emptyTag": false
-    },
-    "1002852": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": true,
-      "emptyTag": false
-    },
     "1004919": {
       "_completeCount": null,
       "_uiState": 1,
@@ -7205,11 +7204,6 @@
       "_uiState": 1,
       "branched": true,
       "emptyTag": false
-    },
-    "1004818": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": true
     },
     "1004648": {
       "_completeCount": null,
@@ -7813,31 +7807,6 @@
       "branched": true,
       "emptyTag": false
     },
-    "1004819": {
-      "_completeCount": null,
-      "_uiState": null,
-      "branched": true
-    },
-    "1004820": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": true
-    },
-    "1004821": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": true
-    },
-    "1004822": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": true
-    },
-    "1004823": {
-      "_completeCount": null,
-      "_uiState": 1,
-      "branched": true
-    },
     "1004650": {
       "_completeCount": null,
       "_uiState": 1,
@@ -7990,7 +7959,6 @@
     "1c5183bc55df3ec5f9b5cfc6500d7798891a77ac176df0a4aa14eb7574ca4c93"
   ],
   "inferredRoots": [
-    1004818,
     1004549,
     1004550,
     1004551,

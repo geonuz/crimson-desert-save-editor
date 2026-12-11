@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## [1.11.3]
+
+Actualizado para Crimson Desert 2.07.00. Las listas de objetos, muebles, desafíos y colección se ajustan a la actualización (se quitaron los elementos eliminados y se añadieron 24 vallas de DLC al catálogo de muebles), y la sincronización de datos del juego lee las imágenes de los compañeros de una instalación 2.07.00.
+
+### Correcciones
+
+- **Personaje → Tinte:** las partidas de la versión 2.07.00 vuelven a mostrar y aceptar tintes. La actualización renombró un campo de los registros de tinte, así que el editor no podía leerlos y rechazaba aplicarlos.
+
 ## [1.11.2]
 
 ### Correcciones

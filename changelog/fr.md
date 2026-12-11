@@ -1,5 +1,13 @@
 # Journal des modifications
 
+## [1.11.3]
+
+Mis à jour pour Crimson Desert 2.07.00. Les listes d'objets, de meubles, de défis et de collection suivent la mise à jour (entrées retirées supprimées et 24 clôtures DLC ajoutées au catalogue de mobilier), et la synchronisation des données du jeu lit les images des compagnons d'une installation 2.07.00.
+
+### Corrections
+
+- **Personnage → Teinture :** les sauvegardes de la version 2.07.00 affichent et acceptent de nouveau les teintures. La mise à jour a renommé un champ des données de teinture : l'éditeur ne pouvait pas les lire et refusait de les appliquer.
+
 ## [1.11.2]
 
 ### Corrections

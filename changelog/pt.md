@@ -1,5 +1,13 @@
 # Registro de alterações
 
+## [1.11.3]
+
+Atualizado para Crimson Desert 2.07.00. As listas de itens, móveis, desafios e coleção foram atualizadas para o jogo (entradas removidas saíram e 24 cercas de DLC entraram no catálogo de móveis), e a sincronização de dados do jogo lê as imagens dos companheiros de uma instalação 2.07.00.
+
+### Correções
+
+- **Personagem → Tingimento:** saves da versão 2.07.00 voltam a mostrar e aceitar tingimentos. A atualização renomeou um campo dos registros de tingimento, então o editor não conseguia lê-los e recusava aplicá-los.
+
 ## [1.11.2]
 
 ### Correções

@@ -1,21 +1,21 @@
 {
   "sourceSha256": {
-    "eng_knowledge.paloc": "6660669d0ed1a8d111f9a012c91c765058cf91274000199cfab44c5a9b98999f",
-    "fre_knowledge.paloc": "e7ed44906f6899d47ca866c7fd32133bfe6336e1bf2d83ef6e3d30cda6bcefab",
-    "ger_knowledge.paloc": "5bec6a3cc701ccf43d4ba4b9533323799fb5ee1c56a40b135621eab4a38ab26b",
-    "jpn_knowledge.paloc": "fb8349e6b32c82e350eca0ba4528edc23a39ded0ce3d6e1d3e88b8c7ee2fa48b",
-    "knowledgegroupinfo.dlc_01.staticinfobody": "7cb78697d49ab95225183865a6e6933d66667c66520a93c3b4275f05da681380",
+    "eng_knowledge.paloc": "2ab597ec6a7b33b8b6bb5b1b4160b09ff37dd9e81d72a40098bd38ea19762cbb",
+    "fre_knowledge.paloc": "3263b54dee87b16efa675213f1902020cbdcf10fe40588cd8a367fbaaf85803a",
+    "ger_knowledge.paloc": "024077c26ce467df289e05b7b21447d52f8c160bedc719ccc0ce41e5f529e6e8",
+    "jpn_knowledge.paloc": "6bcc94b68ff683adda4c97b360410c245c584a01bb8de78600e3df601e41c990",
+    "knowledgegroupinfo.dlc_01.staticinfobody": "dbd68cd73aad566f07d9d3fffb0126568967f152dda646f9300f05310e8b0d8b",
     "knowledgegroupinfo.dlc_01.staticinfoheader": "c460346fc6cf0bbb22a9b73fcaf557f48cfced7d2b683ee7d1cf0d3ea6784637",
-    "knowledgegroupinfo.staticinfobody": "b1595e637a335b3003113e73d8e73e6ba8fcea336b9008dbf18a50a0ff7b0323",
+    "knowledgegroupinfo.staticinfobody": "9e082ff88687992d7250b8df3f0a9b92864b4d252b864a0a3a7bb8115eedbcad",
     "knowledgegroupinfo.staticinfoheader": "9333d4069f16d807ea6c3db92b180d153fa849c1e16b529feec20baf8fdb48c2",
-    "knowledgeinfo.dlc_01.staticinfobody": "6c22b51a44ca0883b21625ef63c60dde67125241e8b563b45942a4172811684c",
+    "knowledgeinfo.dlc_01.staticinfobody": "6323b2835c200486edd08e8648c8085b45ee7175df0a1c7a0d886aaaeab9c56f",
     "knowledgeinfo.dlc_01.staticinfoheader": "0a05697cca39504accaf844615b93a45141ea5de26465abce451bd7f08d3b847",
-    "knowledgeinfo.staticinfobody": "f4d9ff66cd7a55a82b66716f04e7bfc115a066d4c75cb134e98b103140cd08c6",
+    "knowledgeinfo.staticinfobody": "59a4b81f73f28ff283c01cd12cbf7bc1cd6afca117f2d1629e0cb6622a669a06",
     "knowledgeinfo.staticinfoheader": "d9dc13e743b2ef1810f07db94aa90170ab666a281b434522406aa00ca22ca76b",
-    "kor_knowledge.paloc": "678ad989b659385bfef459ef8a705b3dfec832cff6275a3341701ce8125f6720",
-    "por-br_knowledge.paloc": "87bb9e4aca356b4dc83aa4ee0157f2479d19f6fdc8b18ae030b67f12eca05e04",
-    "rus_knowledge.paloc": "f387b65ac4b517c2228b0d12414166061180fc2b439256dbe6ad4f144f9c8823",
-    "spa-es_knowledge.paloc": "580015837de017393a15b2e3dd5912f1554e1c41365fa9f1b99d36ade1d8af8e"
+    "kor_knowledge.paloc": "5a1201f97e80317d5cff636b8cd0d4791eb62bb04cca8ebd5352911e3ba06da7",
+    "por-br_knowledge.paloc": "8fc18438a5ad81c1483172c5b6d077715292281b59c6d9efd85ce643ce7c1d61",
+    "rus_knowledge.paloc": "ceccdcab2d0e7e023ca385462feb4df1b077ed9b5d71d1f788506df8a4842891",
+    "spa-es_knowledge.paloc": "83a5e40a71cf81b84f2ec674bfa20dba7f886ab48f3c08650e220819102483ce"
   },
   "items": {
     "1000424": {
@@ -1271,8 +1271,8 @@
       "descriptionKo": "에르난드 남부의 바닷가 마을.<br/>물고기가 넘쳐나는 풍요로운 바다 덕분에 예로부터 낚시꾼들이 자주 찾아와, 늘 활기가 넘치던 마을이었다. 하지만 그만큼 해적들의 약탈에 자주 시달려, 마을을 고치는 것이 일상이 되어버렸다. 주민들은 그저 소박하고 평화로운 삶을 이어가기를 바란다."
     },
     "1000759": {
-      "description": "A village hidden deep within the forest, shielded from prying eyes. The shais and the fadus live there in happiness among flowers that bloom throughout the year, yet sorrow marks its past. After a scholar, driven by greed upon hearing rumors of the village's mystery, attempted to abduct a shai, its people sealed their gates and closed themselves off from the outside world.",
-      "descriptionKo": "바깥의 눈을 피해, 숲에 숨은 마을.<br/>사시사철 꽃으로 가득한 그들의 마을은 샤이와 파두스가 행복하게 사는 곳이지만, 슬픈 과거가 있다. 신비한 마을의 소문을 들은 한 학자가 탐욕에 눈이 멀어 샤이 납치를 시도한 이후, 그들은 마을의 문을 걸어 잠갔다."
+      "description": "A village hidden deep in the forest, shielded from the eyes of the outside world. Blooming with flowers in every season, it is a peaceful home to the Shai and Fadus, though it carries a sorrowful past. After a greedy scholar caught wind of the mysterious village and attempted to kidnap a Shai, they sealed their gates.",
+      "descriptionKo": "바깥의 눈을 피해, 숲에 숨은 마을.<br/>사시사철 꽃으로 가득한 그들의 마을은 샤이와 파두스가 행복하게 사는 곳이지만, 슬픈 과거가 있다. 신비한 마을의 소문을 들은 한 학자가 탐욕에 눈이 멀어 샤이 납치를 시도한 이후, 그들은 마을의 문을 걸어잠갔다."
     },
     "1001724": {
       "description": "A troll village hidden behind the southwestern mountain range of Hernand. Though wary of outsiders, they do not turn away the kind-hearted, and a few non-trolls reside among them. Deeply devoted to tradition and strongly conservative in spirit, they frequently clash with Scholastone, which pursues knowledge and progress.",
@@ -1319,8 +1319,8 @@
       "descriptionKo": "에르난드의 전설 속에서 걸어 나온 늑대.<br/>에르난드의 아이들은 난롯가에서 죽음을 선물하는 검은 늑대와 생명을 빼앗는다고 하는 흰 늑대에 관한 이야기를 듣고 자란다. 단순히 동화인 줄 알았던 늑대들을 실제로 마주하게 된 순간, 고통 없는 죽음만을 바라게 될 것이다."
     },
     "1001923": {
-      "description": "The faded king of a fallen realm, weathered in memory.<br/>A warrior king, he stands alone to guard the abandoned castle ruins. Any who dared approach his treasure were declared invaders of his kingdom and sentenced to death. No definitive record remains to confirm whether a kingdom truly once stood at the Icemoor Castle Ruins.",
-      "descriptionKo": "기억 속에서 빛바랜 망국의 왕.<br/>버려진 폐성터를 고독하게 수호하고 있는 전사왕이다. 함부로 그의 보물에 접근하는 자들은 모두 왕국의 침략자로 선고되어 사형을 당했다. 실제 아이스무어 폐성터에 왕국이 있었는지는 확실한 기록이 남아있지 않다."
+      "description": "The king of a fallen kingdom, long faded from memory. A warrior king who stands solitary guard over the abandoned castle ruins. Anyone who carelessly approaches his treasure is branded an invader and put to death. There is no clear record of whether a kingdom ever truly existed at the Icemoor castle ruins.",
+      "descriptionKo": "기억 속에서 빛바랜 망국의 왕.<br/>버려진 폐성터를 고독하게 수호하고 있는 전사왕이다. 함부로 그의 보물에 접근하는 자들은 모두 왕국의 침략자로 간주되어 사형을 당했다. 실제 아이스무어 폐성터에 왕국이 있었는지는 확실한 기록이 남아있지 않다."
     },
     "1001924": {
       "description": "The king of wraiths who appears amidst a frost storm.<br/>Adventurers who venture into the White Mountains unprepared soon lose their way in darkness and snow. Before long, they must choose one of two fates: swear a pact and become the Darksworn's servant, or lose their lives to him and become his servant all the same.",
@@ -1331,8 +1331,8 @@
       "descriptionKo": "갈대밭 악마, 리드데빌의 세력.<br/>비록 질병의 고통을 모르는 자들에게는 경멸의 대상일지 모르나, 노을골 환자들에게는 희망의 대상이다. 리드데빌의 악취 나는 하수인들은 아무리 찌르고 베어도 쓰러지지 않는데, 이는 그들이 허수아비의 몸을 한 악령이기 때문이다."
     },
     "1001926": {
-      "description": "A walker lying dormant beneath the lake of Kharonso.<br/>According to local legend, the shattering of the barrier stone will awaken something sealed at the lake's depths, unleashing destruction upon everything nearby. Though bound to violence by the will of the Ancients, he was in truth a being who cherished peace.",
-      "descriptionKo": "카론소 마을의 호수에 잠들어 있는 워커.<br/>마을 주민들이 믿는 전설에 의하면 결계석이 부서지면 호수 밑바닥에 봉인된 무엇인가가 깨어나 주변에 모든 것을 파괴한다고 한다. 고대인의 명령에 따라 폭력의 굴레에 빠져있지만 그는 사실 평화를 사랑하는 자였다."
+      "description": "A Walker slumbering in the lake of Karonso. According to village legend, should the ward stone break, whatever lies sealed at the bottom of the lake will awaken and destroy everything in its path. Trapped in a cycle of violence by an ancient order, he was, in truth, a lover of peace.",
+      "descriptionKo": "카론소 마을의 호수에 잠들어 있는 워커.<br/>마을 주민들이 믿는 전설에 의하면 결계석이 부서지면 호수 밑바닥에 봉인된 무엇인가가 깨어나 주변의 모든 것을 파괴한다고 한다. 고대인의 명령에 따라 폭력의 굴레에 빠져있지만 그는 사실 평화를 사랑하는 자였다."
     },
     "1000190": {
       "description": "Bandits who threaten the southern reaches of Pywel.<br/>They mainly target merchants and travelers, ambushing and plundering them. They lack the notoriety of groups like the Bleed Bandits or the Fundamentalist Goblins, but they are a vicious rabble that further shakes Hernand's crumbling peace.",
@@ -1547,8 +1547,8 @@
       "descriptionKo": "듀헤이븐에 위치한 거대한 제작 공방.<br/>델레시아를 이루는 세 개의 축 중 하나를 담당하고 있다. 기계를 중심으로 한 사회를 꿈꾸는 마르니와 달리 기계는 오로지 인간을 보조해야만 한다고 주장한다. 다양한 생활용 기계들에 관한 연구를 진행하고 있다."
     },
     "1001752": {
-      "description": "A merchant guild active in Delesyia.<br/>They broker trade by relaying resources from other regions and Delesyia's many manufactured goods. Because Delesyia's people can obtain high-quality products thanks to their work, they are grateful to the guild.",
-      "descriptionKo": "델레시아에서 활동하는 상단.<br/>다른 지역에서 나오는 자원과 델레시아의 다양한 생산품을 중계하여 거래하고 있다. 이에 따라 델레시아 사람들은 양질의 상품을 얻을 수 있었기 때문에 감사해하고 있다."
+      "description": "A trade group operating in Delesyia. It brokers trade between foreign resources and Delesyia's many goods. Thanks to its efforts, the people of Delesyia enjoy access to high-quality wares, earning the company their deep gratitude.",
+      "descriptionKo": "델레시아에서 활동하는 상단.<br/>다른 지역에서 나오는 자원과 델레시아의 다양한 생산품을 중개하여 거래하고 있다. 이에 따라 델레시아 사람들은 양질의 상품을 얻을 수 있었기 때문에 감사해하고 있다."
     },
     "1001750": {
       "description": "An unidentified faction that has seized Fort Windridge. Outlaws united by their admiration for the wyvern tamer Balthazar, they are plundering the locals to build a homestead where they can live alongside the beasts. They command multiple wyverns, boasting numbers threatening enough to tear down a fortress.",
@@ -1811,8 +1811,8 @@
       "descriptionKo": "아보리아 숲에 위치한 폐성.<br/>농사에 보탬이 되도록 비료 공장으로 운영하던 장소였으나, 큰 효과는 얻지 못한 채 시간이 지나며 서서히 방치되었다."
     },
     "1001783": {
-      "description": "An abandoned village alongside Arboria Castle. As the castle fell into decline, the villagers began to leave one by one. Nowadays, only thieves prowl these ruins.",
-      "descriptionKo": " 아보리아 성과 함께 버려진 마을.<br/>성이 쇠퇴하며 자연스럽게 마을도 하나둘 사람들이 떠나기 시작했다. 현재는 도둑들만 기웃거리는 폐허가 되었다."
+      "description": "A village abandoned along with Arboria Castle. As the castle declined, people gradually began leaving the village one by one. Now it's a ruin that only thieves come poking around.",
+      "descriptionKo": " 아보리아 성과 함께 버려진 마을.<br/>성이 쇠퇴하며 자연스럽게 마을에서도 하나둘 사람들이 떠나기 시작했다. 현재는 도둑들만 기웃거리는 폐허가 되었다."
     },
     "1001782": {
       "description": "A workshop for weaving spider web silk. It may seem strange to the uninitiated, but the skilled artisans here expertly harvest and process spider webs into fine silk.",
@@ -1939,8 +1939,8 @@
       "descriptionKo": "검은곰의 침략에 대응하기 위해 조성된 임시 훈련장.<br/>신입 병사들의 기본 훈련을 진행한다."
     },
     "1002234": {
-      "description": "A farm in Calphade. Given Calphade's frequent wars, its policy is to stockpile harvested crops in generous reserves.",
-      "descriptionKo": "칼페이드 영지의 농장.<br/>수확한 작물은 전쟁이 잦은 칼페이드 특성상 넉넉히 비축하는 운영 방침이 기록되어 있다."
+      "description": "A farm in Calphade . Because Calphade is so often at war, its records show a policy of stockpiling plenty of harvested crops.",
+      "descriptionKo": "칼페이드 영지의 농장.<br/>전쟁이 잦은 칼페이드 특성상 수확한 작물은 넉넉히 비축하는 운영 방침이 기록되어 있다."
     },
     "1001834": {
       "description": "A long mine that runs across the Stormtalon Ridge. Records indicate it also serves as a passage through the mountain.",
@@ -2143,8 +2143,8 @@
       "descriptionKo": "에르난드 서부의 핵심 요새 중 하나.<br/>끝없는 겨울의 산을 등지는 위치로, 서쪽 경계선을 확실히 하고 산적들이 내려오는 것을 막기 위해 세워졌다. 건물은 세월에 따라 수차례 보수되고 다시 지어졌지만, 요새가 자리한 위치만큼은 오랜 세월 변함이 없다."
     },
     "1000861": {
-      "description": "A workshop dedicated to crafting spears. It was built under the supervision of House Alfonso, the renowned \"House of Spears.\" Staking their family name, they strive to provide the Hernandian Guard with high-quality polearms.",
-      "descriptionKo": "창을 전담 생산하는 제작소.<br/>창술의 명가로 불리는 알폰소 가문의 감독 하에 지어졌다. 가문의 이름을 걸고, 에르난드 경비대에게 품질 좋은 장병기를 제공하기 위해 노력한다."
+      "description": "A workshop dedicated to crafting spears. Built under the supervision of House Alfonso, a noble family renowned for its spearmanship. Staking the family name on its craft, the workshop strives to supply the Hernand Guard with high-quality polearms.",
+      "descriptionKo": "창을 전담 생산하는 제작소.<br/>창술의 명가로 불리는 알폰소 가문의 감독하에 지어졌다. 가문의 이름을 걸고, 에르난드 경비대에게 품질 좋은 장병기를 제공하기 위해 노력한다."
     },
     "1000862": {
       "description": "The eastern gate leading to Fort Warspike.",
@@ -2603,8 +2603,8 @@
       "descriptionKo": "나무 위에 집을 지어 살아가는 독특한 마을.<br/>수십 미터 높이의 거목 위에 집을 짓고 다리로 연결해 살아간다. 지상의 위협으로부터 안전하며, 숲과 하나 되어 살아가는 지혜가 돋보인다."
     },
     "1002195": {
-      "description": "A tannery for residents who prefer hunting. It sells hunted leather and processes meat. With many customers traveling from afar for rare mushrooms, it serves as a trade hub beyond its role as a simple workshop.",
-      "descriptionKo": "사냥을 선호하는 주민을 위한 가죽 공방.<br/>사냥한 가죽을 판매하고 고기를 손질한다. 귀한 버섯을 구하러 멀리서 오는 손님들도 많아, 단순 공방을 넘어 교역 거점 역할도 겸한다."
+      "description": "A leather workshop frequented by local hunters. It sells animal hides and dresses game. Many customers also travel from afar to buy rare mushrooms, making it a bustling trading hub as well as a workshop.",
+      "descriptionKo": "사냥을 선호하는 주민을 위한 가죽 공방.<br/>사냥한 동물의 가죽을 판매하고 고기를 손질한다. 귀한 버섯을 구하러 멀리서 오는 손님들도 많아, 단순 공방을 넘어 교역 거점 역할도 겸한다."
     },
     "1002196": {
       "description": "An area that has transformed into deep wetlands. Once an ordinary forest, it was suddenly submerged in mud and turned into a swamp. Rumors of a mud monster roaming the area clash with claims that it is simply the aftermath of a violent storm.",
@@ -2663,8 +2663,8 @@
       "descriptionKo": "활화산 분화구 한가운데 세워진 검은곰의 거점.<br/>험준한 화산 지형을 활용한 난공불락의 요새다. 이 천혜의 방어선 덕분에 검은곰의 패악질에도 불구하고 토벌대는 번번이 고배를 마셔야 했다."
     },
     "1002207": {
-      "description": "A detention facility where those captured by the Black Bears are taken to. It is a hellish site for holding live prisoners. Between the forced labor and being used as live targets for training, they are treated so horribly that death is considered a mercy in this place of utter despair.",
-      "descriptionKo": "검은곰에게 붙잡힌 이들이 끌려오는 수용 시설.<br/>생포된 포로들이 수용되는 지옥 같은 곳이다. 강제 노동과 훈련 표적으로 이용되는 참혹한 처우 때문에, 차라리 죽음이 낫다고 여길 만큼 절망적인 장소다."
+      "description": "A detention facility where those captured by the Black Bears are held. It is known to be a  horrific prison where captives are subjected to forced labor or used as live training targets. The relentless cruelty leaves them in such despair that death seems preferable.",
+      "descriptionKo": "검은곰에게 붙잡힌 이들이 끌려오는 수용 시설.<br/>생포된 포로들이 수용되는 지옥 같은 곳이다. 강제 노동에 동원되거나 훈련 표적으로 이용되는 참혹한 처우 때문에, 차라리 죽음이 낫다고 여길 만큼 절망적인 장소다."
     },
     "1002206": {
       "description": "The gateway to Ashclaw Keep. An ironclad checkpoint designed to repel intruders and prevent slaves from escaping.",
@@ -2879,8 +2879,8 @@
       "descriptionKo": "데메니스 남부를 관리하는 심판소.<br/>남부 지역의 치안과 사법을 총괄하던 기관이다. 하지만 바스티어가 심판소를 장악한 이후 완전히 변질되어, 공포의 대상으로 군림하고 있다."
     },
     "1002371": {
-      "description": "An armory stockpiling weapons in preparation for battles against Delesyia. It is a key facility that supplies and stockpiles military munitions even during peacetime.",
-      "descriptionKo": "델레시아와 전투에 대비해 무기를 비축하는 무기고.<br/>평시에도 군수 물자를 보급, 비축하는 핵심 시설이다."
+      "description": "An armory that stockpiles weapons in preparation for the battle against Delesyia. It's a key facility that supplies and stockpiles military materiel even during times of  peace.",
+      "descriptionKo": "델레시아와의 전투에 대비해 무기를 비축하는 무기고.<br/>평시에도 군수 물자를 보급, 비축하는 핵심 시설이다."
     },
     "1002372": {
       "description": "A small barracks where soldiers guarding the armory are stationed. It serves as a standby area for troops defending key facilities. Despite the cramped quarters, soldiers charged with the vital mission of guarding the armory rotate shifts day and night, remaining prepared for any potential intrusion.",
@@ -3199,8 +3199,8 @@
       "descriptionKo": "솔루멘 교단이 운영하는 고아원.<br/>전쟁과 가난으로 부모를 잃은 아이들을 사랑으로 돌본다. 교단의 보호 아래 아이들의 밝은 웃음소리가 끊이지 않는 희망의 보금자리다."
     },
     "1002316": {
-      "description": "A monastery said to have been founded by Saint Reventine. It is a site of miracles where the Saint once healed the sick. Even today, the monks carry on her noble legacy through service and prayer, providing healing and peace to all who visit.",
-      "descriptionKo": "리벤타인 성녀가 설립했다고 알려진 수도원.<br/>과거 성녀가 병자들을 치유했던 기적의 장소다. 지금도 수도사들이 성녀의 숭고한 뜻을 이어받아 봉사와 기도를 올리며, 찾아오는 이들에게 치유와 평안을 전하고 있다."
+      "description": "A monastery said to have been founded by Saint Reventine. A place of miracles where the saint once healed the sick. To this day, the monks carry on her noble legacy through service and prayer, offering healing and peace to all who visit.<br/>",
+      "descriptionKo": "리벤타인 성녀가 설립했다고 알려진 수도원.<br/>과거 성녀가 병자들을 치유했던 기적의 장소다. 지금도 수도사들이 성녀의 숭고한 뜻을 이어받아 봉사하고 기도를 올리며, 찾아오는 이들에게 치유와 평안을 전하고 있다."
     },
     "1002317": {
       "description": "A winery operated by the Reventine Monastery. Crafted in a solemn and pristine environment, the wine produced here are revered as healing elixirs that purify both body and soul.",
@@ -4591,8 +4591,8 @@
       "descriptionKo": "전통 양식이 유지되고 있는 봉화대.<br/>실질적인 방어 기능보다는 문화재로서 보존되고 있다. 소수의 경비대가 형식적으로 주둔하며, 고풍스러운 외관만이 과거 봉화가 타오르던 시절의 역사를 증언하고 있다."
     },
     "1002408": {
-      "description": "Delesyia's finest educational institution. This hall of knowledge nurtures the talent destined to lead the Republic's future. By teaching cutting-edge disciplines and skills, it ensures its graduates go on to play vital roles across every level of society.",
-      "descriptionKo": "델레시아 최고의 교육 기관.<br/>공화국의 미래를 이끌 인재를 양성하는 지식의 전당이다. 최첨단 학문과 기술을 가르치며, 이곳 출신들이 사회 각계각층의 중요한 활약을 하게 된다."
+      "description": "Delesyia's premier educational institution. This hall of knowledge nurtures the bright minds who will lead the republic's future. Offering cutting-edge academics and technology, its graduates go on to assume key roles throughout society.",
+      "descriptionKo": "델레시아 최고의 교육 기관.<br/>공화국의 미래를 이끌 인재를 양성하는 지식의 전당이다. 최첨단 학문과 기술을 가르치며, 이곳 출신들이 사회 각계각층의 중요한 역할을 맡게 된다."
     },
     "1003240": {
       "description": "The Museum of Marni in Delesyia. This site honors the achievements of the genius Marni, who propelled the Republic forward. However, since closing for renovations, it has felt strangely neglected. Rumors suggest it is now being used for a hidden, ulterior purpose.",
@@ -4623,12 +4623,12 @@
       "descriptionKo": "델레시아의 염색 공방.<br/>전통 염색 기법에 기계화 공정이 도입되어 있다."
     },
     "1002417": {
-      "description": "An agricultural complex in Delesyia. This facility enables large-scale food production through cutting-edge agricultural technology. Automated machinery tends the fields, ensuring bountiful harvests year-round under precise scientific management.",
-      "descriptionKo": "델레시아의 농업 단지.<br/>첨단 농업 기술이 접목된 대규모 식량 생산이 가능하다. 자동화된 기계들이 농지를 누비며, 과학적인 관리 하에 1년 내내 풍성한 수확을 거둔다."
+      "description": "Delesyia's agricultural complex. Advanced farming technology enables large-scale food production. Automated machinery works the fields, and scientific management ensures bountiful harvests year-round.",
+      "descriptionKo": "델레시아의 농업 단지.<br/>첨단 농업 기술이 접목된 대규모 식량 생산이 가능하다. 자동화된 기계들이 농지를 누비며, 과학적인 관리하에 1년 내내 풍성한 수확을 거둔다."
     },
     "1002418": {
-      "description": "An agricultural complex in Delesyia. This facility enables large-scale food production through cutting-edge agricultural technology. Automated machinery tends the fields, ensuring bountiful harvests year-round under precise scientific management.",
-      "descriptionKo": "델레시아의 농업 단지.<br/>첨단 농업 기술이 접목된 대규모 식량 생산이 가능하다. 자동화된 기계들이 농지를 누비며, 과학적인 관리 하에 1년 내내 풍성한 수확을 거둔다."
+      "description": "Delesyia's agricultural complex. Advanced farming technology enables large-scale food production. Automated machinery works the fields, and scientific management ensures bountiful harvests year-round.",
+      "descriptionKo": "델레시아의 농업 단지.<br/>첨단 농업 기술이 접목된 대규모 식량 생산이 가능하다. 자동화된 기계들이 농지를 누비며, 과학적인 관리하에 1년 내내 풍성한 수확을 거둔다."
     },
     "1002414": {
       "description": "A netmaker in Delesyia. It is an artisan's workshop that steadfastly clings to traditional handcrafting, even amidst the rising tide of mechanization.",
@@ -4851,16 +4851,16 @@
       "descriptionKo": "마르니의 연료 공급 시설.<br/>마르니의 각종 시설에 연료를 공급하는 중요한 시설이다."
     },
     "1002435": {
-      "description": "A ground for testing machine performance. This facility, a repurposed ancient fortress, serves as a proving ground for new weaponry. Its antique walls are scarred by shelling and explosions, where the destructive power of new machines is tested amidst a constant barrage of noise and smoke.",
-      "descriptionKo": "기계 병기의 성능 시험장.<br/>옛 성채를 개조해 만든 병기의 성능을 검증하는 장소다. 고풍스러운 성벽은 포격과 폭발로 얼룩졌으며, 쉴 새 없이 터지는 굉음과 연기 속에 신형 병기들의 파괴력이 검증되고 있다."
+      "description": "A testing ground for mechanical weapons. This old fortress was repurposed to evaluate weapon performance. Its ancient walls are scarred by shelling and explosions, and amid the relentless roar and smoke, the destructive power of new weaponry is put to the test.",
+      "descriptionKo": "기계 병기의 성능 시험장.<br/>옛 성채를 개조해 병기의 성능을 검증하도록 만든 장소다. 고풍스러운 성벽은 포격과 폭발로 얼룩졌으며, 쉴 새 없이 터지는 굉음과 연기 속에 신형 병기들의 파괴력이 검증되고 있다."
     },
     "1002403": {
       "description": "Marni's state-of-the-art workshop. A secret research facility built within a repurposed fort. Mechanized Wyverns controlled by visiones circle the skies, providing ironclad security that makes the area virtually inaccessible.",
       "descriptionKo": "마르니의 최첨단 공방.<br/>폐요새를 개조한 비밀 연구 시설이다. 비지오네로 조종당하는 기계화된 와이번들이 상공을 선회하며 철통같이 지키고 있어, 그 누구도 쉽게 접근할 수 없는 구역이다."
     },
     "1002407": {
-      "description": "A secret base built into the coastal cliffs. This is Marni's hidden stronghold, discreetly constructed deep within the cliffside. Used for conducting dangerous experiments away from prying eyes or as an emergency hideout, the facility is a testament to his meticulous nature.",
-      "descriptionKo": "해안 절벽 내부에 설치된 비밀 기지.<br/>절벽 안쪽에 은밀히 구축된 마르니의 숨겨진 거점이다. 세상의 눈을 피해 위험한 실험을 진행하거나 비상시를 대비한 은신처로, 그의 치밀한 성격을 엿볼 수 있다."
+      "description": "A base carved into a coastal cliff. Built in secrecy, this is Marni's hidden stronghold. Serving both as a site for dangerous experiments away from prying eyes and an emergency hideout, it offers a glimpse into his meticulous nature.",
+      "descriptionKo": "해안 절벽 내부에 설치된 비밀 기지.<br/>절벽 안쪽에 은밀히 구축된 마르니의 숨겨진 거점이다. 세상의 눈을 피해 위험한 실험을 진행하는 장소이자 비상시에 대비한 은신처로, 그의 치밀한 성격을 엿볼 수 있다."
     },
     "1002405": {
       "description": "The eastern gate leading to Marni's Masterium.",
@@ -5139,8 +5139,8 @@
       "descriptionKo": "사막에서 얼음을 보존할 수 있도록 만든 저장 시설.<br/>차가운 공기를 가두고 더운 공기를 배출하는 특수 구조다. 사막의 열기 속에서도 얼음을 보존하여 육류와 채소 등 식자재를 신선하게 지켜내는 생존의 지혜가 담겨 있다."
     },
     "1002502": {
-      "description": "A religious site dedicated to discussing and following the teachings of Atima. Varnia maintains a strict hierarchy between high-ranking and common devotees, with the elite engaging in philosophical discourse on law and theology. While the site is effectively the exclusive domain of high-ranking members, commoners may enter if they obtain official permission.",
-      "descriptionKo": "아티마의 가르침을 따르고 논하는 종교적 장소.<br/>바르니아는 고위 신도와 일반 신도로 명확하게 구분이 나뉘는데, 고위 신도는 법률과 신학에 관한 철학적인 이야기를 나눈다. 사실상 이곳은 고위 신도들의 전유물이지만, 일반 신도들도 허가만 받는다면 드나들 수는 있다."
+      "description": "A sacred place dedicated to following and discussing the teachings of Atima. Varnia's followers are strictly divided into high believers and ordinary believers, with the former debating the philosophies of law and theology. While this place is effectively reserved for high believers, ordinary believers may also enter with permission.",
+      "descriptionKo": "아티마의 가르침을 따르고 논하는 종교적 장소.<br/>바르니아의 신도는 고위 신도와 일반 신도로 명확하게 나뉘는데, 고위 신도는 법률과 신학에 관한 철학적인 이야기를 나눈다. 사실상 이곳은 고위 신도들의 전유물이지만, 일반 신도들도 허가만 받는다면 드나들 수는 있다."
     },
     "1002469": {
       "description": "A lawless city where fists speak louder than words. It is a savage city where might makes right. Merchants and marauders live side-by-side, and arenas overflow with debtors, yet it remains a strange place where ordinary people still manage to survive in the midst of it all.",
@@ -5271,8 +5271,8 @@
       "descriptionKo": "우르다바에서 바르니아로 가는 중간 길에 남아 있는 상점 터.<br/>한때 번성했던 상업 중심지의 자취만이 남은 곳. 이제는 폐허만이 남아 있다."
     },
     "1002477": {
-      "description": "Muiquun is a village at the eastern edge of Tashkalp. Like any desert, it is scorched by high temperatures and stifling sand winds, yet the village owes its existence to a small nearby stream. However, this water is also a constant source of conflict.",
-      "descriptionKo": "타슈칼프 동쪽 끝에 자리한 무이쿤 마을.<br/>이곳 역시 사막답게 뜨거운 온도와 후덥지근한 모래바람이 불지만 그래도 이곳에 이만한 마을이 만들어진 것은 근처를 흐르는 작은 개울 덕분이다. 하지만 동시에 이 물은 늘 분쟁의 원인이기도 하다."
+      "description": "Muiquun Village, located at the eastern edge of Tashkalp. As expected of a desert, the air is scorching and the sandstorms are stifling. Even so, a village of this size thrives here thanks to a small nearby stream, though that very water is also a constant source of conflict.",
+      "descriptionKo": "타슈칼프 동쪽 끝에 자리한 무이쿤 마을.<br/>이곳 역시 사막답게 공기가 뜨겁고 후덥지근한 모래바람이 불지만 그래도 이곳에 이만한 마을이 만들어진 것은 근처를 흐르는 작은 개울 덕분이다. 하지만 동시에 이 물은 늘 분쟁의 원인이기도 하다."
     },
     "1002478": {
       "description": "A spring in the middle of the desert, north of Muiquun. The criminals of Muiquun are ruthless and cold-blooded fiends, yet they cower before those who may pose a threat to them. An individual known as the \"Skin Collector\" has established his lair here. He not only flays animal hides but also the skins of passing travelers, using them as sacrifices for his grotesque art.",
@@ -5343,8 +5343,8 @@
       "descriptionKo": "새벽달의 전령들의 유적 발굴지.<br/>이들이 무엇을 노리고 황량한 허허벌판을 캐고 있는지는 아무도 모른다. 확실한 것은 발굴을 위해서 사람들을 무차별적으로 납치하고, 학대하고 있다는 사실이다."
     },
     "1002519": {
-      "description": "An ancient fort located in the Crimson Mountains. Though the passage of time has heavily weathered its exterior, the number of visitors has never dwindled. It no longer serves its original purpose as a fortification; instead, it has become a marketplace for the locals and a sanctuary for travelers.",
-      "descriptionKo": "붉은산맥에 위치한 고대의 요새.<br/>오랜 시간의 흐름으로 요새의 외관은 많이 훼손되었으나 이곳을 찾는 사람들의 수는 줄지 않았다. 다만 본래의 기능이 요새로서의 기능이 아니라, 지역 사람들의 장터가 되기도 하고, 여행객들의 쉼터가 되기도 한다."
+      "description": "An ancient fortress in the Crimson Mountains. Though badly damaged by the passage of time, it remains as frequented as ever. Having outlived its original purpose as a fortification, it now serves as a marketplace for locals and a resting place for travelers.",
+      "descriptionKo": "붉은산맥에 위치한 고대의 요새.<br/>오랜 시간의 흐름으로 요새의 외관은 많이 훼손되었으나 이곳을 찾는 사람들의 수는 줄지 않았다. 다만 요새로서의 본래 기능 대신, 지역 사람들의 장터가 되기도 하고, 여행객들의 쉼터가 되기도 한다."
     },
     "1002520": {
       "description": "A small village near Fort Manub. Though the land was barren, a few people once lived here. However, it was reduced to ruins after the Twilight Messengers established their base and began kidnapping the residents.",
@@ -5807,8 +5807,8 @@
       "descriptionKo": "빛바랜 과거의 영광을 가진 강인한 맹수.<br/>턱 힘이 강해 뼈를 통째로 씹어 먹을 정도이다. 한때 파이웰의 초원을 지배했으나 이를 경계한 사람들의 무분별한 사냥으로 극소수의 개체만이 남아있다. 데메니스의 동물원에서 볼 수 있다."
     },
     "2312": {
-      "description": "A ruthless predator that reigns over the jungle. The deep black stripes running across its golden fur provide the perfect disguise within the woods, and it boasts explosive power that can overwhelm prey in an instant. It is said to have crossed the sea to Pywel from a distant land in the East in search of prey. Inhabits Crimson Desert.",
-      "descriptionKo": "밀림에서 무자비하게 군림하는 맹수.<br/>황금빛 털 위로 흐르는 짙은 검은 줄무늬는 숲속에서 완벽한 위장을 제공하며, 단번에 먹잇감을 제압하는 폭발적인 힘을 자랑한다. 먼 동방의 이국에서 사냥감을 찾아 바다를 건너 파이웰로 왔다고 전해진다. 붉은사막에 서식한다."
+      "description": "A ruthless beast that reigns over the jungle. It boasts explosive strength capable of overpowering prey in a single strike, while the jet-black stripes across its golden fur provide perfect camouflage in the forest. It is said to have crossed the sea to Pywel from a distant land in the East in search of prey. It inhabits the Crimson Desert.",
+      "descriptionKo": "밀림에서 무자비하게 군림하는 맹수.<br/>단번에 먹잇감을 제압하는 폭발적인 힘을 자랑하며, 황금빛 털 위로 흐르는 짙은 검은 줄무늬는 숲속에서 완벽한 위장을 제공한다. 먼 동방의 이국에서 사냥감을 찾아 바다를 건너 파이웰로 왔다고 전해진다. 붉은사막에 서식한다."
     },
     "2307": {
       "description": "A top predator at the very peak of Pywel's food chain. Despite its somewhat cute appearance, it is a ferocious and powerful beast. Compared to other predators, it lacks nothing in either strength or intelligence, and currently dominates Pywel's ecosystem. Inhabits all of Pywel, with the exception of Crimson Desert.",
@@ -5875,8 +5875,8 @@
       "descriptionKo": "적을 대비하여 정찰하는 동물.<br/>굴을 파고 서식하며 입구에서 뒷다리로 서서 주변을 경계하는 습성이 있다. 무리를 이루어 서로 협력해 먹이를 찾고 포식자를 감시한다."
     },
     "1006": {
-      "description": "An animal that blocks enemies with sharp quills. Though small in size, its densely packed spikes make it difficult for predators to touch. It has a voracious appetite, often spending the entire day eating in the fields before falling asleep. During this process, fruits or vegetables sometimes get stuck on its quills. Inhabits Hernand.",
-      "descriptionKo": "날카로운 가시로 적의 접근 막는 동물.<br/>덩치가 작지만, 촘촘히 박힌 가시 때문에 적들이 쉽게 건들지 못한다. 식욕이 왕성해 밭에서 온종일 먹다가 잠이 들기도 한다. 이런 과정에서 과일이나 채소가 가시에 박히기도 한다. 에르난드에 서식한다."
+      "description": "A creature that wards off predators with its sharp spines. Though small, its densely packed spines deter enemies from touching it. It has a voracious appetite and occasionally falls asleep in the fields after eating all day, sometimes leaving fruits and vegetables impaled on its spines. It is native to Hernand.",
+      "descriptionKo": "날카로운 가시로 적의 접근을 막는 동물.<br/>덩치가 작지만, 촘촘히 박힌 가시 때문에 적들이 쉽게 건들지 못한다. 식욕이 왕성해 밭에서 온종일 먹다가 잠이 들기도 한다. 이런 과정에서 과일이나 채소가 가시에 박히기도 한다. 에르난드에 서식한다."
     },
     "1058": {
       "description": "One of the most common types of rabbit. A small animal characterized by its long ears and fluffy tail. Its cute appearance makes it popular among young children. Inhabits Hernand and Demeniss.",
@@ -6123,8 +6123,8 @@
       "descriptionKo": "맹수들의 눈치를 살피는 작은 포식자 동물.<br/>복면을 쓴 듯한 눈 주위의 검은 털이 유명하다. 꼬리에는 반지처럼 동그란 무늬가 여러 줄이 나 있다. 앞발을 이용해 물건을 다루고 마개를 열 만큼 똑똑하다. 파이웰 전역에 서식한다."
     },
     "1005076": {
-      "description": "An animal that sleeps peacefully, using its bushy tail as a blanket. It features a thick, striped tail and white facial markings that stand in stark contrast to its reddish fur. When the temperature drops, it curls up and wraps its tail around its body to retain heat, allowing it to ignore the cold and enjoy a deep, peaceful rest.",
-      "descriptionKo": "탐스러운 꼬리를 이불 삼아 고요히 잠드는 동물.<br/>붉은빛 털과 대비되는 하얀 얼굴 무늬, 두툼한 줄무늬 꼬리가 특징이다. 기온이 낮아지면 꼬리로 몸을 둥글게 감싸 체온을 유지하는데, 덕분에 추위 속에서도 아랑곳하지 않고 평온하게 깊은 휴식을 취할 수 있다."
+      "description": "A creature that sleeps soundly using its plump tail as a blanket. It is known for its red fur, contrasting white facial markings, and thick, striped tail. When temperatures drop, it curls up inside its tail for warmth, drifting into a deep, peaceful slumber unbothered by the cold.",
+      "descriptionKo": "탐스러운 꼬리를 이불 삼아 고요히 잠드는 동물.<br/>붉은빛 털과 대비되는 하얀 얼굴 무늬, 두툼한 줄무늬 꼬리가 특징이다. 기온이 낮아지면 꼬리로 몸을 둥글게 감싸 체온을 유지하는데, 덕분에 추위에도 아랑곳하지 않고 평온하게 깊은 휴식을 취할 수 있다."
     },
     "1502": {
       "description": "A highly intelligent wild bird. A bird boasting sleek black feathers. It recognizes human faces and warns other crows if it senses danger. It is seen as an omen of misfortune in some places and a symbol of hope in others. Inhabits all of Pywel.",
@@ -6259,8 +6259,8 @@
       "descriptionKo": "뒤뚱거리며 걸어 다니는 물새.<br/>하얗고 동글동글한 체형을 하고 있다. 무려 세 개의 눈꺼풀이 있다고 하여 이를 이용해 물속에서도 눈을 뜨고 헤엄친다. 놀라면 시끄러운 소리를 내며 도망간다. 남부에 서식한다."
     },
     "2147483319": {
-      "description": "A type of ornately decorated duck. It features a head of glossy green, a white ring around its neck, and a chest covered in brown feathers. A mallard never changes its mate once chosen, staying together until death. It is commonly found in Pailune and Hernand.",
-      "descriptionKo": "화려하게 치장한 오리의 일종.<br/>윤기 흐르는 녹색 머리가 있으며 그 밑의 목에는 하얀 띠무늬가 있고 가슴팍은 갈색 털로 뒤덮여 있다. 청둥오리는 한번 정한 짝은 죽을 때까지 바꾸지 않는다. 페일룬과 에르난드에서 흔히 볼 수 있다."
+      "description": "A brightly colored species of duck. It features a glossy green head, a white ring around its neck, and a brown-feathered chest. Once it chooses a mate, it remains faithful for life. It is commonly seen in Pailune and Hernand.",
+      "descriptionKo": "화려하게 치장한 오리의 일종.<br/>윤기 흐르는 녹색 머리가 있으며 그 밑의 목에는 하얀 띠무늬가 있고 가슴팍은 갈색 털로 뒤덮여 있다. 한번 정한 짝은 죽을 때까지 바꾸지 않는다. 페일룬과 에르난드에서 흔히 볼 수 있다."
     },
     "2147483318": {
       "description": "A unique species of duck with a distinct bill. It is known for its striking, colorful bills. This spot-billed duck has a unique trait: its bill turns bright yellow, making it easy to spot among other water birds. Inhabits Pailune.",
@@ -6767,8 +6767,8 @@
       "descriptionKo": "기사처럼 갑옷을 입은 곤충.<br/>넓고 두꺼운 몸통과 머리의 큰 뿔이 특징인 곤충이다. 수컷의 뿔은 싸움과 구애에 사용되며, 힘이 매우 세다. 나무에서 나오는 액을 먹고 산다. 색이 아름다워 염색약의 재료로 쓰이기도 한다."
     },
     "1002721": {
-      "description": "An insect wearing headgear like a knight. Its large mandibles, which extend in front of its head, resemble a deer's antlers. These mandibles are used by males to fight for mating. It lives by feeding on sap from trees. Its vibrant color also makes it a popular source of dye.",
-      "descriptionKo": "기사처럼 투구를 쓴 곤충.<br/>머리 앞쪽에 길게 발달한 큰 턱이 사슴의 뿔을 닮은 곤충이다. 큰 턱은 수컷끼리 힘을 겨루어 짝짓기를 위해 사용된다. 나무에서 나오는 액을 먹고 산다. 색이 아름다워 염색약의 재료로 쓰이기도 한다."
+      "description": "A beetle that has long, well-developed mandibles at the front of its head that resemble a deer's antlers. The large jaws are used by males to compete for strength or to attract mates. It feeds on sap from trees, is strong, and can spread its wings to fly.",
+      "descriptionKo": "기사처럼 투구를 쓴 곤충.<br/>머리 앞쪽에 길게 발달한 큰 턱이 사슴의 뿔을 닮은 곤충이다. 큰 턱은 짝짓기를 위해 수컷끼리 힘을 겨룰 때 사용된다. 나무에서 나오는 액을 먹고 산다. 색이 아름다워 염색약의 재료로 쓰이기도 한다."
     },
     "1001588": {
       "description": "A unique insect that grows by eating special grass. Its body is about the size of a fingernail, and when it hides among a cluster of Palmar leaves, it's almost impossible to distinguish. This mimicry pattern is used as a disguise to evade predators, and when it feels threatened, it clings to the leaf and stops moving.",
@@ -6835,8 +6835,8 @@
       "descriptionKo": "오랜 세월 인간과 함께 번성해 온 곤충.<br/>평평하고 넓적한 몸체에 긴 더듬이와 단단한 다리를 가진 곤충이다. 높은 적응력으로 다양한 환경에서 증식하며, 습하고 어두운 곳을 특히 좋아해 작은 틈 사이로도 재빠르게 숨어든다."
     },
     "1001579": {
-      "description": "An animal that lives at a leisurely pace. It carries a hard, spiral shell on its back. The shell is said to protect its body from impact and drying out. It moves slowly using its soft body and a foot rich in mucus. Being herbivorous, it nibbles on leaves, stems, and fruit.",
-      "descriptionKo": "여유를 가지며 살아가는 동물.<br/>나선형의 단단한 껍질을 등에 지고 다니는 동물이다. 껍질은 몸을 충격과 건조로부터 막는 역할을 한다고 한다. 부드러운 몸과 점액질이 풍부한 발을 이용해 천천히 이동한다. 초식성으로 잎과 줄기, 과일 등을 갉아먹는다."
+      "description": "A mollusk that carries a hard, spiral shell on its back. It moves slowly using its soft body and a foot rich in mucus. Being herbivorous, it nibbles on leaves, stems, and fruit. Its shell protects its body and prevents it from drying out. Known for its slow movements and gentle nature, it has long been familiar to people.",
+      "descriptionKo": "여유를 가지며 살아가는 동물.<br/>나선형의 단단한 껍질을 등에 지고 다니는 동물이다. 껍질은 몸을 충격과 건조로부터 보호하는 역할을 한다고 한다. 부드러운 몸과 점액질이 풍부한 발을 이용해 천천히 이동한다. 초식성으로 잎과 줄기, 과일 등을 갉아먹는다."
     },
     "1811": {
       "description": "A strange animal resembling a small white rabbit. It has large, pointed ears and hops around on its uniquely shaped two legs. It is unknown when or where it first appeared in Pywel. Agile and mischievous, it is considered a symbol of fortune and joy.",
@@ -6851,8 +6851,8 @@
       "descriptionKo": "윤기 흐르는 검은색 부드러운 털을 가진 기묘한 동물.<br/>날렵한 체형과 조용한 걸음 덕분에 움직일 때는 거의 소리가 나지 않는다. 본래 경계심이 강해 섣불리 다가가기 어렵지만, 한번 마음을 연 상대에게는 매우 친근하게 굴며 끝까지 따른다고 한다."
     },
     "1814": {
-      "description": "A spider with white setae on its big and fluffy body. The pouch on its belly is filled with potent acid, and it's an expert at pulling off stealthy ambushes during a hunt. Don't let its cute looks fool you, you could end up doused in corrosive fluids if you drop your guard.",
-      "descriptionKo": "커다랗고 푹신푹신한 몸체에 흰색 털이 뒤덮인 거미.<br/>복부에 달린 주머니에는 강력한 산이 가득 차 있으며, 사냥을 위해 감쪽같이 매복하는 데도 선수다. 귀엽다고 방심하면 산성 분비물을 맞을 수 있다."
+      "description": "A spider with a large, fluffy body covered in white fur. Its abdominal sac is filled with potent acid, and it is a master of unseen ambushes. Let your guard down at its cute appearance, and you may find yourself drenched in its acidic secretions.",
+      "descriptionKo": "커다랗고 푹신푹신한 몸체가 흰색 털로 뒤덮인 거미.<br/>복부에 달린 주머니에는 강력한 산이 가득 차 있으며, 사냥을 위해 감쪽같이 매복하는 데도 선수다. 귀엽다고 방심하면 산성 분비물을 맞을 수 있다."
     },
     "1003851": {
       "description": "A spider carrying a large jar on its body. From a distance, it's easy to mistake it for a simple pile of trash. But once it spots prey, it trails behind slowly before suddenly charging and smashing the jar. The shards that scatter upon impact cripple the target's ability to move.",
@@ -6959,8 +6959,8 @@
       "descriptionKo": "잡으면 파이웰 최고의 사냥꾼이 될 수 있는 야수.<br/>꿈과 현실을 이동한다고 전해지는 전설 속의 바이슨이다. 붉은 모래에 대비되는 하얀 털이 아름답다. 한숨처럼 내뱉는 안개를 들이마시면 잠에 빠진다고 한다. 붉은사막의 아이들은 순백의 바이슨 이야기를 듣고 자란다."
     },
     "2206": {
-      "description": "Felling this beast would make you the greatest hunter in Pywel.<br/>A legendary moose revived to protect its tribe. Its white fur beneath falling snow leaves a lasting impression. The tribe it sought to defend ultimately perished. Children of Pailune grow up hearing stories of the White Moose.",
-      "descriptionKo": "잡으면 파이웰 최고의 사냥꾼이 될 수 있는 야수.<br/>부족을 지키기 위해 부활했다고 전해지는 전설 속의 사슴이다. 눈이 내리는 아래에 흰 털이 인상적이다. 그가 지키려 했던 부족은 멸망했다고 한다. 페일룬의 아이들은 흰 말코손바닥 사슴 이야기를 듣고 자란다."
+      "description": "Felling this beast would make you the greatest hunter in Pywel. This legendary moose is said to have been resurrected to protect its tribe, its white fur standing out even against falling snow. Though the tribe it sought to protect has since perished, the children of Pailune still grow up hearing the tale of the White Moose.",
+      "descriptionKo": "잡으면 파이웰 최고의 사냥꾼이 될 수 있는 야수.<br/>부족을 지키기 위해 부활했다고 전해지는 전설 속의 사슴이다. 눈이 내리는 가운데에서도 흰 털이 인상적이다. 그가 지키려 했던 부족은 멸망했다고 한다. 페일룬의 아이들은 흰 말코손바닥 사슴 이야기를 듣고 자란다."
     },
     "2207": {
       "description": "Felling this beast would make you the greatest hunter in Pywel.<br/>A legendary crocodile, said to be the king of an ancient kingdom transformed by a curse. It still guards the site where the kingdom's fortress once stood. Children of the Crimson Desert grow up hearing stories of the White-Scaled Crocodile.",
@@ -6995,8 +6995,8 @@
       "descriptionKo": "잡으면 파이웰 최고의 사냥꾼이 될 수 있는 야수.<br/>배신당한 전사가 변신했다고 전해지는 전설 속의 곰이다. 눈처럼 새하얀 두꺼운 털과 거대한 체구를 지니고 있다. 칼과 방패를 종이처럼 찢어버린다고 한다. 페일룬의 아이들은 서릿발 백곰 이야기를 듣고 자란다."
     },
     "1001956": {
-      "description": "Felling this beast would make you the greatest hunter in Pywel.<br/>A legendary bison known as the child of snow and wind. It bears sacred white fur. Drinking powder ground from its horn is believed to cure any illness. Children of Pailune grow up hearing stories of the Giant White Bison.",
-      "descriptionKo": "잡으면 파이웰 최고의 사냥꾼이 될 수 있는 야수.<br/>눈과 바람의 자식이라고 전해지는 전설 속의 들소이다. 성스러워 보이는 흰색 털을 가지고 있다. 뿔을 갈아 마시면 어떠한 병도 낫게 한다고 한다. 페일룬의 아이들은 흰 대왕 들소 이야기를 듣고 자란다."
+      "description": "Felling this beast would make you the greatest hunter in Pywel. This legendary bison, said to be a child of snow and wind, boasts sacred-looking white fur. Legend has it that grinding its horn into a tonic cures any illness. The children of Pailune all grow up hearing tales of the Giant White Bison.",
+      "descriptionKo": "잡으면 파이웰 최고의 사냥꾼이 될 수 있는 야수.<br/>눈과 바람의 자식이라고 전해지는 전설 속의 들소이다. 성스러워 보이는 흰색 털을 가지고 있다. 뿔을 갈아 마시면 어떠한 병도 낫는다고 한다. 페일룬의 아이들은 흰 대왕 들소 이야기를 듣고 자란다."
     },
     "1003533": {
       "description": "Felling this beast would make you the greatest hunter in Pywel.<br/>A legendary bird that reborn no matter how many times it dies. When it spreads its golden wings, it shines like the sun. It is prophesied to appear as the world approaches its end. Children of the Crimson Desert grow up hearing stories of the Phoenix.",
@@ -7047,8 +7047,8 @@
       "descriptionKo": "채집한다면 파이웰 최고의 채집가가 될 수 있는 곤충.<br/>그 금빛 날개에서 떨어지는 가루가 사람의 마음을 정화하고 평온을 찾아준다는 전설이 전해진다. 험난한 바위 지대 중심부에 자리한, 신성한 기운이 감도는 사찰 근처에서 출몰한다고 한다."
     },
     "1003890": {
-      "description": "A bio-mechanical construct built to maintain the legion with maximum efficiency.<br/>Artificial ants forged from intricate, durable metal components, these compact war machines embody Marni's technological prowess. Agile legs carry them across harsh terrain, while powerful mandibles strike foes or harvest resources.",
-      "descriptionKo": "효율적으로 군단을 유지하는 생물형 기계.<br/>정교하고 견고한 금속 부품으로 이루어진 인공 개미로, 마르니의 기술력이 응축된 소형 기계 병기다. 날렵한 다리는 거친 지형도 빠르게 돌파하며, 강력한 턱으로 적을 공격하거나 자원을 채취한다."
+      "description": "A mechanical unit designed for efficient legion maintenance. Crafted from precise, sturdy metal components, this artificial ant is a compact mechanical weapon embodying Marni's technology. It swiftly traverses rough terrain on nimble legs, using its powerful jaws to attack enemies or gather resources.",
+      "descriptionKo": "효율적으로 군단을 유지하는 생물형 기계.<br/>정교하고 견고한 금속 부품으로 이루어진 인공 개미로, 마르니의 기술력이 응축된 소형 기계 병기다. 날렵한 다리로 거친 지형도 빠르게 돌파하며, 강력한 턱으로 적을 공격하거나 자원을 채취한다."
     },
     "1003891": {
       "description": "A bio-mechanical construct designed to balance combat and support.<br/>Protected by smooth yet resilient steel plating, it uses sturdy forelegs and sharp mandibles for both offense and defense. Stable on any terrain, it also transports vital supplies across the battlefield.",
@@ -7399,8 +7399,8 @@
       "descriptionKo": "칼페이드를 천혜의 자연 요새로 불리게 해준 산.<br/>백색산맥과 함께 외부에서 침입 경로가 제한되게 해주었다. 산의 능선이 발톱으로 할퀸 듯 거칠게 찢어져 보여 붙여진 이름이다."
     },
     "35040": {
-      "description": "A mountain range located at the northernmost tip of Hernand, where it meets Pailune's Silver Wolf Mountain. According to legend, an ancient sage of Hernand advised his descendants never to cross these peaks, warning that the lands beyond were nothing but cold and barren wastes.",
-      "descriptionKo": "페일룬의 은빛늑대산과 만나는 에르난드 최북단에 있는 산맥.<br/>전설에 따르면 과거 에르난드의 현자는 이곳을 넘으면 춥고 척박한 땅이기에, 자손들에게 이 지역을 넘지 말고 살 것을 권했다고 한다."
+      "description": "A mountain range at the northernmost tip of Hernand, where it meets Pailune's Silver Wolf Mountain. According to legend, an ancient sage of Hernand warned his descendants not to settle beyond these peaks, as the lands past them are cold and barren.",
+      "descriptionKo": "페일룬의 은빛늑대산과 만나는 에르난드 최북단에 있는 산맥.<br/>전설에 따르면 과거 에르난드의 현자는 이곳 너머가 춥고 척박한 땅이기에, 자손들에게 이 지역을 넘지 말고 살 것을 권했다고 한다."
     },
     "35041": {
       "description": "A canyon where powerful waterfalls have carved out columnar joints over eons. Legend says the earth fractured under the sheer pressure of two ancient giants locked in a fierce struggle, their hands pressed together in a test of strength.",
@@ -7495,8 +7495,8 @@
       "descriptionKo": "나스강이 흘러들어 거대 호수처럼 보이는 곳.<br/>하구에서 풍요의 만까지는 지형의 높이 차이로 인해 강물이 폭포로 떨어지게 된다. 폭포 근처로 가면 급속하게 유속이 빨라지므로, 떠내려가지 않도록 주의가 필요하다."
     },
     "1001343": {
-      "description": "A gentle slope nestled between Shadow's Slope and the Bay of Abundance. Those crossing the hill are treated to a sweeping view of the bay, making it a beloved spot for locals to rest and spend their leisure time. It is said that travelers heading toward Silvermoon Trade Group are so overwhelmed by the scenery that they cannot help but stop in their tracks.",
-      "descriptionKo": "그림자 언덕과 풍요의 만 사이에 자리한 완만한 언덕.<br/>언덕을 지나가면 풍요의 만을 넓게 바라볼 수 있어 주민들의 휴식과 여가 장소로 사랑받는다. 은월상단을 가기 위해 이곳을 지나가는 사람들은 그 경치에 압도되어 꼭 한 번씩 발걸음을 멈추게 된다고 한다."
+      "description": "A gentle hill nestled between Shadow's Slope and the Bay of Abundance. Cresting the hill reveals a sweeping view of the bay, making it a beloved spot for locals to rest and unwind. Travelers bound for the Silvermoon Trade Group are said to be so captivated by the vista that they always pause to take it in.",
+      "descriptionKo": "그림자 언덕과 풍요의 만 사이에 자리한 완만한 언덕.<br/>언덕을 지나가면 풍요의 만을 넓게 바라볼 수 있어 주민들의 휴식과 여가 장소로 사랑받는다. 은월상단에 가기 위해 이곳을 지나가는 사람들은 그 경치에 압도되어 꼭 한 번씩 발걸음을 멈추게 된다고 한다."
     },
     "1001344": {
       "description": "A stretch of sandy beach and shoreline linking Plain Hill to Bay of Abundance. At dawn, gentle waves and breezes bring the briny scent of the sea. A favorite spot for villagers and travelers to stroll, fish, and enjoy the beach, as the sea's scenery and murmurs softly color the day.",
@@ -7523,8 +7523,8 @@
       "descriptionKo": "유황 매장층으로 인해 증기로 가득한 지역.<br/>타리브 근처 산에서 솟아오르는 유황 증기는 모르는 사람에게는 마치 연기처럼 보일 수 있다. 하지만 유황 호수 부근의 공기와 물은 독성이 강하니, 이 숲을 우회할 수 있다면 우회하는 편이 좋다."
     },
     "35126": {
-      "description": "A monastery said to have been founded by Saint Reventine of the Solumen Order. Its priests undergo rigorous combat training to actively confront evil, and their martial prowess is known to be formidable. As such, it is common to see priests here bearing weapons.",
-      "descriptionKo": "솔루메나 교의 리벤타인 성녀가 설립했다는 수도원. <br/>이곳의 사제들은 적극적으로 악에 맞서기 위해 전투 교육을 받으며, 그 수준이 상당하다고 알려졌다. 그래서 이곳에서는 무기를 착용하고 있는 사제들을 어렵지 않게 볼 수 있다."
+      "description": "A monastery said to have been founded by Saint Reventine of Solumen. The priests here undergo combat training to actively stand against evil, and their prowess is said to be considerable. As a result, it is not uncommon to see armed priests walking the grounds.",
+      "descriptionKo": "솔루메나교의 리벤타인 성녀가 설립했다는 수도원. <br/>이곳의 사제들은 적극적으로 악에 맞서기 위해 전투 교육을 받으며, 그 수준이 상당하다고 알려졌다. 그래서 이곳에서는 무기를 착용하고 있는 사제들을 어렵지 않게 볼 수 있다."
     },
     "35154": {
       "description": "A mystical mountain that defies all surrounding nature and vegetation. Legend says this region froze over after dark forces consumed a powerful flame that fell from the heavens. Shamans know it as a place where the harmony of light and darkness is so potent that even the dead may return to life.",
@@ -7543,8 +7543,8 @@
       "descriptionKo": "발굽호수로 이어지는 개울. <br/>데메니스의 가장 큰 수원 중 하나인 발굽호수를 만드는 개울. 지형의 높이차로 만들어내는 작은 폭포는 지나가는 사람들에게 청량함을 선사한다."
     },
     "35168": {
-      "description": "Beyond Tariv lies a desolate land of death. Once a bustling village filled with homes, it is now a deserted ruin. Toxic gases spewing from the brimstone springs have formed a veil that bars any entry. Rumor has it that a seeker of dark power dwells within an old, weathered house that has stood there for as long as anyone can remember.",
-      "descriptionKo": "타리브 너머에 펼쳐진 황폐한 죽음의 땅.<br/>한때 집들로 즐비했던 마을은 이제 아무도 찾지 않는 폐허가 되었고, 유황 온천에서 뿜어져 나오는 독성 가스는 사람들의 출입을 막는 장막이 되었다. 언제부터인가 있던 낡은 집 한 채에는 어둠의 힘을 쫓는 자가 산다고 한다."
+      "description": "A desolate land of death stretching beyond Tariv. Once lined with houses, the village now lies in abandoned ruin, sealed off by a curtain of toxic gas rising from the brimstone hot springs. Rumor has it that someone who drives away the power of darkness dwells in an old house that has stood there for ages.",
+      "descriptionKo": "타리브 너머에 펼쳐진 황폐한 죽음의 땅.<br/>한때 집들이 즐비했던 마을은 이제 아무도 찾지 않는 폐허가 되었고, 유황 온천에서 뿜어져 나오는 독성 가스는 사람들의 출입을 막는 장막이 되었다. 언제부터인가 있던 낡은 집 한 채에는 어둠의 힘을 쫓는 자가 산다고 한다."
     },
     "1000715": {
       "description": "A clear, blue lake situated near Fort Ironclad. Without this lake, the region would have been far more inhospitable. The locals believe it was this water that allowed them to cultivate life in the barren soil and establish their homestead. In gratitude, they are said to hold a grand festival to celebrate its bounty.",
@@ -7555,8 +7555,8 @@
       "descriptionKo": "아이언우드 농가를 둘러싼 울창한 숲.<br/>왕국 설립 시 큰 바위와 푸석한 흙으로 식물이 자라기에 쉽지 않은 곳으로 생각되었지만, 시간이 지난 후, 다양한 야생동물과 식물이 서식해 자연의 생명력을 느낄 수 있는 곳이다."
     },
     "1000570": {
-      "description": "A towering cliffside cape situated along the Ironwood Shore. On a clear day, the view stretches across the Great Ocean of Pywel, past St. Halssius, and all the way to Hernand, earning it the reputation of the region's foremost frontline fort. It has long served as a vital signpost for sailors and remains a renowned destination for explorers seeking its breathtaking vistas.",
-      "descriptionKo": "아이언우드 지역 해안가에 우뚝 솟은 절벽으로 이루어진 곶.<br/>파이웰 대양은 물론, 날이 맑은 날에는 할시우스 너머 에르난드까지 보여, 이 지역의 최전방 요새로 불린다. 선원들에게 중요한 이정표 역할을 했으며, 탐험가들에게는 매혹적인 풍광의 명소로 알려져 있다."
+      "description": "A headland of towering cliffs along the coast of the Ironwood region. From here, you can see the Great Ocean of Pywel, and on a clear day, all the way past Halssius to Hernand, which has earned it a reputation as the region's frontline fort. It once served as a vital signpost for crew members at sea, and it is known among explorers for its breathtaking scenery.",
+      "descriptionKo": "아이언우드 지역 해안가에 우뚝 솟은 절벽으로 이루어진 곶.<br/>파이웰 대양은 물론, 맑은 날에는 할시우스 너머 에르난드까지 보여, 이 지역의 최전방 요새로 불린다. 선원들에게 중요한 이정표 역할을 했으며, 탐험가들에게는 매혹적인 풍광의 명소로 알려져 있다."
     },
     "1000706": {
       "description": "A vast expanse of plains stretching across the Ironwood Region. It is said that when House Wells first received this land, it was nothing but a stony wasteland. However, through unyielding resolve and generations of toil, the people tilled the earth and farmed the soil, transforming it into the homestead it is today.",
@@ -7807,8 +7807,8 @@
       "descriptionKo": "붉은사막 북서쪽의 맑고 푸른 물. <br/>사막을 가로지르는 순례자와 상인은 멀리 수평선 너머에서 반짝이는 맑고 푸른 물을 보며 길의 방향을 잡는다고 한다. 고생 끝에 이 물을 만났을 때의 진정한 행복과 인생의 참된 의미를 깨달을 수 있다고 한다."
     },
     "35102": {
-      "description": "A remote desert region. Not even bandits or marauders are easily found here, let alone ordinary folk. All who stumble upon this place speak of its strange, lifeless stillness—a quiet so profound it stirs feelings of fear and loneliness in those who pass through.",
-      "descriptionKo": "인적이 드문 사막 지역.<br/>주민은 물론 도적, 약탈자도 찾기 힘들다. 이곳을 우연히 마주한 사람들 모두 기이하고 생기가 없는 고요한 분위기가 이곳을 지배하여 두려움과 외로움의 감정을 불러일으킨다고 한다."
+      "description": "A sparsely populated desert region. Residents are far and few between here, let alone bandits or raiders. Those who stumble upon it all speak of an eerie, lifeless stillness that hangs over the land, stirring deep feelings of fear and isolation.",
+      "descriptionKo": "인적이 드문 사막 지역.<br/>주민은 물론 도적, 약탈자도 찾기 힘들다. 이곳을 우연히 마주한 사람들은 모두 기이하고 생기가 없는 고요한 분위기가 이곳을 지배하여 두려움과 외로움의 감정을 불러일으킨다고 한다."
     },
     "35103": {
       "description": "The region encompassing Urdavah and its surrounding mountains. According to legend, these peaks will seal themselves shut in times of dire peril, protecting the townsfolk from any outside threat. It is said that those who harbor ill intent shall never pass through these gates.",
@@ -7831,8 +7831,8 @@
       "descriptionKo": "붉은사막 최북단에 있는 곳. <br/>극한의 더위 때문에 그곳에 일부러 간 이는 아무도 없을 것이다. 그럼에도 불구하고 새로운 곳을 탐험하기 좋아하는 몇몇 이들은 그곳이 끝없이 펼쳐진 바위와 모래 풍경, 그리고 열기만이 있는 곳이라고 이야기한다."
     },
     "35112": {
-      "description": "A lawless wasteland on the edge of the desert. Those who survive the blistering heat only to arrive here find themselves hunted by something far more lethal. They are said to be a race uniquely adapted to the desert, though they remain the stuff of legends as no one has ever returned alive. With no laws to govern these sands, the area is known as Outlaw's Slope.",
-      "descriptionKo": "사막 끝자락의 무법지대.<br/>더위를 살아남아 간신히 도착한 곳엔 더위보다 더한 자들이 이곳에 도착한 이들을 사냥한다. 살아 돌아온 자가 없기에 전설로만 전해지는 그들은 사막에 특화된 종이라고 하는데 그 어떤 법도 없기에 무법자의 비탈이라 불린다."
+      "description": "A lawless zone at the edge of the desert. Those who barely survive the scorching heat to reach this place are met by hunters far deadlier than the desert itself. Because no one has ever returned alive, they are known only in legend. Said to be a race uniquely adapted to the desert, they rule this lawless land known as the Outlaw's Slope.",
+      "descriptionKo": "사막 끝자락의 무법지대.<br/>더위에서 살아남아 간신히 도착한 곳엔 더위보다 더한 자들이 이곳에 도착한 이들을 사냥한다. 살아 돌아온 자가 없기에 전설로만 전해지는 그들은 사막에 특화된 종이라고 하는데 그 어떤 법도 없기에 무법자의 비탈이라 불린다."
     },
     "35113": {
       "description": "A path where pilgrims walk to escape the sandy winds. The rock walls on either side serve as a natural shield against the scorching winds. It is said that those traveling to Varnia burn away their regrets through prayer as they traverse this passage.",
@@ -7851,8 +7851,8 @@
       "descriptionKo": "파이웰 대양과 붉은사막 사이에 펼쳐진 산맥.<br/>동쪽 경사면에는 바다에서 불어오는 바람과 함께 실려 온 하얀 모래가 펼쳐져 있다. 넓은 그늘을 제공하며, 인근에서 물을 확보할 수 있다는 점 때문에 순례자와 모험가들에게 인기가 높다."
     },
     "35119": {
-      "description": "This desert in the northeast leads to Varnia. Its true name is the Merchant's Death desert, earned from the countless merchants who met their end here due to the heat, bandits, or simply losing their way. Yet, as long as pilgrims continue to brave this path, the merchants will surely follow.",
-      "descriptionKo": "사막 동북부에 있는 바르니아로 이어지는 사막.<br/>정확한 이름은 상인의 죽음 사막이다. 그만큼 많은 상인들이 이 길에서 더위, 도적, 길을 헤매는 등 다양한 죽음을 맞이했다. 그러나 순례자들이 이 길을 건너는 한, 상인들 역시 이 길을 계속 건널 것이다."
+      "description": "A desert in the northeast leading to Varnia. It is also known as the \" Merchants' Doom\", named for the countless merchants who have met their end along this road, claimed by heat, bandits, or simply losing their way. Yet as long as pilgrims keep crossing it, merchants will continue to follow.",
+      "descriptionKo": "사막 동북부에 있는 바르니아로 이어지는 사막.<br/>정확한 이름은 상인의 죽음 사막이다. 그만큼 많은 상인들이 이 길에서 더위, 도적, 길을 헤매는 일 등 다양한 이유로 맞이했다. 그러나 순례자들이 이 길을 건너는 한, 상인들 역시 이 길을 계속 건널 것이다."
     },
     "35120": {
       "description": "A canyon nestled in the strait that divides Varnia from the sands of the Crimson Desert. At the end of the path leading to the “White City,\" a steep cliff rises. It is so treacherous to descend, especially with cargo or livestock, that travelers are forced to stick strictly to the established trails.",
@@ -7895,8 +7895,8 @@
       "descriptionKo": "붉은사막의 끝자락에 자리하는 골짜기.<br/>이곳은 숲의 푸르름 대신 건조한 사막 바람이 불어오는 척박한 땅이다. 하지만 그 황량함 속에는 인간의 의지로 세운 거대한 탑과 마을이 사막의 거친 숨결을 묵묵히 버텨내고 있다."
     },
     "35252": {
-      "description": "A rocky terrain tangled like a complex maze. Countless holes, walls, and natural bridges are interconnected, making it easy for anyone to lose their way. However, the shade cast by these formations serves as a vital refuge for survival in the harsh desert, offering a precious rest beneath the blazing sun.",
-      "descriptionKo": "미로처럼 복잡하게 얽힌 암석지대.<br/>수많은 구멍, 벽, 그리고 자연이 빚어낸 다리들이 서로 연결되어 길을 잃기 쉽다. 그러나 이곳이 만들어내는 그늘은 혹독한 사막에서 생존에 꼭 필요한 피난처이자, 내리쬐는 태양 아래 소중한 휴식을 선사한다."
+      "description": "A rocky expanse as tangled as a maze. Countless crevices, walls, and natural bridges interconnect, making it easy to lose your way. Yet the shade it casts serves as a vital refuge in the harsh desert, offering precious respite from the blazing sun.",
+      "descriptionKo": "미로처럼 복잡하게 얽힌 암석지대.<br/>수많은 구멍, 벽, 그리고 자연이 빚어낸 다리들이 서로 연결되어 길을 잃기 쉽다. 그러나 이곳이 만들어내는 그늘은 혹독한 사막에서 생존에 꼭 필요한 피난처가 되어, 내리쬐는 태양 아래 소중한 휴식을 선사한다."
     },
     "1003529": {
       "description": "An oasis that every pilgrim crossing the Crimson Desert must seek. Clear water springs forth endlessly to quench the thirst of the desolate land, while swaying palms and shrubs cast a welcome shade. The footsteps and tales of passing pilgrims have gathered over time, earning this oasis the reputation of a small sanctuary within the desert.",
@@ -8207,8 +8207,8 @@
       "descriptionKo": "겨울산 분지 폭포 뒤에 숨겨진 동굴.<br/>오래전 누군가의 마지막 숨결이 이곳에 머물렀다는 이야기가 전해진다. 차갑게 흩날리는 물방울의 잔향은, 마치 그 영원한 휴식을 기리듯 낮고 고요하게 속삭이는 것만 같다."
     },
     "1003020": {
-      "description": "A cave hidden behind the waterfall of Everfrost. The falling droplets reflect light, creating a scene reminiscent of a cascading starry sky. Within the quiet darkness, these flickering glimmers fill the cave with a sense of calm mystery.",
-      "descriptionKo": "끝없는 겨울의 산 폭포 뒤에 숨겨진 동굴.<br/>떨어지는 물방울이 빛에 반사되어, 마치 별빛이 쏟아지는 듯한 풍경을 만들어낸다. 고요한 어둠 속에서 점멸하는 그 빛들은 동굴 안을 차분한 신비로움으로 채우고 있다."
+      "description": "A cave hidden behind the waterfall of Everfrost. Light refracting through the falling droplets creates the illusion of pouring starlight. Flickering in the quiet darkness, these lights fill the cavern with a serene sense of mystery.",
+      "descriptionKo": "끝없는 겨울의 산 폭포 뒤에 숨겨진 동굴.<br/>떨어지는 물방울에 빛이 반사되어, 마치 별빛이 쏟아지는 듯한 풍경을 만들어낸다. 고요한 어둠 속에서 점멸하는 그 빛들은 동굴 안을 차분한 신비로움으로 채우고 있다."
     },
     "1003026": {
       "description": "A cave hidden behind the Mystic Falls. Its entrance is obstructed by a massive rock that stands in silent vigil, glowing with a cold, silvery light as if protecting the very heartbeat of the cave.",
@@ -8499,8 +8499,8 @@
       "descriptionKo": "다섯손가락산의 두 번째 동굴.<br/>동굴의 깊은 어둠 속에는 금빛으로 반짝이는 광맥이 숨어 있어, 많은 이들이 이곳을 찾아 헤맨다. 그러나 다른 이가 찾을 수 없게 하기 위함인지, 입구부터가 찾을 수 없다고 한다."
     },
     "42009": {
-      "description": "A large cave south of Hernand that shows traces of past human habitation. Its vast interior is frequently occupied and used by bandits. All around are signs of animals taken from villagers, confined and butchered, with marks of the grisly work left scattered throughout.",
-      "descriptionKo": "에르난드 남쪽에 있는 사람이 살았던 흔적이 보이는 큰 동굴.<br/>동굴의 크기가 넓어 도적단이 점거하여 사용하는 일이 잦다. 사람들이 기르는 동물들을 잡아 와 감금하고 해체 작업을 진행했던 자국들이 이곳저곳에 남아 있다."
+      "description": "A large cave in southern Hernand bearing signs of past habitation. Its spacious interior makes it a frequent hideout for bandits. Scattered throughout are grim traces of stolen livestock that were penned and butchered.",
+      "descriptionKo": "에르난드 남쪽에 있는 사람이 살았던 흔적이 보이는 큰 동굴.<br/>동굴의 내부가 넓어 도적단이 점거하여 사용하는 일이 잦다. 사람들이 기르는 동물들을 잡아 와 감금하고 해체 작업을 진행했던 자국들이 이곳저곳에 남아 있다."
     },
     "42013": {
       "description": "A cave hidden beneath the head of the Snaketail Wall. Its depths shrouded in darkness, many who peer inside find themselves slipping and tumbling straight into its maw. Beautiful green ore is concealed within, giving the impression of a serpent guarding its precious hoard.",
@@ -8519,12 +8519,12 @@
       "descriptionKo": "콘필드 목장 서쪽, 수염나무 습지에 있는 동굴.<br/>동굴 내부의 나무와 주변에 펼쳐져 있는 꽃밭은 마치 꿈속에 들어온 것 같은 착각이 들게 한다. 나무 주변에서 반딧불이가 춤추는 모습은 보는 이로 하여금 별빛이 흐르는 밤하늘을 연상케 한다."
     },
     "42019": {
-      "description": "A deep subterranean cavern located in the northern reaches of Silver Wolf Mountain. The cavern is so deep that its bottom remains hidden from view, leading most to avoid the area entirely. However, the interior opens into a surprisingly vast space, long used by those seeking a place to hide themselves or store objects they wish to keep secret.",
-      "descriptionKo": "은빛늑대산 북부의 깊은 땅속 동굴.<br/>깊은 땅속 동굴은 위에서 봤을 때, 끝이 보이지 않아, 사람들은 근처에 가는 것조차 꺼린다. 그러나 그 안에는 생각보다 넓은 공간이 펼쳐져 있어, 몸을 숨기고 싶은 자들, 숨기고 싶은 물건을 보관하는 장소 등으로 사용됐다."
+      "description": "A deep underground cave north of Silver Wolf Mountain. From above, its depths appear bottomless, keeping most people from even approaching. Inside, however, it opens into a surprisingly vast space, long used as a hideout for those wishing to stay out of sight and a place to stash things best kept hidden.",
+      "descriptionKo": "은빛늑대산 북부의 깊은 땅속 동굴.<br/>깊은 땅속 동굴은 위에서 봤을 때, 끝이 보이지 않아, 사람들은 근처에 가는 것조차 꺼린다. 그러나 그 안에는 생각보다 넓은 공간이 펼쳐져 있어, 몸을 숨기고 싶은 자들의 은신처, 숨기고 싶은 물건을 보관하는 장소 등으로 사용됐다."
     },
     "42021": {
-      "description": "A mysterious cave near the Nas River. Though said to be a hidden cave, its reputation as a source of copper ore has made it well-known to many. It is primarily frequented by those seeking copper or used as a secret hideout by local children.",
-      "descriptionKo": "나스강 근처의 신비로운 동굴.<br/>나스강 근처에 숨겨진 동굴이라고 하지만, 구리 광석이 있던 장소라 많은 이에게 알려져 있다. 주로 구리를 찾아보려는 자들, 혹은 어린아이들의 비밀 기지로 사용된다."
+      "description": "A mysterious cave near the Nas River. Though supposedly hidden, it is well known to locals for the copper ore once mined there. Today, it is mostly frequented by prospectors searching for copper or used as a secret hideout by young children.",
+      "descriptionKo": "나스강 근처의 신비로운 동굴.<br/>나스강 근처에 숨겨진 동굴이라고 하지만, 구리 광석이 있던 장소라 많은 이에게 알려져 있다. 주로 구리를 찾아보려는 자들이 방문하거나, 어린아이들의 비밀 기지로 사용된다."
     },
     "42022": {
       "description": "A natural cave nestled beneath the cliffs of Hernand Highlands. Because the cliffs are so deep and steep, few suspect a cave exists below. Travelers should be especially wary, as bandits are always lying in wait to ambush those who come to look around the area.",
@@ -8619,8 +8619,8 @@
       "descriptionKo": "크랄 주조소 근처 숲속의 동굴. <br/>대공의 언덕에 있으며, 비교적 쉽게 눈에 띈다. 안쪽으로 꽤 깊이 들어갈 수 있으며, 바람이 불면 그 소리가 거인의 숨소리처럼 울려 퍼진다고 전해진다."
     },
     "1000906": {
-      "description": "A cave by the Lower Nas River, located within the Mistveil Forest. Deep inside lies a small chamber surrounded by ores that emit a mysterious blue glow. It is known as the Cave of Nirvana, named after a high priest who is said to have achieved enlightenment here.",
-      "descriptionKo": "나스강 하류 안개 골짜기에 위치한 동굴.<br/>안쪽으로 들어가면 푸른 빛이 오묘하게 빛나는 광석들로 둘러싸인 작은 공간이 나온다. 한 고승이 이곳에서 깨달음을 얻었다 하여, 피안의 동굴이라 불린다."
+      "description": "A cave nestled in the misty valley along the lower Nas River. Inside lies a small chamber surrounded by ore glowing with a mysterious blue light. Said to be where a high monk attained enlightenment, it is known as the Cave of Nirvana.",
+      "descriptionKo": "나스강 하류 안개 골짜기에 위치한 동굴.<br/>안쪽으로 들어가면 푸른빛이 오묘하게 빛나는 광석들로 둘러싸인 작은 공간이 나온다. 한 고승이 이곳에서 깨달음을 얻었다 하여, 피안의 동굴이라 불린다."
     },
     "1000907": {
       "description": "A cave hidden between the cliffs beside Vannstein Lake. It is said that echoes resembling a silver wolf's howl resonate through the caves surrounding the lake on Silver Wolf Mountain. Legend has it that the area is rich with silver deposits.",
@@ -8651,8 +8651,8 @@
       "descriptionKo": "아침안개 봉우리에 위치한 탑.<br/>탑 자체의 높이는 다른 탑에 비해 높지 않지만, 탑에서 느껴지는 위상은 그 어떤 탑과도 견줄 수 없다. 신비하고도 낯선 건축 양식은 안정감과 편안함을 주는 동시에 경건함도 준다."
     },
     "1001648": {
-      "description": "A spire located within the Eye of Ice. While the Eye of Ice itself is profoundly alien, this tower—radiating a piercing, frigid aura—only heightens the sense of displacement. It is said that no soul ever treads upon the spiral stairs that wind toward the summit, both inside and out.",
-      "descriptionKo": "얼음의 눈에 위치한 탑.<br/>얼음의 눈 자체도 굉장히 이질적이지만, 이곳을 더 이질적으로 만드는 데 한몫을 한 것은 바로 이 차갑고도 시린 기운이 느껴지는 탑이다. 안팎으로 탑의 정상을 향해 둘러싸인 나선형의 계단은 이용하는 자가 없다고 전해진다."
+      "description": "A tower standing at the Eye of Ice. The Eye of Ice is strange enough on its own, but this tower with its bone-chilling aura makes it even more uncanny. It is said that no one ever uses the staircase spiraling up to the summit, neither inside nor out.",
+      "descriptionKo": "얼음의 눈에 위치한 탑.<br/>얼음의 눈 자체도 굉장히 이질적이지만, 이곳을 더 이질적으로 만드는 데 한몫을 한 것은 바로 이 차갑고도 시린 기운이 느껴지는 탑이다. 탑의 안팎에서 정상을 향해 나선형으로 이어진 계단은 이용하는 자가 없다고 전해진다."
     },
     "1002619": {
       "description": "A spire located atop Breezeblown Knoll. From its summit, one can gaze upon the Elemore Estate, the Musket Military Base, the Crimson Desert, and the Republic of Delesyia. In ancient times, someone built this spire to take in the beauty of the land at a single glance.",
@@ -8955,8 +8955,8 @@
       "descriptionKo": "모든 것이 끊어져 고립된 어비스.<br/>닫힌 문을 여는 것은 오직 길을 구하는 자의 침착한 손길뿐이다."
     },
     "1000069": {
-      "description": "The Abyss where the eye of the storm obscures the truth.<br/>Be not deceived by the great sandstorm, lest your vision blur before you.",
-      "descriptionKo": "폭풍의 중심이 진실을 가려버린 어비스.<br/>거대한 모래 바람에 현혹되면 눈앞이 뿌옇게 번질지도 모른다."
+      "description": "An Abyss where the heart of the storm has hidden the truth. Let the massive sandstorm bewilder you, and the world in front of you may blur.",
+      "descriptionKo": "폭풍의 중심이 진실을 가려버린 어비스.<br/>거대한 모래바람에 현혹되면 눈앞이 뿌옇게 번질지도 모른다."
     },
     "1000071": {
       "description": "The Abyss where the will of the heavens is upheld by the earth.<br/>The path that shall guide you will open upon the ground when every piece falls into place.",
@@ -9367,8 +9367,8 @@
       "descriptionKo": "민트과 허브로 노란빛 잎과 특별한 향기가 특징이며 로즈마리 오일은 진정과 집중에 도움 된다고 한다. 델레시아 지역에서 주로 발견된다."
     },
     "17036": {
-      "description": "A member of the aster family, its roots contain compounds that kill nematodes, while the sap from its flower stems and leaves, and even water steeped with its blossoms, releases a natural repellent that drives off flying insects. Commonly found throughout all southern regions in Pywel.",
-      "descriptionKo": "국화과 식물로 뿌리에는 선충을 죽이는 성분이 있고, 꽃줄기와 잎에서 나오는 진물이나 꽃을 우려낸 물에서는 날벌레를 쫓는 성분이 분비된다. 파이웰 남부 전역에서 쉽게 찾아볼 수 있다."
+      "description": "A member of the aster family, its roots contain compounds that kill nematodes, while the sap from its flower stems and leaves, and even water steeped with its blossoms, releases a natural repellent that drives off flying insects.",
+      "descriptionKo": "국화과 식물로 뿌리에는 선충을 죽이는 성분이 있고, 꽃줄기와 잎에서 나오는 진물이나 꽃을 우려낸 물에는 날벌레를 쫓는 성분이 들어 있다."
     },
     "17043": {
       "description": "Grows on rocks or dead tree trunks. The stems twist and form clusters that rise straight upward, and its lovely fragrance makes for some great tea once dried. Commonly found in Hernand and Pailune.",
@@ -10184,7 +10184,7 @@
     },
     "1003821": {
       "description": "A cloth helm once worn by Balthazar, the Wyvernflame. The long metal crest is designed to catch the light, drawing the attention of wyverns lured by the glint of metal.",
-      "descriptionKo": "화염비룡단 단장 발타자르가 착용하던 천 투구.<br/>매끄럽게 다듬은 금속을 긴 줄로 엮어 반짝이는 것을 좋아하는 와이번을 집중시킨다고 한다."
+      "descriptionKo": "화염비룡단 단장 발타자르가 착용하던 천 투구.<br/>매끄럽게 다듬은 금속을 긴 줄로 엮어 반짝이는 것을 좋아하는 와이번의 주의를 집중시킨다고 한다."
     },
     "1003822": {
       "description": "A cloth armor once worn by Walter Lanford, leader of the Bleed Bandits. Lavishly made with fine fabric, gold, and all manner of jewels. Light and soft, it allows for free movement even in combat.",
@@ -10628,7 +10628,7 @@
     },
     "1004010": {
       "description": "A plate helm for a brave warrior who never retreats in battle. The layered ridges of the brow are precisely crafted to deflect any blade. The sharply angled visor provides total protection for vital points while maintaining a clear field of vision, allowing the wearer to read the battlefield with unwavering focus.",
-      "descriptionKo": "전투에서 물러서지 않는 용맹한 전사를 위한 판금 투구.<br/>겹겹이 쌓인 이마의 굴곡은 어떠한 날붙이도 미끄러뜨릴 만큼 정교하게 가공되었다. 날카롭게 떨어지는 안면 보호구는 급소를 완벽히 차단하면서도 시야를 확보하여, 흐트러짐 없이 전황을 꿰뚫어볼 수 있게 돕는다."
+      "descriptionKo": "전투에서 물러서지 않는 용맹한 전사를 위한 판금 투구.<br/>겹겹이 쌓인 이마의 굴곡은 어떠한 날붙이도 미끄러뜨릴 만큼 정교하게 가공되었다. 날카롭게 떨어지는 안면 보호구는 급소를 완벽히 보호하면서도 시야를 확보하여, 흐트러짐 없이 전황을 꿰뚫어볼 수 있게 돕는다."
     },
     "1004011": {
       "description": "A plate armor named after Ashad, an orc wanderer and freesword of the Crimson Desert. The delicate golden patterns etched upon the roughly forged, thick plates prove he was no mere barbarian. Its immense weight provides absolute stability, turning even a foe's mightiest blow into nothing more than a dull thud.",
@@ -10672,7 +10672,7 @@
     },
     "1004021": {
       "description": "A plate cloak crafted to commemorate the construction of the Gate of Peace. This cloak serves as a symbol of peace and prosperity. The angelic figures carved into the pauldrons depict protection, while the vivid red pattern stands out boldly across the back. Its radiant appearance commands attention even on the battlefield.",
-      "descriptionKo": "평화의 관문이 만들어진 것을 기념으로 제작된 판금 망토.<br/>평화와 번영의 상징이 되는 망토이다. 견갑에 새긴 천사 형상이 수호의 상징을 더하고, 등 뒤로 드리운 망토에는 붉은 문양이 선명하게 새겨져 있다. 빛을 두른 듯한 위용으로 전장에서도 시선을 끈다."
+      "descriptionKo": "평화의 관문이 만들어진 것을 기념하여 제작된 판금 망토.<br/>평화와 번영의 상징이 되는 망토이다. 견갑에 새긴 천사 형상이 수호의 상징을 더하고, 등 뒤로 드리운 망토에는 붉은 문양이 선명하게 새겨져 있다. 빛을 두른 듯한 위용으로 전장에서도 시선을 끈다."
     },
     "1004022": {
       "description": "Plate gloves carrying the hopes for glorious victory. Polished golden plates flow seamlessly along the arm, while red cords tighten the gaps to ensure a steady fit. The pattern on the wrist flashes in the light, adding a commanding presence that stands out even on the battlefield.",
@@ -10680,7 +10680,7 @@
     },
     "1004023": {
       "description": "Plate gloves crafted to commemorate the construction of the Gate of Peace. These gloves serve as a symbol of peace and prosperity. Red trim accents the golden plate for the signature coloring, and the wide design cover the entire wrist. They are also often used as ceremonial equipment.",
-      "descriptionKo": "평화의 관문이 만들어진 것을 기념으로 제작된 판금 장갑.<br/>평화와 번영의 상징이 되는 장갑이다. 황금빛 판금 위로 붉은 테를 둘러 상징색을 더했으며, 손목 전체를 넓게 덮는 형태로 제작되어 의식용 장비로도 쓰인다."
+      "descriptionKo": "평화의 관문이 만들어진 것을 기념하여 제작된 판금 장갑.<br/>평화와 번영의 상징이 되는 장갑이다. 황금빛 판금 위로 붉은 테를 둘러 상징색을 더했으며, 손목 전체를 넓게 덮는 형태로 제작되어 의식용 장비로도 쓰인다."
     },
     "1004024": {
       "description": "A plate helm carrying the hopes for glorious victory. Shaped like a laurel wreath woven from golden leaves, it serves as a clear symbol of victory. Donning this helm instantly elevates the prestige of any warrior on the battlefield.",
@@ -10688,7 +10688,7 @@
     },
     "1004025": {
       "description": "A plate helm crafted to commemorate the construction of the Gate of Peace. A lush red plume rises from the golden headgear, making it stand out even from a distance. The visor conceals the wearer's expression to add a sense of gravity. It exudes a refined authority, whether on the battlefield or in a procession.",
-      "descriptionKo": "평화의 관문이 만들어진 것을 기념으로 제작된 판금 투구.<br/>금빛 투구 위로 붉은 깃 장식이 풍성하게 솟아올라 멀리서도 눈에 띄며, 얼굴을 감싸는 안면 판금이 표정을 가려 무게감을 더한다. 전장과 행렬 어디서든 단정한 권위를 드러낸다."
+      "descriptionKo": "평화의 관문이 만들어진 것을 기념하여 제작된 판금 투구.<br/>금빛 투구 위로 붉은 깃 장식이 풍성하게 솟아올라 멀리서도 눈에 띄며, 얼굴을 감싸는 안면 판금이 표정을 가려 무게감을 더한다. 전장과 행렬 어디서든 단정한 권위를 드러낸다."
     },
     "1004026": {
       "description": "A ceremonial plate helm that captures the quiet elegance of an autumn forest. Delicate patterns are engraved into the thin golden plates encircling the head, leaving a refined impression, while the ornament at the center draws the eye to create a sense of balance. It catches the light with a subtle luster, providing the perfect finishing touch to a dignified attire.",
@@ -10704,7 +10704,7 @@
     },
     "1004029": {
       "description": "Plate boots crafted to commemorate the construction of the Gate of Peace. These boots serve as a symbol of peace and prosperity. Polished golden plate covers the instep and calf, featuring an engraved pattern that subtly reveals itself when caught by the light.",
-      "descriptionKo": "평화의 관문이 만들어진 것을 기념으로 제작된 판금 신발.<br/>평화와 번영의 상징이 되는 신발이다. 광택을 낸 황금 판금이 발등과 종아리를 넓게 덮고, 표면에 새긴 문양은 빛을 받으면 은은하게 드러난다."
+      "descriptionKo": "평화의 관문이 만들어진 것을 기념하여 제작된 판금 신발.<br/>평화와 번영의 상징이 되는 신발이다. 광택을 낸 황금 판금이 발등과 종아리를 넓게 덮고, 표면에 새긴 문양은 빛을 받으면 은은하게 드러난다."
     },
     "1004030": {
       "description": "A plate armor awarded to knights officially recognized by the kingdom. Silver plates are layered over navy fabric featuring ornate patterns, finished with a golden trim and rose motifs to reflect the kingdom's formal prestige.",
@@ -11219,8 +11219,8 @@
       "descriptionKo": "평범한 수준의 그림.<br/>추수절을 즐기기 위해 거리로 나온 사람들을 그렸다. 축하 행렬을 기다리는 사람들의 표정에는 기대감이 가득하다."
     },
     "1000206": {
-      "description": "An ordinary art piece. It depicts townsfolk in clean clothes, making their way to the chapel. The radiant expressions on every family's face suggests the view the artist has on religion.",
-      "descriptionKo": "평범한 수준의 그림.<br/>깨끗한 옷을 차려입고 예배당을 가는 마을 사람들을 그렸다. 가족들의 표정이 모두 밝은 것으로 보아 종교를 대하는 작가의 의도가 보인다."
+      "description": "An ordinary painting of the townsfolk dressed in clean clothes, heading to chapel. Judging by their bright faces, there was no religious persecution when this was painted.",
+      "descriptionKo": "평범한 수준의 그림.<br/>깨끗한 옷을 차려입고 예배당에 가는 마을 사람들을 그렸다. 가족들의 표정이 모두 밝은 것으로 보아 종교를 대하는 작가의 의도가 보인다."
     },
     "1000207": {
       "description": "An art piece that leaves little impression. It depicts Eghod, the first emperor credited with the unification of Pywel. His gaze, steady and brimming with confidence, portrays a profound sense of inner pride.",
@@ -11395,12 +11395,12 @@
       "descriptionKo": "인상 깊은 수준의 그림.<br/>아기양을 사실적으로 그렸다. 양의 순진한 표정을 보고 있으면 치유받는 듯한 기분이 든다."
     },
     "1000553": {
-      "description": "An impressive art piece. An imagined depiction of the hound guarding the gates of hell. Unlike ordinary dogs, it is said to have a long neck and a crimson body. It feels a bit rough around the edges, lacking that final layer of polish.",
-      "descriptionKo": "인상 깊은 수준의 그림.<br/>지옥의 문을 지키는 개를 상상하여 그렸다. 일반적인 개의 모습이 아니라 목이 길고 몸은 붉다고 전해진다. 정교하게 마무리되지 않은 듯한 느낌이 든다."
+      "description": "An impressive art piece. It depicts the artist's vision of the hound guarding the gates of hell. Unlike an ordinary dog, it is said to have a long neck and a red body. However, the piece feels somewhat unfinished.",
+      "descriptionKo": "인상 깊은 수준의 그림.<br/>지옥의 문을 지키는 개를 상상하여 그렸다. 일반적인 개의 모습과 달리 목이 길고 몸은 붉다고 전해진다. 정교하게 마무리되지 않은 듯한 느낌이 든다."
     },
     "1000555": {
-      "description": "A remarkable art piece. An imagined depiction of the hound guarding the gates of hell. Unlike ordinary dogs, it is said to have a long neck and a crimson body. A flawless art piece, polished to absolute perfection.",
-      "descriptionKo": "훌륭한 수준의 그림.<br/>지옥의 문을 지키는 개를 상상하여 그렸다. 일반적인 개의 모습이 아니라 목이 길고 몸은 붉다고 전해진다. 흠잡을 데 없이 완벽하게 마무리된 작품이다."
+      "description": "A remarkable art piece. It depicts the artist's vision of the hound guarding the gates of hell. Unlike an ordinary dog, it is said to have a long neck and a red body. The piece is flawlessly finished.",
+      "descriptionKo": "훌륭한 수준의 그림.<br/>지옥의 문을 지키는 개를 상상하여 그렸다. 일반적인 개의 모습과 달리 목이 길고 몸은 붉다고 전해진다. 흠잡을 데 없이 완벽하게 마무리된 작품이다."
     },
     "1000559": {
       "description": "An impressive art piece. A rooster breaking dawn is depicted. As roosters symbolize diligence, many people are said to hang rooster paintings in their homes. It feels a bit rough around the edges, lacking that final layer of polish.",
@@ -11427,8 +11427,8 @@
       "descriptionKo": "훌륭한 수준의 그림.<br/>세상을 떠난 주인의 무덤 앞을 떠나지 않은 개의 이야기를 바탕으로 그렸다. 흠잡을 데 없이 완벽하게 마무리된 작품이다."
     },
     "1000624": {
-      "description": "An impressive art piece. This work was dedicated to House Alfonso, which takes the lion as its symbol. It expresses the baron's fortitude by incorporating patterns that symbolize both the lion's ferocity and the power of nature.",
-      "descriptionKo": "인상 깊은 수준의 그림.<br/>사자가 상징인 알폰소 가문에 헌정하기 위해 그려졌다. 사자의 용맹함과 함께 자연의 힘을 상징하는 문양으로 새겨 넣어 백작의 강직함을 표현하였다."
+      "description": "An impressive art piece. Created as a tribute to House Alfonso, whose emblem is the lion. Alongside the lion's courage, it bears a crest symbolizing the power of nature, reflecting the count's integrity.",
+      "descriptionKo": "인상 깊은 수준의 그림.<br/>사자가 상징인 알폰소 가문에 헌정하기 위해 그려졌다. 사자의 용맹함과 함께 자연의 힘을 상징하는 문양을 새겨 넣어 백작의 강직함을 표현하였다."
     },
     "1000634": {
       "description": "An art piece that leaves little impression. It depicts a horned black sheep. The reason for painting an animal, considered an ill omen for its association with evil, remains unknown.",
@@ -11831,8 +11831,8 @@
       "descriptionKo": "치우침 없이 차분하고 안정적인 중간 톤의 회색<br/>데메니스 지역 염색장인이나 올리버를 통해 염색이 가능하다."
     },
     "1001511": {
-      "description": "A perfectly neutral standard grey. The dye is available from an expert dyer in Pailune or from Oliver.",
-      "descriptionKo": "어느 한곳으로 치우지지 않은 표준 회색<br/>페일룬 지역 염색장인이나 올리버를 통해 염색이 가능하다."
+      "description": "A basic grey that doesn't lean toward any one hue. The dye is available from an expert dyer in Pailune or from Oliver.",
+      "descriptionKo": "어느 한곳으로 치우치지 않은 표준 회색<br/>페일룬 지역 염색장인이나 올리버를 통해 염색이 가능하다."
     },
     "1001512": {
       "description": "A dark and heavy grey, like the shade of a rock. The dye is available from an expert dyer in Delesyia or from Oliver.",
@@ -12056,7 +12056,7 @@
     },
     "1002076": {
       "description": "[Supply Contract]<br/><br/>Temir, the equipment vendor of Calphade, and the Greymanes have signed this supply contract.<br/><br/>Supplier: Temir, the equipment vendor of Calphade<br/>Client: The Greymanes<br/><br/>Signed by:<br/>- Temir<br/>- The Greymanes",
-      "descriptionKo": "[ 납품 계약 ]<br/><br/>칼페이드 장비 상인 티미르과 회색갈기는 아래와 같은 납품 계약을 맺는다.<br/><br/>물자 공급: 칼페이드 장비 상인 티미르<br/>물자 수령: 회색갈기<br/><br/>서명<br/>- 티미르<br/>- 회색갈기"
+      "descriptionKo": "[ 납품 계약 ]<br/><br/>칼페이드 장비 상인 티미르와 회색갈기는 아래와 같은 납품 계약을 맺는다.<br/><br/>물자 공급: 칼페이드 장비 상인 티미르<br/>물자 수령: 회색갈기<br/><br/>서명<br/>- 티미르<br/>- 회색갈기"
     },
     "1002077": {
       "description": "[Supply Contract]<br/><br/>Kathor, the equipment vendor of Demeniss, and the Greymanes have signed this supply contract.<br/><br/>Supplier: Kathor, the equipment vendor of Demeniss<br/>Client: The Greymanes<br/><br/>Signed by:<br/>- Kathor<br/>- The Greymanes",
@@ -12076,7 +12076,7 @@
     },
     "1002081": {
       "description": "[Supply Contract]<br/><br/>Gunter, the equipment vendor of Pailune, and the Greymanes have signed this supply contract.<br/><br/>Supplier: Gunter, the equipment vendor of Pailune<br/>Client: The Greymanes<br/><br/>Signed by:<br/>- Gunter<br/>- The Greymanes",
-      "descriptionKo": "[ 납품 계약 ]<br/><br/>페일룬 장비 상인 곤티르과 회색갈기는 아래와 같은 납품 계약을 맺는다.<br/><br/>물자 공급: 페일룬 장비 상인 곤티르<br/>물자 수령: 회색갈기<br/><br/>서명<br/>- 곤티르<br/>- 회색갈기"
+      "descriptionKo": "[ 납품 계약 ]<br/><br/>페일룬 장비 상인 곤티르와 회색갈기는 아래와 같은 납품 계약을 맺는다.<br/><br/>물자 공급: 페일룬 장비 상인 곤티르<br/>물자 수령: 회색갈기<br/><br/>서명<br/>- 곤티르<br/>- 회색갈기"
     },
     "1002082": {
       "description": "[Supply Contract]<br/><br/>Gorio, the equipment vendor of Skoghorn, and the Greymanes have signed this supply contract.<br/><br/>Supplier: Gorio, the equipment vendor of Skoghorn<br/>Client: The Greymanes<br/><br/>Signed by:<br/>- Gorio<br/>- The Greymanes",
@@ -12123,8 +12123,8 @@
       "descriptionKo": "[ 납품 계약 ]<br/><br/>토마소 여관 주인 그웬돌린과 회색갈기는 아래와 같은 납품 계약을 맺는다.<br/><br/>물자 공급: 토마소 여관 주인 그웬돌린<br/>물자 수령: 회색갈기<br/><br/>서명<br/>- 그웬돌린<br/>- 회색갈기"
     },
     "1001257": {
-      "description": "[Supply Contract]<br/><br/>Fatima, the tavernkeep of Varnia, and the Greymanes have signed this supply contract.<br/><br/>Supplier: Fatima, the tavernkeep of Varnia<br/>Client: The Greymanes<br/><br/>Signed by:<br/>- Fatima<br/>- The Greymanes",
-      "descriptionKo": "[ 납품 계약 ]<br/><br/>바르니아 여관 주인 파티마과 회색갈기는 아래와 같은 납품 계약을 맺는다.<br/><br/>물자 공급: 바르니아 여관 주인 파티마<br/>물자 수령: 회색갈기<br/><br/>서명<br/>- 파티마<br/>- 회색갈기"
+      "description": "[Supply Contract]<br/><br/>Fatima, the tavernkeep of Varnia, and the Greymanes enter into the following supply contract.<br/><br/>Supplier: Fatima, the tavernkeep of Varnia<br/>Client: The Greymanes<br/><br/>Signed by:<br/>- Fatima<br/>- The Greymanes",
+      "descriptionKo": "[ 납품 계약 ]<br/><br/>바르니아 여관 주인 파티마와 회색갈기는 아래와 같은 납품 계약을 맺는다.<br/><br/>물자 공급: 바르니아 여관 주인 파티마<br/>물자 수령: 회색갈기<br/><br/>서명<br/>- 파티마<br/>- 회색갈기"
     },
     "1002105": {
       "description": "[Supply Contract]<br/><br/>Alden, the provisioner of Hernand, and the Greymanes have signed this supply contract.<br/><br/>Supplier: Alden, the provisioner of Hernand<br/>Client: The Greymanes<br/><br/>Signed by:<br/>- Alden<br/>- The Greymanes",
@@ -12139,12 +12139,12 @@
       "descriptionKo": "[ 납품 계약 ]<br/><br/>델레시아 잡화 상인 마이든과 회색갈기는 아래와 같은 납품 계약을 맺는다.<br/><br/>물자 공급: 델레시아 잡화 상인 마이든<br/>물자 수령: 회색갈기<br/><br/>서명<br/>- 마이든<br/>- 회색갈기"
     },
     "1002108": {
-      "description": "[Supply Contract]<br/><br/>Ronnard, the provisioner of Pailune, and Greymane have signed this supply contract.<br/><br/>Supplier: Ronnard, the provisioner of Pailune<br/>Client: The Greymanes<br/><br/>Signed by:<br/>- Ronnard<br/>- The Greymanes",
-      "descriptionKo": "[ 납품 계약 ]<br/><br/>페일룬 잡화 상인 론하르트과 회색갈기는 아래와 같은 납품 계약을 맺는다.<br/><br/>물자 공급: 페일룬 잡화 상인 론하르트<br/>물자 수령: 회색갈기<br/><br/>서명<br/>- 론하르트<br/>- 회색갈기"
+      "description": "[Supply Contract]<br/><br/>Ronnard, a provisioner of Pailune, and the Greymanes have signed this supply contract.<br/><br/>Supplier: Ronnard, a provisioner of Pailune<br/>Client: The Greymanes<br/><br/>Signed by:<br/>- Ronnard<br/>- The Greymanes",
+      "descriptionKo": "[ 납품 계약 ]<br/><br/>페일룬 잡화 상인 론하르트와 회색갈기는 아래와 같은 납품 계약을 맺는다.<br/><br/>물자 공급: 페일룬 잡화 상인 론하르트<br/>물자 수령: 회색갈기<br/><br/>서명<br/>- 론하르트<br/>- 회색갈기"
     },
     "1002109": {
-      "description": "[Supply Contract]<br/><br/>Richart, the provisioner of Beighen, and the Greymanes have signed this supply contract.<br/><br/>Supplier: Richart, the provisioner of Beighen<br/>Client: The Greymanes<br/><br/>Signed by:<br/>- Richart<br/>- The Greymanes",
-      "descriptionKo": "[ 납품 계약 ]<br/><br/>베이겐 잡화 상인 리카르트과 회색갈기는 아래와 같은 납품 계약을 맺는다.<br/><br/>물자 공급: 베이겐 잡화 상인 리카르트<br/>물자 수령: 회색갈기<br/><br/>서명<br/>- 리카르트<br/>- 회색갈기"
+      "description": "[Supply Contract]<br/><br/>Richart, a provisioner of Beighen, and the Greymanes have signed this supply contract.<br/><br/>Supplier: Richart, a provisioner of Beighen<br/>Client: The Greymanes<br/><br/>Signed by:<br/>- Richart<br/>- The Greymanes",
+      "descriptionKo": "[ 납품 계약 ]<br/><br/>베이겐 잡화 상인 리카르트와 회색갈기는 아래와 같은 납품 계약을 맺는다.<br/><br/>물자 공급: 베이겐 잡화 상인 리카르트<br/>물자 수령: 회색갈기<br/><br/>서명<br/>- 리카르트<br/>- 회색갈기"
     },
     "1002110": {
       "description": "[Supply Contract]<br/><br/>Kiki, the provisioner of Demeniss, and the Greymanes have signed this supply contract.<br/><br/>Supplier: Kiki, the provisioner of Demeniss<br/>Client: The Greymanes<br/><br/>Signed by:<br/>- Kiki<br/>- The Greymanes",
@@ -12240,7 +12240,7 @@
     },
     "15009": {
       "description": "[Recipe]<br/>Tool: Cauldron<br/>Ingredients: {StaticInfo:MultiChange:FruitTea:1}<br/>※ Fruit: Raspberry, Blackberry, Pomegranate, etc.<br/>※ Medicinal Herbs: Rosemary, Cotton, Shrubby Sophora, etc.<br/><br/>Boiling water added to finely chopped fruit. Almost any combination of fruit and herbs will steep into a flavorful tea.",
-      "descriptionKo": "[조리 방법]<br/>필요 도구: 약탕기<br/>필요 재료: {StaticInfo:MultiChange:FruitTea:1}<br/>※ 과일: 라즈베리, 블랙베리, 석류 등<br/>※ 약재: 로즈마리, 목화, 도둑놈의 지팡이꽃 등<br/><br/>과일을 잘게 썰어 담고 끓는 물을 부으면 신선한 과일 차가 된다. 과일과 약초는 어떤 것을 넣어도 제법 맛있게 우러난다."
+      "descriptionKo": "[조리 방법]<br/>필요 도구: 약탕기<br/>필요 재료: {StaticInfo:MultiChange:FruitTea:1}<br/>※ 과일: 라즈베리, 블랙베리, 석류 등<br/>※ 약재: 로즈마리, 목화, 도둑놈의 지팡이꽃 등<br/><br/>과일을 잘게 썰어 담고 끓는 물을 부으면 신선한 과일차가 된다. 과일과 약초는 어떤 것을 넣어도 제법 맛있게 우러난다."
     },
     "15022": {
       "description": "[Recipe]<br/>Tool: Cauldron<br/>Ingredients: {StaticInfo:MultiChange:Berry_Juice:1}<br/>※ Fruit: Raspberry, Blackberry, Pomegranate, etc.<br/><br/>Finely crushed fruit mixed with water to draw out its full aroma and sweetness. This gentle drink provides a soothing comfort.",
@@ -12260,7 +12260,7 @@
     },
     "15028": {
       "description": "[Recipe]<br/>Tool: Cauldron<br/>Ingredients: {StaticInfo:MultiChange:Ssari_Mushroom_Tea:1}<br/><br/>Sliced coral mushrooms, steeped in boiling water. Flavor deepens with time, but avoid steeping over four hours to prevent bitterness.",
-      "descriptionKo": "[조리 방법]<br/>필요 도구: 약탕기<br/>필요 재료: {StaticInfo:MultiChange:Ssari_Mushroom_Tea:1}<br/><br/>싸리버섯을 씻어 잘라 끓는 물에 넣고 오래 우린다. 오래 우릴수록 깊어지지만 4시간 이상이면 쓴맛이 강해질 수 있다."
+      "descriptionKo": "[조리 방법]<br/>필요 도구: 약탕기<br/>필요 재료: {StaticInfo:MultiChange:Ssari_Mushroom_Tea:1}<br/><br/>싸리버섯을 씻어 잘라 끓는 물에 넣고 오래 우린다. 오래 우릴수록 맛이 깊어지지만 4시간 이상이면 쓴맛이 강해질 수 있다."
     },
     "15033": {
       "description": "[Recipe]<br/>Tool: Cauldron<br/>Ingredients: {StaticInfo:MultiChange:Pyogo_Mushroom_Tea:1}<br/><br/>Oakwood mushrooms dried for a week, then steeped in boiling water for 12 hours. Rumor has it that drinking a cup a day will grant you a heart that even fire cannot consume.",
@@ -12276,7 +12276,7 @@
     },
     "15052": {
       "description": "[Recipe]<br/>Tool: Cauldron<br/>Ingredients: {StaticInfo:MultiChange:Honey_Tea:1}<br/>※ Honey: Honey, Beehive, Wild Rock Honey.<br/><br/>Honey simmered in water for 30 minutes. Enjoyed warm in winter to ward off colds or chilled in summer to quench thirst.",
-      "descriptionKo": "[조리 방법]<br/>필요 도구: 약탕기<br/>필요 재료: {StaticInfo:MultiChange:Honey_Tea:1}<br/>※ 꿀: 벌꿀, 벌집, 석청<br/><br/>벌꿀 한 큰술을 물에 넣고 30분 끓여 만든다. 달콤해 누구나 즐기며, 겨울엔 따뜻하게 감기 예방에, 여름엔 시원하게 갈증을 달랜다."
+      "descriptionKo": "[조리 방법]<br/>필요 도구: 약탕기<br/>필요 재료: {StaticInfo:MultiChange:Honey_Tea:1}<br/>※ 꿀: 벌꿀, 벌집, 석청<br/><br/>벌꿀 한 큰술을 물에 넣고 30분 끓여 만든다. 달콤해 누구나 즐기며, 겨울엔 따뜻하게 마셔 감기를 예방하고, 여름엔 시원하게 갈증을 달랜다."
     },
     "15021": {
       "description": "[Recipe]<br/>Tool: Cauldron<br/>Ingredients: {StaticInfo:MultiChange:DeerAntler_Fruit_Tea:1}<br/>※ Honey: Honey, Beehive, Wild Rock Honey.<br/><br/>Long horns steeped for a long time in boiling water, then diluted before drinking. Made from premium ingredients, this tea is said to clear the mind and is rumored to strengthen bones.",
@@ -12319,8 +12319,8 @@
       "descriptionKo": "[조리 방법]<br/>필요 도구: 불<br/>필요 재료: {StaticInfo:MultiChange:Freshly_Grilled_Bird}<br/>※ 새고기류: 새고기, 담백한 새고기<br/><br/>새 고기를 손질해 통째로 구운 요리다. 껍질은 바삭하고 속살은 촉촉하며 허브를 더하면 풍미가 깊다."
     },
     "1000323": {
-      "description": "[Recipe]<br/>Required: Open Flame<br/>Ingredients: {StaticInfo:MultiChange:Freshly_Grilled_Crab}<br/>※ Shellfish: Freshwater Clam, Blue Crab, Freshwater Crab, etc.<br/><br/>Crustacean claws have been grilled over an open flame. There is a simple joy in picking out the sweet, savory meat from the shell, and it carries a rich, briny aroma.",
-      "descriptionKo": "[조리 방법]<br/>필요 도구: 불<br/>필요 재료: {StaticInfo:MultiChange:Freshly_Grilled_Crab}<br/>※ 갑각류 해물: 민물 조개, 꽃게, 민물게 등<br/><br/>집게발 갑각류 다리를 손질해 직화로 구운 음식이다. 껍질 속 달고 고소한 살을 발라 먹는 재미가 있으며 향이 진하다."
+      "description": "[Recipe]<br/>Required: Open Flame<br/>Ingredients: {StaticInfo:MultiChange:Freshly_Grilled_Crab}<br/>※ Crustaceans: freshwater clams, blue crabs, freshwater crabs, etc.<br/><br/>A dish of crustacean claws, cleaned and grilled over an open flame. There is a simple joy in picking out the sweet, savory meat from the shell, and it carries a rich, briny aroma.",
+      "descriptionKo": "[조리 방법]<br/>필요 도구: 불<br/>필요 재료: {StaticInfo:MultiChange:Freshly_Grilled_Crab}<br/>※ 갑각류 해물: 민물 조개, 꽃게, 민물게 등<br/><br/>갑각류의 집게발을 손질해 직화로 구운 음식이다. 껍질 속 달고 고소한 살을 발라 먹는 재미가 있으며 향이 진하다."
     },
     "1000325": {
       "description": "[Recipe]<br/>Required: Open Flame<br/>Ingredients: {StaticInfo:MultiChange:Freshly_Grilled_Squid}<br/>※ Cephalopods: Squid, etc.<br/><br/>A dish of grilled seafood. The smoky aroma and briny essence of the sea combine to whet the appetite, finished with only a light seasoning.",
@@ -12384,7 +12384,7 @@
     },
     "1002857": {
       "description": "[Recipe]<br/>Tool: Cooking Tool<br/>Ingredients: {StaticInfo:MultiChange:Pan_fried_Meat_Fish_Pancake}<br/>※ Vegetables: Onion, Garlic, Carrot, etc.<br/><br/>Various ingredients lightly coated in egg and pan-fried to perfection. Its vibrant colors and rich flavors make it a centerpiece for any feast.",
-      "descriptionKo": "[조리 방법]<br/>필요 도구: 요리도구<br/>필요 재료: {StaticInfo:MultiChange:Pan_fried_Meat_Fish_Pancake}<br/>※ 채소: 양파, 마늘, 당근 등<br/><br/>여러 재료를 계란옷에 얇게 부쳐 모둠으로 낸 요리이다. 색과 맛이 화려해 상차림을 풍성하게 만든다."
+      "descriptionKo": "[조리 방법]<br/>필요 도구: 요리도구<br/>필요 재료: {StaticInfo:MultiChange:Pan_fried_Meat_Fish_Pancake}<br/>※ 채소: 양파, 마늘, 당근 등<br/><br/>여러 재료에 계란옷을 입혀 얇게 부쳐 모둠으로 낸 요리이다. 색과 맛이 화려해 상차림을 풍성하게 만든다."
     },
     "1002861": {
       "description": "[Recipe]<br/>Tool: Cooking Tool<br/>Ingredients: {StaticInfo:MultiChange:Meat_Fruit_Porridge}<br/>※ Meat: Tough Meat, Lean Meat, Tender Meat, etc.<br/>※ Fruit: Raspberry, Blackberry, Pomegranate, etc.<br/>※ Vegetables: Onion, Garlic, Carrot, etc.<br/><br/>Thinly sliced meat marinated in fruit juice and seasonings, then quickly stir-fried over high heat. With its distinct smoky aroma, it is a classic side dish that pairs perfectly with rice.",
@@ -12532,7 +12532,7 @@
     },
     "1002878": {
       "description": "[Recipe]<br/>Tool: Special Cooking Tool<br/>Ingredients: {StaticInfo:MultiChange:Sinseollo}<br/>※ Fine Meat: Tender Meat, Marbled Meat.<br/>※ Seafood: Ricefish, Starfish, Northern Pike, etc.<br/>※ Fruit: Raspberry, Blackberry, Pomegranate, etc.<br/><br/>A soup prepared by beautifully arranging various ingredients in a circular pot and simmering them. You can enjoy a harmony of colors and flavors in a single bowl.",
-      "descriptionKo": "[조리 방법]<br/>필요 도구: 특제 요리도구<br/>필요 재료: {StaticInfo:MultiChange:Sinseollo}<br/>※ 고급 고기: 부드러운 고기, 기름진 고기<br/>※ 수산물: 송사리, 불가사리, 강꼬치고기 등<br/>※ 과일: 라즈베리, 블랙베리, 석류 등<br/><br/>다양한 재료를 원형 솥에 보기 좋게 담아 끓여 먹는 탕요리다. 한 그릇에 색과 맛을 함께 즐길 수 있다."
+      "descriptionKo": "[조리 방법]<br/>필요 도구: 특제 요리도구<br/>필요 재료: {StaticInfo:MultiChange:Sinseollo}<br/>※ 고급 고기: 부드러운 고기, 기름진 고기<br/>※ 수산물: 송사리, 불가사리, 강꼬치고기 등<br/>※ 과일: 라즈베리, 블랙베리, 석류 등<br/><br/>다양한 재료를 원형 솥에 보기 좋게 담아 끓여 먹는 탕요리다. 한 그릇으로 색과 맛을 함께 즐길 수 있다."
     },
     "1002880": {
       "description": "[Recipe]<br/>Tool: Special Cooking Tool<br/>Ingredients: {StaticInfo:MultiChange:Beef_Bone_Soup}<br/>※ Fine Meat: Tender Meat, Marbled Meat. <br/>※ Vegetables: Onion, Garlic, Carrot, etc.<br/>※ Grains: Lentils, Peas, Beans, etc.<br/><br/>A stew that has been simmered for hours to achieve a clear, deep flavor. It leaves a clean yet rich, savory aftertaste that lingers on the palate.",
@@ -13439,8 +13439,8 @@
       "descriptionKo": "[제작법]<br/>- 제작 방법: 신비한 무쇠솥 공방에서 제작<br/>- 재료: {StaticInfo:MultiChange:Dragon_Armor_Material:1}<br/><br/>[핵심 재료]<br/>- {Staticinfo:Item:Item_gimmick_snake_boss_scales_01}은 뱀 신전의 속박된 신에게서 얻을 수 있다.<br/>- 동력핵 - 회오의 광석은 어비스에서 유래한 생물을 제압하면 얻을 수 있다.<br/><br/>수많은 힘이 뒤섞인 미지의 융합 물질.<br/>정확한 용도는 밝혀지지 않았다."
     },
     "1003034": {
-      "description": "[Crafting Manual]<br/>- Crafting Method: Craft at the Mysterious Pot Workshop<br/>- Materials: {StaticInfo:MultiChange:Kuku_Pot_BackPack:1}<br/><br/>A kuku pot modified to be carried as a pack. It is designed to attract and collect nearby mechanical insects. It can be further modified; depending on the components and power source used, it can collect different items or transform into a tool with entirely different functions.",
-      "descriptionKo": "[제작법]<br/>- 제작 방법: 신비한 무쇠솥 공방에서 제작<br/>- 재료: {StaticInfo:MultiChange:Kuku_Pot_BackPack:1}<br/><br/>등짐으로 매고 다닐 수 있도록 개조된 쿠쿠새 무쇠솥.<br/>주변의 기계 곤충을 유인하여 채집하는 기능이 있다. 추가적인 개조가 가능해, 어떤 부품과 동력원을 결합하느냐에 따라 다른 것을 채집하거나, 완전히 다른 기능의 도구가 되기도 한다."
+      "description": "[Crafting Manual]<br/>- Crafting Method: Craft at the Mysterious Pot Workshop<br/>- Materials: {StaticInfo:MultiChange:Kuku_Pot_BackPack:1}<br/><br/>A kuku pot modified to be carried as a pack. It is designed to lure and collect nearby mechanical insects. It can be further customized with various parts and power sources to collect different materials or even transform into a tool with entirely different functions.",
+      "descriptionKo": "[제작법]<br/>- 제작 방법: 신비한 무쇠솥 공방에서 제작<br/>- 재료: {StaticInfo:MultiChange:Kuku_Pot_BackPack:1}<br/><br/>등짐으로 메고 다닐 수 있도록 개조된 쿠쿠새 무쇠솥.<br/>주변의 기계 곤충을 유인하여 채집하는 기능이 있다. 추가적인 개조가 가능해, 어떤 부품과 동력원을 결합하느냐에 따라 다른 것을 채집하거나, 완전히 다른 기능의 도구가 되기도 한다."
     },
     "1003094": {
       "description": "[Crafting Manual]<br/>- Crafting Method: Craft at the Mysterious Pot Workshop<br/>- Materials: {StaticInfo:MultiChange:Kuku_EMP_Enhance_BackPack:1}<br/><br/>[Key Materials]<br/>- Electrical components can be obtained by defeating Medium Mechas.<br/><br/>A disruptor reinforced with a kuku pack. It outperforms the standard disruptor used to neutralize nearby mechanical enemies.",
@@ -13479,8 +13479,8 @@
       "descriptionKo": "[제작법]<br/>- 제작 방법: 신비한 무쇠솥 공방에서 제작<br/>- 재료: {StaticInfo:MultiChange:KuKu_Golden999K:1}<br/><br/>[핵심 재료]<br/>- 전기동력장치는 중형 기계 전차 장치를 제압하면 얻을 수 있다.<br/>- 속죄의 코어는 속죄의 성소 수수께끼를 풀면 얻을 수 있다.<br/><br/>쿠쿠새 등짐을 개조해 만든 통신 장치.<br/>특수한 힘으로 상인의 모습을 투영해 원격으로 거래가 가능하다."
     },
     "1002246": {
-      "description": "[Crafting Manual]<br/>- Crafting Method: Craft at the Mysterious Pot Workshop<br/>- Materials: {StaticInfo:MultiChange:Item_KuKu_Small_ATAG:1}<br/><br/>A small A.T.A.G. crafted using a kuku pot. Though its intelligence is basic, its ability to think and operate autonomously allows it to be used to craft more complex machines.",
-      "descriptionKo": "[제작법]<br/>- 제작 방법: 신비한 무쇠솥 공방에서 제작<br/>- 재료: {StaticInfo:MultiChange:Item_KuKu_Small_ATAG:1}<br/><br/>쿠쿠새 무쇠솥으로 만든 소형 All-Terrain Armored Gear.<br/>기초적인 지능이지만 스스로 판단하고 작동하는 능력이 있어, 더 복잡한 기계를 제작하는 데 사용할 수 있다."
+      "description": "[Crafting Manual]<br/>- Crafting Method: Craft at the Mysterious Pot Workshop<br/>- Materials: {StaticInfo:MultiChange:Item_KuKu_Small_ATAG:1}<br/><br/>A crafting recipe for a Small A.T.A.G. using a kuku pot. Despite its basic intelligence, it can think and operate autonomously, making it a suitable component for crafting more complex machines.",
+      "descriptionKo": "[제작법]<br/>- 제작 방법: 신비한 무쇠솥 공방에서 제작<br/>- 재료: {StaticInfo:MultiChange:Item_KuKu_Small_ATAG:1}<br/><br/>쿠쿠새 무쇠솥으로 만든 소형 All-Terrain Armored Gear.<br/>기초적인 지능만 갖췄지만 스스로 판단하고 작동하는 능력이 있어, 더 복잡한 기계를 제작하는 데 사용할 수 있다."
     },
     "1003099": {
       "description": "[Crafting Manual]<br/>- Crafting Method: Craft at the Mysterious Pot Workshop<br/>- Material: {StaticInfo:MultiChange:WarMachine}<br/><br/>[Key Materials]<br/>- Power Core - Verse of Sowing can be obtained by defeating creatures from the Abyss.<br/>- Core of Benediction can be obtained by solving puzzles in the Sanctum of Benediction.<br/><br/>A rideable weapon modified from a small kuku A.T.A.G. It faithfully recreates the original design of Gorthak's Valgash using a kuku pot.",
@@ -13844,7 +13844,7 @@
     },
     "1005552": {
       "description": "[Crafting Method]<br/>Tool: Loom<br/>Materials: {StaticInfo:MultiChange:Item_gimmick_in_dpf_carpet_0013:1}<br/><br/>A wide carpet laid on the floor. The pale blue hue and ornate patterns blend together for a vivid look.",
-      "descriptionKo": "[제작 방법]<br/>필요 도구: 베틀<br/>필요 재료: {StaticInfo:MultiChange:Item_gimmick_in_dpf_carpet_0013:1}<br/><br/>바닥에 까는 넓은 양탄자.<br/>창백한 푸른 빛과 화려한 무늬가 어우러져 선명한 느낌을 준다."
+      "descriptionKo": "[제작 방법]<br/>필요 도구: 베틀<br/>필요 재료: {StaticInfo:MultiChange:Item_gimmick_in_dpf_carpet_0013:1}<br/><br/>바닥에 까는 넓은 양탄자.<br/>창백한 푸른빛과 화려한 무늬가 어우러져 선명한 느낌을 준다."
     },
     "1005553": {
       "description": "[Crafting Method]<br/>Tool: Loom<br/>Materials: {StaticInfo:MultiChange:Item_gimmick_in_dpf_carpet_0014:1}<br/><br/>A wide carpet laid on the floor. Its hazy, delicate pattern seems tinged with mist, adding a serene atmosphere.",
@@ -13852,7 +13852,7 @@
     },
     "1005554": {
       "description": "[Crafting Method]<br/>Tool: Loom<br/>Materials: {StaticInfo:MultiChange:Item_gimmick_in_dpf_carpet_0015:1}<br/><br/>A wide carpet laid on the floor. The various hues and dense knotted patterns bring out a unique elegance.",
-      "descriptionKo": "[제작 방법]<br/>필요 도구: 베틀<br/>필요 재료: {StaticInfo:MultiChange:Item_gimmick_in_dpf_carpet_0015:1}<br/><br/>바닥에 까는 넓은 양탄자.<br/>다양한 색깔의 빛깔과 촘촘한 매듭 무늬가 독특한 멋을 살린다."
+      "descriptionKo": "[제작 방법]<br/>필요 도구: 베틀<br/>필요 재료: {StaticInfo:MultiChange:Item_gimmick_in_dpf_carpet_0015:1}<br/><br/>바닥에 까는 넓은 양탄자.<br/>다채로운 빛깔과 촘촘한 매듭 무늬가 독특한 멋을 살린다."
     },
     "1005555": {
       "description": "[Crafting Method]<br/>Tool: Loom<br/>Materials: {StaticInfo:MultiChange:Item_gimmick_in_dpf_carpet_0016:1}<br/><br/>A wide carpet laid on the floor. The subtle, pale purple floral pattern gently spreads across it, evoking a quiet garden under the moonlight.",
@@ -14247,8 +14247,8 @@
       "descriptionKo": "랜포드 후작은 바깥 상황을 어느 정도 정리한 뒤, 성으로 복귀하였다.<br/>전쟁이 일단락되었으니 칼페이드는 잠시나마 평화를 누릴 수 있을 것이다."
     },
     "1000618": {
-      "description": "A beacon was used to spread news of victory. Calphade swiftly began restoration and soon returned to its former glory.",
-      "descriptionKo": "봉화대로 승전보를 전했다.<br/>칼페이드는 빠르게 복귀 작업에 들어가 원래의 모습을 되찾았다."
+      "description": "News of the victory was declared by the beacon. Calphade quickly began repairs and returned to its former state.",
+      "descriptionKo": "봉화대로 승전보를 전했다.<br/>칼페이드는 빠르게 복구 작업에 들어가 원래의 모습을 되찾았다."
     },
     "1004879": {
       "description": "Marquis Lanford must have gone deaf. How else could he fail to hear all Pywel praising your valor?<br/><br/>It is a bitter shame that a general of your caliber is still denied the honor and respect you deserve.<br/><br/>The time has come to choose.<br/><br/>Keep your word, seize Calphade Castle, and stand with Demeniss. Your service will not be forgotten. Wealth, renown, and the kingdom's heartfelt gratitude await you.<br/><br/>Demeniss is ready to welcome a great general such as yourself. I trust you'll make the wise choice and claim the standing you deserve.<br/><br/>P.S. The special condition you proposed is under review, and the response has been favorable. I expect to deliver the answer you're hoping for very soon.",
@@ -14383,8 +14383,8 @@
       "descriptionKo": "동쪽에서 온 마녀 매구는 큰 시련을 겪었다.<br/>잡혀간 동생의 행방을 찾기 위해서는 자매가 잃어버린 물건을 찾아 바람의 인도를 받아야 한다고 한다."
     },
     "5253": {
-      "description": "An unknown ship has washed ashore. Its design, as well as the items scattered around the wreck, are unlike anything found on the continent of Pywel. Some claim the ship hails from a distant land in the East, but its true origin remains the subject of heated debate.",
-      "descriptionKo": "해변에 정체를 알 수 없는 배가 떠내려왔다.<br/>배의 양식도, 난파된 배 주위에 떨어진 물건들도 파이웰 대륙에서는 볼 수 없는 것들이었다. 이를 두고 사람들은 배의 출처가 먼 이국땅 동방의 것이 분명하다고 말했지만, 여전히 그 정체를 두고 논란이 이어지는 중이다."
+      "description": "A ship of unknown origin that drifted ashore. Neither its design nor the items scattered around the wreckage resemble anything found in Pywel . Many believe it came from a distant land in the East, though its true origins remain a matter of debate.",
+      "descriptionKo": "해변에 정체를 알 수 없는 배가 떠내려왔다.<br/>배의 양식도, 난파된 배 주위에 떨어진 물건들도 파이웰 대륙에서는 볼 수 없는 것들이었다. 이를 두고 사람들은 배의 출처가 먼 이국땅 동방임이 분명하다고 말했지만, 여전히 그 정체를 두고 논란이 이어지는 중이다."
     },
     "5020": {
       "description": "There were items left behind on the sandy shore, forgotten by the witches from the East.<br/>The Demenissian soldiers already knew the eastern witches were coming, and it was clear they had hatched a plan to kidnap them. Why do the Demenissian soldiers target these foreign witches? Perhaps it is their power the soldiers seek.",
@@ -14443,8 +14443,8 @@
       "descriptionKo": "말하는 그림을 통해 성소의 위기를 알게 되었다.<br/>무너진 성소를 복구하고 균형을 바로잡아야 한다."
     },
     "1000125": {
-      "description": "The guardian stones embody the desire to defend the village against the forces of darkness.<br/>The villagers desperately hope for the restoration of the guardian stones, which once kept the village protected by being closely connected to the Guardian Tree.",
-      "descriptionKo": "수호석은 어둠의 힘으로부터 마을을 지키기 위한 염원이 담겨 있다.<br/>수호나무와 긴밀히 연결되어 마을을 보호하던 수호석이 복구되기를 마을 사람들은 간절히 바라고 있다."
+      "description": "The guardian stone holds the villagers' wish to protect their home from the power of darkness. Closely linked to the guardian tree, it once safeguarded the village. Now, the villagers earnestly hope for its restoration.",
+      "descriptionKo": "수호석에는 어둠의 힘으로부터 마을을 지키기 위한 염원이 담겨 있다.<br/>수호나무와 긴밀히 연결되어 마을을 보호하던 수호석이 복구되기를 마을 사람들은 간절히 바라고 있다."
     },
     "1004878": {
       "description": "Record No. 304<br/>[Full Delegation of Authority Over Protected Child]<br/><br/>This document hereby delegates in full all authority over the upbringing and care of the protected child, Draven, to the Demeniss Orphanage,<br/>and sets out clearly where the attendant responsibilities lie.<br/><br/>The delegator surrenders all actual rights over the child to the receiving institution. The child shall be managed under the institution's own regulations, and the delegator solemnly pledges to make no interference whatsoever.<br/><br/>This document takes effect the instant the institution's official seal is pressed upon it. The delegator has read and confirmed all of the above, and agrees to its terms.<br/><br/>(The delegator's signature has been erased.)<br/>",
@@ -14452,7 +14452,7 @@
     },
     "1005543": {
       "description": "Record No. 277<br/>[Full Delegation of Authority Over Protected Child]<br/><br/>This document hereby delegates in full all authority over the upbringing and care of the protected child, Elmer, to the Demeniss Orphanage,<br/>and sets out clearly where the attendant responsibilities lie.<br/><br/>The delegator surrenders all actual rights over the child to the receiving institution. The child shall be managed under the institution's own regulations, and the delegator solemnly pledges to make no interference whatsoever.<br/><br/>This document takes effect the instant the institution's official seal is pressed upon it. The delegator has read and confirmed all of the above, and agrees to its terms.<br/><br/>Delegator - Edna",
-      "descriptionKo": "기록번호 : 제 277호<br/>[ 보호아동에 관한 전권 위임 확약서 ]<br/>본 문서는 보호 아동 '엘머'의 양육 및 관리에 관한 모든 권한을 '데메니스 고아원'에 전적으로 위임하고, 이에 수반되는 책임 소재를 명확히 함을 목적으로 한다.<br/><br/>대상 아동에 대한 실질적인 권리를 수탁 기관에 전적으로 위임하며 기관의 내부 규정하에 대상 아동을 관리하고 위탁자는 이에 대한 어떠한 간섭도 하지 않을 것임을 서약한다.<br/><br/>본 문서의 효력은 기관의 직인이 날인되는 즉시 발생한다.<br/><br/>위탁자는 위 내용을 모두 확인하였으며 동의한다.<br/>위탁자 - 에드나"
+      "descriptionKo": "기록번호 : 제277호<br/>[ 보호아동에 관한 전권 위임 확약서 ]<br/>본 문서는 보호 아동 '엘머'의 양육 및 관리에 관한 모든 권한을 '데메니스 고아원'에 전적으로 위임하고, 이에 수반되는 책임 소재를 명확히 함을 목적으로 한다.<br/><br/>대상 아동에 대한 실질적인 권리를 수탁 기관에 전적으로 위임하며 기관의 내부 규정하에 대상 아동을 관리하고 위탁자는 이에 대한 어떠한 간섭도 하지 않을 것임을 서약한다.<br/><br/>본 문서의 효력은 기관의 직인이 날인되는 즉시 발생한다.<br/><br/>위탁자는 위 내용을 모두 확인하였으며 동의한다.<br/>위탁자 - 에드나"
     },
     "1005828": {
       "description": "A blindfold worn by the blind crow brothers.<br/>Made from the torn, coarse hemp once worn by monks. Inside is a writing in Draven's hand. Unaware that he was the very one who blinded them, the brothers left the monastery, revering him as their guide.",
@@ -14460,11 +14460,11 @@
     },
     "1004882": {
       "description": "Dear Gregor,<br/><br/>A rare treasure has lately come into my hands. But a treasure, as they say, only shines once it finds a master who knows its worth and gives it the dignity it deserves.<br/><br/>The moment I saw these pieces, I knew you alone could bring out the true value of this treasure. I am certain it will be delighted, as though it had finally found its proper home in your hands.<br/><br/>I hope this small token of my esteem brings a little joy to your days.<br/>I worry that the lowly servants who carry such goods may let greed get the better of them and show you some disrespect. So I have included a painting of the object being sent.<br/><br/>Should what reaches you differ from the painting in the slightest, or arrive damaged, I beg you to tell me at once. I will have the wretch dragged in and whipped, and that insolence beaten out of him.",
-      "descriptionKo": "친애하는 그레고르님께.<br/><br/>최근 수중에 진귀한 물건이 들어오게 됐습니다. 하지만 물건이라는 것은, 본디 그 가치를 온전히 알아보고 품격을 더해줄 주인을 만나야만 비로소 빛을 발하는 법이지요.<br/>이 물건들을 마주하는 순간, 그레고르님이야 말로 이 보물의 진가를 완성해 줄 유일한 분이라는 확신이 들었습니다.<br/>이 물건 또한 그레고르님 손안에서 비로소 제 자리를 찾은 양 기뻐할 것이라 믿어 의심치 않습니다.<br/>저의 이 작은 성의가 그레고르님의 일상에 작은 기쁨이 되기를 바랍니다.<br/>물건을 조달하는 미천한 하인 놈들이 사리사욕을 채우느라 결례를 범할지 우려되어, 전달해 드리는 물건의 형상을 그린 그림을 그려 넣었습니다.<br/>만약 전달받은 물건이 그림과 조금이라도 다르거나 훼손되어 있다면, 지체 없이 그놈을 잡아다 매질하여 불손한 버릇을 뿌리 뽑아 놓을 테니 꼭 제게 말씀 부탁드립니다."
+      "descriptionKo": "친애하는 그레고르님께.<br/><br/>최근 수중에 진귀한 물건이 들어오게 됐습니다. 하지만 물건이라는 것은, 본디 그 가치를 온전히 알아보고 품격을 더해줄 주인을 만나야만 비로소 빛을 발하는 법이지요.<br/>이 물건들을 마주하는 순간, 그레고르님이야말로 이 보물의 진가를 완성해 줄 유일한 분이라는 확신이 들었습니다.<br/>이 물건 또한 그레고르님 손안에서 비로소 제 자리를 찾은 양 기뻐할 것이라 믿어 의심치 않습니다.<br/>저의 이 작은 성의가 그레고르님의 일상에 작은 기쁨이 되기를 바랍니다.<br/>물건을 조달하는 미천한 하인 놈들이 사리사욕을 채우느라 결례를 범할지 우려되어, 전달해 드리는 물건의 형상을 그림으로 그려 넣었습니다.<br/>만약 전달받은 물건이 그림과 조금이라도 다르거나 훼손되어 있다면, 지체 없이 그놈을 잡아다 매질하여 불손한 버릇을 뿌리 뽑아 놓을 테니 꼭 제게 말씀 부탁드립니다."
     },
     "1004883": {
       "description": "Dear Gregor,<br/><br/>I trust the small token I sent before reached you safely. I hope it brought you a little joy. I write because my son has just come home from the eastern continent, and he has brought back a truly rare decorative stone.<br/>He tells me that the moment he found it, you came to mind first, for he admires you greatly. <br/><br/>I hear you have taken a keen interest in the East of late. He was sure you would be delighted with it, and he pressed me earnestly to see it delivered. So here it is. They say this stone has carried a mystical energy since ancient days. Simply keeping it by your side is said to restore your stamina and bring good fortune.<br/><br/>No one wishes you better health than I do, and I have no doubt this stone's power will keep you hale and at peace for years to come. The few humble goods enclosed with it are nothing grand, but it would be a great honor if you would accept them as a gift from my son and myself.<br/><br/>I look forward to calling on you in person before long.",
-      "descriptionKo": "존경하는 그레고르님께.<br/><br/>지난번 보내드린 제 작은 정성은 무사히 그레고르님의 손에 닿았는지요. 부디 소소한 기쁨이 되었기를 바라고 있습니다.<br/>이번에 제 아들놈이 동방 대륙으로 여행을 마치고 돌아오면서 아주 진귀한 수석 하나를 공수해 왔기에 서신을 올립니다.<br/>아들놈 말로는 그 수석을 발견하는 순간, 평소 그토록 흠모하며 따르는 그레고르님 생각이 가장 먼저 났다고 하더군요. 최근 동방에 큰 관심을 보이고 계신다고 들었습니다. 이 수석을 보신다면 틀림없이 크게 기뻐하실 것이라며 꼭 전달해 달라고 신신당부하기에 이렇게 보내게 되었습니다.<br/>이 수석에는 예로부터 영험한 기운이 서려 있어, 곁에 두는 것만으로도 주인의 기력을 보하고 행운을 불러온다고 전해집니다.<br/>평소 그레고르님의 안녕을 누구보다 바라는 저로서는, 이 돌의 영험함이 그레고르님의 영원한 건강과 평안을 지켜주리라 믿어 의심치 않습니다.<br/>함께 보내는 몇 가지 소소한 물품들은 대단한 것은 아니 오나, 제 아들과 저의 정성이라 여기고 받아주신다면 더할 나위 없는 영광이겠습니다.<br/>조만간 직접 뵙고 인사를 올릴 날을 고대하겠습니다."
+      "descriptionKo": "존경하는 그레고르님께.<br/><br/>지난번 보내드린 제 작은 정성은 무사히 그레고르님의 손에 닿았는지요. 부디 소소한 기쁨이 되었기를 바라고 있습니다.<br/>이번에 제 아들놈이 동방 대륙으로 여행을 마치고 돌아오면서 아주 진귀한 수석 하나를 공수해 왔기에 서신을 올립니다.<br/>아들놈 말로는 그 수석을 발견하는 순간, 평소 그토록 흠모하며 따르는 그레고르님 생각이 가장 먼저 났다고 하더군요. 최근 동방에 큰 관심을 보이고 계신다고 들었습니다. 이 수석을 보신다면 틀림없이 크게 기뻐하실 것이라며 꼭 전달해 달라고 신신당부하기에 이렇게 보내게 되었습니다.<br/>이 수석에는 예로부터 영험한 기운이 서려 있어, 곁에 두는 것만으로도 주인의 기력을 보하고 행운을 불러온다고 전해집니다.<br/>평소 그레고르님의 안녕을 누구보다 바라는 저로서는, 이 돌의 영험함이 그레고르님의 영원한 건강과 평안을 지켜주리라 믿어 의심치 않습니다.<br/>함께 보내는 몇 가지 소소한 물품들은 대단한 것은 아니오나, 제 아들과 저의 정성이라 여기고 받아주신다면 더할 나위 없는 영광이겠습니다.<br/>조만간 직접 뵙고 인사를 올릴 날을 고대하겠습니다."
     },
     "1004885": {
       "description": "True strength is no blade, sharp or blunt.<br/>It springs from a kind heart that never changes.<br/><br/>Only those who have sharpened their hearts on the grindstone of hardship, through the storms of the crucible, can hold the power to shake the world and keep their eyes open and their ears clear.<br/><br/>A heart must be good to hold such power without abusing it,<br/>and only then can the world's troubled order be mended.<br/>So let all who seek strength kindle the lantern of mercy within,<br/>and stand firm against the darkness outside.",
@@ -14508,7 +14508,7 @@
     },
     "1004933": {
       "description": "Carve the kingdom's glory upon the edge of your blade!<br/><br/>We call upon brave warriors to defend the kingdom's pride and share in immortal honor.<br/><br/>Do not hesitate to enlist if you're a capable youth with a fiery heart and unyielding resolve.<br/><br/>Your service to the kingdom will be rewarded with the highest honors.",
-      "descriptionKo": "그대의 검 끝에 왕국의 영광을 새겨라!<br/><br/>왕국의 긍지를 수호하고 불멸의 명예를 함께할 용맹한 전사들을 소집한다.<br/><br/>뜨거운 심장과 굽히지 않는 기개를 가진<br/>신체 건강한 젊은이들이여.<br/>주저 말고 지원하라.<br/><br/>왕국을 위한 그대의 헌신은 최고의 예우로 보답할 것이다."
+      "descriptionKo": "그대의 검 끝에 왕국의 영광을 새겨라!<br/><br/>왕국의 긍지를 수호하고 불멸의 명예를 함께할 용맹한 전사들을 소집한다.<br/><br/>뜨거운 심장과 굽히지 않는 기개를 가진<br/>신체 건강한 젊은이들이여.<br/>주저 말고 지원하라.<br/><br/>왕국을 위한 그대의 헌신에 최고의 예우로 보답할 것이다."
     },
     "1004943": {
       "description": "A record of investigations into the principal figures of Demeniss, compiled by Azerian through the \"little birds.\"<br/>It documents the power struggle centered on Caliburn and Bastier, along with leads pointing to a conspiracy cast over the entire kingdom.",
@@ -14688,7 +14688,7 @@
     },
     "1005070": {
       "description": "A small wooden token carved in the shape of a Greymane. Its shattered state hints at the tragedy this token must have endured. The crudely stitched threads reveal the pathetic traces of one clinging to an irreversible past.",
-      "descriptionKo": "회색갈기의 형상이 새겨진 작은 목패.<br/>무참히 깨진 상태는 이 인장이 겪었을 비극을 짐작게 한다. 얼기설기 덧대진 실은, 되돌릴 수 없는 과거에 매달린 자의 비참한 흔적이 보인다."
+      "descriptionKo": "회색갈기의 형상이 새겨진 작은 목패.<br/>무참히 깨진 상태는 이 인장이 겪었을 비극을 짐작게 한다. 얼기설기 덧대진 실에서는, 되돌릴 수 없는 과거에 매달린 자의 비참한 흔적이 보인다."
     },
     "1004944": {
       "description": "A journal in which Goyen records the failings of a man who pursued nothing but power, and the Keepsake he undertook after losing everything.<br/>Reflecting on the choices of his past, it documents his Enlightenment: that one must walk the path one believes to be right, to the very end.",
@@ -14703,8 +14703,8 @@
       "descriptionKo": "에르난드의 한 현상수배서 앞에 모여 있는 사람들을 보았다.<br/>현상수배서를 보며 모두 걱정하고 있다."
     },
     "1001251": {
-      "description": "The Church of Solumena forbids miracles and fortune by doctrine, yet Saint Senia performed the first miracle, carving a path along the cliffs for those pursued by unbelievers. Those who climbed the cliffs by that path laid the foundation for what is now the village of Senia. Now, any who hope for a miracle make pilgrimage here, to pray fervently before the Relic of Senia.",
-      "descriptionKo": "솔루메나 교는 본래 기적이나 요행을 금기시한다.<br/>하지만, 세니아 성인은 불신자에게 쫓기던 이들을 위해 낭떠러지에 길을 내는 첫 기적을 베풀었고, 그 길을 따라 절벽 위로 오른 자들이 터를 닦아 오늘날의 세니아 마을을 일구었다. 이후 기적 같은 일이 일어나기를 바라는 사람들은 세니아의 성물 앞에서 간절히 기도하기 위해 반드시 이곳을 찾는다고 한다."
+      "description": "The Solumena faith originally forbids miracles and the concept of luck. But Saint Senia performed the first miracle, carving a path into a cliff for those chased by unbelievers, and those who climbed the cliff along that path laid the foundation of what Senia is today. Since then, people hoping for something miraculous are said to always come here to pray earnestly before the Reliquary of Saint Senia.",
+      "descriptionKo": "솔루메나교는 본래 기적이나 요행을 금기시한다.<br/>하지만, 세니아 성인은 불신자에게 쫓기던 이들을 위해 낭떠러지에 길을 내는 첫 기적을 베풀었고, 그 길을 따라 절벽 위로 오른 자들이 터를 닦아 오늘날의 세니아 마을을 일구었다. 이후 기적 같은 일이 일어나기를 바라는 사람들은 세니아의 성물 앞에서 간절히 기도하기 위해 반드시 이곳을 찾는다고 한다."
     },
     "1000163": {
       "description": "A shai seeks your help.<br/>A shai, seeing you chased out of Pororin time and again, promises to help you enter the town if you lend her your aid.",
@@ -14720,11 +14720,11 @@
     },
     "1000717": {
       "description": "The Radiant Flowers of Mystic Falls<br/><br/>Long ago, a child wandering the deep woods stumbled and fell from the heights. Their mother, consumed by a mother's grief, knelt at the edge and wept until her tears became the longest waterfall the continent has ever known.<br/><br/>To spare others her fate, she called forth flowers that glow with the silver light of her sorrow, ensuring that no soul shall lose their way in the black of night ever again.",
-      "descriptionKo": "빛이 나는 꽃이 자라는 신비한 생명 폭포<br/><br/>한 아이가 숲에서 길을 잃고 헤매다가 발을 잘못 디뎌 절벽 아래로 떨어졌다.<br/>아이를 잃은 엄마는 슬픔으로 그 절벽에서 떠나지 않고 눈물을 흘렸다고 한다.<br/>그 눈물은 마르지 않고 오랫동안 흘러,<br/>신께서는 그녀의 눈물을 세상에서 가장 긴 폭포로 만들었다고 한다.<br/>그녀는 밤에도 길을 잃은 이들이 없게 하려고<br/>자신의 눈물로 반짝이는 꽃을 피웠다고 한다."
+      "descriptionKo": "빛이 나는 꽃이 자라는 신비한 생명 폭포<br/><br/>한 아이가 숲에서 길을 잃고 헤매다가 발을 잘못 디뎌 절벽 아래로 떨어졌다.<br/>아이를 잃은 엄마는 슬픔으로 그 절벽에서 떠나지 않고 눈물을 흘렸다고 한다.<br/>그 눈물은 마르지 않고 오랫동안 흘러,<br/>신께서는 그녀의 눈물을 세상에서 가장 긴 폭포로 만드셨다고 한다.<br/>그녀는 밤에도 길을 잃은 이들이 없게 하려고<br/>자신의 눈물로 반짝이는 꽃을 피웠다고 한다."
     },
     "1000718": {
       "description": "Where Crimson Flowers Bloom<br/><br/>One of our ancestors lamented for the relentless spread of the Crimson Desert. He fought to hold back the shifting sands, but the task was beyond any mortal man.<br/><br/>In the end, he gave his own body to the earth to nourish the tree of life, watering its roots with his very blood. To this day, the trees there still shed leaves of deep crimson in his memory.",
-      "descriptionKo": "붉은 꽃이 피는 곳<br/><br/>우리의 선조 중 한 분은 붉은 사막이 점점 넓어지는 것을 괴로워했다.<br/>사막을 막아보려 했으나, 쉽지 않았다.<br/>그는 결국 자신의 육신을 거름 삼아, 생명의 나무를 피우고, 자신의 피로 물을 흐르게 했다고 한다.<br/>주변은 점점 나무가 자라게 되었지만,<br/>그곳에선 지금도 붉은 잎이 흩날린다고 한다."
+      "descriptionKo": "붉은 꽃이 피는 곳<br/><br/>우리의 선조 중 한 분은 붉은 사막이 점점 넓어지는 것을 괴로워했다.<br/>사막을 막아보려 했으나, 쉽지 않았다.<br/>그는 결국 자신의 육신을 거름 삼아, 생명의 나무를 피우고, 자신의 피로 물을 흐르게 했다고 한다.<br/>주변에는 점점 나무가 자라게 되었지만,<br/>그곳에선 지금도 붉은 잎이 흩날린다고 한다."
     },
     "1000722": {
       "description": "Wyvern Nests of the Cliffs<br/><br/>A kingdom once stood carved into the side of the mountains, a natural fortress hidden in the peaks. Its prince fell in love with a mysterious woman, yet when the time came for her to give him an heir, she brought forth an egg. Disgusted by the sight of it, the prince smashed the shell to pieces.<br/><br/>The woman's screams of grief became a curse that rotted the land, calling down great wyverns that lay the kingdom to ruin. To this day, the winged beasts tolerate no human presence near their heights.",
@@ -14900,7 +14900,7 @@
     },
     "1004929": {
       "description": "So long as he keeps his eye on me, I can never do as I wish.<br/><br/>The knowledge he gave me was fine indeed, but... obstacles must be cleared away. Still, with so many people loyal to him, he won't be easily removed. I'll need a plan.<br/><br/>- Folk are taken and sold as slaves all the time... and slavers come and go. Why not make use of them?<br/>- Brand him the head of a slaving ring? No, people won't swallow that easily.<br/>- First, I'll forge a false ledger and put forward proof that he trades in slaves.<br/>- Then I'll rouse the crowd to bring him down.<br/>- Without him to rally around, they'll be simple to overpower. Then I'll hand the lot over to the real slavers.<br/>- If they can carry off that many, the slavers will be well pleased.<br/>- And when it's all done, I'll burn the building to the ground and leave no evidence behind.<br/>",
-      "descriptionKo": "스승이 나를 감시하는 한, 나는 내 뜻을 마음대로 펼칠 수 없다.<br/><br/>그가 내게 준 지식은 훌륭했지만... 방해물은 제거해야 한다.<br/><br/>하지만 스승을 따르는 사람들이 있는 한, 스승을 제거하기는 쉽지 않을 것이다. 계획을 세워야겠다.<br/><br/>- 사람들을 납치해서 노예로 파는 일도 많고... 노예상들도 오가는데 그들을 이용한다면?<br/>- 스승을 노예상의 우두머리로 몰아넣는다? 사람들은 쉽게 믿지 않겠지.<br/>- 먼저 가짜 장부를 만들고 스승이 노예를 거래하는 것처럼 증거를 들이밀어야겠다.<br/>- 이후 사람들을 선동하여 스승을 없애야겠다.<br/>- 스승이라는 구심점을 잃은 사람들을 제압하기 쉽겠지. 그럼 그곳의 사람들은 진짜 노예상에게 넘겨야겠다.<br/>- 그 많은 사람을 데리고 갈 수 있다면, 노예상도 만족할 것이다.<br/>- 모든 것이 끝난 후에는 건물에 불을 질러 모든 증거를 없애야겠다."
+      "descriptionKo": "스승이 나를 감시하는 한, 나는 내 뜻을 마음대로 펼칠 수 없다.<br/><br/>그가 내게 준 지식은 훌륭했지만... 방해물은 제거해야 한다.<br/><br/>하지만 스승을 따르는 사람들이 있는 한, 스승을 제거하기는 쉽지 않을 것이다. 계획을 세워야겠다.<br/><br/>- 사람들을 납치해서 노예로 파는 일도 많고... 노예상들도 오가는데 그들을 이용한다면?<br/>- 스승을 노예상의 우두머리로 몰아간다? 사람들은 쉽게 믿지 않겠지.<br/>- 먼저 가짜 장부를 만들고 스승이 노예를 거래하는 것처럼 증거를 들이밀어야겠다.<br/>- 이후 사람들을 선동하여 스승을 없애야겠다.<br/>- 스승이라는 구심점을 잃은 사람들을 제압하기 쉽겠지. 그럼 그곳의 사람들은 진짜 노예상에게 넘겨야겠다.<br/>- 그 많은 사람을 데리고 갈 수 있다면, 노예상도 만족할 것이다.<br/>- 모든 것이 끝난 후에는 건물에 불을 질러 모든 증거를 없애야겠다."
     },
     "1004966": {
       "description": "A Journal in which Cecilek's Teacher recorded the events that transpired in the Church basement.<br/>It documents the process by which distrust and conflict spread among the Protected Slaves, ultimately escalating into catastrophe.",
@@ -14940,7 +14940,7 @@
     },
     "1004937": {
       "description": "Please find my son.<br/><br/><br/>He has a slightly large, distinct nose and short brown hair.<br/>He left wearing red plaid clothing.<br/>He was last witnessed standing with a group of hunters.<br/>He is our precious only son. We will give everything we have to whoever finds him.<br/><br/><br/>Please help us.",
-      "descriptionKo": "아들을 찾아주세요.<br/><br/><br/>코가 약간 크고 특이하며, 짧은 갈색 머리입니다.<br/>붉은색 격자무늬 옷을 입고 나갔습니다.<br/>웬 사냥꾼 무리와 함께 서 있었다는 목격이 마지막입니다.<br/>어렵게 얻은 외아들입니다. 아이를 찾아주시는 분께는 저희가 가진 모든 것을 드리겠습니다. <br/><br/><br/>제발 도와주십시오."
+      "descriptionKo": "아들을 찾아주세요.<br/><br/><br/>코가 약간 크고 특이하며, 머리는 짧고 갈색입니다.<br/>붉은색 격자무늬 옷을 입고 나갔습니다.<br/>웬 사냥꾼 무리와 함께 서 있었다는 목격이 마지막입니다.<br/>어렵게 얻은 외아들입니다. 아이를 찾아주시는 분께는 저희가 가진 모든 것을 드리겠습니다. <br/><br/><br/>제발 도와주십시오."
     },
     "1004938": {
       "description": "Have you seen this child?<br/><br/><br/>She has wavy blonde hair<br/>and green eyes.<br/><br/>This child is everything to us.<br/>After she went missing, her mother collapsed from shock<br/>and hasn't been able to get out of bed since.<br/><br/>If anyone has seen her,<br/>please contact Nicholas in the village.",
@@ -15067,8 +15067,8 @@
       "descriptionKo": "세금 납부 여부와 징수 대상 재산을 정리한 대장이다.<br/>일부 인물은 막대한 재산을 보유하고도 수금 대상에서 제외된 정황이 기록되어 있다."
     },
     "1004913": {
-      "description": "NOTICE OF ARREARS<br/><br/>We hereby notify those who have failed to pay the taxes and levies owed to the Kingdom.<br/><br/>Overdue taxes must be paid in full. Those who fail to comply will face severe legal penalties, including the seizure of their property and the repossession of their land as listed below.<br/><br/>Arthur Sterling  <br/>Farmland, 12 farming tools, 1 sack of seed grain, and 1 cooking pot  <br/>— Deemed unable to pay<br/><br/>Cedric Montague  <br/>1 cart, 2 mules, 6 axes and farming tools<br/>— Deemed unable to pay<br/><br/>Galahad Kensington  <br/>All street-stall goods, 3 sacks of flour, 2 pairs of leather boots, and 1 bolt of silk  <br/>— Deemed unable to pay",
-      "descriptionKo": "[데메니스 왕국 체납 공고]<br/><br/>본 영지의 세금과 부과금을 미납한 자들에게 엄히 공고한다.<br/><br/>체납자는 기한 내 밀린 세금을 전액 납부하라. 이를 이행하지 않을 시 재산 압류 및 토지 회수 등 법에 따른 강력한 처분을 집행할 것이다.<br/><br/>아서 스털링<br/><br/>소유 농지, 농기구 12개, 씨종자 1포대, 요리솥 1개.<br/>- 체납 능력 없음<br/><br/>세드릭 몬태큐<br/><br/>수레 1대, 노새 2두, 도끼 및 농기구  6개<br/>- 체납 능력 없음<br/><br/>갤러해드 켄싱턴<br/><br/>노점 가판대 일체, 밀가루 3포대,  가죽 장화 2켤레. 비단 1필.<br/>- 체납 능력 없음"
+      "description": "NOTICE OF ARREARS TO DEMENISS<br/><br/>We hereby notify those who have failed to pay the taxes and levies owed to the Kingdom.<br/><br/>Overdue taxes must be paid in full. Those who fail to comply will face severe legal penalties, including the seizure of their property and the repossession of their land as listed below.<br/><br/>Arthur Sterling  <br/>Farmland, 12 farming tools, 1 sack of seed grain, and 1 cooking pot  <br/>— Deemed unable to pay<br/><br/>Cedric Montague  <br/>1 cart, 2 mules, 6 axes and farming tools<br/>— Deemed unable to pay<br/><br/>Galahad Kensington  <br/>All street-stall goods, 3 sacks of flour, 2 pairs of leather boots, and 1 bolt of silk  <br/>— Deemed unable to pay",
+      "descriptionKo": "[데메니스 왕국 체납 공고]<br/><br/>본 영지의 세금과 부과금을 미납한 자들에게 엄히 공고한다.<br/><br/>체납자는 기한 내 밀린 세금을 전액 납부하라. 이를 이행하지 않을 시 재산 압류 및 토지 회수 등 법에 따른 강력한 처분을 집행할 것이다.<br/><br/>아서 스털링<br/><br/>소유 농지, 농기구 12개, 씨종자 1포대, 요리솥 1개.<br/>- 납부 능력 없음<br/><br/>세드릭 몬태큐<br/><br/>수레 1대, 노새 2두, 도끼 및 농기구  6개<br/>- 납부 능력 없음<br/><br/>갤러해드 켄싱턴<br/><br/>노점 가판대 일체, 밀가루 3포대,  가죽 장화 2켤레. 비단 1필.<br/>- 납부 능력 없음"
     },
     "1004916": {
       "description": "Nostramo<br/>- Of the Cathedral of Demeniss<br/>- Seen at Antumbra secret meetings<br/>- Excommunicated<br/><br/>Konrad<br/>- Of the Church of Hernand<br/>- Known to have met with an Antumbra priest<br/>- Excommunicated<br/><br/>Olympia<br/>- Of the Church of Calphade<br/>- Her family says she bears an Antumbra tattoo<br/>- Under investigation<br/><br/>Magnus<br/>- Of the Church of Senia<br/>- Suspected of stealing church funds to aid Antumbra<br/>- Under investigation<br/>",
@@ -15099,8 +15099,8 @@
       "descriptionKo": "이 종의 표면이 단 하나의 빈틈도 없이 죽음의 흔적으로 메워지는 날, 바스티어님의 위대한 미소는 비로소 완성되리라."
     },
     "5541": {
-      "description": "A secret letter from Demeniss.<br/>Found Caliburn's orders to send the Flying Fortress Orbian to the Musket military base. His true aim in contacting the Delesyian alliance was clear, he wanted the flying fortress. At last, Caliburn has bared his claws, plotting a gruesome slaughter in the name of creating a perfect world.",
-      "descriptionKo": "데메니스에서 온 밀서.<br/>구름성 오르비안을 머스킷 군사지역으로 보내라는 칼리번의 지령서를 찾았다. 델레시아의 조력자에게 연락하라던 칼리번의 목적은 구름성 오르비안을 가져오는 것이 분명했다. 완전한 세상을 만들겠다며 끔찍한 살육을 계획하고 있던 칼리번이 드디어 발톱을 드러냈다."
+      "description": "A secret letter from Demeniss. It contains Caliburn's orders to send the cloud castle Orbian to the Musket Military Base. His instruction to contact an ally in Delesyia makes his goal of seizing Orbian clear. Caliburn, who has been plotting terrible slaughter to create a perfect world, has finally shown his claws.",
+      "descriptionKo": "데메니스에서 온 밀서.<br/>구름성 오르비안을 머스킷 군사지역으로 보내라는 칼리번의 지령서를 찾았다. 델레시아의 조력자에게 연락하라던 칼리번의 목적은 구름성 오르비안을 가져오는 것임이 분명했다. 완전한 세상을 만들겠다며 끔찍한 살육을 계획하고 있던 칼리번이 드디어 발톱을 드러냈다."
     },
     "1005096": {
       "description": "An observation journal written by Balthazar regarding the hatching of a wyvern in which Balthazar's obsession with the wyvern is evident.",
@@ -15112,7 +15112,7 @@
     },
     "1004886": {
       "description": "This prototype weapon has been named the Storm Crusher.<br/><br/>Its defining feature is its gun ports, which face in every direction. By creating a 360-degree field of fire, it was designed specifically for close-quarters combat.<br/><br/>At the client's request, we adopted a drive system optimized to cross rocky, uneven regions. To allow free movement across such regions and to guard against destructive sabotage, the power system was placed on the upper section.<br/><br/>The current design costs far too much to craft. If parts miniaturization lowers its height in the future, crafting costs will fall and mass production will become possible.",
-      "descriptionKo": "이번 시제품 무기는 '비뢰전차'로 명명했다.<br/><br/>이 전차의 특징은 전 방향을 향하도록 설치된 포문이다. 360도로 화망을 구축하여 백병전에 특화된 목적으로 고안한 것이다.<br/>의뢰자의 요구에 따라 암석이 많은 불규칙한 지형도 돌파할 수 있도록 최적화된 기동 방식을 채택했다. 또한, 해당 지형에서 자유로운 움직임을 확보하고, 파괴 공작 방지를 위해 동력계를 상단부에 배치했다.<br/><br/>현재 설계는 제작비가 과다한 상태이다. 향후 부품 소형화로 높이를 낮춘다면 제작비를 절감해 대량 양산이 가능할 것이다."
+      "descriptionKo": "이번 시제품 무기는 '비뢰전차'로 명명했다.<br/><br/>이 전차의 특징은 전 방향을 향하도록 설치된 포문이다. 360도로 화망을 구축하여 백병전에 특화되도록 고안한 것이다.<br/>의뢰자의 요구에 따라 암석이 많은 불규칙한 지형도 돌파할 수 있도록 최적화된 기동 방식을 채택했다. 또한, 해당 지형에서 자유로운 움직임을 확보하고, 파괴 공작 방지를 위해 동력계를 상단부에 배치했다.<br/><br/>현재 설계는 제작비가 과다한 상태이다. 향후 부품 소형화로 높이를 낮춘다면 제작비를 절감해 대량 양산이 가능할 것이다."
     },
     "1005682": {
       "description": "Same section's blown again. Nearly got myself killed patching it up.<br/>Any way you slice it, this tank was botched from the start.<br/>Every decent part's either sitting pretty in Delesyia or been pinched by those Black Bear dogs.",
@@ -15139,12 +15139,12 @@
       "descriptionKo": "이번 발명품인 '생체캡슐'은 인간 체내의 생명력을 추출하여 연산 장치로 변환시켜 실험실의 에너지를 제공하는 혁신적인 기기다.<br/><br/>비록 초기 설계처럼 모든 에너지원을 대체하는 기적은 일어나지 않았으나, 현재의 기능을 조금만 더 개량한다면 에너지 효율 문제를 해결하는 데 큰 역할을 할 수 있을 것이다.<br/><br/>그렇다면... 이제 인간을 모아야 하나?<br/><br/><br/>- ...미친 짓이군. 대체 어쩌다 이 지경이 된 거지."
     },
     "1005694": {
-      "description": "Sebastian's journal concerning the iron gatekeeper guarding the entrance to Marni's old Research Institute.<br/>It attacks intruders with heavy Armor and an immense cannon port, suggesting the possibility that something lies concealed within the Research Institute.",
-      "descriptionKo": "마르니의 옛 연구소 입구를 지키는 쇠 문지기에 관한 세바스찬의 일지다.<br/>두꺼운 갑옷과 거대한 포문으로 침입자를 공격하며, 연구소 내부에 무언가 숨겨져 있을 가능성이 담겨 있다."
+      "description": "Sebastian's journal detailing the iron gatekeeper guarding the entrance to Marni's old lab. Clad in thick armor, it fends off intruders with a massive cannon. The journal's contents suggest something may be hidden inside the lab.",
+      "descriptionKo": "마르니의 옛 연구소 입구를 지키는 쇠 문지기에 관한 세바스찬의 일지다.<br/>두꺼운 갑옷과 거대한 포문으로 침입자를 공격하며, 연구소 내부에 무언가 숨겨져 있을 가능성을 시사하는 내용이 담겨 있다."
     },
     "1005684": {
       "description": "After years of research, I have finally created an automaton capable of mimicking human movement.<br/>Its body is forged from steel instead of flesh, and its actions are guided by commands rather than free will. It can greet strangers, sweep the streets, and carry out duties too perilous for any human.<br/>I do not see it as humanity's successor, but as its companion.<br/><br/>One day, Mechanicus may transport goods through the night as everyone sleeps, delve into airless mines in search of ore, and even save travelers stranded on frozen mountain peaks.<br/>In the wrong hands, however, it could become an instrument of unimaginable suffering.<br/>If possible, I would like to establish at least a basic framework that would allow it to judge right from wrong for itself. But who can define what is right and what is wrong?",
-      "descriptionKo": "오랜 시간에 걸쳐 연구한 끝에 인간의 동작을 모방한 철인을 만들어 냈다.<br/>부드러운 피부 대신 강철 외피를, 유연한 사고 대신 입력된 명령에 따르는 수준이긴 하지만 지나는 이에게 인사를 하거나, 거리를 청소하거나, 사람이 하기엔 위험한 일을 할 수준으로는 충분하다.<br/>이것이 인간의 역할을 대신할 것이라 생각하지는 않는다. 오히려 보완해 주는 쪽이겠지.<br/><br/>앞으로 메카니쿠스는 모두가 잠든 시간에 짐을 나르고, 숨 쉴 수 없는 땅굴에서 광석을 캘 것이며, 설산 정상에서 길 잃은 나그네를 구조할 수도 있을 것이다.<br/><br/>물론, 이를 악용한다면 상상하기도 싫은 끔찍한 일이 벌어지겠지만...<br/>가능하다면 무엇이 옳고 그른지에 대해 스스로 판단할 수 있는 최소한의 기준을 설정해 두고 싶은데, 무엇이 옳고 그른지 누가 정의할 수 있는가?"
+      "descriptionKo": "오랜 시간에 걸쳐 연구한 끝에 인간의 동작을 모방한 철인을 만들어 냈다.<br/>부드러운 피부 대신 강철 외피를 갖추고, 유연하게 사고하는 대신 입력된 명령에 따르는 수준이긴 하지만 지나는 이에게 인사를 하거나, 거리를 청소하거나, 사람이 하기엔 위험한 일을 할 수준으로는 충분하다.<br/>이것이 인간의 역할을 대신할 것이라 생각하지는 않는다. 오히려 보완해 주는 쪽이겠지.<br/><br/>앞으로 메카니쿠스는 모두가 잠든 시간에 짐을 나르고, 숨 쉴 수 없는 땅굴에서 광석을 캘 것이며, 설산 정상에서 길 잃은 나그네를 구조할 수도 있을 것이다.<br/><br/>물론, 이를 악용한다면 상상하기도 싫은 끔찍한 일이 벌어지겠지만...<br/>가능하다면 무엇이 옳고 그른지에 대해 스스로 판단할 수 있는 최소한의 기준을 설정해 두고 싶은데, 무엇이 옳고 그른지 누가 정의할 수 있는가?"
     },
     "1004902": {
       "description": "Wyverns guard their territory along intricate flight paths of their own. At times, dozens take to the sky together. The sight of their vast wings blotting out the sun is truly breathtaking.<br/><br/>I've left fresh carcasses beneath the castle walls at the same hour every day. Now they swoop down to snatch the bait without hesitation, even while I watch.<br/><br/>The fierce roars they gave me at first have faded. Now, all I hear is the rush of wind as they pass. It seems they no longer see me as prey or foe, but as something they can live alongside.<br/><br/>Beautiful.",
@@ -15247,8 +15247,8 @@
       "descriptionKo": "탈영병 사마라를 추적하던 병사들이 남긴 일지다.<br/>잔혹한 학살의 흔적과 추격대가 전멸하기 직전 남긴 마지막 경고가 담겨 있다."
     },
     "1004971": {
-      "description": "A journal left behind by an abducted engineer forced to construct war chariots.<br/>It documents the deliberate concealment of a defect in the Wheel drive axle, which fractures upon impact — a measure taken to prevent the weaponry from being put to malicious use.",
-      "descriptionKo": "납치된 기술자가 강제로 전차를 제작하며 남긴 일지다.<br/>병기가 악용되는 것을 막기 위해 바퀴 구동축에 충격을 받으면 파손되는 결함을 숨겨 둔 사실이 기록되어 있다."
+      "description": "A journal left by a kidnapped engineer who was forced to build tanks. It records that, to keep the weapon from being abused, he secretly built in a flaw: the wheel drive shaft breaks when struck.",
+      "descriptionKo": "납치된 기술자가 강제로 전차를 제작하며 남긴 일지다.<br/>병기가 악용되는 것을 막기 위해 바퀴 구동축이 충격을 받으면 파손되는 결함을 숨겨 둔 사실이 기록되어 있다."
     },
     "1004975": {
       "description": "This is the Chief Priest's journal, documenting the state of the village during the period in which Boars were offered to Rabok.<br/>It records how the residents rose up against the ever-escalating demands for tribute, only to be defeated and left facing certain despair.",
@@ -15267,8 +15267,8 @@
       "descriptionKo": "도적 떼를 몰아낸 뒤 시체 왕이라 불리게 된 거대한 짐승에 관한 이야기다.<br/>끝없는 굶주림으로 도적보다 위험한 존재가 되어 무리를 이끌고 사람들을 공포에 떨게 했다는 내용이 담겨 있다."
     },
     "1001880": {
-      "description": "Ignite the lantern to suppress the power of the blizzard in the surrounding area.<br/>Look for the lantern.",
-      "descriptionKo": "석등에 불을 붙이면 주위에 눈보라의 힘을 억제할 수 있다.<br/>석등을 찾아보도록 하자."
+      "description": "Ignite a lantern to suppress the power of the blizzard in the surrounding area.<br/>Search for a lantern.",
+      "descriptionKo": "석등에 불을 붙이면 주위의 눈보라의 힘을 억제할 수 있다.<br/>석등을 찾아보도록 하자."
     },
     "1003538": {
       "description": "A reinforced layer of glass protects the core within. You can shatter it by driving your sword through it with a Power Stab.",
@@ -15364,11 +15364,11 @@
     },
     "1000388": {
       "description": "A lead left behind by the one who stole the seal of House Serkis.<br/><br/>This place is your eye, gazing down from on high. But remember: the higher you rise, the more you must look below. Don't forget the poor and common folk beneath you.",
-      "descriptionKo": "서키스 가문의 인장을 훔쳐 간 자가 남긴 단서다.<br/><br/>이곳은 당신의 눈이다. 높은 곳에서 바라보는 눈. 하지만 높은 곳으로 올라갈수록 낮은 곳을 바라봐야 한다는 것을 기억해라. 네 밑에 있는 빈부층이나 서민층을 조금 더 살펴봐야 한다는 것을 잊지 마라."
+      "descriptionKo": "서키스 가문의 인장을 훔쳐 간 자가 남긴 단서다.<br/><br/>이곳은 당신의 눈이다. 높은 곳에서 바라보는 눈. 하지만 높은 곳으로 올라갈수록 낮은 곳을 바라봐야 한다는 것을 기억해라. 네 밑에 있는 빈곤층이나 서민층을 조금 더 살펴봐야 한다는 것을 잊지 마라."
     },
     "1000501": {
       "description": "A lead left behind by the one who stole the seal of House Serkis.<br/><br/>Where the light and dark dwell in harmony beneath the laws of the land. Care for more than the glittering folk at your side. Look to the poor and weary left in the shadows, too. And if you'd have true harmony, why not open the nobles' storehouses as well as your own?",
-      "descriptionKo": "서키스 가문의 인장을 훔쳐 간 자가 남긴 단서다.<br/><br/>이곳은 판의 질서 속에서 흑과 백이 어우러지는 곳. 당신 옆의 반짝이는 자들 뿐 아니라 어둠 속에 가난하고 힘든 자들도 함께 보살펴야 해. 서로 조화를 이룰 수 있도록 당신뿐 아니라 귀족들의 창고들을 다 여는 것이 어떠한가."
+      "descriptionKo": "서키스 가문의 인장을 훔쳐 간 자가 남긴 단서다.<br/><br/>이곳은 판의 질서 속에서 흑과 백이 어우러지는 곳. 당신 옆의 반짝이는 자들뿐 아니라 어둠 속에 가난하고 힘든 자들도 함께 보살펴야 해. 서로 조화를 이룰 수 있도록 당신뿐 아니라 귀족들의 창고들을 다 여는 것이 어떠한가."
     },
     "1000532": {
       "description": "A lead left behind by the one who stole the seal of House Serkis.<br/><br/>A place where time stands still, and light is shared only beneath the sun. You already possess great wealth, but you did not earn it. It was left to you by your ancestors, riches frozen in time. Wealth shines brightest when it's put to use. Set those riches in motion again.",
@@ -15524,7 +15524,7 @@
     },
     "1001101": {
       "description": "WANTED: A STRONG BACK AND A STEADY PICKAXE<br/><br/>The forge is still burning, but the ore's run out.<br/><br/>A few days ago, word went round that someone spotted something glinting in the rockface below the cliffs outside town. Could be worthless. Could be exactly what I need.<br/><br/>If you've got the arms for it and know which end of a pickaxe to swing, come find me at the Hernand smithy. I'll explain the rest and lend you the tools.<br/><br/>— Rhett, Hernand Equipment Vendor",
-      "descriptionKo": "곡괭이질을 잘하는 분을 찾습니다.<br/><br/>대장간 불은 아직 뜨겁지만, 망치 아래 놓을 좋은 광석이 바닥났습니다.<br/>며칠 전, 마을 밖 절벽 아래 바위틈에서 번쩍이는 덩어리를 봤다는 말이 돌았습니다.<br/><br/>팔에 힘이 있고 곡괭이를 다룰 줄 아는 분을 찾고 있습니다.<br/>자신이 있으신 분은 에르난드 대장간 앞으로 찾아오시면 자세한 설명과 곡괭이를 나눠 드리겠습니다.<br/><br/>- 에르난드 장비 상인 레트"
+      "descriptionKo": "곡괭이질을 잘하는 분을 찾습니다.<br/><br/>대장간 불은 아직 뜨겁지만, 망치 아래 놓을 좋은 광석이 바닥났습니다.<br/>며칠 전, 마을 밖 절벽 아래 바위틈에서 번쩍이는 덩어리를 봤다는 말이 돌았습니다.<br/><br/>팔에 힘이 있고 곡괭이를 다룰 줄 아는 분을 찾고 있습니다.<br/>자신이 있으신 분은 에르난드 대장간 앞으로 찾아오시면 자세히 설명해 드리고 곡괭이를 나눠 드리겠습니다.<br/><br/>- 에르난드 장비 상인 레트"
     },
     "1003137": {
       "description": "IN SEARCH OF GRAIN JARS<br/><br/>My stock is growing faster than I've got vessels to hold it, and I've heard there's a potter in a village nearby who turns out good work.<br/><br/>If anyone's travels take them that way, I'd be grateful if they could bring me back one. If it's of good make, I'll pay a fair purse.<br/><br/>— Delkin, Hernand Grocer",
@@ -15675,8 +15675,8 @@
       "descriptionKo": "신선한 과일을 구해 주실 분을 찾습니다.<br/><br/>특별한 날을 준비하려고 합니다.<br/>달콤하고 상큼하며, 모양도 예쁜 과일이 필요합니다.<br/>요즘 날씨 덕분에 근처 과일들이 싱싱하고 맛있게 익었다고 합니다.<br/>과일을 구해 주시면, 정성껏 마련한 답례를 드리겠습니다.<br/><br/>— 데메니스 성 푸줏간 마리아나"
     },
     "1001219": {
-      "description": "COURIER NEEDED FOR FRESH PRODUCE<br/><br/>There are several deliveries of fruit and vegetables that need to go out to my regulars. Freshness is the pride of my stall, so I need someone swift on their feet to make the rounds before the produce wilts.<br/><br/>The loads are light, so anyone is welcome to apply. If you can move quickly, come see me at the Demeniss grocery stall and I will give you the details.<br/><br/>— Palgar, Demeniss Grocer",
-      "descriptionKo": "발이 빠른 분을 찾습니다.<br/><br/>전해드려야 할 과일과 채소가 있습니다.<br/>저희 가게는 신선함을 중점으로 중요하게 생각하는 만큼 발 빠른 분이 필요합니다.<br/>과일과 채소는 무겁지 않아, 어렵지 않을 것입니다.<br/><br/>자세한 내용은 직접 찾아오시면 말씀드리겠습니다.<br/><br/>— 데메니스 성 식료품 상인 팔가"
+      "description": "COURIER NEEDED FOR FRESH PRODUCE<br/><br/>There are several deliveries of fruit and vegetables that need to go out to my regulars. Freshness is the pride of my stall, so I need someone swift on their feet to make the rounds before the produce wilts.<br/><br/>The loads are light, so anyone is welcome to apply. If you can move quickly, come see me at the Demeniss grocery stall and I will give you the details.<br/><br/>— Palgar, Demeniss Castle Grocer",
+      "descriptionKo": "발이 빠른 분을 찾습니다.<br/><br/>전해드려야 할 과일과 채소가 있습니다.<br/>저희 가게는 신선함을 가장 중요하게 생각하는 만큼 발 빠른 분이 필요합니다.<br/>과일과 채소는 무겁지 않아, 어렵지 않을 것입니다.<br/><br/>자세한 내용은 직접 찾아오시면 말씀드리겠습니다.<br/><br/>— 데메니스 성 식료품 상인 팔가"
     },
     "1001220": {
       "description": "A GOOD EYE WANTED<br/><br/>You cannot do fine leatherwork with bad tools, and my current hammer has seen better days.<br/><br/>I need someone to source a proper cobbler's hammer, one with a perfectly flat head and a handle that sits right in the palm. <br/><br/>If you can track down a decent tool, bring it to the tannery and I will see you paid.<br/><br/>— Eldon, Demeniss Tanner",
@@ -15792,7 +15792,7 @@
     },
     "1001409": {
       "description": "STURDY TIMBER FOR SHOP SIGN<br/><br/>My shop is currently without a proper sign, and too many travelers pass by without even knowing this is a place of business. It's high time I changed that with a new one.<br/><br/>I am looking for a sturdy piece of fine-grained wood, something hard enough to withstand the desert sun and winds. I am no expert on lumber, so I'm asking for assistance from anyone more knowledgable. Bring me the timber and I will see you paid.<br/><br/>— Caden, Tommaso Provisioner",
-      "descriptionKo": "튼튼한 간판 제작을 위한 목재를 구합니다.<br/><br/>현재 상점에 외부에서 한눈에 알아볼 수 있는 간판이 없습니다.<br/>물건을 판매하는 곳임을 인지하지 못하고 지나치는 행인이 다수 발생하고 있습니다.<br/><br/>사막의 바람과 햇볕에도 오래 견딜 수 있는 결이 곱고 단단한 목재를 찾아 새로운 간판을 세우고자 합니다.<br/>제공된 목재는 검수 후 간판 제작에 즉시 활용될 것입니다.<br/><br/>간판에 쓸 튼튼한 목재를 토마소의 잡화점으로 가져와 주시기 바랍니다.<br/><br/>— 토마소 잡화점상인 카딘"
+      "descriptionKo": "튼튼한 간판 제작을 위한 목재를 구합니다.<br/><br/>현재 상점에 외부에서 한눈에 알아볼 수 있는 간판이 없습니다.<br/>물건을 판매하는 곳임을 인지하지 못하고 지나치는 행인이 다수 발생하고 있습니다.<br/><br/>사막의 바람과 햇볕에도 오래 견딜 수 있는 결이 곱고 단단한 목재를 찾아 새로운 간판을 세우고자 합니다.<br/>제공된 목재는 검수 후 간판 제작에 즉시 활용될 것입니다.<br/><br/>간판에 쓸 튼튼한 목재를 토마소의 잡화점으로 가져와 주시기 바랍니다.<br/><br/>— 토마소 잡화 상인 카딘"
     },
     "1001410": {
       "description": "INGREDIENTS FOR A NEW BREW<br/><br/>The heat is getting unbearable, so I am working on a sweet, chilled drink to help the regulars cool off. I need something sweet with a sharp, tangy finish and a good aroma to it.<br/><br/>I run the tavern alone and cannot leave the vats to gather the ingredients myself. If you think you can get what I need, come speak to me there.<br/><br/>— Gwendolyn, Tommaso Tavernkeep",
@@ -15895,8 +15895,8 @@
       "descriptionKo": "파이웰 대륙 최고의 학술원.<br/>세상 만물의 지식을 연구하는 스콜라스톤 연구소의 구성원 대부분은 트롤이지만, 학문적 호기심을 지닌 이들에게는 종족을 가리지 않고 열려 있다. 어비스 연구에 몰두하는 이들이 많다."
     },
     "1002895": {
-      "description": "Completing this research will grant you the beekeeping equipment blueprint.<br/><br/>Research into the Abyss frequently yields unexpected breakthroughs unrelated to its original goals. This research analyzes the potential uses of a fiber discovered by chance during the development of equipment for the Abyss environment. Since bees show no hostility toward this material, methods to integrate it into beekeeping techniques are being researched.",
-      "descriptionKo": "연구를 완료하면 '양봉 장비' 제작법을 획득할 수 있다.<br/><br/>어비스에 관한 연구는 본래의 목적과는 무관한 뜻밖의 결실을 보는 경우가 빈번하다. 어비스의 환경에 적응하기 위한 장비를 개발 과정 중 우연히 발견된 섬유의 활용 방안을 분석한다. 벌이 해당 섬유에 적대감을 보이지 않는다는 점에 착안하여, 이를 양봉 기술에 접목하는 방식을 연구한다."
+      "description": "Completing this research will grant you the Beekeeper Gear blueprint.<br/><br/>Research into the Abyss frequently yields unexpected breakthroughs unrelated to its original goals. This research analyzes the potential uses of a fiber discovered by chance during the development of equipment for the Abyss environment. Since bees show no hostility toward this material, methods to integrate it into beekeeping techniques are being researched. ",
+      "descriptionKo": "연구를 완료하면 '양봉 장비' 제작법을 획득할 수 있다.<br/><br/>어비스에 관한 연구는 본래의 목적과는 무관한 뜻밖의 결실을 보는 경우가 빈번하다. 어비스의 환경에 적응하기 위한 장비 개발 과정 중 우연히 발견된 섬유의 활용 방안을 분석한다. 벌이 해당 섬유에 적대감을 보이지 않는다는 점에 착안하여, 이를 양봉 기술에 접목하는 방식을 연구한다."
     },
     "1002896": {
       "description": "Completing this research will grant you the faded Abyss artifact blueprint.<br/><br/>Investigate the temporary energy reduction that occurs when an Abyss artifact's brilliance fades during power emission. Research methods to extract the power of the Abyss without loss by utilizing its energy-reabsorbing properties.",
@@ -15987,8 +15987,8 @@
       "descriptionKo": "사냥이나 전쟁에서 멀리서 목표물을 맞히기 위한 무기.<br/>새로운 기술이 적용되어 부러진 화살을 쉽게 재사용할 수 있도록 설계되었다. 휴대할 수 있는 화살의 양을 소폭 늘렸다."
     },
     "1002839": {
-      "description": "A weapon used to strike targets from afar, whether in hunting or in war.<br/>It features an enhanced design that allows broken arrows to be easily reused, significantly increasing your arrow carrying capacity.",
-      "descriptionKo": "사냥이나 전쟁에서 멀리서 목표물을 맞히기 위한 무기.<br/>새로운 기술이 적용되어 부러진 화살을 쉽게 재사용할 수 있도록 설계되었다. 휴대할 수 있는 화살의 양을 대푹 늘렸다."
+      "description": "A weapon used to strike targets from afar in hunting or war. It features an enhanced design that allows broken arrows to be reused. The number of arrows you can carry has been slightly increased.",
+      "descriptionKo": "사냥이나 전쟁에서 멀리서 목표물을 맞히기 위한 무기.<br/>새로운 기술이 적용되어 부러진 화살을 쉽게 재사용할 수 있도록 설계되었다. 휴대할 수 있는 화살의 양을 대폭 늘렸다."
     },
     "1000631": {
       "description": "Observe the falls.<br/>It is said there are several methods for maintaining concentration. To name a few, enduring long hours of training under a waterfall, or blending Pororin's traditional herb mix into scented pouches, and the like.",
@@ -16071,8 +16071,8 @@
       "descriptionKo": "'화염 창', '전자극 화염방사기', '산탄 방패'를 얻을 수 있게 된다.<br/><br/>고르탁 제철소의 금속 열처리 공정은 파이웰 대륙에서 독보적이다. 이 기술을 응용하여 극한의 고온에서도 견딜 수 있는 특수한 장비 제작법을 연구한다."
     },
     "1002934": {
-      "description": "Unlocks new research utilizing brimstone.<br/>Slightly increases your maximum supply of replenishing cannonballs and allows you to acquire explosive arrows.<br/><br/>Brimstone is a mineral widely used in both forging and crafting explosives. Analyzing its properties allows for the exploration of various new applications.",
-      "descriptionKo": "유황을 활용한 새로운 연구가 가능하도록 한다.<br/>'지속 보급 포탄'의 보급 수량이 소폭 증가하고 '폭발 화살'를 얻을 수 있게 된다.<br/><br/>유황은 제철 공정뿐만 아니라 폭발물 제조에도 널리 사용되는 광물이다. 유황의 특성을 분석하고, 다양한 활용 방안을 모색한다."
+      "description": "Brimstone is a mineral widely used in both ironworking and explosives manufacturing. Analyzing its properties allows for the exploration of various applications, laying the groundwork for new research. Slightly increases your maximum supply of replenishing cannonballs.",
+      "descriptionKo": "유황을 활용한 새로운 연구가 가능하도록 한다.<br/>'지속 보급 포탄'의 보급 수량이 소폭 증가하고 '폭발 화살'을 얻을 수 있게 된다.<br/><br/>유황은 제철 공정뿐만 아니라 폭발물 제조에도 널리 사용되는 광물이다. 유황의 특성을 분석하고, 다양한 활용 방안을 모색한다."
     },
     "1002935": {
       "description": "Completing this research will allow you to send large-scale mission dispatches.<br/><br/>Gorthak Ironworks' competitive edge comes from more than just its metal; its manpower management is just as crucial. Research ways to manage a large-scale workforce by investigating high-efficiency food materials that maximize energy intake.",
@@ -16135,8 +16135,8 @@
       "descriptionKo": "수은을 활용한 새로운 연구가 가능하도록 한다.<br/><br/>수은이 지닌 잠재적 가치는 비교적 최근에서야 학술적인 주목을 받기 시작했다. 수은 고유의 물리적인, 혹은 화학적인 특성을 기계공학적으로 분석하고, 이를 활용할 수 있는 다양한 응용 방안을 연구한다."
     },
     "1002945": {
-      "description": "You can obtain the laser cannon spear.<br/><br/>Recent attempts to integrate prickly pear energy into weapons have been drawing significant attention. This research focuses on maximizing output and stabilizing lightning-based weapons by harnessing the prickly pear's internal cold energy to minimize lightning resistance even at room temperature.",
-      "descriptionKo": "'레이저포 창'를 얻을 수 있게 된다.<br/><br/>최근 백년초라는 식물의 에너지를 무기에 접목하려는 시도가 주목을 받고 있다. 백년초 속의 냉기 에너지를 제어하여 상온에서도 전기 저항을 극한으로 낮춤으로써, 전기를 사용하는 무기의 출력을 극대화하고 구동을 안정화하는 설계 기술을 연구한다."
+      "description": "Completing this research will allow you to send mission dispatches to craft a Laser Cannon Spear. Recent attempts to integrate prickly pear energy into weapons have been drawing significant attention. This research focuses on maximizing output and stabilizing lightning-based weapons by harnessing the prickly pear's internal cold energy to minimize electric resistance even at room temperature.",
+      "descriptionKo": "'레이저포 창'을 얻을 수 있게 된다.<br/><br/>최근 백년초라는 식물의 에너지를 무기에 접목하려는 시도가 주목을 받고 있다. 백년초 속의 냉기 에너지를 제어하여 상온에서도 전기 저항을 극한으로 낮춤으로써, 전기를 사용하는 무기의 출력을 극대화하고 구동을 안정화하는 설계 기술을 연구한다."
     },
     "1002946": {
       "description": "You can obtain the A.T.A.G. Boots Mk II, A.T.A.G. Boots Mk III, and the emergency power device.<br/><br/>True progress in mechanical technology shouldn't focus solely on speed or stability. This research studies advanced power unit designs that deliver both mobility and stability.",
@@ -16203,8 +16203,8 @@
       "descriptionKo": "화약의 폭발력을 이용해 발사하는 구형 금속 탄환.<br/>첨단 기술이 활용되어 지속적으로 보급받을 수 있다. 휴대할 수 있는 총탄의 양을 소폭 늘렸다."
     },
     "1002906": {
-      "description": "Spherical metal bullets fired using the explosive force of gunpowder.<br/>They self-replenish over time through advanced technology. The maximum carrying capacity for bullets has been significantly increased.",
-      "descriptionKo": "화약의 폭발력을 이용해 발사하는 구형 금속 탄환.<br/>첨단 기술이 활용되어 지속적으로 보급받을 수 있다. 휴대할 수 있는 총탄의 양을 대푹 늘렸다."
+      "description": "A round metal bullet fired by the explosive force of gunpowder. Advanced technology ensures a steady supply. Greatly increases the amount of bullets you can carry.",
+      "descriptionKo": "화약의 폭발력을 이용해 발사하는 구형 금속 탄환.<br/>첨단 기술이 활용되어 지속적으로 보급받을 수 있다. 휴대할 수 있는 총탄의 양을 대폭 늘렸다."
     },
     "1000681": {
       "description": "Observe the mechanical device.<br/>Dewhaven Keep houses ancient machinery dating back to the distant past. While they may lack cutting-edge technology, they are all invaluable assets to Dewhaven.",
@@ -16267,16 +16267,16 @@
       "descriptionKo": "클리프!<br/>내가 큰돈 벌 방법을 알아냈어.<br/>도적 놈들이 돈 될 만한 걸 마차로 옮긴다고 하거든?<br/>내가 놈들 마차를 훔쳐 갈 테니까 모루강변으로 와서 기다리고 있어!<br/>내 덕분에 다들 배 좀 기름지게 채우는 거야.<br/>특별히 너도 도운 걸로 쳐 줄 테니까 얼른 와!"
     },
     "1004143": {
-      "description": "Private storage for your belongings.<br/>Safely store and collect loot obtained on your adventures, items gained from completing missions, and even supplies produced within the camp.",
-      "descriptionKo": "물자를 모아두는 개인 창고.<br/>험난한 의뢰와 임무를 완수하고 얻은 전리품이나, 캠프에서 생산된 물자들을 보관 할 수 있다."
+      "description": "Private storage for keeping hard-earned loot from quests and missions, as well as supplies produced at the camp.",
+      "descriptionKo": "물자를 모아두는 개인 창고.<br/>험난한 의뢰와 임무를 완수하고 얻은 전리품이나, 캠프에서 생산된 물자들을 보관할 수 있다."
     },
     "1000579": {
       "description": "Bells rang out across Hernand.<br/>As if answering the call, a hidden shai appeared. The shai illuminated the locations within the bells' reach and vanished, as if prompting you to find the friends they were playing hide-and-seek with.<br/><br/>It seems that Hernand, thanks to its massive cliff regions that provide a highly defensible structure, still harbors countless undiscovered secrets.",
       "descriptionKo": "에르난드에 종소리가 울려 퍼졌다.<br/>그 소리에 응답하듯, 숨어있던 샤이가 나타났다. 샤이는 같이 함께 숨바꼭질하던 친구들을 찾아보라는 듯이 종소리가 닿는 범위의 장소들을 밝혀주고 사라졌다.<br/><br/>거대한 절벽 지형 덕분에 방어에 유리한 구조를 지닌 에르난드에는 아직 찾아내지 못한 수많은 비밀이 숨어있는 듯하다."
     },
     "1000999": {
-      "description": "Bells rang out across Pailune.<br/>As if answering the call, a hidden shai appeared. The shai illuminated the locations within the bells' reach and vanished, as if prompting you to find the friends they were playing hide-and-seek with.<br/><br/>It seems that Pailune, home to a volcanic region and various villages with their own unique cultures, still harbors countless undiscovered secrets.",
-      "descriptionKo": "페일룬에 종소리가 울려 퍼졌다.<br/>그 소리에 응답하듯, 숨어있던 샤이가 나타났다. 샤이는 같이 함께 숨바꼭질하던 친구들을 찾아보라는 듯이 종소리가 닿는 범위의 장소들을 밝혀주고 사라졌다.<br/><br/>고유의 문화를 지는 여러 마을과 화산 지대가 있는 페일룬에는 아직 찾아내지 못한 수많은 비밀이 숨어있는 듯하다."
+      "description": "Bells rang out across Pailune.<br/>As if answering the call, a hidden shai appeared. The shai illuminated the locations within the bells' reach and vanished, as if prompting you to find the friends they were playing hide-and-seek with.<br/><br/>It seems that Pailune, home to several villages with their own distinct cultures and a volcanic region, still harbors countless undiscovered secrets.",
+      "descriptionKo": "페일룬에 종소리가 울려 퍼졌다.<br/>그 소리에 응답하듯, 숨어있던 샤이가 나타났다. 샤이는 같이 함께 숨바꼭질하던 친구들을 찾아보라는 듯이 종소리가 닿는 범위의 장소들을 밝혀주고 사라졌다.<br/><br/>고유의 문화를 지닌 여러 마을과 화산 지대가 있는 페일룬에는 아직 찾아내지 못한 수많은 비밀이 숨어있는 듯하다."
     },
     "1001000": {
       "description": "Bells rang out across Calphade.<br/>As if answering the call, a hidden shai appeared. The shai illuminated the locations within the bells' reach and vanished, as if prompting you to find the friends they were playing hide-and-seek with.<br/><br/>It seems that Calphade, the city of iron walls, also known by the name of the Unyielding Shield, still harbors countless undiscovered secrets.",
@@ -17976,7 +17976,7 @@
     },
     "1004808": {
       "description": "A fragment containing the memory of the battle against Walter Lanford.",
-      "descriptionKo": "윌터 랜포드와의 전투 흔적이 담긴 기억의 파편."
+      "descriptionKo": "월터 랜포드와의 전투 흔적이 담긴 기억의 파편."
     },
     "1004809": {
       "description": "A fragment containing the memory of the battle against Karanda.",
@@ -24120,7 +24120,7 @@
     },
     "1004598": {
       "description": "A member of the aster family, its roots contain compounds that kill nematodes, while the sap from its flower stems and leaves, and even water steeped with its blossoms, releases a natural repellent that drives off flying insects. Commonly found throughout all southern regions in Pywel.",
-      "descriptionKo": "국화과 식물로 뿌리에는 선충을 죽이는 성분이 있고, 꽃줄기와 잎에서 나오는 진물이나 꽃을 우려낸 물에서는 날벌레를 쫓는 성분이 분비된다. 파이웰 남부 전역에서 쉽게 찾아볼 수 있다."
+      "descriptionKo": "국화과 식물로 뿌리에는 선충을 죽이는 성분이 있고, 꽃줄기와 잎에서 나오는 진물이나 꽃을 우려낸 물에는 날벌레를 쫓는 성분이 들어 있다. 파이웰 남부 전역에서 쉽게 찾아볼 수 있다."
     },
     "1004599": {
       "description": "A deciduous broadleaf shrub from the peony family, famed for producing up to 100 buds on a single plant. With its bold, eye-catching blooms, it brightens up gardens, and it's also valued as a medicinal herb. Most commonly found in Hernand and Demeniss.",
@@ -24368,7 +24368,7 @@
     },
     "1004660": {
       "description": "Features a round and thick rind with deep orange flesh. With its sweet flavor and excellent storability, it has long been a favorite among the farmers of Pywel. Cultivated widely throughout the southern regions of Pywel.",
-      "descriptionKo": "둥글고 두꺼운 껍질과 속은 짙은 주황빛을 가지고 있다. 단맛이 강하며, 저장성이 뛰어나 오래 비축할 수 있어 농민들의 사랑을 받아왔다. 파이웰 남부에서 널리 재배된다."
+      "descriptionKo": "둥글고 두꺼운 껍질과 짙은 주황빛 속을 가지고 있다. 단맛이 강하며, 저장성이 뛰어나 오래 비축할 수 있어 농민들의 사랑을 받아왔다. 파이웰 남부에서 널리 재배된다."
     },
     "1004661": {
       "description": "Offers dark bluish clusters with a sharp, medicinal acidity. While too astringent to eat raw, these potent fruits are prized by healers and thrive in the rich soil and mild climate of Delesyia.",
@@ -25343,8 +25343,8 @@
       "descriptionKo": "붉은바람 무역회의 수장.<br/>어릴 적부터 무역 상인 부모를 따라 소금길을 누비며 당찬 성격으로 자랐다. 누구보다 소금길에 익숙해 사막의 위협들을 기민하게 피해 다니고, 바르니아의 진귀한 물건을 파이웰 전역에 유통해 강력한 입지를 다졌다."
     },
     "1001952": {
-      "description": "On the surface, he appears as elegant and refined as any noble, yet no one in Muiquun would dare challenge his position. Even the outlaws of the desert tread carefully around him, choosing their words with care. No one can say for certain where his schemes end and coincidence begins. In Muiquun, where everyone harbors hidden motives, he alone remains an enigma, his true intentions unreadable to all.",
-      "descriptionKo": "자크릴은 겉보기엔 귀족처럼 우아하고 세련됐지만, 무이쿤의 그 누구도 그의 자리를 넘볼 엄두조차 내지 못한다. 사막의 무법자들조차 그 앞에서는 말 한마디조차 조심스럽다. 어디까지가 그의 계획이고, 어디까지가 우연인지, 아무도 감히 확신하지 못한다. 모두가 속셈을 품고 살아가는 무이쿤에서, 자크릴만큼은 누구의 속마음도 읽히지 않는 존재다."
+      "description": "Jakril looks as elegant and refined as a nobleman, yet no one in Muiquun would dare covet his position. Even the desert's outlaws watch every word in front of him. No one dares say for certain where his plans end and chance begins. In Muiquun, where everyone lives with a hidden agenda, Jakril is the one person whose true thoughts no one can read.",
+      "descriptionKo": "자크릴은 겉보기엔 귀족처럼 우아하고 세련됐지만, 무이쿤의 그 누구도 그의 자리를 넘볼 엄두조차 내지 못한다. 사막의 무법자들조차 그 앞에서는 말 한마디조차 조심스럽다. 어디까지가 그의 계획이고, 어디까지가 우연인지, 아무도 감히 확신하지 못한다. 모두가 속셈을 품고 살아가는 무이쿤에서, 자크릴만큼은 누구에게도 속마음을 읽히지 않는 존재다."
     },
     "2147483602": {
       "description": "A machine created to manage Marni's Drilling Rig. It was meant to carry out Marni's orders, but is an incompetent machine that could not even solve the drilling rig's problems. It was so inept that its very existence was forgotten—even by the residents of Tinkerton who suffered power shortages.",
@@ -25447,8 +25447,8 @@
       "descriptionKo": "스코그혼의 장비 상인.<br/>스코그혼은 페일룬에서도 특히 춥고 외진 곳에 자리한다. 그렇기에, 스코그혼의 전사들과 사냥꾼들은 고리오 같은 유능한 장인이 있음에 감사하고 있다."
     },
     "2147483577": {
-      "description": "An equipment vendor of Odeck. Hailing from Odeck, a land of long history and tradition, he is an artisan who carries on traditional techniques and weaponcraft. Proficient in both weapons and construction, he takes the lead in the reconstruction of the town.",
-      "descriptionKo": "오데크의 장비 상인.<br/>오랜 역사와 전통을 간직한 오데크인만큼, 그는 전통적인 기술과 무기 제작법을 계승한 장인이다. 무기뿐 아니라 건축에도 능해, 앞장서 마을 재건을 돕는다."
+      "description": "Odeck's equipment vendor. A master craftsman upholding Odeck's rich history, he preserves its time-honored techniques and weapon-making traditions. Just as skilled in construction as he is in forging weapons, he is always the first to step up and help rebuild the village.",
+      "descriptionKo": "오데크의 장비 상인.<br/>오랜 역사와 전통을 간직한 오데크인 만큼, 그는 전통적인 기술과 무기 제작법을 계승한 장인이다. 무기뿐 아니라 건축에도 능해, 앞장서 마을 재건을 돕는다."
     },
     "2147483576": {
       "description": "An equipment vendor of Calphade. He is researching crafting skills to reduce the weight of weapons without sacrificing their power. Also a savvy businessman, he takes a keen interest in displaying his items to make them stand out.",
@@ -25611,8 +25611,8 @@
       "descriptionKo": "동부 심판의 뜰의 식료품상인.<br/>심판관에게 신 포도를 팔았다는 이유로 가게를 철거당하고, 심판소에 끌려가 모진 고문까지 당했다. 가게는 사라졌고 압수된 물건도 옮기기 귀찮아, 그냥 심판의 뜰 한구석에 자리를 잡아 버렸다."
     },
     "1002603": {
-      "description": "A grocer at the Ridgehunter Tannery. While the Longleaf Tribe is notoriously reclusive among the many tribes of Pailune, Garrick has a different vision. Starting with the leatherworks, he hopes to gradually increase his tribe's interaction with the outside world.",
-      "descriptionKo": "릿지헌터 가죽 공방의 식료품상인.<br/>긴잎나무 부족은 페일룬의 여러 부족들중에서도 특히나 폐쇠적이지만, 게릭은 생각이 달랐다. 그는 가죽 공방을 시작으로, 부족이 외부와의 교류를 점점 늘려갈 수 있게 되기를 바라고 있다."
+      "description": "A grocer at the Ridgehunter Tannery. Even among Pailune's many tribes, the Longleaf tribe is especially insular, but Garrick feels differently. Starting with the leather workshop, he hopes to gradually expand the tribe's dealings with the outside world.",
+      "descriptionKo": "릿지헌터 가죽 공방의 식료품상인.<br/>긴잎나무 부족은 페일룬의 여러 부족들 중에서도 특히나 폐쇄적이지만, 게릭은 생각이 달랐다. 그는 가죽 공방을 시작으로, 부족이 외부와의 교류를 점점 늘려갈 수 있게 되기를 바라고 있다."
     },
     "2147483545": {
       "description": "A tanner of Hernand. He sells a variety of leathers tanned using ancient techniques. He keeps a spinning wheel, received as a gift long ago, in a corner of his shop and practices whenever he has a spare moment, but he doesn't seem to be making much progress.",
@@ -25779,8 +25779,8 @@
       "descriptionKo": "토마소의 마구간지기.<br/>말도둑이었지만, 말들이 저항 없이 순순히 따라간 것을 눈치챈 조르펠이 일이 커지기 전에 갱생할 기회를 주었다. 엇나갔을 뿐, 동물들도 상냥하게 다룰 정도로 본성은 선해, 이제는 정직하게 마구간에서 일하고 있다."
     },
     "2147483521": {
-      "description": "A stablekeep of Varnia. Seeing the horses brought in by pilgrims from afar, he once wondered what the southern lands that bred such unusual mounts might be like. But after learning that the rest of Pywel was filled with barbarians who did not believe in Atima, he lost his curiosity.",
-      "descriptionKo": "바르니아의 마구간지기.<br/>먼 길을 온 순례자들이 데려오는 말들을 보며, 이런 독특한 말들이 사는 남쪽은 어떤 곳일지 궁금해했다. 그러나 나머지 파이웰은 아티마를 믿지 않는 야만인들이라는 것을 알게 되어, 모든 호기심을 접었다."
+      "description": "A stablekeep in Varnia. Watching the horses brought by distant pilgrims, he once wondered what the south, home to such unusual steeds, was like. However, upon learning that the rest of Pywel's people were barbarians who did not worship Atima, he abandoned his curiosity entirely.",
+      "descriptionKo": "바르니아의 마구간지기.<br/>먼 길을 온 순례자들이 데려오는 말들을 보며, 이런 독특한 말들이 사는 남쪽은 어떤 곳일지 궁금해했다. 그러나 나머지 파이웰 사람들은 아티마를 믿지 않는 야만인들이라는 것을 알게 되어, 모든 호기심을 접었다."
     },
     "2147483520": {
       "description": "A stablekeep of Demeniss. Since the Demenissian nobles view fine horses as symbols of wealth and status, Levald bears a heavy responsibility. Consequently, he seems to have become more adept at managing people than the horses themselves.",
@@ -25919,8 +25919,8 @@
       "descriptionKo": "오데크의 잡화상인.<br/>오데크 밖에서 물건을 들여오는 만큼, 외부 소식에 밝다. 그래서 검은곰과 대의의 심판관이 오데크를 노린다는 정보를 이웃들에게 미리 알리지 못한 것을 죄책감으로 여기고 있다."
     },
     "1002656": {
-      "description": "A provisioner of St. Halssius's House of Healing. After foolishly losing the clinic's priestly robe, he was confined for a time but recently returned. Whether someone stole and sold it or not, the lost robe has yet to be found.",
-      "descriptionKo": "할시우스 치유소의 잡화상인.<br/>머저리 같이 치유소의 사제복을 잃어버리는 실수를 저질러, 한동안 근신했다가 최근 다시 돌아왔다. 누가 훔쳐서 내다 팔기라도 했는지, 그가 잃어버린 사제복은 아직도 찾지 못했다."
+      "description": "A provisioner at the Halssius House of Healing. After foolishly losing a set of priest robes, he lay low for a time before recently returning. The missing robes have yet to be found, as if someone stole them and fenced them off.",
+      "descriptionKo": "할시우스 치유소의 잡화상인.<br/>머저리같이 치유소의 사제복을 잃어버리는 실수를 저질러, 한동안 근신했다가 최근 다시 돌아왔다. 누가 훔쳐서 내다 팔기라도 했는지, 그가 잃어버린 사제복은 아직도 찾지 못했다."
     },
     "1002661": {
       "description": "A provisioner of Senia. Transporting goods to the village atop the cliff is no easy task, but strengthened by faith, he runs his shop with determination. When the Fundamentalist Goblins attacked the village, he happened to be in Hernand for a supply contract and narrowly escaped disaster.",
@@ -26327,8 +26327,8 @@
       "descriptionKo": "회색갈기의 대장장이.<br/>회색갈기 내에서만이 아닌, 파이웰 전체를 보아도 쇠를 다루는 솜씨는 최고 수준이다. 호탕하지만 까다로운 성격으로, 자기 손을 거친 무기를 함부로 다루는 자들에게는 매우 까칠하다."
     },
     "2147483411": {
-      "description": "A Greymane carpenter. Hot-blooded and impulsive, he tends to act first and think later, landing himself in trouble more often than not. Still, he rarely loses heart. Whatever goes wrong, he brushes it off with a bold \"I'll get it next time.\"",
-      "descriptionKo": "회색갈기의 목수.<br/>깊게 고민하기보다는 즉흥적으로 행동하는 성격으로, 사고도 자주 치는 혈기 왕성한 젊은이다. 쉽게 기죽지 않아 무엇을 실패해도 다음에는 잘하면 된다고 씩씩하게 넘긴다."
+      "description": "The Greymane carpenter. A hot-blooded young man who acts on impulse rather than thinking things through, and often gets into trouble. Not easily discouraged, he cheerfully shrugs off any failure, figuring he'll do better next time.",
+      "descriptionKo": "회색갈기의 목수.<br/>깊게 고민하기보다는 즉흥적으로 행동하는 성격으로, 사고도 자주 치는 혈기 왕성한 젊은이다. 쉽게 기죽지 않아 어떤 일에 실패해도 다음에는 잘하면 된다고 씩씩하게 넘긴다."
     },
     "2147483410": {
       "description": "A Greymane quartermaster. He stays busy tracking down trade partners to keep supplies steady, but he is also a deft craftsman himself. From tools and equipment to all kinds of consumables, he makes what the group needs by hand.",
@@ -26379,8 +26379,8 @@
       "descriptionKo": "회색갈기의 동물 전문가인 벤의 조수.<br/>학자 집안 출신으로 법 지식이 풍부해, 가축의 소유권 문제가 생기지 않도록 관리한다. 가끔 도움을 청하는 동료들에게 법률 조언을 해 주기도 한다."
     },
     "2147483398": {
-      "description": "He is an assistant to Ben, the Greymane animal specialist. His face resembles Andrew's so closely that, aside from hair color, they could pass for twins. Ben mistook him for Andrew, and that chance connection led him to join the Greymanes. Gunnar's experience working in a butcher shop has helped keep the camp running smoothly and has benefited everyone.",
-      "descriptionKo": "회색갈기의 동물 전문가인 벤의 조수.<br/>머리카락 색만 빼면 앤드류와 쌍둥이로 보일 만큼 얼굴이 닮아, 그를 착각한 벤과 인연이 이어져 회색갈기에 합류했다. 푸줏간에서 일하며 쌓은 군나르의 경험은 캠프 운영에 도움이 되어, 결과적으로 모두에게 좋은 일이 되었다."
+      "description": "An assistant to the Greymane Rancher, Ben. Apart from hair color, his face looks so much like Andrew's that the two could pass for twins. Ben mistook him for Andrew, and that connection led Gunnar to join the Greymanes. The experience he gained working at a butchery helped with running the camp, which worked out well for everyone.",
+      "descriptionKo": "회색갈기의 동물 전문가인 벤의 조수.<br/>머리카락 색만 빼면 앤드류와 쌍둥이로 보일 만큼 얼굴이 닮아, 그를 앤드류로 착각한 벤과 인연이 이어져 회색갈기에 합류했다. 푸줏간에서 일하며 쌓은 군나르의 경험은 캠프 운영에 도움이 되어, 결과적으로 모두에게 좋은 일이 되었다."
     },
     "2147483397": {
       "description": "A wagon fence of Hayscent Farm. He has worked as a fence in the Azerian Estate for quite some time. With House Azerian in disarray over various troubles, he has grown bolder and expanded his operation.",
@@ -26439,16 +26439,16 @@
       "descriptionKo": "온몸에 끈끈한 거미줄을 두르고 있는 거미.<br/>이 독특한 외형은 사냥감의 움직임을 방해하거나 자신을 보호하는 데 효과적이다. 거미줄은 주변 지형에도 쉽게 달라붙어 접근하는 적을 묶어 두며, 어둠 속에서도 조용히 먹잇감을 끌어들이는 힘을 지녔다."
     },
     "2147483278": {
-      "description": "A spider resembling a stone lantern, often remaining motionless. From afar, it is nearly indistinguishable from a real lantern. When someone approaches, it quickly burrows into the ground to hide. Its stealthy nature makes it hard to spot, startling the unwary.",
-      "descriptionKo": "석등처럼 보이는 외형으로 잠복하는 거미.<br/>멀리서 보면 실제 석등과 구분하기 어렵다. 그러나 주변에 누군가 가까워지면 몸을 숨긴 채 땅속으로 재빨리 파고든다. 이 은밀한 습성 덕분에 발견하기 어렵고, 방심한 이들을 놀라게 하곤 한다."
+      "description": "A spider that lies in ambush, disguised as a stone lantern. From a distance, it is nearly indistinguishable from a real stone lantern. When someone approaches, however, it conceals itself and swiftly burrows into the ground. This stealthy behavior makes it difficult to spot, often startling those who let their guard down.",
+      "descriptionKo": "석등처럼 보이는 외형으로 잠복하는 거미.<br/>멀리서 보면 실제 석등과 구분하기 어렵다. 그러나 누군가 가까이 다가오면 몸을 숨긴 채 땅속으로 재빨리 파고든다. 이 은밀한 습성 덕분에 발견하기 어렵고, 방심한 이들을 놀라게 하곤 한다."
     },
     "2147483277": {
       "description": "A spider covered in iridescent bismuth crystals. Upon sighting a threatening foe, it slowly pursues, closing in until the decisive moment—then rushes in like lightning. Due to this deadly close-range strike, keeping one's distance is best.",
       "descriptionKo": "무지갯빛 광택을 띠는 비스무트 결정으로 뒤덮인 거미.<br/>위협적인 상대를 발견하면 천천히 추격하며 압박을 가하다가, 결정적인 순간이 오면 번개처럼 가까이 달려든다. 이 치명적인 접근 공격 때문에 거리를 유지하는 것이 최선이다."
     },
     "2147483276": {
-      "description": "A massive worm covered in mud and moss, making it indistinguishable from mud. It lies hidden along the water's edge or in the swamp, causing it to be mistaken as a harmless mound of soil or rock. The moment someone draws near, it writhes to life to ambush them.",
-      "descriptionKo": "진흙과 구분되지 않는 외형을 지닌 거대한 지렁이.<br/>온몸을 진흙과 이끼로 덮어 물가나 늪 바닥에 숨은 채 움직이지 않다 보니, 가까이서 봐도 단순한 땅덩이나 돌처럼 착각하기 쉽다. 그러나 누군가 다가오면 갑자기 몸을 뒤틀며 기습해 공격을 가한다."
+      "description": "A giant earthworm that blends in seamlessly with mud. Covered in mud and moss, it lies motionless at the water's edge or on the swamp floor, easily mistaken for a clump of dirt or a stone even up close. However, the moment someone draws near, it suddenly twists its body and ambushes them.",
+      "descriptionKo": "진흙과 구분되지 않는 외형을 지닌 거대한 지렁이.<br/>온몸을 진흙과 이끼로 덮어 물가나 늪 바닥에 숨은 채 움직이지 않다 보니, 가까이서 봐도 단순한 땅덩이나 돌로 착각하기 쉽다. 그러나 누군가 다가오면 갑자기 몸을 뒤틀며 기습해 공격을 가한다."
     },
     "2147483271": {
       "description": "Ancients who lost their bodies, their souls trapped within trees. Their massive bodies are formed of tangled roots and sturdy trunks, with leaves and branches swaying at every movement. Though slow, they advance steadily, striking down opponents with their enormous arms.",
@@ -26631,8 +26631,8 @@
       "descriptionKo": "춤추는 메기 해적단의 선장.<br/>천민 출신이지만 데메니스 해군에 입대해 능력을 인정받았다. 그러나, 상관의 자녀와 사랑에 빠진 것이 발각되어 불명예 전역하였다. 죽은 연인이 선물한 메기 투구로 무장한 그는, 복수심에 사로잡혀 온 파이웰의 해안을 약탈하고 다닌다."
     },
     "2147483221": {
-      "description": "Commander of the Wyvernflames. He devoted his life to the art of taming wyverns and actually succeeded. Despite the cruel acts he ordered, he treats wyverns with deep reverence and dedication. His subordinates respect Balthazar's devotion and are eager to learn his methods.",
-      "descriptionKo": "화염비룡단의 단장.<br/>와이번 조련을 평생의 업으로 삼고, 실제로 길들이는데 성공했다. 그가 지시하는 악행들과는 별개로, 와이번을 대하는 태도만큼은 진중하고 헌신적이다. 부하들은 발타자르의 이런 노력을 존경하며, 기꺼이 그 방식을 배우고자 한다."
+      "description": "The commander of the Wyvernflames. He dedicated his life to taming wyverns and actually succeeded. Setting aside the wicked deeds he commands, his devotion to the wyverns is genuine and unwavering. His subordinates respect Balthazar's dedication and eagerly learn his methods.",
+      "descriptionKo": "화염비룡단의 단장.<br/>와이번 조련을 평생의 업으로 삼고, 실제로 길들이는 데 성공했다. 그가 지시하는 악행들과는 별개로, 와이번을 대하는 태도만큼은 진중하고 헌신적이다. 부하들은 발타자르의 이런 노력을 존경하며, 기꺼이 그 방식을 배우고자 한다."
     },
     "2147483220": {
       "description": "The leader of the Faceless. Once a famous merchant in the Crimson Desert, she sacrificed her life and wealth for a chance to rise in status by going to Demeniss, only to be cast aside. Consumed by resentment, she set fire to the manors of high-ranking nobles, became a fugitive, and now occupies a nearby village, stockpiling weapons and preparing for revenge.",
@@ -27031,8 +27031,8 @@
       "descriptionKo": "All-Terrain Armored Gear, 줄여서 A.T.A.G.<br/>고르탁의 기술자들인 발가쉬와 마렉이 심혈을 기울여 설계한 비장의 결전 병기로, 압도적인 화력을 자랑한다. 파이웰의 전쟁의 양상을 뒤흔들 정도로 강력하지만, 조작이 까다로워 아무나 다루지 못한다."
     },
     "2147483117": {
-      "description": "A Greymane combatant. More battle-hardened than any of his comrades, he throws himself headfirst into everything with fierce passion, be it combat, love, or revelry.",
-      "descriptionKo": "회색갈기의 전투원.<br/>회색갈기들 중 누구보다도 많은 전투를 경험한 실력자다. 그는 전투, 사랑, 축제 등 무엇이든 열정적으로 임하며, 언제나 진심을 다한다."
+      "description": "A Greymane combatant. He has more battle experience than anyone else among the Greymanes. He throws himself into everything, whether it's fighting, love, or festivals, and always gives it his all.",
+      "descriptionKo": "회색갈기의 전투원.<br/>회색갈기들 중 누구보다도 많은 전투를 경험한 실력자다. 그는 전투, 사랑, 축제 등 무엇에든 열정적으로 임하며, 언제나 진심을 다한다."
     },
     "2147483116": {
       "description": "A Greymane scout. Since childhood, voices have tormented him, leading others to claim he possesses special spiritual gifts. To him, however, the growing voices were a source of constant anguish and distress.",
@@ -27151,8 +27151,8 @@
       "descriptionKo": "회색갈기의 수색꾼.<br/>둔기를 능숙하게 다룬다. 다소 까다로운 성격으로 사사건건 트집을 잡는 버릇이 있는데, 악의가 있어 그런다기보다는 참견하는 걸 좋아한다."
     },
     "2147483085": {
-      "description": "A Greymane scout. A stoic man of few words, he prefers to sit quietly and lose himself in deep thought. However, he will unleash a thunderous rebuke if discipline ever falters, whether due to poorly managed supplies or a sagging tent.",
-      "descriptionKo": "회색갈기의 수색꾼.<br/>말수가 적으며, 혼자 가만히 앉아 생각에 잠기는 것을 좋아한다. 그러나 보급품이 비거나 천막이 기울어지는 등 기강이 흐트러지면, 깜짝 놀랄 만큼 큰소리로 불호령을 내린다."
+      "description": "A Greymane scout. He is a quiet type who likes to sit alone and think. When discipline slips, as with an empty supply chest or a leaning tent, he lets out a startlingly loud scolding.",
+      "descriptionKo": "회색갈기의 수색꾼.<br/>말수가 적으며, 혼자 가만히 앉아 생각에 잠기는 것을 좋아한다. 그러나 보급품 보관함이 비거나 천막이 기울어지는 등 기강이 흐트러지면, 깜짝 놀랄 만큼 큰소리로 불호령을 내린다."
     },
     "2147483084": {
       "description": "A Greymane scout. Many find him impossible to read, and his eccentric ideas have earned him a reputation as an odd sort.",
@@ -27191,8 +27191,8 @@
       "descriptionKo": "신비한 능력을 지닌 고양이 애호가.<br/>통통 튀는 차림새가 눈에 띈다. 어린아이 같은 모습이지만 실제 나이는 알 수 없어, 정체를 궁금해하는 이가 많다. 호기심이 많아 이곳저곳을 돌아다니며, 착한 사람을 만나면 펜던트 같은 작은 선물을 남겨두곤 한다."
     },
     "2147483077": {
-      "description": "Arlan's wife. She's always fed up with her husband and his constant attempts to slack off. Even the neighbors pity her for having to put up with such a hopeless husband. Though when they see Lauren laying into Arlan, they start to feel sorry for him instead.",
-      "descriptionKo": "알란의 아내.<br/>매사 뺀질거리는 남편 때문에 늘 짜증이 나 있다. 이웃들 사이에서도 결혼을 잘못해 고생한다는 동정 섞인 시선을 보낼 정도다. 하지만 폭풍처럼 남편에게 싫은 소리를 쏟아내는 로렌을 보고 나면 오히려 남편인 알란이 불쌍하게 느껴질 정도라고 한다."
+      "description": "Arlan's wife. She is constantly exasperated by her husband, who slacks off at every turn. Even the neighbors look upon her with sympathy, pitying her for making a poor match. Yet once you witness Lauren unleash a storm of complaints upon him, they say it's Arlan you'll end up feeling sorry for.",
+      "descriptionKo": "알란의 아내.<br/>매사 뺀질거리는 남편 때문에 늘 짜증이 나 있다. 이웃들조차 결혼을 잘못해 고생한다는 동정 섞인 시선을 보낼 정도다. 하지만 폭풍처럼 남편에게 싫은 소리를 쏟아내는 로렌을 보고 나면 오히려 남편인 알란이 불쌍하게 느껴질 정도라고 한다."
     },
     "2147483076": {
       "description": "Lauren's husband. He's always thinking of new ways to slack off, much to Lauren's frustration. Her nagging only goes so far, as Arlan has no intention of giving up his lazy, easygoing life.",
@@ -27203,8 +27203,8 @@
       "descriptionKo": "유달리 독특한 성격의 샤이.<br/>천진난만한 성격 탓에 늘 자기 이야기만 늘어놓는 버릇이 있다. 알루스틴과 흰까마귀의 지인으로, 두 사람이 인정한 클리프에게 호기심을 품었다. 룰루피의 말에 마음이 움직여 선물을 준비해 놓고, 펜던트로 클리프를 이끌었다."
     },
     "2147483074": {
-      "description": "Leader of the Order of Light. Once a knight sworn to a noble house, he upheld his honor and courtesy even after his lord's fall. Though now a knight-errant, he's never let his code slip and he gathered like-minded companions to found the Order of Light. He takes great pride in his swordsmanship, and relishes the chance to spar with worthy opponents.",
-      "descriptionKo": "빛의 기사단의 수장.<br/>과거 한 성주를 모시던 기사로, 가문이 멸문한 뒤에도 굳건히 명예와 예의를 지켰다. 떠돌이 기사가 된 이후에도 자긍심을 잃지 않았으며, 함께 했던 이들을 모아 빛의 기사단을 창설했다. 실력자들과 대련하는 것을 즐길 만큼 호승심이 강하다."
+      "description": "The leader of the Order of Light. Once a knight sworn to a lord, he steadfastly upheld his honor and chivalry even after his house fell. Never losing his pride as a wandering knight, he rallied his former comrades to found the Order of Light. Fiercely competitive, he relishes sparring with skilled fighters.",
+      "descriptionKo": "빛의 기사단의 수장.<br/>과거 한 성주를 모시던 기사로, 가문이 멸문한 뒤에도 굳건히 명예와 예의를 지켰다. 떠돌이 기사가 된 이후에도 자긍심을 잃지 않았으며, 함께했던 이들을 모아 빛의 기사단을 창설했다. 실력자들과 대련하는 것을 즐길 만큼 호승심이 강하다."
     },
     "2147483073": {
       "description": "Marshal of Hernand. He serves under Marquis Serkis with unwavering loyalty. As Marshal, he puts the region's peace above all else, and the townsfolk respect him for his efforts—even with the unrest growing in the area.",
@@ -27235,8 +27235,8 @@
       "descriptionKo": "에르난드의 서키스 가문을 이끄는 후작.<br/>에르난드의 안전과 안녕을 위해 헌신해 사람들의 존경을 받지만, 들끓는 도적과 각종 치안 문제로 골머리를 앓고 있다. 찰스 셀레스터 공작과는 사적으로 매우 절친하며, 서로 간의 신뢰가 깊다."
     },
     "2147483066": {
-      "description": "The Devil of the Reed Field. A creature of old tales, consumed by anger and hatred, that somehow manifested itself in Hernand. The sinful would rather dismiss this devil as some inexplicable force of evil, but it was this corrupt world that filled its belly with malice.",
-      "descriptionKo": "갈대밭의 악마.<br/>증오와 분노에 사로잡힌 설화 속 괴물이지만, 어느 날 실제로 에르난드에 모습을 드러냈다. 죄 많은 이들은 악마를 그저 이해할 수 없는 악으로 치부하고 싶어한다. 그러나 악령의 양분이 된 증오를 만들어 낸 것은, 다름 아닌 타락한 이 세상이었다."
+      "description": "The Devil of the Reed Field. A monster of folklore, consumed by hatred and rage, that appeared in Hernand one day. The wicked dismiss it as senseless evil, yet the hatred that fed this malevolent spirit was born of this very corrupt world.",
+      "descriptionKo": "갈대밭의 악마.<br/>증오와 분노에 사로잡힌 설화 속 괴물이지만, 어느 날 실제로 에르난드에 모습을 드러냈다. 죄 많은 이들은 악마를 그저 이해할 수 없는 악으로 치부하고 싶어 한다. 그러나 악령의 양분이 된 증오를 만들어 낸 것은, 다름 아닌 타락한 이 세상이었다."
     },
     "2147483065": {
       "description": "Count of Hernand and head of House Grace. While his private life is constantly plagued with endless scandal, he also possesses the heart of a child, driving him to pursue his boyhood dream of creating a flying wagon. To achieve this, he gathered and generously sponsored talented artisans to establish the Emberwind Workshop.",
@@ -27271,8 +27271,8 @@
       "descriptionKo": "에르난드 공국을 다스리는 공작.<br/>셀레스터 가문은 한때 에르난드 왕국을 다스리던 왕족이었으나, 데메니스와의 전쟁에서 패배한 뒤 공국을 다스리는 공작가로 격하되었다. 그 후손인 찰스는 영지민을 아끼는 좋은 영주로, 근엄하고 품위 있는 태도로 사람들에게 존경받는다."
     },
     "2147483056": {
-      "description": "A veteran of the Unyielding Shields and Thomson's right-hand man. He's had his share of battles, holding the front line time and again to drive back enemy forces. Among the Shields, he is the exemplary soldier everyone looks up to.",
-      "descriptionKo": "칼페이드 군대의 고참 병사.<br/>톰슨의 오른팔로, 그와 함께 여러 전장을 누볐다. 최전선에 굳건히 서서 적의 공격을 막아 내는 그의 모습은 타협없는 방패의 병사가 보여야 할 귀감이라 할 수 있다."
+      "description": "A veteran soldier of the Calphade army. As Thompson's right-hand man, he has fought alongside him on countless battlefields. Standing firm on the front lines to hold back enemy assaults, he serves as a role model for every soldier of the Unyielding Shields.",
+      "descriptionKo": "칼페이드 군대의 고참 병사.<br/>톰슨의 오른팔로, 그와 함께 여러 전장을 누볐다. 최전선에 굳건히 서서 적의 공격을 막아 내는 그의 모습은 타협없는 방패의 병사가 본받아야 할 귀감이라 할 수 있다."
     },
     "2147483055": {
       "description": "The chief of Beighen. He may be a stubborn man, but his bravery and honesty has earned the villagers' trust. He once served as the vice captain of Jian's guard, and he has known the Greymanes since they were young.",
@@ -27323,8 +27323,8 @@
       "descriptionKo": "칼리번의 형태를 한 무언가.<br/>데메니스 왕국의 실권을 잡았던 공작은 이제 없다. 그가 다루던 어비스의 힘과 인간의 육체 사이의 경계는 허물어졌다. 그를 칼리번, 혹은 인간이라고 부르는 것조차 부적절하게 느껴진다."
     },
     "1000562": {
-      "description": "An entity in Myurdin's form. It no longer is the feared, power-drunk leader of the Black Bears. It's eerily calm, making it seem even more unsettling. Its body is breaking apart, as though it can't contain the power within.",
-      "descriptionKo": "묘르딘의 형태를 한 무언가.<br/>힘과 광기에 취해 주변에 폭력을 행사하며 검은곰의 지지와 두려움을 받던 모습은 더 이상 없다. 이전보다 차분해진 모습은 이질적이며 형용할 수 없는 공포가 느껴진다. 지나치게 강대한 힘을 감당하지 못하는 듯, 육체가 붕괴하고 있다."
+      "description": "Something formed in the shape of Myurdin. The Myurdin who once terrorized those around him, drunk on power and madness, backed by the Black Bears and feared by all, is dead. Its unnatural calm feels deeply wrong, stirring an indescribable dread. Its body seems unable to contain the overwhelming power within and is slowly falling apart.",
+      "descriptionKo": "묘르딘의 형태를 한 무언가.<br/>힘과 광기에 취해 주변에 폭력을 행사하며 검은곰의 지지를 받는 동시에 두려움의 대상이던 모습은 더 이상 없다. 이전보다 차분해진 모습은 이질적이며 형용할 수 없는 공포가 느껴진다. 지나치게 강대한 힘을 감당하지 못하는 듯, 육체가 붕괴하고 있다."
     },
     "1001079": {
       "description": "A being that seeped out of a rift in the Abyss. Driven only by an instinct to expand, it overflowed like a river led astray from the Abyss to rain down all across Pywel in the form of artifacts. The desires of those touched by its dark power were channeled back into the Abyss, becoming nourishment for Umbra.",
@@ -27411,8 +27411,8 @@
       "descriptionKo": "거대한 뱀의 봉인을 수호하는 사명을 대대로 이어온 사모라 섬의 주민들."
     },
     "1005729": {
-      "description": "Islanders who revere the sea.<br/>The vast ocean belongs to no one, but since ancient times these people have lived on the island, nourished by the sea's grace. They have always regarded the sea as a second parent.",
-      "descriptionKo": "바다를 경외하는 섬의 주민들.<br/>광활한 바다는 누구의 것도 아니지만, 먼 옛날부터 바다의 은혜를 먹고 자란 이들이 섬 위에 있었다. 그들은 바다를 제 2의 부모처럼 여기며 살아왔다."
+      "description": "Islanders who revere the sea. Though the vast sea belongs to no one, these islanders have been sustained by its bounty since ancient times. They live their lives cherishing the sea as a second parent.",
+      "descriptionKo": "바다를 경외하는 섬의 주민들.<br/>광활한 바다는 누구의 것도 아니지만, 먼 옛날부터 바다의 은혜를 먹고 자란 이들이 섬 위에 있었다. 그들은 바다를 제2의 부모처럼 여기며 살아왔다."
     },
     "1005542": {
       "description": "A tribe that venerates strength. They serve as chief whoever catches the strongest fish, called the Sea God. It's said they once made peace with those who came from the mainland, but for some reason they now harbor intense hostility toward outsiders.",
@@ -27544,7 +27544,7 @@
     },
     "1005574": {
       "description": "A gorge carved by waters that have long since dried up. It stands as a vivid testament to the sheer power of nature, shaped by ages of relentless currents. Yet in its parched, barren state today, it leaves behind an unmistakable sense of emptiness.",
-      "descriptionKo": "한때 물길이 지나던 것으로 보이는 협곡.<br/>거대한 물의 흐름이 오랜 세월 깎아낸 대자연의 힘을 여실히 보여 준다. 그러나 메말라 버린 지금의 모습에서는 어딘가 공허함이 느껴지기도 한다."
+      "descriptionKo": "한때 물길이 지나던 것으로 보이는 협곡.<br/>거대한 물의 흐름이 오랜 세월 깎아낸 지형은 대자연의 힘을 여실히 보여 준다. 그러나 메말라 버린 지금의 모습에서는 어딘가 공허함이 느껴지기도 한다."
     },
     "1005575": {
       "description": "A corridor said to house a secret treasure. With treasure hunters vanishing without a trace, rumors claim the place is shrouded in a horrific curse.",
@@ -27688,7 +27688,7 @@
     },
     "1006926": {
       "description": "The borderlands of the Satyros tribe. It was once connected to the watchtower area, but the bridge has collapsed and wood debris lies scattered all around. While it formerly served as a homestead for the Satyrs, it is now primarily used for military purposes.",
-      "descriptionKo": "사티로스 부족의 경계선.<br/>이전에는 망루 지대와 연결되어 있었으나, 지금은 다리가 무너져 있고 주변에는 나무 잔해가 흩어져 있다. 예전에는 사티로스족이 생활 터전으로 활용되기도 하였으나, 지금은 군사적 목적으로 더 많이 활용되고 있다."
+      "descriptionKo": "사티로스 부족의 경계선.<br/>이전에는 망루 지대와 연결되어 있었으나, 지금은 다리가 무너져 있고 주변에는 나무 잔해가 흩어져 있다. 예전에는 사티로스족의 생활 터전으로 활용되기도 하였으나, 지금은 군사적 목적으로 더 많이 활용되고 있다."
     },
     "1007028": {
       "description": "A dock on Satyros Island's southeastern shore. Where the white sands end, the wrecks of countless ships littering the waters nearby show how perilous it is to steer through the rocks and moor here.",
@@ -27708,7 +27708,7 @@
     },
     "1006928": {
       "description": "A watchtower outpost perched on the highlands of Razanui Island. A waterfall plunges beside the towering watchtowers, curving as it descends. The lookout offers sweeping views stretching from the open ocean to Outlaw's Rapids, with shallow, rushing currents tracing the path of the falls.",
-      "descriptionKo": "라자누이 섬 고지대에 자리 잡은 망루 지대.<br/>높이 선 망루 옆으로 폭포가 꺾여 떨어진다. 감시탑에는 너른 바다부터 무법자의 여울까지 한눈에 볼 수 있으며, 폭포를 따라 얕고 빠른 물길이 흐른다."
+      "descriptionKo": "라자누이 섬 고지대에 자리 잡은 망루 지대.<br/>높이 선 망루 옆으로 폭포가 꺾여 떨어진다. 감시탑에서는 너른 바다부터 무법자의 여울까지 한눈에 볼 수 있으며, 폭포를 따라 얕고 빠른 물길이 흐른다."
     },
     "1006929": {
       "description": "The northern region of Satyros Island. This area connects to the Outlaw's Rapids dock, and like the rest, it serves as an active battleground in the war between the Satyrs and the outlaws.",
@@ -27716,7 +27716,7 @@
     },
     "1006930": {
       "description": "A dock situated at the northern tip of Satyros Island. Surrounded by reefs, the area is constantly thick with the salty scent of the sea. The Satyrs once spent peaceful days fishing here, but ever since the outlaws' invasion, it has become a region they no longer dare approach.",
-      "descriptionKo": "사티로스 섬의 북쪽 끝에 있는 선착장.<br/>암초가 많고 짭짤한 바다 냄새가 늘 감돈다. 사티로스 족은 이곳에서 한가로이 낚시를 즐겼으나, 무법자들의 침공 이후, 접근하지 않는 지역이 되었다."
+      "descriptionKo": "사티로스 섬의 북쪽 끝에 있는 선착장.<br/>암초가 많고 짭짤한 바다 냄새가 늘 감돈다. 사티로스족은 이곳에서 한가로이 낚시를 즐겼으나, 무법자들의 침공 이후, 접근하지 않는 지역이 되었다."
     },
     "1005570": {
       "description": "An island bearing traces of a great civilization. Only damaged, weathered buildings that appear to have once honored a goddess remain, yet they hint at the beauty of the civilization that flourished here. Those who enter the island are said to face a trial from the goddess that tests their worth.",
@@ -28568,7 +28568,7 @@
     },
     "1006749": {
       "description": "A cave on Estra Island. Far removed from the acrid volcanic ash the island spews out, this cave holds the coastal breeze all to itself. It is so cool that you could almost forget a volcano looms over it.",
-      "descriptionKo": "에스트라 섬에 위치한 동굴.<br/>섬이 뿜어내는 매케한 화산재와는 동떨어져, 이 동굴은 홀로 해풍을 담아 두고 있다. 화산이 바로 곁에 있다는 사실을 잊게 할 만큼 서늘하다."
+      "descriptionKo": "에스트라 섬에 위치한 동굴.<br/>섬이 뿜어내는 매캐한 화산재와는 동떨어져, 이 동굴은 홀로 해풍을 담아 두고 있다. 화산이 바로 곁에 있다는 사실을 잊게 할 만큼 서늘하다."
     },
     "1006750": {
       "description": "A cave on Estra Island. At first glance, it's just a cave carved into a lonely peak. But step outside and a beautiful, endless ocean stretches out before you, and that first impression of loneliness quickly fades.",
@@ -28616,11 +28616,11 @@
     },
     "1005793": {
       "description": "A mineral with a radiant green sheen. Prized for its beauty and rarity, it features layered green patterns and deep hues. Can be primarily found in the sea.",
-      "descriptionKo": "영롱한 녹색을 띄는 광물.<br/>여러 겹의 초록빛 무늬와 깊은 색감을 지녀, 아름답고 귀하게 여겨지는 광물이다.\u00A0바다에서 얻을 수 있다."
+      "descriptionKo": "영롱한 녹색을 띠는 광물.<br/>여러 겹의 초록빛 무늬와 깊은 색감을 지녀, 아름답고 귀하게 여겨지는 광물이다.\u00A0바다에서 얻을 수 있다."
     },
     "1006301": {
       "description": "A black mineral. Known as manganese nodules, this rock-like mineral is formed from various metals fusing together over a long period of time.",
-      "descriptionKo": "검은빛을 띄는 광물.<br/>망간단괴라 불린다. 여러 금속이 오랜 시간 뭉쳐 만들어진 돌덩이 같은 광물이다."
+      "descriptionKo": "검은빛을 띠는 광물.<br/>망간단괴라 불린다. 여러 금속이 오랜 시간 뭉쳐 만들어진 돌덩이 같은 광물이다."
     },
     "1006987": {
       "description": "A mineral formed by the rapid cooling of lava, characterized by its smooth, glass-like surface.",
@@ -28976,7 +28976,7 @@
     },
     "1006670": {
       "description": "A reinforced stand used to support timber and hold it firmly in place. Sturdy clamps reduce the movement of logs, allowing steady force to be applied for faster work.",
-      "descriptionKo": "목재를 올려두고 견고하게 고정하기 위해 사용하는 보강된 거치대.<br/>견고한 고정쇠가 통나무를 흔들림을 줄여, 힘을 안정적으로 가해 작업 속도를 높일 수 있다."
+      "descriptionKo": "목재를 올려두고 견고하게 고정하기 위해 사용하는 보강된 거치대.<br/>견고한 고정쇠가 통나무의 흔들림을 줄여, 힘을 안정적으로 가해 작업 속도를 높일 수 있다."
     },
     "1006265": {
       "description": "A spacious box hastily cobbled together from rough planks. While the craftsmanship is crude, it boasts plenty of interior space, making it perfectly fine to use for storing timber or junk.",
@@ -29180,7 +29180,7 @@
     },
     "1006553": {
       "description": "The Fifth Furniture-Stacking Competition<br/><br/>[Construction Guide]<br/>Location: Free Construction Site<br/>Materials: Camp Provisions<br/><br/>* The materials may vary depending on the construction results.<br/><br/>[Results]<br/>Bright Plank Wood Finish and more",
-      "descriptionKo": "제 5회 가구 쌓기 대회 공식 기술서<br/><br/>[건축 방법]<br/>건축 장소: 자유 건축 부지<br/>필요 재료: 캠프 재화<br/><br/>※ 건축 품목에 따라 요구되는 재료가 상이할 수 있습니다.<br/><br/>[건축 품목]<br/>밝은 판자 목재 마감재 등"
+      "descriptionKo": "제5회 가구 쌓기 대회 공식 기술서<br/><br/>[건축 방법]<br/>건축 장소: 자유 건축 부지<br/>필요 재료: 캠프 재화<br/><br/>※ 건축 품목에 따라 요구되는 재료가 상이할 수 있습니다.<br/><br/>[건축 품목]<br/>밝은 판자 목재 마감재 등"
     },
     "1006802": {
       "description": "A Rest in the Shade<br/><br/>[Construction Guide]<br/>Location: Free Construction Site<br/>Materials: Camp Provisions<br/><br/>* The materials may vary depending on the construction results.<br/><br/>[Results]<br/>Crude Wooden Shade and more",
@@ -29539,8 +29539,8 @@
       "descriptionKo": "팀버햄 제재소와 관련된 내용이 적혀 있는 벽보.<br/>경영난으로 인해 팀버햄 제재소를 운영할 사람을 찾고 있다고 한다."
     },
     "1006327": {
-      "description": "Blueprint: Artificial Queen Stoneback Crab (Rideable)<br/><br/><br/>Requires several hundred large metal plates and eight walking limbs.<br/>External Cogwheels<br/>- Layer the metal plates tightly to raise defense, machining them so they protect the hull while doubling as a means of attack.<br/><br/>Hull<br/>- Position the cockpit at the front and shield it with jail bars.<br/>- Mounting a core that fires shockwaves on the front section would look awesome.<br/>- Attach the power reactor and fuel tank to the rear section.<br/>- Build exhaust pipes along the back to vent the heat generated during movement.<br/>- Could guided missiles be launched through this passage as well?<br/><br/>Walking Limbs<br/>- Forge the leg tips heavy and sharp.<br/>- Adjust the center of gravity so the upper body can be raised high.<br/>- Connect each leg to the cockpit with cogwheels and hydraulic cylinders.",
-      "descriptionKo": "탑승용 인공 여왕 돌멘게 설계도<br/><br/><br/>대형 금속판 수백 개와 여덟 개의 보행부가 필요하다.<br/>외부톱니<br/>- 금속판을 촘촘히 덧대어 방어력을 높이고, 몸체를 보호하는 동시에 공격 수단도 될 수 있게 가공한다.<br/><br/>몸체<br/>- 정면에 조종석을 배치하고, 철창으로 보호한다.<br/>- 충격파를 발사할 핵을 전면부에 설치하면 멋있겠지.<br/>- 동력로와 연로통은 엉덩이 부분에 부착한다.<br/>- 움직일 때 발생하는 열기를 배출할 수 있게끔, 등에 배기관을 만든다.<br/>- 이 통로로 유도탄을 내보낼 수는 없을까?<br/><br/>보행부<br/>- 다리 끝은 무겁고 날카롭게 벼린다.<br/>- 상체를 크게 들어올릴 수 있도록 무게 중심을 조절한다.<br/>- 각 다리는 톱니와 유압 실린더로 조종석과 연결한다."
+      "description": "[RIDEABLE QUEEN STONEBACK CRAB]<br/><br/>Requires several hundred large metal plates and eight walking limbs.<br/><br/>For the outer serrations... I'll  need to layer the metal plates tightly to raise defense, shaped so that they protect the body and can also serve as weapons.<br/><br/>The body...<br/>- Place the cockpit at the front and protect it with iron bars.<br/>- A core at the front to fire shockwaves would look rather grand, surely.<br/>- Attach the power furnace and fuel tank at the rear.<br/>- Build exhaust pipes along the back to vent the heat generated in motion.<br/>- Could guided missiles be launched through this passage?<br/><br/>Finally its limbs, simple. I can forge the leg tips heavy and keen! Adjust the center of gravity so the upper body can be raised high, and link each leg to the cockpit with cogwheels and hydraulic cylinders.<br/>",
+      "descriptionKo": "탑승용 인공 여왕 돌멘게 설계도<br/><br/><br/>대형 금속판 수백 개와 여덟 개의 보행부가 필요하다.<br/>외부톱니<br/>- 금속판을 촘촘히 덧대어 방어력을 높이고, 몸체를 보호하는 동시에 공격 수단도 될 수 있게 가공한다.<br/><br/>몸체<br/>- 정면에 조종석을 배치하고, 철창으로 보호한다.<br/>- 충격파를 발사할 핵을 전면부에 설치하면 멋있겠지.<br/>- 동력로와 연료통은 엉덩이 부분에 부착한다.<br/>- 움직일 때 발생하는 열기를 배출할 수 있게끔, 등에 배기관을 만든다.<br/>- 이 통로로 유도탄을 내보낼 수는 없을까?<br/><br/>보행부<br/>- 다리 끝은 무겁고 날카롭게 벼린다.<br/>- 상체를 크게 들어올릴 수 있도록 무게 중심을 조절한다.<br/>- 각 다리는 톱니와 유압 실린더로 조종석과 연결한다."
     },
     "1006052": {
       "description": "A scale from Leviakan, the ancient creature. It looks like a mere lump of heavy scrap, but it may hide the secrets of ancient technology.",
@@ -29624,7 +29624,7 @@
     },
     "1006059": {
       "description": "I still can't believe that great mansion turned to black ash so quickly.<br/><br/>Where on earth has the master got to at a time like this?<br/><br/>That night, I only just managed to hold him back from going in after his jewels... The hollow look on his face still weighs on my mind. I've been asking around the mansion for days, but there's not a word of him.<br/><br/>It also troubles me that fires keep breaking out in the village ever since. The witness says the culprit looks like the master... surely not... no, it can't be. What would the master gain from setting other people's houses alight?<br/><br/>Another big house burned yesterday, they say.<br/><br/>A merchant named Shud, from the Crimson Desert, was staying there, and I hear he was badly hurt. His whole face burned, or so they say... With one calamity after another, I hardly know what to do.<br/><br/>I only hope they catch the culprit soon.",
-      "descriptionKo": "그 커다란 저택이 한순간에 시커먼 잿더미로 변해버린 게 아직도 믿기지 않는다.<br/>이럴 때 주인님은 대체 어디 가신 걸까.<br/>그날 밤, 분명 보석을 찾아 집으로 들어가시려는 걸 겨우겨우 뜯어 말렸는데...<br/>그때 봤던 그 허망한 표정이 마음에 걸린다.<br/>며칠째 저택 근처에서 수소문을 하고 있지만 전혀 소식을 알 수가 없다.<br/><br/>그 이후로 자꾸만 마을에서 화재 사고가 일어나는 것도 신경 쓰인다.<br/>목격자 말로는 범인이 주인님하고 닮았다던데... 설마... 에이, 그럴 리 없겠지.<br/>주인님이 뭐가 아쉬워서 남의 집에 불을 내고 다니겠는가.<br/><br/>어제도 큰 저택에 불이 났다고 한다.<br/>붉은사막에서 온 슈드라는 상인이 머물고 있었다는데, 크게 다쳤다고 들었다.<br/>얼굴이 다 탔다나, 뭐라나... 어수선한 일이 끊이질 않으니 막막하다.<br/>빨리 범인이 잡혀갔으면."
+      "descriptionKo": "그 커다란 저택이 한순간에 시커먼 잿더미로 변해버린 게 아직도 믿기지 않는다.<br/>이럴 때 주인님은 대체 어디 가신 걸까.<br/>그날 밤, 분명 보석을 찾아 집으로 들어가시려는 걸 겨우겨우 뜯어말렸는데...<br/>그때 봤던 그 허망한 표정이 마음에 걸린다.<br/>며칠째 저택 근처에서 수소문을 하고 있지만 전혀 소식을 알 수가 없다.<br/><br/>그 이후로 자꾸만 마을에서 화재 사고가 일어나는 것도 신경 쓰인다.<br/>목격자 말로는 범인이 주인님하고 닮았다던데... 설마... 에이, 그럴 리 없겠지.<br/>주인님이 뭐가 아쉬워서 남의 집에 불을 내고 다니겠는가.<br/><br/>어제도 큰 저택에 불이 났다고 한다.<br/>붉은사막에서 온 슈드라는 상인이 머물고 있었다는데, 크게 다쳤다고 들었다.<br/>얼굴이 다 탔다나, 뭐라나... 어수선한 일이 끊이질 않으니 막막하다.<br/>빨리 범인이 잡혀갔으면."
     },
     "1006060": {
       "description": "Affected Buildings: Manor and Attached Warehouse, property of Geago<br/><br/>The fire is thought to have broken out in the manor's west corridor in the dead of night. A shattered oil lamp and a charred wick were found at the scene. With most of the building fallen in, however, we could not establish what set the blaze off.<br/><br/>Nothing remains to suggest a break-in or deliberate arson.<br/><br/>The strongbox seems to have held gold and silver coins, along with assorted jewels and precious metals. But the heat warped the strongbox door, and the metal inside melted together. Many of the jewels cracked or were ruined beyond recognition. Barely any valuables were pulled from the wreckage. <br/><br/>Witnesses gave the following account.<br/>Geago, master of the manor, reportedly pushed aside the servants trying to help him out so he could fetch more jewels. The collapsing ceiling kept him from going back in.<br/><br/>Geago has not been seen since the incident. Reports keep coming in of a man resembling him at the scene of every fire in the recent string of blazes across Demeniss. We advise further inquiry into any link with those cases.<br/><br/>—Demeniss Constabulary Fire Investigation Unit<br/>",
@@ -29632,7 +29632,7 @@
     },
     "1006071": {
       "description": "Slave Contract<br/><br/>This contract certifies agreement between the transferor and the transferee.<br/><br/>Upon execution of this contract, the transferred party, Nihail, forfeits all rights over his own body.<br/><br/>The transferee gains full ownership of the transferred party's labor as well as full power over his life and death. The right to dispose of the transferred party's remains after death also belongs to the transferee.",
-      "descriptionKo": "노예 계약서<br/><br/>본 계약은 양도인과 양수인 간의 합의 하에 체결되었음을 증명함.<br/><br/>피양도자 니하일은 본 계약이 체결됨과 동시에 자신의 신체에 대한 모든 권리를 포기한다.<br/>양수인은 피양도자의 노동력은 물론, 생사여탈권을 완전히 소유한다. 피양도자의 사후 시신 처분권 또한 양수인에게 귀속된다."
+      "descriptionKo": "노예 계약서<br/><br/>본 계약은 양도인과 양수인 간의 합의하에 체결되었음을 증명함.<br/><br/>피양도자 니하일은 본 계약이 체결됨과 동시에 자신의 신체에 대한 모든 권리를 포기한다.<br/>양수인은 피양도자의 노동력은 물론, 생사여탈권을 완전히 소유한다. 피양도자의 사후 시신 처분권 또한 양수인에게 귀속된다."
     },
     "1006072": {
       "description": "Comrades,<br/><br/>Who bled in the dirt of the battlefield?  <br/><br/>Who risked death and charged into danger?<br/><br/>And where does the gold, the price of all that sacrifice, shine now? In his vault!<br/><br/>He mocks our devotion while he alone basks in glory.<br/><br/>The priests of Antumbra have revealed the truth of what's been happening.<br/><br/>Let us kill him and reclaim what we paid with our lives.",
@@ -30248,11 +30248,11 @@
     },
     "1006459": {
       "description": "A mineral with a brilliant green luster. Prized for its beauty, it features deep tones and layered green bands. Can be primarily found in the eastern sea of Pywel.",
-      "descriptionKo": "영롱한 녹색을 띄는 광물.<br/>여러 겹의 초록빛 무늬와 깊은 색감을 지녀, 아름답고 귀하게 여겨지는 광물이다. 파이웰 동쪽 바다에서 주로 얻을 수 있다."
+      "descriptionKo": "영롱한 녹색을 띠는 광물.<br/>여러 겹의 초록빛 무늬와 깊은 색감을 지녀, 아름답고 귀하게 여겨지는 광물이다. 파이웰 동쪽 바다에서 주로 얻을 수 있다."
     },
     "1006460": {
       "description": "A black mineral. Known as manganese nodules, this rock-like mineral is formed from various metals fusing together over a long period of time. Can be rarely found in the far southern sea of Pywel.",
-      "descriptionKo": "검은빛을 띄는 광물.<br/>망간단괴라 불린다. 여러 금속이 오랜 시간 뭉쳐 만들어진 돌덩이 같은 광물이다. 파이웰 남쪽 먼 바다에서 희귀하게 발견된다."
+      "descriptionKo": "검은빛을 띠는 광물.<br/>망간단괴라 불린다. 여러 금속이 오랜 시간 뭉쳐 만들어진 돌덩이 같은 광물이다. 파이웰 남쪽 먼 바다에서 희귀하게 발견된다."
     },
     "1006461": {
       "description": "A material also called the \"gold of the sea.\" Formed as a gastrolith inside male sperm whales, it has a foul stench, but once it's processed multiple times, it is used as a very rare material.",
@@ -30272,7 +30272,7 @@
     },
     "1006505": {
       "description": "A natural pearl harvested from somewhere deep in the sea, far beyond the reach of any hand. Nature's treasure formed by a pearl clam, it has been prized since ancient times for its rarity and beauty.",
-      "descriptionKo": "바다 깊숙한 손길이 닿지않는곳 어딘가 에서 채취한 천연 진주. 진주조개가 만들어낸 자연의 결정체로, 그 희귀성과 아름다움으로 인해 고대부터 귀중하게 여겨져 왔다."
+      "descriptionKo": "바다 깊숙한 손길이 닿지 않는 곳 어딘가에서 채취한 천연 진주. 진주조개가 만들어낸 자연의 결정체로, 그 희귀성과 아름다움으로 인해 고대부터 귀중하게 여겨져 왔다."
     },
     "1006917": {
       "description": "A seed that emits light, useful for illuminating dark areas.",
@@ -30500,7 +30500,7 @@
     },
     "1005799": {
       "description": "A relic collector based in Port Delesyia. He has devoted his life to gathering antiquities from around the world. While he dreams of expanding the shop one day, his inability to resist buying expensive relics always puts those plans on the back burner.",
-      "descriptionKo": "델리시아 항구의 유물 수집상.<br/>세계 각국의 유물을 모으는 데 평생을 바치고 있다. 언젠가는 가게를 넓히고 싶어 하지만, 값비싼 유물을 보면 그냥 지나치지 못해 확장 계획은 늘 뒤로 밀린다."
+      "descriptionKo": "델레시아 항구의 유물 수집상.<br/>세계 각국의 유물을 모으는 데 평생을 바치고 있다. 언젠가는 가게를 넓히고 싶어 하지만, 값비싼 유물을 보면 그냥 지나치지 못해 확장 계획은 늘 뒤로 밀린다."
     },
     "1006983": {
       "description": "An archaeologist studying the Samora ruins. Upon seeing the pure white brick debris, completely different from the village's wooden houses, he became convinced that another civilization once existed on this island. He tries hard to gather old tales from the residents, who have guarded the seal of the giant serpent for generations, but they rarely open their mouths about the seal.",
@@ -30540,7 +30540,7 @@
     },
     "1006117": {
       "description": "A ship manager of Stoneward Harbor. Just a step away from the heart of Delesyia, he tends to ships at a dock at the end of the long trail. He is one of the few who still hold a soft spot for rustic, old-fashioned wooden ships.",
-      "descriptionKo": "스톤워드 항구의 선박 관리인.<br/>델리시아의 중심지에서 한 발짝 떨어져 있는, 긴 오솔길 끝의 부두에서 배를 손보는 일을 하고 있다. 여전히 옛 정취에 따른 투박한 나무 범선을 반기는 인물이다."
+      "descriptionKo": "스톤워드 항구의 선박 관리인.<br/>델레시아의 중심지에서 한 발짝 떨어져 있는, 긴 오솔길 끝의 부두에서 배를 손보는 일을 하고 있다. 여전히 옛 정취에 따른 투박한 나무 범선을 반기는 인물이다."
     },
     "1006351": {
       "description": "A ship manager of Vellua. Though he once braved rough seas at the helm of his own vessel, a chronic illness forced him ashore, where he now tends to ships instead. Longing for his days on the open water, he puts his years of sailing experience to good use, maintaining every vessel with meticulous care.",
