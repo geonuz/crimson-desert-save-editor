@@ -16,7 +16,7 @@ public sealed class FishingRow(FishingRecord record) : ObservableObject
     public string Name => KnowledgeText.Get(Key).Name;
     // The fish's item has a picture without a background; the two fish without an item show their journal picture.
     public System.Windows.Media.ImageSource? Image(uint size) => ItemImages.Get(ItemCatalog.Shared.KeyNamed(Record.Fish.Name), size) ??
-        ItemImages.GetFile(Path.Combine(CatalogFiles.Cache, "images", "knowledge", $"{Key}.webp"), size);
+        ItemImages.GetCached("knowledge", $"{Key}.webp", size);
     public System.Windows.Media.ImageSource? Icon => Image(96);
     public string Category => KnowledgePage.GroupName(KnowledgeCatalog.Shared.Groups.Single(g => g.Key == Record.Fish.GroupKey));
     public bool Learned => Record.Level > 0;

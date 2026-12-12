@@ -14,9 +14,9 @@ internal sealed record CharacterText(string Name, string Title, string Area, str
         ? KnowledgeText.Find(knowledge)?.Description ?? "" : "";
     // The cut-out picture of the game's own lists, one per color, or the journal picture for characters without one.
     internal static System.Windows.Media.ImageSource? Picture(uint key, uint size) =>
-        ItemImages.GetFile(Path.Combine(CatalogFiles.Cache, "images", "characters", $"{key}.webp"), size) ??
+        ItemImages.GetCached("characters", $"{key}.webp", size) ??
         (CDSE.Core.Saves.KnowledgeCatalog.Shared.Characters.TryGetValue(key, out uint knowledge)
-            ? ItemImages.GetFile(Path.Combine(CatalogFiles.Cache, "images", "knowledge", $"{knowledge}.webp"), size) : null);
+            ? ItemImages.GetCached("knowledge", $"{knowledge}.webp", size) : null);
     private static Dictionary<uint, CharacterText> Load()
     {
         string root = CatalogFiles.Resources;

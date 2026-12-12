@@ -15,7 +15,10 @@ public static class ItemImages
     private static readonly HashSet<string> missing = [];
     internal static void Clear() { cache.Clear(); order.Clear(); missing.Clear(); }
     // Items without a game image show nothing; the Theme style collapses an Image whose Source is null.
-    public static BitmapSource? Get(uint key, uint size) => GetFile(Path.Combine(CatalogFiles.Cache, "images", "items", $"{key}.webp"), size);
+    public static BitmapSource? Get(uint key, uint size) => GetCached("items", $"{key}.webp", size);
+
+    internal static BitmapSource? GetCached(string group, string name, uint size, bool trim = false) =>
+        CatalogFiles.Synced ? GetFile(Path.Combine(CatalogFiles.Cache, "images", group, name), size, trim) : null;
 
     public static BitmapSource? GetFile(string path, uint size, bool trim = false)
     {

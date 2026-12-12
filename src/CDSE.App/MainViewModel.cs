@@ -588,7 +588,8 @@ public partial class MainViewModel : ObservableObject
     {
         var progress = new Progress<SyncProgress>(p => report(Tr.Format(p.Stage, ("current", p.Completed.ToString("N0")), ("total", p.Total.ToString("N0")))));
         var result = await Task.Run(() => GameDataSync.Run(folder, CatalogFiles.Resources, CatalogFiles.Cache, progress));
-        CatalogFiles.Reload(); model?.RefreshLanguage();
+        try { CatalogFiles.Reload(); }
+        finally { model?.RefreshLanguage(); }
         report(Tr.Format("sync.result", ("items", result.Items), ("images", result.Images), ("missing", result.Unresolved), ("seconds", result.Seconds.ToString("F1"))));
     }
 

@@ -16,13 +16,20 @@ public static class CatalogFiles
     }
     public static void Reload()
     {
-        enabled = File.Exists(Path.Combine(Cache, "manifest.json"));
+        enabled = false;
         try
         {
-            if (enabled) ItemRules.LoadCache(Cache);
+            if (File.Exists(Path.Combine(Cache, "manifest.json")))
+            {
+                ItemRules.LoadCache(Cache);
+                enabled = true;
+            }
+        }
+        finally
+        {
+            if (!enabled) ItemRules.Reset();
             Tr.ReloadNames(); ItemCatalog.Reset(); ItemImages.Clear(); GameText.Reset(); KnowledgeText.Reset(); CharacterText.Reset();
         }
-        catch { enabled = false; ItemRules.Reset(); Tr.ReloadNames(); ItemCatalog.Reset(); throw; }
     }
     public static void ClearCache()
     {

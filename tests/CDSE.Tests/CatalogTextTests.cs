@@ -95,6 +95,7 @@ public sealed class CatalogTextTests
     public void CatalogFilesUseAValidCacheAndFallBackToTheShippedData()
     {
         string cache = CatalogFiles.Cache;
+        string language = Tr.Language;
         Assert.IsFalse(Directory.Exists(cache), "The test output folder holds no synced data.");
         CatalogFiles.Reload();
         Assert.IsFalse(CatalogFiles.Synced);
@@ -113,11 +114,47 @@ public sealed class CatalogTextTests
             Assert.AreEqual(Path.Combine(cache, "data/item_names.json"), CatalogFiles.Find("data/item_names.json"));
             Assert.AreEqual(Path.Combine(CatalogFiles.Resources, "data/gear_catalog.json"), CatalogFiles.Find("data/gear_catalog.json"), "A file the cache lacks comes from the shipped data.");
             Assert.AreEqual(50, (int)ItemRules.Stack(SyntheticSave.Stone));
+            string items = Path.Combine(cache, "data/item_names.json");
+            string icon = Path.Combine(cache, "images/items", $"{SyntheticSave.Stone}.webp");
+            Directory.CreateDirectory(Path.GetDirectoryName(icon)!);
+            Directory.CreateDirectory(Path.Combine(cache, "locale"));
+            File.WriteAllText(Path.Combine(cache, "locale/names_ko.json"), """{"test":{"key":"synced"}}""");
+            Tr.SetLanguage("ko");
+            using (var image = new ImageMagick.MagickImage(ImageMagick.MagickColors.Crimson, 8, 8)) image.Write(icon);
+            void Load()
+            {
+                File.WriteAllText(items, JsonSerializer.Serialize(new { items = new[] { new { itemKey = SyntheticSave.Stone, maxStack = 77, socketLimit = 2 } } }));
+                CatalogFiles.Reload();
+                Assert.AreEqual(77UL, ItemRules.Stack(SyntheticSave.Stone));
+                Assert.AreEqual(2, ItemRules.Sockets(SyntheticSave.Stone));
+                Assert.AreEqual("synced", Tr.Name("test", "key", "fallback"));
+                Assert.IsNotNull(ItemImages.Get(SyntheticSave.Stone, 4));
+            }
+            void Shipped()
+            {
+                Assert.IsFalse(CatalogFiles.Synced);
+                Assert.AreEqual(50UL, ItemRules.Stack(SyntheticSave.Stone));
+                Assert.AreEqual(0, ItemRules.Sockets(SyntheticSave.Stone));
+                Assert.AreEqual("fallback", Tr.Name("test", "key", "fallback"));
+                Assert.IsNull(ItemImages.Get(SyntheticSave.Stone, 4));
+            }
+            Load();
+            File.Delete(Path.Combine(cache, "manifest.json"));
+            CatalogFiles.Reload();
+            Shipped();
+            File.WriteAllText(Path.Combine(cache, "manifest.json"), "{}");
+            Load();
+            File.WriteAllText(items, "{");
+            Assert.Throws<JsonException>(CatalogFiles.Reload);
+            Shipped();
+            Load();
             CatalogFiles.ClearCache();
+            Shipped();
             Assert.IsFalse(Directory.Exists(cache) || CatalogFiles.Synced);
         }
         finally
         {
+            Tr.SetLanguage(language);
             if (Directory.Exists(cache)) Directory.Delete(cache, true);
             CatalogFiles.Reload();
         }
