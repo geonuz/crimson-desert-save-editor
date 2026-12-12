@@ -13,11 +13,7 @@ public partial class MainViewModel
     [ObservableProperty] private QuestJournalState? questJournal;
 
     [RelayCommand(CanExecute = nameof(CanSave))]
-    private async Task LoadQuestJournalAsync() => await RunAsync(Tr.Text("quest.loading"), async () =>
-    {
-        QuestJournal = await Task.Run(() => document!.ReadQuestJournal());
-        Status = "";
-    });
+    private Task LoadQuestJournalAsync() => LoadPageAsync(doc => doc.ReadQuestJournal(), value => QuestJournal = value, "quest.loading");
 
     /// <summary>What a recovery would change in the open save, for the confirmation; throws when it cannot run.</summary>
     public CheckpointPlan PreviewQuestCheckpoint(CheckpointAction action, uint quest, uint mission) => action switch

@@ -102,27 +102,58 @@ public partial class MainViewModel : ObservableObject
     partial void OnSocketRowsChanged(SocketRow[] value) { OnPropertyChanged(nameof(SocketOptions)); OnPropertyChanged(nameof(SocketPreview)); OnPropertyChanged(nameof(HasSocketEditor)); }
     partial void OnSocketCountsChanged(int[] value) => OnPropertyChanged(nameof(SocketOptions));
     [ObservableProperty] private AppPage currentPage;
-    [ObservableProperty] private int itemPageIndex;
-    partial void OnItemPageIndexChanged(int value) { if (IsItems) CurrentPage = ItemPages[value]; }
-    // Each section's tabs in display order.
-    private static readonly AppPage[] ItemPages = [AppPage.Inventory, AppPage.Repurchase, AppPage.Collection, AppPage.Database];
-    private static readonly AppPage[] CharacterPages = [AppPage.Equipment, AppPage.Skills, AppPage.Dyes];
-    private static readonly AppPage[] JournalPages = [AppPage.Knowledge, AppPage.MainQuests, AppPage.FactionQuests, AppPage.Challenges, AppPage.Fishing];
-    private static readonly AppPage[] NpcPages = [AppPage.Companions, AppPage.Friendship];
-    // A navigation entry opens its section at the tab last shown.
-    public AppPage SectionPage(AppPage page) => page switch
+    // The first tab is the navigation entry. Each window remembers its own selection.
+    private sealed class Section(string property, params AppPage[] pages)
     {
-        AppPage.Inventory => ItemPages[ItemPageIndex], AppPage.Equipment => CharacterPages[CharacterPageIndex], AppPage.Knowledge => JournalPages[JournalPageIndex], AppPage.Map => MapPages[MapPageIndex], AppPage.Companions => NpcPages[NpcPageIndex],
-        AppPage.FieldTime => MiscPages[MiscPageIndex], AppPage.Housing => LifePages[LifePageIndex], _ => page
-    };
+        public string Property => property;
+        public AppPage[] Pages => pages;
+        public int Index;
+    }
+
+    private readonly Section itemTabs = new(nameof(ItemPageIndex), AppPage.Inventory, AppPage.Repurchase, AppPage.Collection, AppPage.Database);
+    private readonly Section characterTabs = new(nameof(CharacterPageIndex), AppPage.Equipment, AppPage.Skills, AppPage.Dyes);
+    private readonly Section journalTabs = new(nameof(JournalPageIndex), AppPage.Knowledge, AppPage.MainQuests, AppPage.FactionQuests, AppPage.Challenges, AppPage.Fishing);
+    private readonly Section mapTabs = new(nameof(MapPageIndex), AppPage.Map, AppPage.MapFragments, AppPage.MapEnvironment);
+    private readonly Section npcTabs = new(nameof(NpcPageIndex), AppPage.Companions, AppPage.Friendship);
+    private readonly Section lifeTabs = new(nameof(LifePageIndex), AppPage.Housing, AppPage.Management, AppPage.Furniture, AppPage.Pond, AppPage.Insects);
+    private readonly Section miscTabs = new(nameof(MiscPageIndex), AppPage.FieldTime, AppPage.Doctor);
+    private readonly Section[] sections;
+
+    public bool IsItems => itemTabs.Pages.Contains(CurrentPage);
+    public bool IsCharacter => characterTabs.Pages.Contains(CurrentPage);
+    public bool IsJournal => journalTabs.Pages.Contains(CurrentPage);
+    public bool IsMap => mapTabs.Pages.Contains(CurrentPage);
+    public bool IsNpc => npcTabs.Pages.Contains(CurrentPage);
+    public bool IsLife => lifeTabs.Pages.Contains(CurrentPage);
+    public bool IsMisc => miscTabs.Pages.Contains(CurrentPage);
+    public int ItemPageIndex { get => itemTabs.Index; set => SelectTab(itemTabs, value); }
+    public int CharacterPageIndex { get => characterTabs.Index; set => SelectTab(characterTabs, value); }
+    public int JournalPageIndex { get => journalTabs.Index; set => SelectTab(journalTabs, value); }
+    public int MapPageIndex { get => mapTabs.Index; set => SelectTab(mapTabs, value); }
+    public int NpcPageIndex { get => npcTabs.Index; set => SelectTab(npcTabs, value); }
+    public int LifePageIndex { get => lifeTabs.Index; set => SelectTab(lifeTabs, value); }
+    public int MiscPageIndex { get => miscTabs.Index; set => SelectTab(miscTabs, value); }
+
+    private void SelectTab(Section section, int index)
+    {
+        // A TabControl can clear its selection while it is being rebuilt.
+        if ((uint)index >= section.Pages.Length || !SetProperty(ref section.Index, index, section.Property)) return;
+        if (section.Pages.Contains(CurrentPage)) CurrentPage = section.Pages[index];
+    }
+
+    internal AppPage CurrentSection => sections.FirstOrDefault(s => s.Pages.Contains(CurrentPage))?.Pages[0] ?? CurrentPage;
+
+    public AppPage SectionPage(AppPage page)
+    {
+        var section = sections.FirstOrDefault(s => s.Pages[0] == page);
+        return section is null ? page : section.Pages[section.Index];
+    }
+
     // What a page switch changes: every IsX page test, so a new page needs no entry here, and the captions that follow the page.
     private static readonly string[] PageProperties = typeof(MainViewModel).GetProperties()
         .Where(p => p.PropertyType == typeof(bool) && p.Name.StartsWith("Is", StringComparison.Ordinal)).Select(p => p.Name)
         .Concat([nameof(HasQuantityEditor), nameof(CountText), nameof(Detail)]).ToArray();
-    private readonly string[] pageSearches =Enumerable.Repeat("", AppPages.All.Length).ToArray();
-    [ObservableProperty] private int characterPageIndex;
-    partial void OnCharacterPageIndexChanged(int value) { if (IsCharacter) CurrentPage = CharacterPages[value]; }
-    public bool IsCharacter => Array.IndexOf(CharacterPages, CurrentPage) >= 0;
+    private readonly string[] pageSearches = Enumerable.Repeat("", AppPages.All.Length).ToArray();
     public bool IsDyes => CurrentPage == AppPage.Dyes;
     public bool IsDatabase => CurrentPage == AppPage.Database;
     public bool IsItemEditor => IsInventory || IsRepurchase || IsEquipment;
@@ -140,13 +171,12 @@ public partial class MainViewModel : ObservableObject
     }
     partial void OnCurrentPageChanged(AppPage value)
     {
-        if (Array.IndexOf(ItemPages, value) is >= 0 and var item) ItemPageIndex = item;
-        if (Array.IndexOf(CharacterPages, value) is >= 0 and var character) CharacterPageIndex = character;
-        if (Array.IndexOf(JournalPages, value) is >= 0 and var journal) JournalPageIndex = journal;
-        if (Array.IndexOf(NpcPages, value) is >= 0 and var npc) NpcPageIndex = npc;
-        if (Array.IndexOf(MapPages, value) is >= 0 and var mapTab) MapPageIndex = mapTab;
-        if (Array.IndexOf(MiscPages, value) is >= 0 and var misc) MiscPageIndex = misc;
-        if (Array.IndexOf(LifePages, value) is >= 0 and var life) LifePageIndex = life;
+        foreach (var section in sections)
+            if (Array.IndexOf(section.Pages, value) is >= 0 and var index)
+            {
+                SelectTab(section, index);
+                break;
+            }
         SetSelection([]); Selected = null;
         Search = pageSearches[(int)value];
         RefreshItems();
@@ -240,6 +270,7 @@ public partial class MainViewModel : ObservableObject
 
     public MainViewModel(SaveDocument? document = null)
     {
+        sections = [itemTabs, characterTabs, journalTabs, mapTabs, npcTabs, lifeTabs, miscTabs];
         this.document = document;
         knownBags = StorageFilters.Where(f => f.Bag is not null).Select(f => f.Bag!.Value).ToHashSet();
         storage = StorageFilters[0];
@@ -597,6 +628,16 @@ public partial class MainViewModel : ObservableObject
         finally { model?.RefreshLanguage(); }
         report(Tr.Format("sync.result", ("items", result.Items), ("images", result.Images), ("missing", result.Unresolved), ("seconds", result.Seconds.ToString("F1"))));
     }
+
+    private Task LoadPageAsync<T>(Func<SaveDocument, T> read, Action<T> publish, string message = "ui.load_data") =>
+        RunAsync(Tr.Text(message), async () =>
+        {
+            var current = document!;
+            var result = await Task.Run(() => read(current));
+            if (document != current) return;
+            publish(result);
+            Status = "";
+        });
 
     private async Task RunAsync(string message, Func<Task> action, bool showFailure = true)
     {

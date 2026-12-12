@@ -187,8 +187,8 @@ public partial class MainWindow : Window
     private void UpdateNavigation(MainViewModel model)
     {
         updatingNavigation = true;
-        PrimaryNavigation.SelectedIndex = model.IsItems ? 0 : model.IsCharacter ? 1 : model.IsJournal ? 2 : model.IsMap ? 3 : model.IsNpc ? 4 : model.IsPets ? 5 : model.IsLife ? 6 : model.IsMisc ? 7 : 8;
-        updatingNavigation = false;
+        try { PrimaryNavigation.SelectedValue = model.CurrentSection.ToString(); }
+        finally { updatingNavigation = false; }
     }
 
     private void OnNavigationChanged(object sender, SelectionChangedEventArgs e)

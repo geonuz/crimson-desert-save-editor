@@ -17,7 +17,6 @@ public sealed record BackupRow(string Path, DateTime Modified, long Size)
 public partial class MainViewModel
 {
     public bool IsBackups => CurrentPage == AppPage.Backups;
-    public bool IsItems => ItemPages.Contains(CurrentPage);
     [ObservableProperty] private BackupRow[] backups = [];
     [ObservableProperty] private BackupRow? selectedBackup;
     public string BackupCount => Tr.Count(Backups.Length, Backups.Length);

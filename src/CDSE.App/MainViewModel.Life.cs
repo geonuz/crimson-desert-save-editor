@@ -5,7 +5,7 @@ using CDSE.Core.Saves;
 
 namespace CDSE.App;
 
-// The Housing section (houses, shop renown and decorations, the housing book, the camp pond and insect storage) and the Misc section (skills learned by watching, world clock, Save Doctor).
+// The Housing section (houses, shop renown and decorations, the housing book, the camp pond and insect storage) and the Misc section (world clock, Save Doctor).
 public partial class MainViewModel
 {
     public bool IsManagement => CurrentPage == AppPage.Management;
@@ -13,27 +13,18 @@ public partial class MainViewModel
     public bool IsFieldTime => CurrentPage == AppPage.FieldTime;
     public bool IsPond => CurrentPage == AppPage.Pond;
     public bool IsInsects => CurrentPage == AppPage.Insects;
-    // The section was called Life; its entry and tabs keep that name in code.
-    public bool IsLife => Array.IndexOf(LifePages, CurrentPage) >= 0;
-    private static readonly AppPage[] LifePages = [AppPage.Housing, AppPage.Management, AppPage.Furniture, AppPage.Pond, AppPage.Insects];
-    public bool IsMisc => Array.IndexOf(MiscPages, CurrentPage) >= 0;
-    private static readonly AppPage[] MiscPages = [AppPage.FieldTime, AppPage.Doctor];
     public bool IsDoctor => CurrentPage == AppPage.Doctor;
-    [ObservableProperty] private int lifePageIndex;
-    partial void OnLifePageIndexChanged(int value) { if (IsLife) CurrentPage = LifePages[value]; }
-    [ObservableProperty] private int miscPageIndex;
-    partial void OnMiscPageIndexChanged(int value) { if (IsMisc) CurrentPage = MiscPages[value]; }
     [ObservableProperty] private ManagementState[]? management;
     [ObservableProperty] private HousingPlot[]? housing;
     [ObservableProperty] private FieldClock? clock;
     public bool CanAddWorkers => document?.CanAddWorkers == true;
 
     [RelayCommand(CanExecute = nameof(CanSave))]
-    private async Task LoadManagementAsync() => await RunAsync(Tr.Text("ui.load_data"), async () => { Management = await Task.Run(() => document!.ReadManagement()); Status = ""; });
+    private Task LoadManagementAsync() => LoadPageAsync(doc => doc.ReadManagement(), value => Management = value);
     [RelayCommand(CanExecute = nameof(CanSave))]
-    private async Task LoadHousingAsync() => await RunAsync(Tr.Text("ui.load_data"), async () => { Housing = await Task.Run(() => document!.ReadHousing()); Status = ""; });
+    private Task LoadHousingAsync() => LoadPageAsync(doc => doc.ReadHousing(), value => Housing = value);
     [RelayCommand(CanExecute = nameof(CanSave))]
-    private async Task LoadClockAsync() => await RunAsync(Tr.Text("ui.load_data"), async () => { Clock = await Task.Run(() => document!.ReadFieldTime()); Status = ""; });
+    private Task LoadClockAsync() => LoadPageAsync(doc => doc.ReadFieldTime(), value => Clock = value);
 
     public async Task SetManagementLevelAsync(ushort key, uint level)
     {

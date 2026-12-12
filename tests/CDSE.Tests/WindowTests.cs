@@ -328,6 +328,14 @@ public sealed class WindowTests
             var page = (ItemDatabasePage)window.FindName("DatabaseArea");
             Assert.IsTrue(ItemCatalog.Loaded, "Opening the Item Database tab loads ItemCatalog.");
             Assert.IsTrue(page.Rows.Items.Count > 0);
+
+            var navigation = (ListBox)window.FindName("PrimaryNavigation");
+            Assert.AreEqual("Inventory", navigation.SelectedValue);
+            navigation.SelectedValue = "Equipment";
+            Assert.AreEqual(AppPage.Equipment, model.CurrentPage);
+            model.ItemPageIndex = -1;
+            navigation.SelectedValue = "Inventory";
+            Assert.AreEqual(AppPage.Database, model.CurrentPage, "The section remembers the last selected tab.");
         }
         finally { window.Close(); }
     }

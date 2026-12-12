@@ -11,7 +11,7 @@ public partial class MainViewModel
     [ObservableProperty] private SkillState? skills;
 
     [RelayCommand(CanExecute = nameof(CanSave))]
-    private async Task LoadSkillsAsync() => await RunAsync(Tr.Text("ui.load_data"), async () => { Skills = await Task.Run(() => document!.ReadSkills()); Status = ""; });
+    private Task LoadSkillsAsync() => LoadPageAsync(doc => doc.ReadSkills(), value => Skills = value);
 
     public async Task ObserveSkillsAsync(uint[] keys)
     {

@@ -10,11 +10,7 @@ public partial class MainViewModel
     [ObservableProperty] private FishingRecord[]? fishing;
 
     [RelayCommand(CanExecute = nameof(CanSave))]
-    private async Task LoadFishingAsync() => await RunAsync(Tr.Text("ui.load_data"), async () =>
-    {
-        Fishing = await Task.Run(() => document!.ReadFishing());
-        Status = "";
-    });
+    private Task LoadFishingAsync() => LoadPageAsync(doc => doc.ReadFishing(), value => Fishing = value);
 
     public async Task SetFishingRecordAsync(uint key, double size) 
     {

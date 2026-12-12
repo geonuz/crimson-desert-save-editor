@@ -9,26 +9,19 @@ public partial class MainViewModel
     public bool IsMapPlaces => CurrentPage == AppPage.Map;
     public bool IsMapFragments => CurrentPage == AppPage.MapFragments;
     public bool IsMapEnvironment => CurrentPage == AppPage.MapEnvironment;
-    public bool IsMap => Array.IndexOf(MapPages, CurrentPage) >= 0;
-    private static readonly AppPage[] MapPages = [AppPage.Map, AppPage.MapFragments, AppPage.MapEnvironment];
-    [ObservableProperty] private int mapPageIndex;
-    partial void OnMapPageIndexChanged(int value) { if (IsMap) CurrentPage = MapPages[value]; }
     public bool IsCompanions => CurrentPage == AppPage.Companions;
     public bool IsFriendship => CurrentPage == AppPage.Friendship;
     public bool IsPets => CurrentPage == AppPage.Pets;
-    public bool IsNpc => IsCompanions || IsFriendship;
-    [ObservableProperty] private int npcPageIndex;
-    partial void OnNpcPageIndexChanged(int value) { if (IsNpc) CurrentPage = NpcPages[value]; }
     [ObservableProperty] private MapState? map;
     [ObservableProperty] private Companion[]? companions;
     [ObservableProperty] private NpcFriendship[]? friendship;
 
     [RelayCommand(CanExecute = nameof(CanSave))]
-    private async Task LoadMapAsync() => await RunAsync(Tr.Text("map.load"), async () => { Map = await Task.Run(() => document!.ReadMap()); Status = ""; });
+    private Task LoadMapAsync() => LoadPageAsync(doc => doc.ReadMap(), value => Map = value, "map.load");
     [RelayCommand(CanExecute = nameof(CanSave))]
-    private async Task LoadCompanionsAsync() => await RunAsync(Tr.Text("mercenary.scanning"), async () => { Companions = await Task.Run(() => document!.ReadCompanions()); Status = ""; });
+    private Task LoadCompanionsAsync() => LoadPageAsync(doc => doc.ReadCompanions(), value => Companions = value, "mercenary.scanning");
     [RelayCommand(CanExecute = nameof(CanSave))]
-    private async Task LoadFriendshipAsync() => await RunAsync(Tr.Text("npc.load"), async () => { Friendship = await Task.Run(() => document!.ReadFriendship()); Status = ""; });
+    private Task LoadFriendshipAsync() => LoadPageAsync(doc => doc.ReadFriendship(), value => Friendship = value, "npc.load");
     [RelayCommand(CanExecute = nameof(CanSave))]
     private async Task RevealMapAsync()
     {

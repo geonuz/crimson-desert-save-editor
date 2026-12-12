@@ -14,7 +14,7 @@ public partial class MainViewModel
     public bool HasFurnitureBook => document?.HasFurnitureBook == true;
 
     [RelayCommand(CanExecute = nameof(CanSave))]
-    private async Task LoadFurnitureAsync() => await RunAsync(Tr.Text("ui.load_data"), async () => { Furniture = await Task.Run(() => document!.ReadFurniture()); Status = ""; });
+    private Task LoadFurnitureAsync() => LoadPageAsync(doc => doc.ReadFurniture(), value => Furniture = value);
 
     public async Task RegisterFurnitureAsync(FurnitureEntry[] entries)
     {

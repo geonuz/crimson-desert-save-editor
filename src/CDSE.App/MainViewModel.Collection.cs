@@ -11,7 +11,7 @@ public partial class MainViewModel
     [ObservableProperty] private CollectionState[]? collection;
 
     [RelayCommand(CanExecute = nameof(CanSave))]
-    private async Task LoadCollectionAsync() => await RunAsync(Tr.Text("ui.load_data"), async () => { Collection = await Task.Run(() => document!.ReadCollection()); collectionStale = false; Status = ""; });
+    private Task LoadCollectionAsync() => LoadPageAsync(doc => doc.ReadCollection(), value => { Collection = value; collectionStale = false; });
 
     public async Task FillCollectionAsync(uint[] keys, bool learn)
     {

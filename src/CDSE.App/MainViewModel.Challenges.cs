@@ -7,17 +7,10 @@ namespace CDSE.App;
 public partial class MainViewModel
 {
     public bool IsChallenges => CurrentPage == AppPage.Challenges;
-    public bool IsJournal => IsKnowledge || IsMainQuests || IsFactionQuests || IsChallenges || IsFishing;
-    [ObservableProperty] private int journalPageIndex;
-    partial void OnJournalPageIndexChanged(int value) { if (IsJournal) CurrentPage = JournalPages[value]; }
     [ObservableProperty] private ChallengeState? challenges;
 
     [RelayCommand(CanExecute = nameof(CanSave))]
-    private async Task LoadChallengesAsync() => await RunAsync(Tr.Text("Load Challenges"), async () =>
-    {
-        Challenges = await Task.Run(() => document!.ReadChallenges());
-        Status = "";
-    });
+    private Task LoadChallengesAsync() => LoadPageAsync(doc => doc.ReadChallenges(), value => Challenges = value, "Load Challenges");
 
     public async Task CompleteChallengesAsync(uint[] roots, uint[]? checkpoints = null)
     {
