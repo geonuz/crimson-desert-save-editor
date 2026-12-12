@@ -78,23 +78,6 @@ public sealed class SaveDocumentTests
 
     [TestMethod]
     [TestCategory("Unit")]
-    public void AnEditThatMovesRecordsUndoesFromItsSnapshots()
-    {
-        using var temp = new TempFolder();
-        var document = SyntheticSave.Open(temp, (Stone, 120), (Sword, 1));
-        string opened = document.BlobSha256;
-        document.AddItems([Sword], 2);
-        Assert.IsNull(document.History[0].Patches, "Rows added move what follows, so the entry keeps both states.");
-        Assert.AreEqual(3, document.Items.Count(i => i.Key == Sword));
-        document.Undo();
-        Assert.AreEqual((opened, 2), (document.BlobSha256, document.Items.Count));
-        Assert.IsFalse(document.IsDirty);
-        document.Redo();
-        Assert.AreEqual(3, document.Items.Count(i => i.Key == Sword));
-    }
-
-    [TestMethod]
-    [TestCategory("Unit")]
     public void HistoryLimitDropsTheOldestEditsAndTheSavedPosition()
     {
         using var temp = new TempFolder();
@@ -234,8 +217,15 @@ public sealed class SaveDocumentTests
         var document = SyntheticSave.Open(temp, (Stone, 120), (Sword, 1));
         document.AddItems([Stone, Stone], 30);
         Assert.AreEqual((150UL, 1), (Row(document, Stone).Quantity, document.Items.Count(i => i.Key == Stone)));
+        string stacked = document.BlobSha256;
         document.AddItems([Sword], 2);
+        Assert.IsNull(document.History[1].Patches, "Inserting rows moves records and requires snapshots.");
         Assert.AreEqual(3, document.Items.Count(i => i.Key == Sword));
+        string added = document.BlobSha256;
+        document.Undo();
+        Assert.AreEqual((stacked, 2), (document.BlobSha256, document.Items.Count));
+        document.Redo();
+        Assert.AreEqual(added, document.BlobSha256);
         document.AddItems([], 5);
         Assert.AreEqual(2, document.History.Count, "Adding nothing is no edit.");
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => document.AddItems([Stone], 0));
@@ -243,6 +233,8 @@ public sealed class SaveDocumentTests
         Assert.ThrowsExactly<InvalidOperationException>(() => document.AddItems([Sword], 100));
         Assert.AreEqual(2, document.History.Count, "A refused addition changes nothing.");
 
+        document.MoveTo(0);
+        Assert.IsFalse(document.IsDirty);
         var fresh = SyntheticSave.Open(temp, (Sword, 1));
         fresh.AddItems([Stone], 70);
         Assert.AreEqual(70UL, Row(fresh, Stone).Quantity, "A stacking item takes one row, whatever the number.");

@@ -122,6 +122,17 @@ internal static class SyntheticSave
         ("MissionStateData", [("_key", "MissionKey", 0, 4), ("_state", "QuestStateType", 2, 1), ("_tags", "StringInfoKey", 3, 4), ("_alarm", "bool", 0, 1)]),
     ];
 
+    internal static BlobWriter InventoryWriter(bool withMovedItems = false)
+    {
+        int[] blocks = [0, 4, 5, 6, 7];
+        if (!withMovedItems) return new BlobWriter(blocks, Types);
+        return new BlobWriter(blocks, [
+            ("InventorySaveData", [("_inventorylist", "InventoryElementSaveData", 6, 0), ("_inventoryChangedItemDataList", "InventorySaveData_InventoryChangedItemData", 6, 0)]),
+            .. Types[1..],
+            ("InventorySaveData_InventoryChangedItemData", [("_itemKey", "ItemKey", 0, 4), ("_changedInventoryKey", "InventoryKey", 0, 2)])
+        ]);
+    }
+
     /// <summary>The 128-byte container header of a version 2 save.</summary>
     internal static byte[] Header(ushort version = 2)
     {
@@ -136,7 +147,7 @@ internal static class SyntheticSave
     /// <param name="damagedMissions">Writes the one mission row the way released versions broke it.</param>
     internal static byte[] Blob((uint Key, ulong Quantity)[] rows, ushort? expand = null, bool damagedMissions = false)
     {
-        var blob = new BlobWriter([0, 4, 5, 6, 7], Types);
+        var blob = InventoryWriter();
         blob.Block([1], () =>
         {
             blob.List(1);

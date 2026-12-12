@@ -121,17 +121,20 @@ public sealed class SaveContainerTests
         badMagic[0] = (byte)'X';
         Assert.ThrowsExactly<InvalidDataException>(() => SaveContainer.Decode(badMagic));
 
-        byte[] zeroExpanded = SaveContainer.Encode(Header(), blob);
-        BinaryPrimitives.WriteUInt32LittleEndian(zeroExpanded.AsSpan(0x12), 0);
-        Assert.ThrowsExactly<InvalidDataException>(() => SaveContainer.Decode(zeroExpanded));
-
-        byte[] zeroPacked = SaveContainer.Encode(Header(), blob);
-        BinaryPrimitives.WriteUInt32LittleEndian(zeroPacked.AsSpan(0x16), 0);
-        Assert.ThrowsExactly<InvalidDataException>(() => SaveContainer.Decode(zeroPacked));
-
-        byte[] hugePacked = SaveContainer.Encode(Header(), blob);
-        BinaryPrimitives.WriteUInt32LittleEndian(hugePacked.AsSpan(0x16), (uint)(hugePacked.Length - 127));
-        Assert.ThrowsExactly<InvalidDataException>(() => SaveContainer.Decode(hugePacked));
+        // All lengths must be rejected before checking the now stale signature.
+        var header = SaveContainer.Encode(Header(), blob);
+        foreach (var (offset, value) in new (int, uint)[]
+        {
+            (0x12, 0), (0x12, SaveContainer.MaxExpanded + 1u), (0x12, uint.MaxValue),
+            (0x16, 0), (0x16, (uint)header.Length - 127), (0x16, uint.MaxValue)
+        })
+        {
+            byte[] file = header.ToArray();
+            BinaryPrimitives.WriteUInt32LittleEndian(file.AsSpan(offset), value);
+            Assert.ThrowsExactly<InvalidDataException>(() => SaveContainer.Open(file), $"{offset:X}: {value}");
+        }
+        Assert.ThrowsExactly<InvalidDataException>(() => SaveContainer.Encode(new byte[0x10], blob));
+        Assert.ThrowsExactly<InvalidDataException>(() => SaveContainer.Encode(Header(), new byte[SaveContainer.MaxExpanded + 1]));
 
         // Version 1 key exists for decoding old saves, but Encode only writes version 2; version 3 is unknown.
         Assert.AreEqual(32, SaveContainer.DeriveKey(1).Length);

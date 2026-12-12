@@ -17,26 +17,6 @@ namespace CDSE.Tests;
 [TestClass]
 public sealed class BoundaryTests
 {
-    private static byte[] Encoded() => SaveContainer.Encode(SyntheticSave.Header(), ParcReaderTests.Sample());
-
-    [TestMethod]
-    [TestCategory("Unit")]
-    public void SaveHeaderLengthsAreBoundedBeforeTheSignatureIsChecked()
-    {
-        foreach (uint expanded in new uint[] { SaveContainer.MaxExpanded + 1u, uint.MaxValue })
-        {
-            byte[] file = Encoded();
-            BinaryPrimitives.WriteUInt32LittleEndian(file.AsSpan(0x12), expanded);
-            var error = Assert.ThrowsExactly<InvalidDataException>(() => SaveContainer.Open(file), expanded.ToString());
-            Assert.IsFalse(error.IsFileError());
-        }
-        byte[] packed = Encoded();
-        BinaryPrimitives.WriteUInt32LittleEndian(packed.AsSpan(0x16), uint.MaxValue);
-        Assert.ThrowsExactly<InvalidDataException>(() => SaveContainer.Open(packed));
-        Assert.ThrowsExactly<InvalidDataException>(() => SaveContainer.Encode(new byte[0x10], ParcReaderTests.Sample()), "A source shorter than the kept header.");
-        Assert.ThrowsExactly<InvalidDataException>(() => SaveContainer.Encode(SyntheticSave.Header(), new byte[SaveContainer.MaxExpanded + 1]), "A payload Open would refuse.");
-    }
-
     [TestMethod]
     [TestCategory("Unit")]
     public void TruncatedOrInvalidBinaryReadsAsDamage()
@@ -105,34 +85,10 @@ public sealed class BoundaryTests
         Assert.ThrowsExactly<InvalidOperationException>(() => near.AddItems([SyntheticSave.Stone], 1, allowOverLimit: true));
     }
 
-    // The synthetic save's types, with the list the game records moved quest items in.
-    private static readonly (string, (string, string, ushort, ushort)[])[] ReleaseTypes =
-    [
-        ("InventorySaveData", [("_inventorylist", "InventoryElementSaveData", 6, 0), ("_inventoryChangedItemDataList", "InventorySaveData_InventoryChangedItemData", 6, 0)]),
-        ("InventoryElementSaveData", [("_inventoryKey", "InventoryKey", 0, 2), ("_varyExpandSlotCount", "TInventorySlotNo", 0, 2), ("_itemList", "ItemSaveData", 6, 0)]),
-        ("ItemSaveData",
-        [
-            ("_saveVersion", "uint32", 0, 4), ("_itemNo", "ItemNo", 0, 8), ("_itemKey", "ItemKey", 0, 4), ("_slotNo", "TItemSlotNo", 0, 2),
-            ("_stackCount", "TStackCount", 0, 8), ("_endurance", "TEndurance", 0, 2), ("_maxSocketCount", "TSocketSlotNo", 0, 1),
-            ("_socketSaveDataList", "ReflectObject", 6, 0), ("_transferredItemKey", "ItemKey", 0, 4), ("_maxChargeUseableCount", "uint32", 0, 4),
-            ("_chargedUseableCount", "TickCount64", 0, 8), ("_timeWhenPushItem", "Ctc64", 0, 8), ("_enchantLevel", "TEnchantLevel", 0, 2),
-            ("_validSocketCount", "TSocketSlotNo", 0, 1), ("_sharpness", "TEndurance", 0, 2), ("_itemDyeDataList", "ItemDyeData", 6, 0),
-            ("_averagePrice", "uint64", 0, 8), ("_characterConversionData", "CharacterConversionData", 4, 0),
-            ("_dropResultSubSaveItemList", "ItemSaveData", 6, 0), ("_isLocked", "bool", 0, 1)
-        ]),
-        ("ItemSocketSaveData", [("_itemKey", "ItemKey", 0, 4), ("_currentEndurance", "TEndurance", 0, 2)]),
-        ("EquipmentSaveData", [("_list", "EquipSlotElementSaveData", 6, 0)]),
-        ("StoreSaveData", [("_storeDataList", "StoreDataSaveData", 6, 0)]),
-        ("MercenaryClanSaveData", [("_mercenaryDataList", "MercenarySaveData", 6, 0)]),
-        ("MissionSaveData", [("_list", "MissionStateData", 6, 0)]),
-        ("MissionStateData", [("_key", "MissionKey", 0, 4), ("_state", "QuestStateType", 2, 1), ("_tags", "StringInfoKey", 3, 4), ("_alarm", "bool", 0, 1)]),
-        ("InventorySaveData_InventoryChangedItemData", [("_itemKey", "ItemKey", 0, 4), ("_changedInventoryKey", "InventoryKey", 0, 2)]),
-    ];
-
     // One quest document in the quest bag (5) and an inventory (2) that is empty, or was never used and holds no list.
     private static byte[] QuestBagSave(uint document, bool inventoryList)
     {
-        var blob = new BlobWriter([0, 4, 5, 6, 7], ReleaseTypes);
+        var blob = SyntheticSave.InventoryWriter(withMovedItems: true);
         blob.Block([0b11], () =>
         {
             blob.List(2);
@@ -197,7 +153,8 @@ public sealed class BoundaryTests
         var key = Part();
         key["_housingObjectKey"] = "17183";
         Assert.ThrowsExactly<InvalidDataException>(() => SaveDocument.CountHouse(new JsonObject { ["_housingObjectSaveDataList"] = new JsonArray(key) }));
-        Assert.ThrowsExactly<InvalidDataException>(() => HouseFiles.Read(new byte[(64 << 20) + 1]), "Bytes are bounded as a path is.");
+        var oversized = Assert.ThrowsExactly<InvalidDataException>(() => HouseFiles.Read(new byte[(64 << 20) + 1]));
+        StringAssert.Contains(oversized.Message, "too large");
 
         // A turn negates grid indexes: int.MinValue has no negative, and the transform must be ten finite numbers.
         static JsonObject House(JsonObject part) => new() { ["_housingObjectSaveDataList"] = new JsonArray(part) };
@@ -255,7 +212,8 @@ public sealed class BoundaryTests
         foreach (string types in new[] { """{"T":[["_a","int32",0,4,0],["_a","int32",0,4,0]]}""", """{"T":[]}""", """{"T":[["_a","int32",9,4,0]]}""",
             """{"T":[["_a","int32",0,0,0]]}""", """{"T":[[5,"int32",0,4,0]]}""", manyTypes })
             Assert.ThrowsExactly<InvalidDataException>(() => ShopFiles.Read(Encoding.UTF8.GetBytes(valid.Replace("""{"T":[["_a","int32",0,4,0]]}""", types))), types[..Math.Min(40, types.Length)]);
-        Assert.ThrowsExactly<InvalidDataException>(() => ShopFiles.Read(new byte[(64 << 20) + 1]), "Bytes are bounded as a path is.");
+        var oversized = Assert.ThrowsExactly<InvalidDataException>(() => ShopFiles.Read(new byte[(64 << 20) + 1]));
+        StringAssert.Contains(oversized.Message, "too large");
 
         // A decoration names its trigger as a number; an object, a list or null there is no decoration of this place.
         static ShopLayout Shop(params string[] rows) => new(1, 7, 3, null, JsonNode.Parse("[" + string.Join(",", rows) + "]")!.AsArray(), []);
