@@ -47,23 +47,40 @@ public static class AppUpdate
 
     public static AppRelease? ReadRelease(string json, Version current)
     {
+        static string? Text(JsonElement item, string key) =>
+            item.ValueKind == JsonValueKind.Object && item.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.String
+                ? value.GetString() : null;
+        static string? Download(JsonElement asset) =>
+            Uri.TryCreate(Text(asset, "browser_download_url"), UriKind.Absolute, out var uri) &&
+            uri.Scheme == Uri.UriSchemeHttps && uri.Host.Length > 0 && uri.UserInfo.Length == 0 ? uri.AbsoluteUri : null;
+
         using var release = JsonDocument.Parse(json);
-        var tag = Regex.Match(release.RootElement.GetProperty("tag_name").GetString() ?? "", @"^v(\d+\.\d+\.\d+)-");
-        if (!tag.Success) throw new InvalidDataException("The latest release has an unknown version.");
-        var version = new Version(tag.Groups[1].Value);
+        var root = release.RootElement;
+        var tag = Regex.Match(Text(root, "tag_name") ?? "", @"^v(\d+\.\d+\.\d+)-");
+        if (!tag.Success || !Version.TryParse(tag.Groups[1].Value, out var version))
+            throw new InvalidDataException("The latest release has an unknown version.");
         if (version <= current) return null;
-        var assets = release.RootElement.GetProperty("assets").EnumerateArray().ToArray();
-        string? notes = assets.Where(a => a.GetProperty("name").GetString() == "release-notes.json").Select(a => a.GetProperty("browser_download_url").GetString()).FirstOrDefault();
-        foreach (var asset in assets)
-            if (asset.GetProperty("name").GetString() == $"CDSE-{version}-windows-x64.zip" && asset.TryGetProperty("digest", out var digest) &&
-                Regex.Match(digest.GetString() ?? "", "^sha256:([0-9a-f]{64})$") is { Success: true } hash)
-                return new(version, WithoutSource(release.RootElement.GetProperty("body").GetString() ?? ""), asset.GetProperty("browser_download_url").GetString()!, hash.Groups[1].Value, notes);
+        if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
+        {
+            string? notes = null, package = null, digest = null;
+            foreach (var asset in assets.EnumerateArray())
+            {
+                string? name = Text(asset, "name");
+                if (name == "release-notes.json") notes ??= Download(asset);
+                if (name == $"CDSE-{version}-windows-x64.zip" && Download(asset) is { } url &&
+                    Regex.Match(Text(asset, "digest") ?? "", @"^sha256:([0-9a-f]{64})\z") is { Success: true } hash)
+                    (package, digest) = (url, hash.Groups[1].Value);
+            }
+            if (package is not null && digest is not null)
+                return new(version, WithoutSource(Text(root, "body") ?? ""), package, digest, notes);
+        }
         throw new InvalidDataException("The latest release has no verifiable package.");
     }
 
     // release-notes.json: {"en": "...", "ko": "...", ...}, each the CHANGELOG entry in that language.
     public static Dictionary<string, string> ReadNotes(string json)
-        => (JsonSerializer.Deserialize<Dictionary<string, string>>(json) ?? throw new JsonException("No release notes.")).ToDictionary(p => p.Key, p => WithoutSource(p.Value));
+        => (JsonSerializer.Deserialize<Dictionary<string, string?>>(json) ?? throw new JsonException("No release notes."))
+            .Where(p => !string.IsNullOrWhiteSpace(p.Value)).ToDictionary(p => p.Key, p => WithoutSource(p.Value!));
 
     // The changelog markdown, which ReleaseNotes shows, without the source link the release page ends with.
     private static string WithoutSource(string text) => Regex.Replace(text, @"\s*^Source: \S+\s*\z", "", RegexOptions.Multiline).Trim();
@@ -103,7 +120,7 @@ public static class AppUpdate
     // Returns what puts the previous release back.
     public static Action Install(string package, string folder)
     {
-        folder = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar);
+        folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
         string fresh = Path.Combine(folder, Work, "new"), old = Path.Combine(folder, Work, "old"), failed = Path.Combine(folder, Work, "failed");
         foreach (string leftover in new[] { fresh, old, failed }) if (Directory.Exists(leftover)) Directory.Delete(leftover, true);
         ZipFile.ExtractToDirectory(package, fresh);
@@ -156,10 +173,26 @@ public static class AppUpdate
         {
             // ReadAllText because Build.ps1 may write a byte order mark, which JsonDocument refuses.
             using var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(folder, Manifest)));
-            return manifest.RootElement.GetProperty("files").EnumerateArray().Select(f => f.GetProperty("path").GetString()!)
-                .Where(p => Path.GetFullPath(Path.Combine(folder, p)).StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)).ToArray();
+            string prefix = Path.EndsInDirectorySeparator(folder) ? folder : folder + Path.DirectorySeparatorChar;
+            return manifest.RootElement.GetProperty("files").EnumerateArray().Select(f => f.GetProperty("path").GetString())
+                .OfType<string>().Where(p => !Path.IsPathRooted(p))
+                .Where(p => Path.GetFullPath(Path.Combine(folder, p)).StartsWith(prefix, StringComparison.OrdinalIgnoreCase)).ToArray();
         }
         catch (Exception error) when (error.IsFileError() || error is JsonException or KeyNotFoundException or InvalidOperationException) { return []; }
+    }
+
+    public static async Task<bool> StartOrRollbackAsync(string folder, Action rollback)
+    {
+        bool started = false;
+        try
+        {
+            started = await StartNewVersionAsync(folder);
+            return started;
+        }
+        finally
+        {
+            if (!started) await Task.Run(rollback);
+        }
     }
 
     // True once the new version says its window is up. False lets this version, still running, put itself back.

@@ -19,13 +19,13 @@ public sealed partial class SettingsWindow
         Hint(card, "settings.auto_check_updates_hint", indent: true);
 
         var row = new DockPanel { Margin = new(0, 4, 0, 0) };
-        var check = Ui.Button("menu.check_update", (_, _) =>
+        var check = new Button();
+        Tr.Bind(check, ContentControl.ContentProperty, "menu.check_update");
+        Loaded += (_, _) =>
         {
-            if ((Owner as MainWindow)?.DataContext is MainViewModel model && !model.Busy)
-                model.CheckForUpdateCommand.Execute(null);
-        });
-        check.Margin = default;
-        Loaded += (_, _) => check.IsEnabled = (Owner as MainWindow)?.DataContext is MainViewModel;
+            check.Command = ((Owner as MainWindow)?.DataContext as MainViewModel)?.CheckForUpdateCommand;
+            check.IsEnabled = check.Command is not null;
+        };
         DockPanel.SetDock(check, Dock.Right);
         row.Children.Add(check);
         versionSummary = new TextBlock { VerticalAlignment = VerticalAlignment.Center };

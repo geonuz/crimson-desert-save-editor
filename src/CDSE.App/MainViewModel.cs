@@ -311,8 +311,10 @@ public partial class MainViewModel : ObservableObject
         RefreshSockets();
         SwapCommand.NotifyCanExecuteChanged();
     }
+    partial void RefreshUpdateCommands();
     private void RefreshCommands()
     {
+        RefreshUpdateCommands();
         RevertCommand.NotifyCanExecuteChanged();
         LoadSkillsCommand.NotifyCanExecuteChanged();
         LoadKnowledgeCommand.NotifyCanExecuteChanged();

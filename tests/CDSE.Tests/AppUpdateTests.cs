@@ -30,6 +30,43 @@ public sealed class AppUpdateTests
 
     [TestMethod]
     [TestCategory("Unit")]
+    public void ReleaseMetadataRequiresHttpsAndToleratesMissingOptionalText()
+    {
+        var current = new Version(1, 0, 0);
+        string valid = Release("v2.0.0-test", "CDSE-2.0.0-windows-x64.zip", "sha256:" + Digest);
+        foreach (string json in new[] { "{}", "null", """{"tag_name":"v2.0.0-test","assets":null}""",
+            valid.Replace("https://example.test/p.zip", "http://example.test/p.zip"),
+            valid.Replace("https://example.test/p.zip", "relative.zip"),
+            valid.Replace("v2.0.0", "v999999999999.0.0") })
+            Assert.ThrowsExactly<InvalidDataException>(() => AppUpdate.ReadRelease(json, current));
+        string sparse = $$"""{"tag_name":"v2.0.0-test","assets":[null,{},{"name":"release-notes.json","browser_download_url":"file:///notes"},{"name":"CDSE-2.0.0-windows-x64.zip","digest":"sha256:{{Digest}}","browser_download_url":"https://example.test/p.zip"}]}""";
+        var release = AppUpdate.ReadRelease(sparse, current)!;
+        Assert.AreEqual("", release.Notes);
+        Assert.IsNull(release.NotesFile);
+        release = release with { Notes = "fallback", Translated = AppUpdate.ReadNotes("""{"ko":null,"es":"hola"}""") };
+        Assert.AreEqual("fallback", release.NotesIn("ko"));
+        Assert.AreEqual("hola", release.NotesIn("es"));
+    }
+
+    [STATestMethod]
+    [TestCategory("UI")]
+    [DoNotParallelize]
+    public void UpdateCommandsRespectBusyAndReleaseAvailability()
+    {
+        TestUi.EnsureApp();
+        var model = new MainViewModel();
+        Assert.IsFalse(model.InstallUpdateCommand.CanExecute(null));
+        model.AvailableUpdate = new(new Version(2, 0, 0), "", "https://example.test/p.zip", Digest);
+        foreach (bool busy in new[] { false, true, false })
+        {
+            model.Busy = busy;
+            Assert.AreEqual(!busy, model.CheckForUpdateCommand.CanExecute(null));
+            Assert.AreEqual(!busy, model.InstallUpdateCommand.CanExecute(null));
+        }
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
     public void ReleaseNotesShowInTheEditorLanguage()
     {
         string json = $$"""{"tag_name":"v1.5.0-f27c809fd557","body":"### New\r\n\r\n- **Housing:** one\r\n  two\r\n\r\nSource: https://example.test/commit/1","assets":[{"name":"CDSE-1.5.0-windows-x64.zip","digest":"sha256:{{Digest}}","browser_download_url":"https://example.test/p.zip"},{"name":"release-notes.json","browser_download_url":"https://example.test/n.json"}]}""";
@@ -87,6 +124,23 @@ public sealed class AppUpdateTests
 
         await AppUpdate.CleanUpAsync(app);
         Assert.IsFalse(Directory.Exists(Path.Combine(app, ".update")));
+        OutsideKept(temp);
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public async Task FailedRestartRestoresTheReleaseAndKeepsUserData()
+    {
+        using var temp = new TempFolder();
+        var (app, package) = Folders(temp);
+        InstalledRelease(app);
+        var rollback = AppUpdate.Install(package, app + Path.DirectorySeparatorChar);
+        // Use a missing launch directory so this test never starts a real application.
+        Assert.IsFalse(await AppUpdate.StartOrRollbackAsync(temp.Named("missing"), rollback));
+        Assert.AreEqual("old", File.ReadAllText(Path.Combine(app, "CDSE.exe")));
+        Assert.AreEqual("old", File.ReadAllText(Path.Combine(app, "removed.dll")));
+        Assert.AreEqual("mine", File.ReadAllText(Path.Combine(app, "editor_config.json")));
+        Assert.IsFalse(File.Exists(Path.Combine(app, "added.dll")));
         OutsideKept(temp);
     }
 

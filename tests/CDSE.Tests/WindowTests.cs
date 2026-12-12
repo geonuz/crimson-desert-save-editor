@@ -176,10 +176,8 @@ public sealed class WindowTests
     {
         TestUi.EnsureApp();
         var model = new MainViewModel();
-        // These run whenever asked, so they have nothing to ask again.
-        string[] always = ["CheckForUpdateCommand", "InstallUpdateCommand"];
         var commands = typeof(MainViewModel).GetProperties()
-            .Where(p => typeof(CommunityToolkit.Mvvm.Input.IRelayCommand).IsAssignableFrom(p.PropertyType) && !always.Contains(p.Name)).ToArray();
+            .Where(p => typeof(CommunityToolkit.Mvvm.Input.IRelayCommand).IsAssignableFrom(p.PropertyType)).ToArray();
         var asked = new HashSet<string>();
         foreach (var command in commands) ((CommunityToolkit.Mvvm.Input.IRelayCommand)command.GetValue(model)!).CanExecuteChanged += (_, _) => asked.Add(command.Name);
         model.Busy = true; model.Busy = false;
