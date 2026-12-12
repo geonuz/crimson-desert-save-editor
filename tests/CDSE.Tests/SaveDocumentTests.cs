@@ -132,6 +132,9 @@ public sealed class SaveDocumentTests
         var reopened = SaveDocument.Open(path);
         Assert.AreEqual((7UL, document.BlobSha256), (Row(reopened, Stone).Quantity, reopened.BlobSha256));
         Assert.AreEqual(1, Directory.GetFiles(temp.Root).Length, "No prepared file is left beside the save.");
+        byte[] hash = SaveBackups.Hash(path);
+        File.Delete(path);
+        CollectionAssert.AreEqual(hash, document.SourceFileHash(), "Provenance follows the parsed container if its path disappears.");
     }
 
     [TestMethod]

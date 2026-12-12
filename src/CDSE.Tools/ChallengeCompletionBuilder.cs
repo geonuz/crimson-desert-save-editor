@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 using CDSE.Core.Saves;
 
@@ -70,7 +69,7 @@ internal static class ChallengeCompletionBuilder
                     if (done && !quests.ContainsKey(quest.ToString()) && progress.Quest.GetValueOrDefault(questKey)?.State is byte state and (2 or 5))
                         quests[quest.ToString()] = state;
                 }
-            supplements.Add(Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path))));
+            supplements.Add(Convert.ToHexStringLower(document.SourceFileHash()));
             log($"{Path.GetFileName(path)}: {added} completion shapes added");
         }
         bool Covered(string key) => Walk(key).All(shapes.ContainsKey);

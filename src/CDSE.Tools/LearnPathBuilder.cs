@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 using CDSE.Core.Saves;
 
@@ -35,7 +34,7 @@ public static class LearnPathBuilder
                 var held = counts.TryGetValue(row.Key, out var c) ? c : counts[row.Key] = new(StringComparer.Ordinal);
                 held[record] = held.GetValueOrDefault(record) + 1;
             }
-            digests.Add(Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path))));
+            digests.Add(Convert.ToHexStringLower(document.SourceFileHash()));
             report($"{Path.GetFileName(path)}: {natural.Length} of {rows.Length} learned rows counted ({rows.Length - natural.Length} with an editor's trace)");
         }
         return new JsonObject

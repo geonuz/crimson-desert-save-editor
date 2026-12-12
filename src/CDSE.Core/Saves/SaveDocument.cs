@@ -53,6 +53,8 @@ public sealed partial class SaveDocument
     public string SourcePath { get; private set; }
     public ParcLayout Layout { get; private set; }
     public bool IsDirty => !blob.AsSpan().SequenceEqual(savedBlob);
+    // Catalog provenance must refer to the exact container parsed, even if the game replaces its file.
+    internal byte[] SourceFileHash() => SHA256.HashData(originalFile);
     public string BlobSha256 => Convert.ToHexString(SHA256.HashData(blob));
     public IReadOnlyList<InventoryItem> Items { get; private set; }
 
@@ -320,7 +322,7 @@ public sealed partial class SaveDocument
         destination = Path.GetFullPath(destination);
         LobbyBackup = null;
         if (destination.Equals(SourcePath, StringComparison.OrdinalIgnoreCase))
-            expectedDestinationHash = SHA256.HashData(originalFile);
+            expectedDestinationHash = SourceFileHash();
         string prepared = Path.Combine(Path.GetDirectoryName(destination)!, $".prepared-{Guid.NewGuid():N}.save");
         try
         {
