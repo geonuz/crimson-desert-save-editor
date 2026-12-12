@@ -1,5 +1,4 @@
 using System.Buffers.Binary;
-using System.Text;
 using System.Text.Json.Nodes;
 using CDSE.Core.Catalogs;
 
@@ -80,14 +79,20 @@ public static class CollectionCatalogBuilder
     internal static List<(uint Knowledge, ushort Action)> Inspected(ClientRecord record)
     {
         var span = record.Bytes.Span;
-        byte[] marker = Encoding.ASCII.GetBytes("InspectSocket_");
+        ReadOnlySpan<byte> marker = "InspectSocket_"u8;
+        const int tail = 15;
         var found = new List<(uint, ushort)>();
-        for (int p = record.Prefix + 4; p + marker.Length <= span.Length; p++)
+        if ((uint)record.Prefix > span.Length) throw new InvalidDataException($"Invalid item prefix in {record.Name}.");
+        for (int p = record.Prefix; p <= span.Length - 4 - marker.Length; p++)
         {
-            if (!span.Slice(p, marker.Length).SequenceEqual(marker)) continue;
-            int end = p + BinaryPrimitives.ReadInt32LittleEndian(span[(p - 4)..]);
-            uint k = BinaryPrimitives.ReadUInt32LittleEndian(span[(end + 9)..]);
-            if (k != 0) found.Add((k, BinaryPrimitives.ReadUInt16LittleEndian(span[(end + 13)..])));
+            int name = p + 4;
+            if (!span[name..].StartsWith(marker)) continue;
+            int length = BinaryPrimitives.ReadInt32LittleEndian(span[p..]);
+            if (length < marker.Length || length > span.Length - name - tail)
+                throw new InvalidDataException($"Invalid inspect entry in {record.Name} at {p}.");
+            var fields = span.Slice(name + length, tail);
+            uint k = BinaryPrimitives.ReadUInt32LittleEndian(fields[9..]);
+            if (k != 0) found.Add((k, BinaryPrimitives.ReadUInt16LittleEndian(fields[13..])));
         }
         return found;
     }

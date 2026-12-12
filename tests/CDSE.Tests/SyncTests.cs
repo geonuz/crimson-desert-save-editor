@@ -41,6 +41,31 @@ public sealed class SyncTests
         Assert.Throws<InvalidDataException>(() => reader.Take(5));
     }
 
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void InspectEntriesRequireACompleteNameAndTrailer()
+    {
+        byte[] name = "InspectSocket_1"u8.ToArray();
+        using var bytes = new MemoryStream();
+        using var writer = new BinaryWriter(bytes);
+        writer.Write(name.Length);
+        writer.Write(name);
+        writer.Write(new byte[9]);
+        writer.Write(42u);
+        writer.Write(CollectionCatalogBuilder.ReadAction);
+        byte[] entry = bytes.ToArray();
+        var found = CollectionCatalogBuilder.Inspected(new("item", entry, 0));
+        Assert.AreEqual((42u, CollectionCatalogBuilder.ReadAction), found.Single());
+        for (int cut = 1; cut <= 15; cut++)
+            Assert.ThrowsExactly<InvalidDataException>(() => CollectionCatalogBuilder.Inspected(new("item", entry[..^cut], 0)));
+        foreach (int length in new[] { -1, 0, name.Length - 2, name.Length + 1, int.MaxValue })
+        {
+            bytes.Position = 0;
+            writer.Write(length);
+            Assert.ThrowsExactly<InvalidDataException>(() => CollectionCatalogBuilder.Inspected(new("item", bytes.ToArray(), 0)));
+        }
+    }
+
     private static (byte[] Header, byte[] Body) Table(bool old, params (uint Key, string Name, byte Payload)[] rows)
     {
         using var header = new MemoryStream(); using var h = new BinaryWriter(header);
