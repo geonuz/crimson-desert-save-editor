@@ -38,7 +38,7 @@
 
 | Game version | Status |
 | --- | --- |
-| **2.07.00** (with or without DLC 1) | Verified with this release (green in **Select save file**) |
+| **2.07.01** (with or without DLC 1) | Verified with this release (green in **Select save file**) |
 | **Earlier 2.x** | Opens and edits, not tested with this release (yellow; asks before opening) |
 | **1.x** | Not supported (red; cannot be opened, `[CDSE-301]`) |
 

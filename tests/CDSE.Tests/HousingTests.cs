@@ -140,6 +140,9 @@ public sealed class HousingTests
         // A part type the file defines for parts the save has not seen is accepted when named as the game names them.
         Assert.AreEqual(1, HouseFiles.Read(File("""{"_curvedWallHousingObjectSaveDataList":[{"$type":"CurvedWallHousingObjectSaveData","_a":1}]}""",
             """{"CurvedWallHousingObjectSaveData":[["_a","int32",0,4,0]]}""")).Counts.CurvedWalls);
+        // The 2.07.01 house schema added _navigationHintSplineList on CustomHouseElementSaveData and _dyeDataList on HousingObjectSaveData.
+        Assert.AreEqual(0, HouseFiles.Read(File("""{"_navigationHintSplineList":[]}""")).Counts.Total);
+        Assert.IsTrue(SaveDocument.KnownHouseTypes.Single(t => t.Name == "HousingObjectSaveData").Fields.Any(f => f.Name == "_dyeDataList"));
         // Too many rows fail as damage instead of stopping the editor.
         string many = string.Join(",", Enumerable.Repeat("""{"$type":"HousingObjectSaveData"}""", HouseFiles.MaxRows + 1));
         Assert.ThrowsExactly<InvalidDataException>(() => HouseFiles.Read(File("""{"_housingObjectSaveDataList":[""" + many + "]}")));

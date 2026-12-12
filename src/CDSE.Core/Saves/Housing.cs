@@ -114,8 +114,9 @@ public sealed partial class SaveDocument
     private static ParcType Type(string name, params (string Name, string Type, ushort Kind, ushort Size, uint Auxiliary)[] fields)
         => new(name, fields.Select((f, i) => new ParcField(f.Name, f.Type, f.Kind, f.Size, f.Auxiliary, i)).ToArray());
 
-    // A save holds only the types it has used, so one that never had a stair has no stair type. These are the house types as a
-    // 2.05.01 save defines them; an import appends the ones the save lacks. The game reads a save's schema by type name.
+    // A save holds only the types it has used, so one that never had a stair has no stair type. CustomHouseSaveData,
+    // CustomHouseElementSaveData, HousingObjectSaveData and CustomHouseRoomSaveData match 2.07.01 (the remaining five were
+    // last checked in 2.05.01); an import appends the ones the save lacks. The game reads a save's schema by type name.
     internal static readonly ParcType[] KnownHouseTypes =
     [
         Type("CustomHouseSaveData", ("_customHouseElementSaveDataList", "ReflectObject", 6, 0, 4104)),
@@ -123,10 +124,11 @@ public sealed partial class SaveDocument
             ("_curvedWallHousingObjectSaveDataList", "ReflectObject", 6, 0, 4104), ("_fenceHousingObjectSaveDataList", "ReflectObject", 6, 0, 4104),
             ("_roofHousingObjectSaveDataList", "ReflectObject", 6, 0, 4104), ("_stairHousingObjectSaveDataList", "ReflectObject", 6, 0, 4104),
             ("_customHouseRoomSaveDataList", "ReflectObject", 6, 0, 4104), ("_customHouseHoleAnchorSaveDataList", "ReflectObject", 6, 0, 4104),
-            ("_housingPlacedPathSubGridSaveDataList", "ReflectObject", 6, 0, 4104)),
+            ("_housingPlacedPathSubGridSaveDataList", "ReflectObject", 6, 0, 4104), ("_navigationHintSplineList", "ReflectObject", 6, 0, 4104)),
         Type("HousingObjectSaveData", ("_housingObjectKey", "HousingObjectKey", 0, 2, 0), ("_floor", "int32", 0, 4, 0), ("_rotationStep", "uint32", 0, 4, 0),
             ("_placementType", "HousingPlaceType", 2, 1, 0), ("_minLocalIndex", "int3", 0, 12, 0), ("_maxLocalIndex", "int3", 0, 12, 0),
-            ("_overridedHalfMeterSize", "int2", 0, 8, 0), ("_localTransform", "Transform", 0, 40, 0), ("_textureHousingObjectKeyList", "HousingObjectKey", 3, 2, 4096)),
+            ("_overridedHalfMeterSize", "int2", 0, 8, 0), ("_localTransform", "Transform", 0, 40, 0), ("_textureHousingObjectKeyList", "HousingObjectKey", 3, 2, 4096),
+            ("_dyeDataList", "ReflectObject", 6, 0, 4104)),
         Type("FenceHousingObjectSaveData", ("_housingObjectSaveData", "ReflectObject", 4, 8, 8), ("_isUsedForRoomBoundary", "bool", 0, 1, 0)),
         Type("RoofHousingObjectSaveData", ("_housingObjectSaveData", "ReflectObject", 4, 8, 8), ("_roofDeformCurveKeyR", "float", 0, 4, 0)),
         Type("StairHousingObjectSaveData", ("_housingObjectSaveData", "ReflectObject", 4, 8, 8), ("_stairLocalLowerLandingIndex", "int3", 0, 12, 0),
