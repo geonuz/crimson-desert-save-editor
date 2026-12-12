@@ -21,10 +21,6 @@ public static class AppUpdate
     // (used up to 1.9.0) to this one, as long as no new repository takes the old name.
     private const string LatestRelease = "https://api.github.com/repositories/1429902571/releases/latest";
     private const string Manifest = "release-manifest.json", Executable = "CDSE.exe", Work = ".update", StartedSignal = "CDSE_UPDATE_STARTED";
-    // 1.9.0 and earlier were SaveUltimate: their updater fetches SaveUltimate-<version>-windows-x64.zip, which release.yml
-    // still publishes with the program named SaveUltimate.exe, and waits for this signal. Keep both while such versions update.
-    // A version installed from that package updates to CDSE-*.zip: the old manifest lists SaveUltimate.exe, so it is moved aside.
-    public const string LegacyStartedSignal = "SAVEULTIMATE_UPDATE_STARTED";
     public static Version Current { get; } = new(typeof(AppUpdate).Assembly.GetName().Version!.ToString(3));
     // Only a published folder has a manifest; a build output folder must not replace itself.
     public static bool CanInstall => File.Exists(Path.Combine(AppContext.BaseDirectory, Manifest));
@@ -226,9 +222,8 @@ public static class AppUpdate
     // Tells the version that started this one, if any, that it does not need to roll back.
     public static void ReportStarted()
     {
-        foreach (string signal in new[] { StartedSignal, LegacyStartedSignal })
-            if (Environment.GetEnvironmentVariable(signal) is { } name && EventWaitHandle.TryOpenExisting(name, out var started))
-                using (started) started.Set();
+        if (Environment.GetEnvironmentVariable(StartedSignal) is { } name && EventWaitHandle.TryOpenExisting(name, out var started))
+            using (started) started.Set();
     }
 
     // The previous version may still be exiting and holding its program file. Clean-ups run one after another, and a download

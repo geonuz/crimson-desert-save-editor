@@ -101,21 +101,15 @@ headings, `- ` bullets (a wrapped line continues its bullet), `**bold**` and
 `` `code` ``; other markdown shows as written, so entries keep to these.
 
 A push to `main` runs `.github/workflows/release.yml`, which tests, builds and
-publishes a GitHub release tagged `v<version>-<commit>` with three packages:
-`CDSE-<version>-windows-x64.zip` (updates itself from GitHub),
-`CDSE-<version>-windows-x64-noupdate.zip` (no online updates) and
-`SaveUltimate-<version>-windows-x64.zip`, the same program as the first named
-`SaveUltimate.exe` (`Build.ps1 -ExecutableName SaveUltimate.exe`).
-Editors in the field read that tag and the updater package's
-name and hash, so keep them stable, and raise `Version` whenever users should get a
-build: the updater offers only a higher version. Versions up to 1.9.0 were named
-SaveUltimate: their updater takes only the `SaveUltimate-` package, requires
-`SaveUltimate.exe` in it and starts that, then waits for the
-`SAVEULTIMATE_UPDATE_STARTED` signal, which `AppUpdate.ReportStarted` still answers.
-A folder updated that way moves to `CDSE.exe` on its next update. Keep publishing the
-`SaveUltimate-` package as long as such versions may still update. From 1.10.0 the updater reads the
-release by repository ID, so a renamed repository does not affect it; older versions rely on GitHub's
-redirect from the old name, so never create a new repository under that name. House, dye and shop files
+publishes a GitHub release tagged `v<version>-<commit>` with two packages:
+`CDSE-<version>-windows-x64.zip` (updates itself from GitHub) and
+`CDSE-<version>-windows-x64-noupdate.zip` (no online updates).
+Keep the tag and asset names stable. The updater checks the package name and hash
+and offers only higher versions. CDSE 1.10.0 and later use the repository ID.
+Starting with 1.12.0, users of SaveUltimate 1.9.0 or earlier must install CDSE
+manually once. Keep the old repository name available for GitHub redirects.
+
+House, dye and shop files
 share the `.cdse` extension; their `format` field (`CDSE.House`, `CDSE.Dye`, `CDSE.Shop`, see `CdseFiles`)
 says what a file holds. The version is also part of the
 game-data check, so each new version syncs once at its first start. A push that changes

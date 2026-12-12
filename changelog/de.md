@@ -17,6 +17,7 @@ Aktualisiert für Crimson Desert 2.07.01, einschließlich des freien Bauens.
 ### Sonstiges
 
 - Sprachwechsel, Öffnen des Farbimportfensters und Import von Ladeneinrichtungen sind schneller.
+- **SaveUltimate 1.9.0 oder älter** erfordert ein einmaliges manuelles Update. Schließe den Editor, sichere seinen Ordner, entpacke die Standard-ZIP von CDSE in diesen Ordner und starte CDSE.exe. Ab CDSE 1.10.0 funktionieren Updates wie gewohnt.
 
 ## [1.11.3]
 

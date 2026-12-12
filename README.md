@@ -191,8 +191,8 @@ Accessible from **Other > Save Doctor** or **File > Save Doctor** without openin
 - **Auto re-sync**: Each start compares the synced data with the installed game and this release, and re-syncs automatically if either changed, reusing unchanged images. If that sync fails, the status bar says so and the existing data stays.
 
 > [!NOTE]
-> - Releases are not code-signed, so Windows SmartScreen may warn on first launch. To update from `1.4.0` or earlier, extract the new ZIP over the old folder once.
-> - SaveUltimate 1.9.0 and earlier update to CDSE as usual. The program file keeps the name `SaveUltimate.exe` until the update after that, which renames it to `CDSE.exe`; a shortcut to the old name then needs to be made again.
+> - Releases are not code-signed, so Windows SmartScreen may warn on first launch.
+> - **Upgrading from SaveUltimate 1.9.0 or earlier?** Starting with CDSE 1.12.0, the old updater cannot install new releases. Close the editor, back up its folder, extract the standard CDSE ZIP over that folder, then launch `CDSE.exe`. Update your shortcut if it still points to `SaveUltimate.exe`. CDSE 1.10.0 and later can update as usual.
 
 ## Disclaimer & Copyright
 

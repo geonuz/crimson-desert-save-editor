@@ -17,6 +17,7 @@ Actualizado para Crimson Desert 2.07.01, incluida la construcción libre.
 ### Otros
 
 - Ahora es más rápido cambiar de idioma, abrir la ventana de importación de tintes e importar la distribución de las tiendas.
+- **SaveUltimate 1.9.0 o anterior** requiere una actualización manual por una sola vez. Cierra el editor, haz una copia de su carpeta, extrae el ZIP estándar de CDSE en la carpeta original y ejecuta CDSE.exe. A partir de CDSE 1.10.0 puedes actualizar como siempre.
 
 ## [1.11.3]
 

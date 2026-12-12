@@ -223,23 +223,9 @@ public sealed class AppUpdateTests
 
     [TestMethod]
     [TestCategory("Unit")]
-    [DoNotParallelize]
-    public void AnUpdateFromSaveUltimateIsReportedStarted()
-    {
-        // The updater of 1.9.0 and earlier sets this name and rolls back unless the version it started answers.
-        string name = "CDSE-test-" + Guid.NewGuid().ToString("N");
-        using var started = new EventWaitHandle(false, EventResetMode.ManualReset, name);
-        Environment.SetEnvironmentVariable("SAVEULTIMATE_UPDATE_STARTED", name);
-        try { AppUpdate.ReportStarted(); }
-        finally { Environment.SetEnvironmentVariable("SAVEULTIMATE_UPDATE_STARTED", null); }
-        Assert.IsTrue(started.WaitOne(0));
-    }
-
-    [TestMethod]
-    [TestCategory("Unit")]
     public void AFolderInstalledAsSaveUltimateMovesToCdse() => InFolders((app, package) =>
     {
-        // The package for the old updater keeps the program as SaveUltimate.exe; its next update brings CDSE.exe.
+        // A CDSE 1.10 or 1.11 installation may still have the old executable name.
         Write(app, "SaveUltimate.exe", "old");
         Write(app, "editor_config.json", "mine");
         File.WriteAllText(Path.Combine(app, "release-manifest.json"), """{"files":[{"path":"SaveUltimate.exe"}]}""", new System.Text.UTF8Encoding(true));

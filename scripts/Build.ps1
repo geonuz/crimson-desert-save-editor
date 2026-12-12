@@ -3,10 +3,7 @@ param(
     [switch]$Publish,
     # Leaves out src/CDSE.App/Updates: the package for Nexus Mods, which forbids online updates.
     [switch]$NoOnlineUpdate,
-    [string]$OutputDirectory,
-    # SaveUltimate.exe publishes the package the updater of 1.9.0 and earlier (SaveUltimate) installs and starts.
-    [ValidateSet('CDSE.exe', 'SaveUltimate.exe')]
-    [string]$ExecutableName = 'CDSE.exe'
+    [string]$OutputDirectory
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
@@ -38,11 +35,9 @@ try {
         if (Test-Path -LiteralPath $output) { throw 'Choose a new publication directory to avoid stale files.' }
         & $dotnet publish src/CDSE.App -c Release -r win-x64 --self-contained true -o $output -p:RestoreLockedMode=true -p:UseSharedCompilation=false -p:DebugType=None -m:1 "-p:OnlineUpdate=$onlineUpdate"
         if ($LASTEXITCODE) { throw 'Single-file publication failed.' }
-        # The bundle does not depend on its file name, so the same program runs under the old one. Renamed before the manifest.
-        if ($ExecutableName -ne 'CDSE.exe') { Rename-Item -LiteralPath (Join-Path $output 'CDSE.exe') -NewName $ExecutableName }
         if ($NoOnlineUpdate) {
             # The program is bundled uncompressed, so its type names (UTF-8) and string literals (UTF-16) are readable in the EXE.
-            $program = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes((Join-Path $output $ExecutableName)))
+            $program = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes((Join-Path $output 'CDSE.exe')))
             foreach ($trace in 'AppUpdate', ('api.github.com'.ToCharArray() -join "`0")) {
                 if ($program.Contains($trace)) { throw "The build without online updates still contains update code ($($trace -replace "`0"))." }
             }

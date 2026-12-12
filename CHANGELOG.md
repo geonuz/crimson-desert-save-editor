@@ -17,6 +17,7 @@ Updated for Crimson Desert 2.07.01, including free construction in Housing.
 ### Other
 
 - Switching languages, opening the dye import window and importing shop layouts are faster.
+- **SaveUltimate 1.9.0 or earlier** requires a one-time manual update. Close the editor, back up its folder, extract the standard CDSE ZIP there and start CDSE.exe. CDSE 1.10.0 and later can update as usual.
 
 ## [1.11.3]
 
