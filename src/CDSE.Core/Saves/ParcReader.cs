@@ -19,7 +19,7 @@ namespace CDSE.Core.Saves;
 internal sealed class ParcReader
 {
     private const int MaximumDepth = 64;
-    private const int ListHeaderSize = 18;
+    internal const int ListHeaderSize = 18;
     private static readonly byte[] EmptyId = [255, 255, 255, 255, 255, 255, 255, 255];
     private readonly byte[] raw;
     private readonly ParcLayout layout;

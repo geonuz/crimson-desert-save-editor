@@ -145,7 +145,7 @@ public sealed partial class SaveDocument
         byte[] Encode(int start)
         {
             if (rows.Count == 0) return [1];
-            byte[] header = new byte[18]; BitConverter.TryWriteBytes(header.AsSpan(1), rows.Count);
+            byte[] header = RecordLists.ListHeader(rows.Count);
             return [.. header, .. RowsBytes(rows, start + header.Length)];
         }
         return [(at, at + 1, _ => [mask]), (list.StartOffset, list.EndOffset, Encode)];

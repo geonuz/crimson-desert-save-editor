@@ -461,7 +461,7 @@ public sealed partial class SaveDocument
 
     // A house list holding the one plot row: 00, u32 count, 13 zero bytes, then the row.
     private static byte[] HouseListBytes(ParcLayout layout, uint plot, JsonObject house, int start)
-        => [0, 1, 0, 0, 0, .. new byte[13], .. HouseRowBytes(layout, plot, house, start + 18)];
+        => [.. RecordLists.ListHeader(1), .. HouseRowBytes(layout, plot, house, start + ParcReader.ListHeaderSize)];
 
     /// <summary>Part types the layout uses that this save has never held, which an import adds, as the game names them.</summary>
     public string[] AddedHouseTypes(HouseLayout layout) => HouseTypes(layout).Added.Select(t => t.Name).Where(n => n is not HouseBlock and not "CustomHouseElementSaveData").ToArray();

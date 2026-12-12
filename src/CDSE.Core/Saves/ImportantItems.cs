@@ -84,7 +84,7 @@ public sealed partial class SaveDocument
         // An inventory emptied in the game keeps an empty list; one never used holds none, and the rows go into a new one.
         var fromRows = from.Elements("ItemSaveData"); var toRows = to.Present ? to.Elements("ItemSaveData") : [];
         var rows = chosen.Select(i => fromRows.Single(r => r.StartOffset == i.RecordOffset)).OrderBy(r => r.StartOffset).ToArray();
-        if (fromRows[^1].EndOffset != from.EndOffset || to.Present && (toRows.Length > 0 ? toRows[^1].EndOffset : to.StartOffset + 18) != to.EndOffset)
+        if (fromRows[^1].EndOffset != from.EndOffset || to.Present && (toRows.Length > 0 ? toRows[^1].EndOffset : to.StartOffset + ParcReader.ListHeaderSize) != to.EndOffset)
             throw new InvalidDataException("Item list does not end with its last row.");
         var used = toRows.Select(SlotOf).ToHashSet();
         ulong[] slots = Enumerable.Range(0, ushort.MaxValue).Select(i => (ulong)i).Where(s => !used.Contains(s)).Take(rows.Length).ToArray();

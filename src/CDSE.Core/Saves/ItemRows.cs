@@ -219,7 +219,7 @@ public sealed partial class SaveDocument
         ulong pushed = (ulong)DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         var placed = rows.Select((row, i) => With(row, ("_slotNo", Bytes(slots[i], 2)), ("_timeWhenPushItem", Bytes(pushed, 8)))).ToArray();
         if (!list.Present) return ListRegions(bag, list, placed);
-        if ((present.Length > 0 ? present[^1].EndOffset : list.StartOffset + 18) != list.EndOffset) throw new InvalidDataException("Item list does not end with its last row.");
+        if ((present.Length > 0 ? present[^1].EndOffset : list.StartOffset + ParcReader.ListHeaderSize) != list.EndOffset) throw new InvalidDataException("Item list does not end with its last row.");
         byte[] count = BitConverter.GetBytes(present.Length + rows.Count);
         return [(list.StartOffset + 1, list.StartOffset + 5, _ => count), (list.EndOffset, list.EndOffset, start => RowsBytes(placed, start))];
     }

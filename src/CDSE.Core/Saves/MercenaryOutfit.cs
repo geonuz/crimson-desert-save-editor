@@ -97,7 +97,7 @@ public sealed partial class SaveDocument
         {
             byte[] head = dressed ? [1] : [];
             if (ordered.Length == 0) return [.. head, 1];
-            byte[] header = new byte[18]; BitConverter.TryWriteBytes(header.AsSpan(1), ordered.Length);
+            byte[] header = RecordLists.ListHeader(ordered.Length);
             return [.. head, .. header, .. RowsBytes(ordered.Select(r => r.Row).ToArray(), start + head.Length + header.Length)];
         }));
 

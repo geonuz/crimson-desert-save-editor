@@ -142,7 +142,6 @@ public static class QuestRecovery
         uint[] deleted = downstream.Where(journal.Missions.ContainsKey).Order().ToArray();
         if (status == QuestStatus.InProgress && deleted.Length == 0) return (null, RecoveryBlock.NothingToRollBack);
         uint[] started = [.. restarted.Where(k => k == mission || journal.Mission(k) != QuestStatus.InProgress), .. ancestors.Where(k => journal.Mission(k) != QuestStatus.InProgress)];
-        var startedSet = started.ToHashSet();
         var edited = new HashSet<uint>([.. restarted, .. downstream]);
         var own = StagesOf(restarted);
         uint[] reset = own.Where(p => journal.Stages.ContainsKey(p.Stage) && Free(journal, p.Stage, p.Mission, edited)).Select(p => p.Stage).ToArray();
@@ -303,7 +302,7 @@ public static class QuestRecovery
         var added = plan.AddedStages.Select(k => NewStage(k, timestamp)).ToArray();
         var regions = new List<(int, int, Func<int, byte[]>)>();
         // A list header is the marker, count, a reserved byte, the next id and 8 more bytes; rows follow it.
-        if (added.Length > 0 && (rows.Length > 0 ? rows[^1].EndOffset : list.StartOffset + 18) != list.EndOffset)
+        if (added.Length > 0 && (rows.Length > 0 ? rows[^1].EndOffset : list.StartOffset + ParcReader.ListHeaderSize) != list.EndOffset)
             throw new InvalidDataException("Invalid quest stage list.");
         if (added.Length > 0 && rows.Length > 0 && !touched.ContainsKey(rows[^1].StartOffset))
         {

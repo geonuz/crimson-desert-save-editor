@@ -116,8 +116,6 @@ public sealed partial class SaveDocument
         return output.ToArray();
     }
 
-    private static readonly byte[] ListPadding = new byte[13];
-
     private static SortedSet<string> UsedTypes(JsonNode? node)
     {
         var used = new SortedSet<string>(StringComparer.Ordinal);
@@ -142,18 +140,10 @@ public sealed partial class SaveDocument
         var type = layout.Types[typeIndex];
         foreach (var (name, _) in value)
             if (name != "$type" && !type.Fields.Any(f => f.Name == name)) throw new InvalidDataException($"{typeName} has no field {name}.");
-        int maskSize = type.MaskSize;
-        Span<byte> mask = maskSize <= 64 ? stackalloc byte[maskSize] : new byte[maskSize];
-        mask.Clear();
-        foreach (var f in type.Fields) if (value.ContainsKey(f.Name)) mask[f.Index / 8] |= (byte)(1 << (f.Index % 8));
-        void U16(int x) { Span<byte> b = stackalloc byte[2]; BinaryPrimitives.WriteUInt16LittleEndian(b, checked((ushort)x)); s.Write(b); }
         void U32(long x) { Span<byte> b = stackalloc byte[4]; BinaryPrimitives.WriteUInt32LittleEndian(b, checked((uint)x)); s.Write(b); }
         void Object(JsonNode? node, string where) =>
             WriteObject(s, start, layout, node as JsonObject ?? throw new InvalidDataException($"Value {where} is not an object."), what, texts);
-        U16(maskSize); s.Write(mask); U16(typeIndex); s.WriteByte(0);
-        Span<byte> max = stackalloc byte[8]; BinaryPrimitives.WriteUInt64LittleEndian(max, ulong.MaxValue); s.Write(max);
-        long payload = s.Position + 4;
-        U32(start + payload); U32(0);
+        long payload = RecordLists.WriteObjectHeader(s, start, type, typeIndex, value, static (fields, name) => fields.ContainsKey(name));
         foreach (var f in type.Fields)
         {
             if (!value.TryGetPropertyValue(f.Name, out var node)) { if (f.Kind is 3 or 6 or 7) s.WriteByte(1); continue; }
@@ -178,7 +168,7 @@ public sealed partial class SaveDocument
                 case 5 when texts: s.WriteByte(1); Object(node, where); break;
                 case 6:
                     var rows = node as JsonArray ?? throw new InvalidDataException($"Value {where} is not a list.");
-                    s.WriteByte(0); U32(rows.Count); s.Write(ListPadding);
+                    RecordLists.WriteListHeader(s, rows.Count);
                     foreach (var r in rows) Object(r, where);
                     break;
                 default: throw new InvalidDataException($"Unsupported {what} field {where}.");

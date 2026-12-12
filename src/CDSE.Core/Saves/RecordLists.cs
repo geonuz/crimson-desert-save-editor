@@ -133,24 +133,51 @@ internal static class RecordLists
         }));
     }
 
-    private static readonly byte[] ListPadding = new byte[13];
+    // New object lists have a zero marker, little-endian count and zero padding.
+    internal static byte[] ListHeader(int count)
+    {
+        byte[] header = new byte[ParcReader.ListHeaderSize];
+        FillListHeader(header, count);
+        return header;
+    }
+
+    internal static void WriteListHeader(MemoryStream output, int count)
+    {
+        Span<byte> header = stackalloc byte[ParcReader.ListHeaderSize];
+        FillListHeader(header, count);
+        output.Write(header);
+    }
+
+    private static void FillListHeader(Span<byte> header, int count)
+    {
+        header.Clear();
+        BinaryPrimitives.WriteUInt32LittleEndian(header[1..], checked((uint)count));
+    }
+
     private static void WriteU16(MemoryStream output, int value) { Span<byte> b = stackalloc byte[2]; BinaryPrimitives.WriteUInt16LittleEndian(b, checked((ushort)value)); output.Write(b); }
     private static void WriteU32(MemoryStream output, long value) { Span<byte> b = stackalloc byte[4]; BinaryPrimitives.WriteUInt32LittleEndian(b, checked((uint)value)); output.Write(b); }
     private static void WriteU64(MemoryStream output, ulong value) { Span<byte> b = stackalloc byte[8]; BinaryPrimitives.WriteUInt64LittleEndian(b, value); output.Write(b); }
 
-    // The layout table in ParcReader, written: a row holds its fields in schema order, and a mask bit says which are there.
-    private static void WriteRow(MemoryStream output, int start, ParcType type, int typeIndex, IReadOnlyDictionary<string, ReadOnlyMemory<byte>> values)
+    // The address points at the zero word that starts the payload. The trailing size includes that word.
+    internal static long WriteObjectHeader<T>(MemoryStream output, int start, ParcType type, int typeIndex,
+        T fields, Func<T, string, bool> present)
     {
         int maskSize = type.MaskSize;
         Span<byte> mask = maskSize <= 64 ? stackalloc byte[maskSize] : new byte[maskSize];
         mask.Clear();
-        for (int i = 0; i < type.Fields.Count; i++)
-            if (values.ContainsKey(type.Fields[i].Name)) mask[i / 8] |= (byte)(1 << (i % 8));
+        foreach (var f in type.Fields) if (present(fields, f.Name)) mask[f.Index / 8] |= (byte)(1 << (f.Index % 8));
         WriteU16(output, maskSize); output.Write(mask); WriteU16(output, typeIndex);
         output.WriteByte(0); WriteU64(output, ulong.MaxValue);
         long payload = output.Position + 4;
         WriteU32(output, start + payload);
         WriteU32(output, 0);
+        return payload;
+    }
+
+    // The layout table in ParcReader, written: a row holds its fields in schema order, and a mask bit says which are there.
+    private static void WriteRow(MemoryStream output, int start, ParcType type, int typeIndex, IReadOnlyDictionary<string, ReadOnlyMemory<byte>> values)
+    {
+        long payload = WriteObjectHeader(output, start, type, typeIndex, values, static (fields, name) => fields.ContainsKey(name));
         for (int i = 0; i < type.Fields.Count; i++)
             if (values.TryGetValue(type.Fields[i].Name, out var value)) output.Write(value.Span);
             else if (type.Fields[i].Kind == 3) output.WriteByte(1);
@@ -175,15 +202,7 @@ internal static class RecordLists
         int typeIndex = layout.TypeIndex(value.Type);
         var type = layout.Types[typeIndex];
         if (value.Values.Keys.Any(name => !type.Fields.Any(f => f.Name == name))) throw new InvalidDataException($"{value.Type} has no such field.");
-        int maskSize = type.MaskSize;
-        Span<byte> mask = maskSize <= 64 ? stackalloc byte[maskSize] : new byte[maskSize];
-        mask.Clear();
-        foreach (var f in type.Fields) if (value.Values.ContainsKey(f.Name)) mask[f.Index / 8] |= (byte)(1 << (f.Index % 8));
-        WriteU16(output, maskSize); output.Write(mask); WriteU16(output, typeIndex);
-        output.WriteByte(0); WriteU64(output, ulong.MaxValue);
-        long payload = output.Position + 4;
-        WriteU32(output, start + payload);
-        WriteU32(output, 0);
+        long payload = WriteObjectHeader(output, start, type, typeIndex, value.Values, static (fields, name) => fields.ContainsKey(name));
         foreach (var f in type.Fields)
         {
             if (!value.Values.TryGetValue(f.Name, out var field))
@@ -196,7 +215,7 @@ internal static class RecordLists
                 case (0 or 2, byte[] bytes) when bytes.Length == f.Size && f.Size > 0: output.Write(bytes); break;
                 case (4, Nested nested): WriteObject(output, start, layout, nested); break;
                 case (6, Nested[] rows):
-                    output.WriteByte(0); WriteU32(output, rows.Length); output.Write(ListPadding);
+                    WriteListHeader(output, rows.Length);
                     foreach (var row in rows) WriteObject(output, start, layout, row);
                     break;
                 default: throw new InvalidDataException($"Unsupported value for {value.Type}.{f.Name}.");
@@ -215,7 +234,7 @@ internal static class RecordLists
     internal static byte[] ListBytes(int start, ParcType type, int typeIndex, IEnumerable<Dictionary<string, ReadOnlyMemory<byte>>> rows)
     {
         using var output = new MemoryStream();
-        output.Write(new byte[18]);
+        WriteListHeader(output, 0);
         int count = 0;
         foreach (var row in rows) { WriteRow(output, start, type, typeIndex, row); count++; }
         byte[] bytes = output.ToArray();

@@ -59,7 +59,7 @@ public sealed partial class SaveDocument
         var list = MercenaryList(blob, Layout);
         // [0][count] heads the list and its last row ends it, or the count and the new rows would land elsewhere.
         if (!list.Present || blob[list.StartOffset] != 0 || BitConverter.ToInt32(blob, list.StartOffset + 1) != list.ListElements.Length ||
-            (list.ListElements.Length > 0 ? list.ListElements[^1].EndOffset : list.StartOffset + 18) != list.EndOffset)
+            (list.ListElements.Length > 0 ? list.ListElements[^1].EndOffset : list.StartOffset + ParcReader.ListHeaderSize) != list.EndOffset)
             throw new InvalidDataException("Unsupported companion list.");
         byte[] count = BitConverter.GetBytes(list.ListElements.Length + add.Length - (remove is null ? 0 : 1));
         List<(int Start, int End, Func<int, byte[]> Encode)> regions = [(list.StartOffset + 1, list.StartOffset + 5, _ => count)];
