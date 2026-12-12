@@ -7,7 +7,7 @@ Aktualisiert für Crimson Desert 2.07.01, einschließlich des freien Bauens.
 ### Neu
 
 - **Hauptquests und Fraktionsquests** zeigen den Fortschritt nach Kapitel, Region und Fraktion. Wenn eine Quest feststeckt, kannst du eine Etappe zurücksetzen oder abschließen. Erstelle vorher ein Backup und prüfe die Änderungen. Nur das Tagebuch ändert sich. Übersprungene Ereignisse und Belohnungen werden nicht automatisch nachgeholt.
-- Unter **Einstellungen → Bearbeitung & Limits** kannst du die Questwiederherstellung einschalten und Limits für Häuser, Taschen, Gastarbeiter, einzigartige Haustiere und Reittiere, Teich und Insektenkäfig einzeln aufheben. Alle Optionen sind standardmäßig aus.
+- Der neue Modus **Bearbeitung über die Spiel-Limits hinaus** ist standardmäßig aus. Schalte ihn unter **Einstellungen → Bearbeitung & Limits** ein und aktiviere dann die gewünschten Optionen einzeln, etwa Questwiederherstellung, Überschreiten der Taschenkapazität oder mehr als 100 Gastarbeiter.
 - In den **Einstellungen** kannst du die Startansicht sowie Zeitpunkt und Anzahl der Backups wählen. Übernimm das Windows-Design, sieh dir eigene Farben in der Vorschau an oder zeige mit 80 % oder 90 % Skalierung mehr Inhalte an.
 
 ### Behoben

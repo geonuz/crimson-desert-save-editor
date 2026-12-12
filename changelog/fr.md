@@ -7,7 +7,7 @@ Mise à jour pour Crimson Desert 2.07.01, y compris la construction libre.
 ### Nouveautés
 
 - **Quêtes principales et Quêtes de faction** permettent de suivre votre progression par chapitre, région et faction. Si une quête se bloque, vous pouvez réinitialiser une étape clé ou la marquer comme terminée. Faites d’abord une copie de votre sauvegarde et vérifiez les changements. Seul le journal est modifié. Les événements et récompenses ignorés ne sont pas déclenchés automatiquement.
-- Dans **Paramètres → Édition et limites**, activez la récupération de quête et levez séparément les limites des maisons, sacs, ouvriers invités, familiers et montures uniques, de l’étang et de la cage à insectes. Ces options sont désactivées par défaut.
+- Le nouveau mode **Édition au-delà des limites du jeu** est désactivé par défaut. Activez-le dans **Paramètres → Édition et limites**, puis choisissez les options une par une, par exemple pour récupérer une quête, dépasser la capacité d’un sac ou recruter plus de 100 ouvriers invités.
 - Les **paramètres** permettent de choisir la vue au démarrage, quand créer des copies et combien en garder. Adoptez le thème Windows, prévisualisez vos couleurs ou affichez plus de contenu à 80 % ou 90 %.
 
 ### Corrections

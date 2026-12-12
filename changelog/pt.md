@@ -7,7 +7,7 @@ Atualizado para Crimson Desert 2.07.01, incluindo a construção livre.
 ### Novidades
 
 - **Missões principais e Missões de facção** mostram o progresso por capítulo, região e facção. Se uma missão travar, você pode redefinir um ponto de controle ou marcá-lo como concluído. Faça um backup e confira as alterações antes de prosseguir. Só o diário muda. Eventos e recompensas pulados não são ativados automaticamente.
-- Em **Configurações → Edição e limites**, você pode ativar a recuperação de missões e remover separadamente os limites de casas, bolsas, trabalhadores convidados, mascotes e montarias únicas, lagoa e viveiro de insetos. Todas as opções vêm desativadas.
+- O novo modo **Edição além dos limites do jogo** vem desativado. Ative-o em **Configurações → Edição e limites** e escolha as opções individualmente, como recuperar missões, ultrapassar a capacidade das bolsas ou contratar mais de 100 trabalhadores convidados.
 - Nas **Configurações**, escolha a tela inicial, quando fazer backups e quantos manter. Acompanhe o tema do Windows, veja uma prévia das suas cores ou use a escala de 80% ou 90% para ver mais conteúdo.
 
 ### Correções

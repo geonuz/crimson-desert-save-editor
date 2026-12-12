@@ -7,7 +7,7 @@ Updated for Crimson Desert 2.07.01, including free construction in Housing.
 ### New
 
 - **Main Quests and Faction Quests** show your progress by chapter, region and faction. If a quest gets stuck, you can reset a checkpoint or mark it complete. Review the changes and back up your save first. This only changes the journal. Skipped events and rewards won’t play out automatically.
-- **Settings → Editing & Limits** lets you enable quest recovery and choose which limits to lift for housing, bags, guest workers, unique pets and mounts, the pond and the insect enclosure. These options are off by default.
+- The new **Editing beyond game limits** mode is off by default. Turn it on in **Settings → Editing & Limits**, then choose which options to enable, such as recovering stuck quests, exceeding bag capacity or hiring more than 100 guest workers.
 - **Settings** now lets you choose what opens at startup, when to make backups and how many to keep. Follow the Windows theme, preview custom colors or fit more on screen at 80% or 90% scale.
 
 ### Fixed
