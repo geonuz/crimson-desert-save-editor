@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Security.Cryptography;
 
 namespace CDSE.Core.Saves;
 
@@ -66,13 +67,16 @@ public sealed partial class SaveDocument
     private byte[]? WriteLobby(string destination, bool backup, int retention = 10)
     {
         if (LobbyPath(destination) is not { } path) return lobbyFile;
-        byte[]? current = ReadLobbyBeside(destination);
+        // Opening can tolerate an unreadable lobby. Saving must know its counter before replacing it.
+        byte[]? current;
+        try { current = File.ReadAllBytes(path); }
+        catch (FileNotFoundException) { current = null; }
         if ((lobbyFile ?? current) is not { } source) return null;
         var (blob, offset, counter) = LobbyCounter(source);
         ulong next = Math.Max(counter, HighestNumber());
         if (current is not null)
         {
-            ulong onDisk = LobbyCounter(current).Value;
+            ulong onDisk = lobbyFile is null ? counter : LobbyCounter(current).Value;
             if (onDisk >= next && (lobbyFile is null || current.AsSpan().SequenceEqual(lobbyFile))) return current;
             next = Math.Max(next, onDisk);
         }
@@ -80,14 +84,10 @@ public sealed partial class SaveDocument
         string prepared = Path.Combine(Path.GetDirectoryName(path)!, $".prepared-{Guid.NewGuid():N}.lobby");
         try
         {
-            SaveContainer.Write(source, blob, prepared);
-            byte[] written = File.ReadAllBytes(prepared);
-            if (!File.Exists(path)) File.Move(prepared, path);
-            else
-            {
-                if (backup && SaveBackups.Create(path, retention: retention) is { } copy) LobbyBackup = (path, copy);
-                File.Replace(prepared, path, null);
-            }
+            byte[] written = SaveContainer.Write(source, blob, prepared);
+            byte[]? expected = current is null ? null : SHA256.HashData(current);
+            if (SaveBackups.ReplacePrepared(prepared, path, expected, backup, retention) is { } copy)
+                LobbyBackup = (path, copy);
             return written;
         }
         finally { FileErrors.DeleteQuietly(prepared); }

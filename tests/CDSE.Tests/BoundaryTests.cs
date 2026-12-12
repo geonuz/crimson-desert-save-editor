@@ -344,6 +344,78 @@ public sealed class BoundaryTests
 
     [TestMethod]
     [TestCategory("Unit")]
+    public void SavingRequiresAReadableDestinationLobby()
+    {
+        using var temp = new TempFolder();
+        string save = SyntheticSave.Write(temp, "save.save", (SyntheticSave.Stone, 120)), lobby = temp.Named("lobby.save");
+        File.WriteAllBytes(lobby, Lobby(6000));
+        var doc = SaveDocument.Open(save);
+        doc.SetQuantity(doc.Items.Single(), 7);
+        var original = File.ReadAllBytes(save);
+        string edited = doc.BlobSha256;
+        void Unchanged(byte[] expected)
+        {
+            CollectionAssert.AreEqual(original, File.ReadAllBytes(save));
+            CollectionAssert.AreEqual(expected, File.ReadAllBytes(lobby));
+            Assert.AreEqual((save, edited, true, 1, 0, 1), (doc.SourcePath, doc.BlobSha256, doc.IsDirty, doc.Position, doc.SavedPosition, doc.History.Count));
+            Assert.AreEqual(2, Directory.GetFiles(temp.Root).Length);
+        }
+
+        byte[] newer = Lobby(7000);
+        File.WriteAllBytes(lobby, newer);
+        foreach (var share in new[] { FileShare.Delete, FileShare.None })
+            foreach (bool backup in new[] { false, true })
+            {
+                // Delete sharing permits replacement even though the newer counter cannot be read.
+                using (new FileStream(lobby, FileMode.Open, FileAccess.Read, share))
+                    Assert.Throws<IOException>(() => doc.SaveTo(save, backup));
+                Unchanged(newer);
+            }
+        byte[] damaged = [1, 2, 3];
+        File.WriteAllBytes(lobby, damaged);
+        Assert.ThrowsExactly<InvalidDataException>(() => doc.SaveTo(save, backup: false));
+        Unchanged(damaged);
+
+        File.WriteAllBytes(lobby, newer);
+        doc.SaveTo(save);
+        Assert.AreEqual(7000UL, SaveDocument.Open(save).GeneratedNumber());
+        CollectionAssert.AreEqual(newer, File.ReadAllBytes(doc.LobbyBackup!.Value.Backup));
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void LobbyCreationAndReplacementRefuseDestinationChanges()
+    {
+        using var temp = new TempFolder();
+        string lobby = temp.Named("lobby.save"), prepared = temp.Named("prepared");
+        File.WriteAllBytes(prepared, Lobby(6000));
+        File.WriteAllBytes(lobby, Lobby(6500));
+        var expected = SaveBackups.Hash(lobby);
+        byte[] newer = Lobby(7000);
+        File.WriteAllBytes(lobby, newer);
+        Assert.Throws<IOException>(() => SaveBackups.ReplacePrepared(prepared, lobby, expected, false));
+        Assert.Throws<IOException>(() => SaveBackups.ReplacePrepared(prepared, lobby, null, false));
+        CollectionAssert.AreEqual(newer, File.ReadAllBytes(lobby));
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void LobbyCanAdvanceBeforeTheMainSaveRefusesAChangedDestination()
+    {
+        using var from = new TempFolder();
+        using var to = new TempFolder();
+        string source = SyntheticSave.Write(from, "save.save"), target = SyntheticSave.Write(to, "save.save");
+        File.WriteAllBytes(from.Named("lobby.save"), Lobby(6000));
+        var doc = SaveDocument.Open(source);
+        var original = File.ReadAllBytes(target);
+        Assert.Throws<IOException>(() => doc.SaveTo(target, backup: false, expectedDestinationHash: new byte[32]));
+        CollectionAssert.AreEqual(original, File.ReadAllBytes(target));
+        Assert.AreEqual(source, doc.SourcePath);
+        Assert.AreEqual(6000UL, SaveDocument.Open(target).GeneratedNumber());
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
     public void EmptyInventoriesAndUnreadableLobbiesOpen()
     {
         using var temp = new TempFolder();
