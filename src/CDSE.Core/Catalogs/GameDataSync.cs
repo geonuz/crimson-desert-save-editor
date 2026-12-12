@@ -74,13 +74,18 @@ public static class GameDataSync
     public static SyncResult Run(string game, string resources, string destination, IProgress<SyncProgress>? progress = null, CancellationToken cancel = default)
     {
         cancel.ThrowIfCancellationRequested();
-        game = Path.GetFullPath(game); resources = Path.GetFullPath(resources); destination = Path.GetFullPath(destination);
-        if (destination.Equals(game, StringComparison.OrdinalIgnoreCase) || destination.StartsWith(game + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) ||
-            destination.Equals(resources, StringComparison.OrdinalIgnoreCase) || destination.StartsWith(resources + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+        game = Path.TrimEndingDirectorySeparator(Path.GetFullPath(game));
+        resources = Path.TrimEndingDirectorySeparator(Path.GetFullPath(resources));
+        destination = Path.TrimEndingDirectorySeparator(Path.GetFullPath(destination));
+        static bool ContainsPath(string parent, string child) =>
+            child.Equals(parent, StringComparison.OrdinalIgnoreCase) ||
+            child.StartsWith(Path.EndsInDirectorySeparator(parent) ? parent : parent + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+        if (ContainsPath(game, destination) || ContainsPath(resources, destination) ||
+            ContainsPath(destination, game) || ContainsPath(destination, resources))
             throw new ArgumentException("The cache must be separate from game files and bundled resources.");
         NoLinks(destination);
-        // A destination at a drive's root has no parent; the staging folders then go inside it.
-        string parent = Path.GetDirectoryName(destination) ?? destination; Directory.CreateDirectory(parent);
+        string parent = Path.GetDirectoryName(destination) ?? throw new ArgumentException("The cache cannot be a drive root.");
+        Directory.CreateDirectory(parent);
         using var syncLock = new FileStream(destination + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         var watch = Stopwatch.StartNew(); progress?.Report(new("sync.metadata"));
         var inputs = Identity(game, resources);
@@ -129,24 +134,41 @@ public static class GameDataSync
         }
         finally
         {
-            if (!Path.GetFullPath(stage).StartsWith(Path.Combine(parent, ".game-sync-"), StringComparison.OrdinalIgnoreCase))
-                throw new IOException("Invalid synchronization staging path.");
             // A locked leftover only costs space, and must not hide how the synchronization ended.
-            try { if (Directory.Exists(stage)) Directory.Delete(stage, true); }
+            try
+            {
+                if (Path.GetFullPath(stage).StartsWith(Path.Combine(parent, ".game-sync-"), StringComparison.OrdinalIgnoreCase) && Directory.Exists(stage))
+                    Directory.Delete(stage, true);
+            }
             catch (Exception error) when (error.IsFileError()) { }
         }
     }
     // Pictures the new manifest no longer lists (the knowledge PNGs of format 3, items the game removed) would stay on disk.
     internal static void RemoveUnlisted(string destination, IReadOnlyDictionary<string, CacheFile> files)
     {
-        string images = Path.Combine(destination, "images");
-        if (!Directory.Exists(images)) return;
-        foreach (string path in Directory.GetFiles(images, "*", SearchOption.AllDirectories))
-            if (!files.ContainsKey(Path.GetRelativePath(destination, path).Replace('\\', '/')))
-                try { File.Delete(path); }
-                // A leftover file only costs space; the published cache is already complete.
-                catch (Exception error) when (error.IsFileError()) { }
+        // Never descend into unrelated directories or follow a link out of the cache.
+        foreach (string folder in new[] { "items", "characters", "knowledge", "skills" })
+        {
+            string directory = Path.Combine(destination, "images", folder);
+            if (!Directory.Exists(directory)) continue;
+            try
+            {
+                NoLinks(directory);
+                foreach (string path in Directory.EnumerateFiles(directory, "*", new EnumerationOptions { AttributesToSkip = FileAttributes.ReparsePoint }))
+                {
+                    string name = Path.GetFileName(path);
+                    if (files.ContainsKey($"images/{folder}/{name}")) continue;
+                    string extension = Path.GetExtension(name);
+                    if (extension != (folder == "skills" ? ".png" : ".webp") && !(folder == "knowledge" && extension == ".png")) continue;
+                    if (!uint.TryParse(Path.GetFileNameWithoutExtension(name), System.Globalization.NumberStyles.None, null, out _)) continue;
+                    FileErrors.DeleteQuietly(path);
+                }
+            }
+            // Cleanup is best effort after publication.
+            catch (Exception error) when (error.IsFileError()) { }
+        }
     }
+
     internal static void Publish(string stage, string destination)
     {
         // A new cache can publish the complete sibling staging directory in one move.

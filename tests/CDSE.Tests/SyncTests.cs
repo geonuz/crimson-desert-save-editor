@@ -127,6 +127,18 @@ public sealed class SyncTests
 
     [TestMethod]
     [TestCategory("Unit")]
+    public void SyncRejectsOverlappingCacheAndInputFoldersBeforeStaging()
+    {
+        using var temp = new TempFolder();
+        string game = temp.Named("game") + Path.DirectorySeparatorChar;
+        string resources = temp.Named("resources");
+        foreach (string cache in new[] { game, temp.Root, Path.Combine(game, "cache"), Path.Combine(resources, "cache") })
+            Assert.ThrowsExactly<ArgumentException>(() => GameDataSync.Run(game, resources, cache));
+        Assert.IsEmpty(Directory.GetFileSystemEntries(temp.Root));
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
     public void PublishingNewCacheMovesCompleteDirectory()
     {
         using var temp = new TempFolder();
@@ -163,7 +175,7 @@ public sealed class SyncTests
     {
         using var temp = new TempFolder();
         string destination = temp.Named("cache");
-        foreach (string name in new[] { "images/knowledge/1.png", "images/knowledge/1.webp", "data/item_names.json" })
+        foreach (string name in new[] { "images/knowledge/1.png", "images/knowledge/1.webp", "images/knowledge/notes.txt", "images/custom/1.webp", "data/item_names.json" })
         {
             Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(destination, name))!);
             File.WriteAllText(Path.Combine(destination, name), "x");
@@ -172,6 +184,8 @@ public sealed class SyncTests
         Assert.IsFalse(File.Exists(Path.Combine(destination, "images/knowledge/1.png")));
         Assert.IsTrue(File.Exists(Path.Combine(destination, "images/knowledge/1.webp")));
         Assert.IsTrue(File.Exists(Path.Combine(destination, "data/item_names.json")), "Only pictures are cleaned up.");
+        Assert.IsTrue(File.Exists(Path.Combine(destination, "images/knowledge/notes.txt")));
+        Assert.IsTrue(File.Exists(Path.Combine(destination, "images/custom/1.webp")));
     }
 
     // ItemRules is process-wide, and loading the test's cache into it must not reach tests running beside this one.
