@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -49,6 +50,7 @@ public static class GameDataSync
         result["schema"] = "csharp-sync-7:" + typeof(GameDataSync).Assembly.GetName().Version;
         return result;
     }
+    private static bool IsImage(string name) => Regex.IsMatch(name, @"^images/((items|characters|knowledge)/\d+\.webp|skills/\d+\.png)\z");
     private static SyncManifest ReadManifest(string path)
     {
         try
@@ -57,7 +59,7 @@ public static class GameDataSync
             if (saved is null || saved.Format != new SyncManifest().Format || saved.Files is null || saved.Images?.Records is null || saved.Images.Sources is null || saved.Images.Unresolved is null ||
                 saved.Images.Records.Values.Any(v => v is null) ||
                 !Metadata.All(saved.Files.ContainsKey) || !saved.Files.Keys.Except(Metadata).Order().SequenceEqual(saved.Images.Records.Keys.Select(n => "images/" + n).Order()) ||
-                saved.Files.Any(p => !Metadata.Contains(p.Key) && !Regex.IsMatch(p.Key, @"^images/((items|characters|knowledge)/\d+\.webp|skills/\d+\.png)$") ||
+                saved.Files.Any(p => !Metadata.Contains(p.Key) && !IsImage(p.Key) ||
                     p.Value is null || !Regex.IsMatch(p.Value.Sha256 ?? "", "^[0-9a-f]{64}$"))) return new();
             return saved;
         }
@@ -90,7 +92,7 @@ public static class GameDataSync
         var watch = Stopwatch.StartNew(); progress?.Report(new("sync.metadata"));
         var inputs = Identity(game, resources);
         string fingerprint = Hash(JsonSerializer.SerializeToUtf8Bytes(inputs));
-        string metadataFingerprint = Hash(JsonSerializer.SerializeToUtf8Bytes(inputs.Where(p => !p.Key.StartsWith("0012/") && !p.Key.Contains("/0012/"))));
+        string metadataFingerprint = Hash(JsonSerializer.SerializeToUtf8Bytes(inputs.Where(p => !p.Key.StartsWith("0012/", StringComparison.Ordinal) && !p.Key.Contains("/0012/"))));
         var saved = ReadManifest(Path.Combine(destination, "manifest.json")); var valid = new HashSet<string>();
         var checkedDirectories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var (name, record) in saved.Files)
@@ -121,7 +123,7 @@ public static class GameDataSync
                 files[name] = CacheFile.For(path, FileHash(path));
             }
             var details = outputs.GetValueOrDefault("data/item_details.json") ?? JsonNode.Parse(File.ReadAllBytes(Path.Combine(destination, "data/item_details.json")))!;
-            var icons = details["items"]!.AsObject().ToDictionary(p => uint.Parse(p.Key), p => p.Value!["icons"]!.AsArray().Select(v => v!.GetValue<uint>()).ToArray());
+            var icons = details["items"]!.AsObject().ToDictionary(p => uint.Parse(p.Key, CultureInfo.InvariantCulture), p => p.Value!["icons"]!.AsArray().Select(v => v!.GetValue<uint>()).ToArray());
             details = null; outputs.Clear();
             var images = ClientImages.Extract(gameFiles, icons, stage, saved, valid, files, progress, cancel);
             cancel.ThrowIfCancellationRequested();
@@ -129,7 +131,7 @@ public static class GameDataSync
             var manifest = new SyncManifest { Fingerprint = fingerprint, MetadataFingerprint = metadataFingerprint, Files = files, Images = images, Items = items };
             File.WriteAllBytes(Path.Combine(stage, "manifest.json"), JsonSerializer.SerializeToUtf8Bytes(manifest, Json));
             progress?.Report(new("sync.publishing")); Publish(stage, destination);
-            RemoveUnlisted(destination, files);
+            RemoveUnlisted(destination, saved.Files, files);
             return new(items, added, changed, images.Records.Count, images.Unresolved.Count, images.Decoded, images.Written, false, watch.Elapsed.TotalSeconds);
         }
         finally
@@ -143,26 +145,20 @@ public static class GameDataSync
             catch (Exception error) when (error.IsFileError()) { }
         }
     }
-    // Pictures the new manifest no longer lists (the knowledge PNGs of format 3, items the game removed) would stay on disk.
-    internal static void RemoveUnlisted(string destination, IReadOnlyDictionary<string, CacheFile> files)
+    // Only remove unchanged pictures tracked by the last trusted manifest.
+    internal static void RemoveUnlisted(string destination, IReadOnlyDictionary<string, CacheFile> previous,
+        IReadOnlyDictionary<string, CacheFile> current)
     {
-        // Never descend into unrelated directories or follow a link out of the cache.
-        foreach (string folder in new[] { "items", "characters", "knowledge", "skills" })
+        foreach (var (name, record) in previous)
         {
-            string directory = Path.Combine(destination, "images", folder);
-            if (!Directory.Exists(directory)) continue;
+            if (current.ContainsKey(name) || !IsImage(name)) continue;
             try
             {
-                NoLinks(directory);
-                foreach (string path in Directory.EnumerateFiles(directory, "*", new EnumerationOptions { AttributesToSkip = FileAttributes.ReparsePoint }))
-                {
-                    string name = Path.GetFileName(path);
-                    if (files.ContainsKey($"images/{folder}/{name}")) continue;
-                    string extension = Path.GetExtension(name);
-                    if (extension != (folder == "skills" ? ".png" : ".webp") && !(folder == "knowledge" && extension == ".png")) continue;
-                    if (!uint.TryParse(Path.GetFileNameWithoutExtension(name), System.Globalization.NumberStyles.None, null, out _)) continue;
-                    FileErrors.DeleteQuietly(path);
-                }
+                var file = new FileInfo(Path.Combine(destination, name));
+                NoLinks(file.DirectoryName!);
+                if (file.Exists && !file.Attributes.HasFlag(FileAttributes.ReparsePoint) &&
+                    file.Length == record.Length && FileHash(file.FullName) == record.Sha256)
+                    FileErrors.DeleteQuietly(file.FullName);
             }
             // Cleanup is best effort after publication.
             catch (Exception error) when (error.IsFileError()) { }

@@ -175,13 +175,18 @@ public sealed class SyncTests
     {
         using var temp = new TempFolder();
         string destination = temp.Named("cache");
-        foreach (string name in new[] { "images/knowledge/1.png", "images/knowledge/1.webp", "images/knowledge/notes.txt", "images/custom/1.webp", "data/item_names.json" })
+        foreach (string name in new[] { "images/knowledge/2.webp", "images/knowledge/1.webp", "images/knowledge/3.webp", "images/knowledge/4.webp", "images/knowledge/notes.txt", "images/custom/1.webp", "data/item_names.json" })
         {
             Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(destination, name))!);
             File.WriteAllText(Path.Combine(destination, name), "x");
         }
-        GameDataSync.RemoveUnlisted(destination, new Dictionary<string, CacheFile> { ["images/knowledge/1.webp"] = new("", 1, 0) });
-        Assert.IsFalse(File.Exists(Path.Combine(destination, "images/knowledge/1.png")));
+        var previous = new[] { "images/knowledge/1.webp", "images/knowledge/2.webp", "images/knowledge/3.webp", "data/item_names.json" }
+            .ToDictionary(name => name, name => CacheFile.For(Path.Combine(destination, name), GameDataSync.Hash(File.ReadAllBytes(Path.Combine(destination, name)))));
+        File.WriteAllText(Path.Combine(destination, "images/knowledge/3.webp"), "y");
+        GameDataSync.RemoveUnlisted(destination, previous, new Dictionary<string, CacheFile> { ["images/knowledge/1.webp"] = previous["images/knowledge/1.webp"] });
+        Assert.AreEqual("y", File.ReadAllText(Path.Combine(destination, "images/knowledge/3.webp")));
+        Assert.IsTrue(File.Exists(Path.Combine(destination, "images/knowledge/4.webp")), "An untracked picture belongs to the user.");
+        Assert.IsFalse(File.Exists(Path.Combine(destination, "images/knowledge/2.webp")));
         Assert.IsTrue(File.Exists(Path.Combine(destination, "images/knowledge/1.webp")));
         Assert.IsTrue(File.Exists(Path.Combine(destination, "data/item_names.json")), "Only pictures are cleaned up.");
         Assert.IsTrue(File.Exists(Path.Combine(destination, "images/knowledge/notes.txt")));
