@@ -50,26 +50,9 @@ public static class QuestRecovery
         return rollback.Block == RecoveryBlock.None ? rollback : Plan(journal, CheckpointAction.Restart, quest, mission);
     }
 
-    private static IEnumerable<uint> Next(uint mission) =>
-        Catalog.Missions[mission].Branches.Where(b => !b.OnStart && Catalog.Missions.TryGetValue(b.Target, out var t) && t.Quest == Catalog.Missions[mission].Quest).Select(b => b.Target);
-    // The catalog is a tree; a mission below itself in a damaged one reads as damage rather than running forever.
-    private static IEnumerable<uint> Descendants(uint mission)
-    {
-        var path = new HashSet<uint> { mission };
-        var result = new List<uint>();
-        void Walk(uint key)
-        {
-            foreach (uint child in Catalog.Missions[key].Children)
-            {
-                if (!path.Add(child)) throw new InvalidDataException("The quest catalog's missions form a cycle.");
-                result.Add(child);
-                Walk(child);
-                path.Remove(child);
-            }
-        }
-        Walk(mission);
-        return result;
-    }
+    private static IEnumerable<QuestBranch> CompletionBranches(uint mission) =>
+        Catalog.Missions[mission].Branches.Where(b => !b.OnStart && Catalog.Missions.TryGetValue(b.Target, out var t) && t.Quest == Catalog.Missions[mission].Quest);
+    private static IEnumerable<uint> Descendants(uint mission) => Catalog.Walk([mission]).Skip(1);
     private static IEnumerable<uint> Ancestors(uint mission)
     {
         var seen = new HashSet<uint> { mission };
@@ -95,13 +78,6 @@ public static class QuestRecovery
         var below = Descendants(mission).ToHashSet();
         return Starting(mission).Where(below.Contains).ToHashSet();
     }
-    // The mission and its sub-missions in progress, through those in progress.
-    private static List<uint> Active(QuestJournalState journal, uint mission)
-    {
-        var result = new List<uint> { mission };
-        foreach (uint child in Catalog.Missions[mission].Children.Where(c => journal.Mission(c) == QuestStatus.InProgress)) result.AddRange(Active(journal, child));
-        return result;
-    }
     // A stage may change when every other mission that runs it is part of the edit or has not started.
     private static bool Free(QuestJournalState journal, uint stage, uint mission, IReadOnlySet<uint> edited) =>
         Catalog.Owners(stage, mission).All(o => edited.Contains(o) || journal.Mission(o) == QuestStatus.NotStarted);
@@ -112,7 +88,7 @@ public static class QuestRecovery
     {
         if (journal.Quest(quest) != QuestStatus.InProgress) return (null, RecoveryBlock.QuestNotInProgress);
         if (journal.Mission(mission) != QuestStatus.InProgress) return (null, RecoveryBlock.MissionNotInProgress);
-        var started = Active(journal, mission);
+        var started = Catalog.Walk([mission], journal);
         if (Catalog.Missions[mission].Children.Length > 0 && started.Count == 1) started.AddRange(Initial(mission));
         var set = started.ToHashSet();
         var stages = StagesOf(started);
@@ -136,7 +112,7 @@ public static class QuestRecovery
         var downstream = new HashSet<uint>(Descendants(mission).Where(k => !kept.Contains(k)));
         var queue = new Queue<uint>(kept.Concat(downstream));
         while (queue.TryDequeue(out uint key))
-            foreach (uint next in Next(key))
+            foreach (uint next in CompletionBranches(key).Select(b => b.Target))
                 foreach (uint follower in Starting(next).Concat(Descendants(next)).Prepend(next))
                     if (!kept.Contains(follower) && downstream.Add(follower)) queue.Enqueue(follower);
         uint[] deleted = downstream.Where(journal.Missions.ContainsKey).Order().ToArray();
@@ -165,7 +141,7 @@ public static class QuestRecovery
         if (Finished(missionStatus)) return (null, RecoveryBlock.MissionAlreadyCompleted);
         bool startsQuest = questStatus != QuestStatus.InProgress;
         bool startsUnstarted = startsQuest || missionStatus != QuestStatus.InProgress;
-        var closed = missionStatus == QuestStatus.InProgress ? Active(journal, mission)
+        var closed = missionStatus == QuestStatus.InProgress ? Catalog.Walk([mission], journal)
             : [mission, .. Descendants(mission).Where(k => journal.Mission(k) != QuestStatus.Completed)];
         var closedSet = closed.ToHashSet();
         var inside = Descendants(mission).ToHashSet();
@@ -174,7 +150,7 @@ public static class QuestRecovery
         // What a completed mission's completion branches lead to, outside the checkpoint itself: started, or on a condition left to the game.
         void Follow(uint from)
         {
-            foreach (var branch in Catalog.Missions[from].Branches.Where(b => !b.OnStart && Next(from).Contains(b.Target)))
+            foreach (var branch in CompletionBranches(from))
             {
                 if (Done(branch.Target) || inside.Contains(branch.Target)) continue;
                 if (branch.Condition != 0) { held.Add(branch.Target); continue; }
@@ -184,16 +160,19 @@ public static class QuestRecovery
         }
         foreach (uint key in closed.ToArray()) Follow(key);
         // A parent completes with its last sub-mission, and its own completion branches follow.
-        uint current = mission;
-        while (Catalog.Missions[current].Parent is uint parent && Catalog.Missions[parent].Children.All(Done))
+        bool completing = true;
+        foreach (uint parent in Ancestors(mission))
         {
-            if (journal.Mission(parent) != QuestStatus.Completed && closedSet.Add(parent)) closed.Add(parent);
-            Follow(parent);
-            current = parent;
+            completing = completing && Catalog.Missions[parent].Children.All(Done);
+            if (completing)
+            {
+                if (journal.Mission(parent) != QuestStatus.Completed && closedSet.Add(parent)) closed.Add(parent);
+                Follow(parent);
+            }
+            // Parents above the first unfinished one stay open, starting with the outermost.
+            else if (!Done(parent) && journal.Mission(parent) != QuestStatus.InProgress && !started.Contains(parent))
+                started.Insert(0, parent);
         }
-        // The parents still open around it run on: one the game has not started starts with it.
-        foreach (uint ancestor in Ancestors(current))
-            if (!Done(ancestor) && journal.Mission(ancestor) != QuestStatus.InProgress && !started.Contains(ancestor)) started.Insert(0, ancestor);
         var own = StagesOf(closed).Where(p => journal.Stages.ContainsKey(p.Stage) && journal.Stage(p.Stage) != QuestStatus.Completed).ToArray();
         uint[] finished = own.Where(p => Free(journal, p.Stage, p.Mission, closedSet)).Select(p => p.Stage).ToArray();
         uint[] added = StagesOf(started).Select(p => p.Stage).Where(s => !journal.Stages.ContainsKey(s)).Distinct().ToArray();

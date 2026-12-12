@@ -37,14 +37,15 @@ public sealed record ChallengeCatalog(ChallengeGroup[] Groups, Dictionary<uint, 
     {
         var result = new List<uint>();
         var seen = new HashSet<uint>();
-        void Visit(uint key)
+        var pending = new Stack<uint>();
+        pending.Push(root);
+        while (pending.TryPop(out uint key))
         {
             if (!seen.Add(key) || !Missions.TryGetValue(key, out var mission))
                 throw new InvalidDataException("Invalid challenge hierarchy.");
             result.Add(key);
-            foreach (uint child in mission.Children) Visit(child);
+            for (int i = mission.Children.Length - 1; i >= 0; i--) pending.Push(mission.Children[i]);
         }
-        Visit(root);
         return result.ToArray();
     }
 }

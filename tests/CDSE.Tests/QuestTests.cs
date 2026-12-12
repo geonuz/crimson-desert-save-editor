@@ -1,5 +1,6 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CDSE.Core.Saves;
+using System.IO;
 
 namespace CDSE.Tests;
 
@@ -55,6 +56,19 @@ public sealed class QuestTests
             CollectionAssert.IsSubsetOf(owners[stage].ToArray(), shared, stage.ToString());
         }
         Assert.IsTrue(owners.Where(o => o.Count() > 1).All(o => Catalog.SharedStages.ContainsKey(o.Key)));
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void RecoveryWalkStopsAtInactiveBranchesAndRejectsActiveCycles()
+    {
+        var mission = Catalog.Missions.Values.First();
+        var catalog = Catalog with { Missions = new() { [1] = mission with { Key = 1, Children = [2] }, [2] = mission with { Key = 2, Children = [1] } } };
+        var journal = Journal(mission.Quest, 2, 1, 2);
+        CollectionAssert.AreEqual(new uint[] { 1 }, catalog.Walk([1], journal));
+        Assert.ThrowsExactly<InvalidDataException>(() => catalog.Walk([1]));
+        var active = journal with { Missions = new Dictionary<uint, JournalRecord> { [1] = new(2, null, 1), [2] = new(2, null, 1) } };
+        Assert.ThrowsExactly<InvalidDataException>(() => catalog.Walk([1], active));
     }
 
     private static QuestJournalState Journal(uint quest, byte? questState, uint mission, byte? missionState, bool damaged = false) => new(

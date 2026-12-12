@@ -27,19 +27,29 @@ public sealed record QuestCatalog(QuestChapter[] Chapters, QuestRegion[] Regions
     // Every mission that runs a stage, the game's missions outside this catalog included.
     internal uint[] Owners(uint stage, uint mission) => SharedStages.TryGetValue(stage, out var owners) ? owners : [mission];
     /// <summary>The missions of a quest, each root followed by its sub-missions, in play order.</summary>
-    public IEnumerable<uint> Tree(uint quest)
+    public IEnumerable<uint> Tree(uint quest) => Walk(Quests[quest].Missions);
+
+    // A recovery can restrict the walk to branches still active in the journal.
+    internal List<uint> Walk(uint[] roots, QuestJournalState? active = null)
     {
-        // A mission below itself in a damaged catalog reads as damage rather than running forever.
-        var path = new HashSet<uint>();
         var result = new List<uint>();
-        void Walk(uint key)
+        var path = new HashSet<uint>();
+        var pending = new Stack<(uint Key, bool Leaving)>();
+        for (int i = roots.Length - 1; i >= 0; i--) pending.Push((roots[i], false));
+        while (pending.TryPop(out var step))
         {
+            uint key = step.Key;
+            if (step.Leaving) { path.Remove(key); continue; }
             if (!path.Add(key)) throw new InvalidDataException("The quest catalog's missions form a cycle.");
+            if (!Missions.TryGetValue(key, out var mission)) throw new InvalidDataException($"Missing quest mission {key}.");
             result.Add(key);
-            foreach (uint child in Missions[key].Children) Walk(child);
-            path.Remove(key);
+            pending.Push((key, true));
+            for (int i = mission.Children.Length - 1; i >= 0; i--)
+            {
+                uint child = mission.Children[i];
+                if (active is null || active.Mission(child) == QuestStatus.InProgress) pending.Push((child, false));
+            }
         }
-        foreach (uint root in Quests[quest].Missions) Walk(root);
         return result;
     }
 }
