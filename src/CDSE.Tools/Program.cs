@@ -7,12 +7,18 @@ using CDSE.Core.Saves;
 using CDSE.Tools;
 
 var root = new RootCommand("CDSE tools — local files only");
+static FileStream CreateOutput(string path)
+{
+    path = Path.GetFullPath(path);
+    Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+    return new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+}
+
 // Match the shipped resources: readable non-ASCII text, indented unless compact; never overwrites.
 void WriteJson(string path, System.Text.Json.Nodes.JsonNode node, bool compact = false)
 {
     var options = new JsonSerializerOptions { WriteIndented = !compact, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
-    Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
-    using var stream = new FileStream(path, FileMode.CreateNew);
+    using var stream = CreateOutput(path);
     stream.Write(System.Text.Encoding.UTF8.GetBytes(node.ToJsonString(options) + "\n"));
 }
 var inspect = new Command("inspect", "Verify a SAVE and print its block inventory");
@@ -38,7 +44,7 @@ extract.Arguments.Add(group); extract.Arguments.Add(virtualPath); extract.Argume
 extract.SetAction(result =>
 {
     var bytes = new GameArchive(result.GetValue(group)!).Extract(result.GetValue(virtualPath)!);
-    using var stream = new FileStream(result.GetValue(output)!, FileMode.CreateNew);
+    using var stream = CreateOutput(result.GetValue(output)!);
     stream.Write(bytes);
     Console.WriteLine($"{bytes.Length} bytes; SHA256 {Convert.ToHexString(SHA256.HashData(bytes))}");
 });
@@ -53,7 +59,7 @@ texture.SetAction(result =>
     string extension = Path.GetExtension(target).ToLowerInvariant();
     if (extension is not ".webp" and not ".png") throw new ArgumentException("Output must be .png or .webp");
     var bytes = TextureImage.Convert(File.ReadAllBytes(result.GetValue(inputImage)!), 256, 256, extension == ".webp");
-    using var stream = new FileStream(target, FileMode.CreateNew);
+    using var stream = CreateOutput(target);
     stream.Write(bytes);
 });
 root.Subcommands.Add(texture);

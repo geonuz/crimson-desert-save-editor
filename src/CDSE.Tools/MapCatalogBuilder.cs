@@ -142,6 +142,7 @@ public static partial class MapCatalogBuilder
         var groups = journal["groups"]!.AsArray().Select(g => g!.AsObject()).ToArray();
         uint[] Members(uint group) => groups.Single(g => g["key"]!.GetValue<uint>() == group)["members"]!.AsArray().Select(m => m!.GetValue<uint>()).ToArray();
         var scenes = catalog["scenes"]!.AsArray().Select(s => (Id: s!["id"]!.GetValue<string>(), Key: s["key"]!.GetValue<uint>(), Name: s["name"]!.GetValue<string>(), Category: s["category"]!.GetValue<string>())).ToArray();
+        var sceneNames = scenes.ToDictionary(s => s.Id, s => s.Name);
         var types = catalog["types"]!.AsObject().Select(p => (Key: uint.Parse(p.Key), Knowledge: p.Value!["knowledge"]!.GetValue<uint>(), Names: p.Value["names"]!)).ToArray();
         var actions = new JsonArray();
         JsonObject? Add(string group, JsonNode names, IEnumerable<uint> keys, string mode, IEnumerable<string>? scenes = null)
@@ -186,7 +187,6 @@ public static partial class MapCatalogBuilder
                 else
                 {
                     action = Add(group, info.Names, [key], "icons", placed);
-                    var sceneNames = scenes.ToDictionary(s => s.Id, s => s.Name);
                     if (key == AbyssCresset) Cressets(action!, placed, load, source, sceneNames);
                     if (key == Bells) BellNames(action!, placed, source, sceneNames);
                 }

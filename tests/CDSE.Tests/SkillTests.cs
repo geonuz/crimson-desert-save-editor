@@ -20,9 +20,10 @@ public sealed class SkillTests
             <Input Name="Key_Skill_17"><KeyboardMouse Key="q"/></>
             """);
         CollectionAssert.AreEquivalent(new[] { "Roll", "Skill17", "FocusMabongpa" }, bindings.Keys.ToArray());
-        Assert.AreEqual("사용 방법: 달리는 중 [F + 우클릭]", CDSE.Tools.SkillCatalogBuilder.KeyLabels("사용 방법: 달리는 중 {Key:Key_Skill_17}", bindings, 1));
+        Assert.AreEqual("사용 방법: 달리는 중 [F + 우클릭]", CDSE.Tools.SkillCatalogBuilder.KeyLabels("사용 방법: 달리는 중 {Key:Key_Skill_17}", bindings, "ko"));
         Assert.AreEqual("[Alt][Tab], [F + Right Click] or [Jump]",
-            CDSE.Tools.SkillCatalogBuilder.KeyLabels("{Key:Key_Roll}{Key:Key_FocusMabongpa}, {Key:Key_Skill_17} or {Key:Key_Jump}", bindings, 0));
+            CDSE.Tools.SkillCatalogBuilder.KeyLabels("{Key:Key_Roll}{Key:Key_FocusMabongpa}, {Key:Key_Skill_17} or {Key:Key_Jump}", bindings, "en"));
+        Assert.AreEqual("[F + Rechtsklick]", CDSE.Tools.SkillCatalogBuilder.KeyLabels("{Key:Key_Skill_17}", bindings, "de"));
         // Only skills learned by watching carry a description: the one of level 1, which watching teaches.
         var watched = SkillCatalog.Shared.Skills.Values.Where(d => d.Observe is not null).ToArray();
         Assert.IsTrue(SkillCatalog.Shared.Skills.Values.All(d => d.Observe is null == d.Description is null));

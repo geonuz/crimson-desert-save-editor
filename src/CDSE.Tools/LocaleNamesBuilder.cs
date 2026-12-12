@@ -28,9 +28,19 @@ internal static class LocaleNamesBuilder
         {
             var (group, folder) = ClientMetadata.Languages[language];
             var result = new Dictionary<string, string>();
-            foreach (string table in game.Archive(group).Index.Entries.Keys.Where(k => k.EndsWith(".paloc", StringComparison.Ordinal)).Select(k => Path.GetFileNameWithoutExtension(k)!))
-                foreach (var (_, layer) in game.ReadLayers(group, $"gamedata/stringtable/binary__/{folder}/{table}.paloc"))
-                    foreach (var (key, text) in ClientTables.Strings(layer)) result[table + "/" + key] = text;
+            // Enumerate each layer, since an expansion can add a table with no base file.
+            string root = $"gamedata/stringtable/binary__/{folder}/";
+            foreach (string? dlc in game.Dlcs.Prepend<string?>(null))
+            {
+                if (game.Layer(dlc, group) is not { } archive) continue;
+                string suffix = dlc is null ? ".paloc" : $".{dlc}.paloc";
+                foreach (string path in archive.Index.Entries.Keys)
+                {
+                    if (!path.StartsWith(root, StringComparison.Ordinal) || !path.EndsWith(suffix, StringComparison.Ordinal)) continue;
+                    string table = path[root.Length..^suffix.Length];
+                    foreach (var (key, text) in ClientTables.Strings(archive.Extract(path))) result[table + "/" + key] = text;
+                }
+            }
             return result;
         }
         var ja = Load("ja"); var ru = Load("ru"); var texts = Load(code);

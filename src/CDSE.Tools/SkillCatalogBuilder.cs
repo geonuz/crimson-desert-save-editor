@@ -39,23 +39,64 @@ public static partial class SkillCatalogBuilder
             if (KeyboardKey().Match(input.Groups[2].Value) is { Success: true } key) result.TryAdd(input.Groups[1].Value.Replace("_", ""), key.Groups[1].Value);
         return result;
     }
-    // By language, in ClientMetadata.Languages order: en, ko, ja, ru, fr, de, es, pt.
-    private static readonly Dictionary<string, string[]> KeyNames = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly Dictionary<string, Dictionary<string, string>> MouseNames = new()
     {
-        ["mouseL"] = ["Left Click", "좌클릭", "左クリック", "ЛКМ", "Clic gauche", "Linksklick", "Clic izquierdo", "Clique esquerdo"],
-        ["mouseR"] = ["Right Click", "우클릭", "右クリック", "ПКМ", "Clic droit", "Rechtsklick", "Clic derecho", "Clique direito"],
-        ["mouseM"] = ["Middle Click", "휠 클릭", "ホイールクリック", "СКМ", "Clic molette", "Mittelklick", "Clic central", "Clique do meio"],
-        ["mouseX1"] = ["Mouse 4", "마우스 4", "マウス4", "Мышь 4", "Souris 4", "Maus 4", "Ratón 4", "Mouse 4"],
-        ["mouseX2"] = ["Mouse 5", "마우스 5", "マウス5", "Мышь 5", "Souris 5", "Maus 5", "Ratón 5", "Mouse 5"],
-        ["mouseWheel"] = ["Mouse Wheel", "마우스 휠", "マウスホイール", "Колесо мыши", "Molette", "Mausrad", "Rueda del ratón", "Roda do mouse"],
-        ["lshift"] = [.. Enumerable.Repeat("Shift", 8)], ["caps"] = [.. Enumerable.Repeat("Caps Lock", 8)], ["escape"] = [.. Enumerable.Repeat("Esc", 8)]
+        ["en"] = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["mouseL"] = "Left Click", ["mouseR"] = "Right Click", ["mouseM"] = "Middle Click",
+            ["mouseX1"] = "Mouse 4", ["mouseX2"] = "Mouse 5", ["mouseWheel"] = "Mouse Wheel"
+        },
+        ["ko"] = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["mouseL"] = "좌클릭", ["mouseR"] = "우클릭", ["mouseM"] = "휠 클릭",
+            ["mouseX1"] = "마우스 4", ["mouseX2"] = "마우스 5", ["mouseWheel"] = "마우스 휠"
+        },
+        ["ja"] = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["mouseL"] = "左クリック", ["mouseR"] = "右クリック", ["mouseM"] = "ホイールクリック",
+            ["mouseX1"] = "マウス4", ["mouseX2"] = "マウス5", ["mouseWheel"] = "マウスホイール"
+        },
+        ["ru"] = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["mouseL"] = "ЛКМ", ["mouseR"] = "ПКМ", ["mouseM"] = "СКМ",
+            ["mouseX1"] = "Мышь 4", ["mouseX2"] = "Мышь 5", ["mouseWheel"] = "Колесо мыши"
+        },
+        ["fr"] = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["mouseL"] = "Clic gauche", ["mouseR"] = "Clic droit", ["mouseM"] = "Clic molette",
+            ["mouseX1"] = "Souris 4", ["mouseX2"] = "Souris 5", ["mouseWheel"] = "Molette"
+        },
+        ["de"] = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["mouseL"] = "Linksklick", ["mouseR"] = "Rechtsklick", ["mouseM"] = "Mittelklick",
+            ["mouseX1"] = "Maus 4", ["mouseX2"] = "Maus 5", ["mouseWheel"] = "Mausrad"
+        },
+        ["es"] = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["mouseL"] = "Clic izquierdo", ["mouseR"] = "Clic derecho", ["mouseM"] = "Clic central",
+            ["mouseX1"] = "Ratón 4", ["mouseX2"] = "Ratón 5", ["mouseWheel"] = "Rueda del ratón"
+        },
+        ["pt"] = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["mouseL"] = "Clique esquerdo", ["mouseR"] = "Clique direito", ["mouseM"] = "Clique do meio",
+            ["mouseX1"] = "Mouse 4", ["mouseX2"] = "Mouse 5", ["mouseWheel"] = "Roda do mouse"
+        },
     };
-    private static string KeyName(string key, int language) => KeyNames.TryGetValue(key, out var names) ? names[language]
-        : key.Length == 1 || key[0] == 'f' && key[1..].All(char.IsAsciiDigit) ? key.ToUpperInvariant() : char.ToUpperInvariant(key[0]) + key[1..];
+    private static readonly Dictionary<string, string> CommonKeys = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["lshift"] = "Shift", ["caps"] = "Caps Lock", ["escape"] = "Esc"
+    };
+    private static string KeyName(string key, string language)
+    {
+        if (CommonKeys.TryGetValue(key, out var common)) return common;
+        var mouse = MouseNames.GetValueOrDefault(language, MouseNames["en"]);
+        if (mouse.TryGetValue(key, out var label)) return label;
+        return key.Length == 1 || key[0] == 'f' && key[1..].All(char.IsAsciiDigit) ? key.ToUpperInvariant() : char.ToUpperInvariant(key[0]) + key[1..];
+    }
 
     // The game draws the bound key here; show the default PC keys ({Key:Key_Skill_17} -> [F + Right Click]),
     // or name the action when the map has no keyboard binding (Key_BlackWolfSeal -> [Black Wolf Seal]).
-    internal static string KeyLabels(string text, IReadOnlyDictionary<string, string> bindings, int language) => KeyPrompt().Replace(text,
+    internal static string KeyLabels(string text, IReadOnlyDictionary<string, string> bindings, string language) => KeyPrompt().Replace(text,
         m => "[" + (bindings.TryGetValue(m.Groups[1].Value.Replace("_", ""), out string? keys)
             ? string.Join(" + ", keys.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(k => KeyName(k, language)))
             : WordBreak().Replace(m.Groups[1].Value.Replace("NorAttack", "NormalAttack"), " ").Replace('_', ' ')) + "]");
@@ -148,16 +189,15 @@ public static partial class SkillCatalogBuilder
         return skills;
     }
 
-    // data/skills.json (en/ko names, and descriptions of skills learned by watching) and the ja/ru packs' skill_descriptions.
+    // data/skills.json (en/ko names, and descriptions of skills learned by watching) and skill_descriptions for the other languages.
     public static Dictionary<string, JsonNode> Build(ClientSource source, Func<string, JsonNode> load)
     {
         var records = KnowledgeCatalogBuilder.Records(source, KnowledgeCatalogBuilder.Groups(source).Keys.ToHashSet());
         var tables = ClientTables.Records(source.Tables("skilltreeinfo"));
         var en = source.Strings("eng", "knowledge"); var ko = source.Strings("kor", "knowledge");
-        // Languages past Korean keep their descriptions in their name packs; language index 2 + i in KeyNames.
-        var others = ClientMetadata.Translated.Where(c => c != "ko").ToArray();
-        var otherTexts = others.Select(c => source.Strings(ClientMetadata.Languages[c].Name, "knowledge")).ToArray();
-        var packs = others.Select(c => load($"locale/names_{c}.json").AsObject()).ToArray();
+        var translations = ClientMetadata.Translated.Where(c => c != "ko").ToDictionary(c => c, c => (
+            Texts: source.Strings(ClientMetadata.Languages[c].Name, "knowledge"),
+            Pack: load($"locale/names_{c}.json").AsObject(), Descriptions: new JsonObject()));
         var bindings = KeyBindings(System.Text.Encoding.UTF8.GetString(source.Ui("ui/inputmap.xml")));
         var trees = Trees.ToDictionary(t => t.Owner, t => Tree(t.Key, tables[t.Key]));
         var skillIds = trees.Values.SelectMany(n => n).ToHashSet();
@@ -171,14 +211,19 @@ public static partial class SkillCatalogBuilder
             names[k.Key] = [english, ko.GetValueOrDefault(label, english)];
             internalNames[k.Internal] = k.Key;
         }
-        string Clean(string text, int language)
+        string Clean(string text, string language)
         {
             // Links may carry their own label after '#' (Knowledge_Evade_Shot#Evasive Shot).
             text = KnowledgeLink().Replace(text, m =>
             {
                 string[] link = m.Groups[1].Value.Split('#', 2);
                 if (!internalNames.TryGetValue(link[0], out uint key)) return link[^1];
-                return language < 2 ? names[key][language] : packs[language - 2]["knowledge"]?[key.ToString()]?.GetValue<string>() ?? names[key][0];
+                return language switch
+                {
+                    "en" => names[key][0],
+                    "ko" => names[key][1],
+                    _ => translations[language].Pack["knowledge"]?[key.ToString()]?.GetValue<string>() ?? names[key][0]
+                };
             });
             return Markup().Replace(Break().Replace(KeyLabels(text, bindings, language), "\n"), "").Trim();
         }
@@ -203,16 +248,15 @@ public static partial class SkillCatalogBuilder
         definitions[1001116]["observe"] ??= Observed(true);
         // Item Fishing has a watching route in its data but does not appear to be in the game yet, so the editor does not offer it.
         definitions[1001051].Remove("observe");
-        var described = packs.Select(_ => new JsonObject()).ToArray();
         foreach (var (key, definition) in definitions)
         {
             string description = definition["description"]!.GetValue<string>();
             if (definition["observe"] is null) { definition.Remove("description"); continue; }
-            definition["description"] = new JsonArray(Clean(en.GetValueOrDefault(description, ""), 0), Clean(ko.GetValueOrDefault(description, ""), 1));
-            foreach (var (texts, index) in otherTexts.Select((t, i) => (t, i)))
-                if (Clean(texts.GetValueOrDefault(description, ""), index + 2) is { Length: > 0 } text) described[index][key.ToString()] = text;
+            definition["description"] = new JsonArray(Clean(en.GetValueOrDefault(description, ""), "en"), Clean(ko.GetValueOrDefault(description, ""), "ko"));
+            foreach (var (code, translation) in translations)
+                if (Clean(translation.Texts.GetValueOrDefault(description, ""), code) is { Length: > 0 } text)
+                    translation.Descriptions[key.ToString()] = text;
         }
-        for (int i = 0; i < packs.Length; i++) packs[i]["skill_descriptions"] = described[i];
         var catalog = new JsonObject
         {
             ["version"] = 2,
@@ -221,7 +265,11 @@ public static partial class SkillCatalogBuilder
             ["sourceSha256"] = source.Digests()
         };
         var outputs = new Dictionary<string, JsonNode> { ["data/skills.json"] = catalog };
-        for (int i = 0; i < others.Length; i++) outputs[$"locale/names_{others[i]}.json"] = packs[i];
+        foreach (var (code, translation) in translations)
+        {
+            translation.Pack["skill_descriptions"] = translation.Descriptions;
+            outputs[$"locale/names_{code}.json"] = translation.Pack;
+        }
         return outputs;
     }
 }
