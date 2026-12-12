@@ -22,7 +22,8 @@ public partial class FieldTimePage : UserControl
         Current.Text = clock is null ? Tr.Text("ui.load_prompt") : Describe(clock);
         Editor.IsEnabled = clock is not null;
         // The inputs start at the current time; the player moves them to the day and time wanted. A language switch keeps them.
-        if (clock is not null && clock != shown)
+        if (clock is null) shown = null;
+        else if (clock != shown)
         {
             shown = clock;
             DayInput.Text = clock.Days.ToString(CultureInfo.InvariantCulture);
@@ -41,7 +42,7 @@ public partial class FieldTimePage : UserControl
     }
     private void UpdatePreview()
     {
-        if (Preview is null || Apply is null || MinuteInput is null) return;
+        if (DataContext is not MainViewModel || Preview is null || Apply is null || MinuteInput is null) return;
         var target = Target();
         if (target is not null)
         {
@@ -56,6 +57,6 @@ public partial class FieldTimePage : UserControl
     private void OnInputChanged(object sender, TextChangedEventArgs e) => UpdatePreview();
     private async void OnApply(object sender, RoutedEventArgs e)
     {
-        if (Target() is { } target) await Model.AdvanceClockAsync(target);
+        if (DataContext is MainViewModel && Target() is { } target) await Model.AdvanceClockAsync(target);
     }
 }

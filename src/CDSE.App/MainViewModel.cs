@@ -539,6 +539,7 @@ public partial class MainViewModel : ObservableObject
     private async Task DeleteAsync()
     {
         var selectedItems = SelectedItems().Where(i => i.CanEditQuantity).ToArray();
+        if (Busy || selectedItems.Length == 0) return;
         int skipped = SelectedItems().Length - selectedItems.Length;
         string names = string.Join("\n", (selection.Length == 0 ? [Selected!] : selection).Where(r => r.Item.CanEditQuantity).Take(10).Select(row => row.Name));
         if (ThemedMessageBox.Show(Tr.Format("port.delete_prompt", ("count", selectedItems.Length.ToString("N0")), ("skipped", skipped.ToString("N0")), ("names", names)),
@@ -607,12 +608,18 @@ public partial class MainViewModel : ObservableObject
             if (owner is not null) { progress = new ProgressWindow(Ui.Owner ?? owner, this); progress.Show(); }
             await action();
         }
-        catch (Exception error)
+        catch (Exception error) when (error is not OutOfMemoryException)
         {
+            progress?.Finish();
+            progress = null;
             Status = Tr.Text("Operation failed: ") + ErrorCodes.Describe(error);
             if (showFailure) ThemedMessageBox.Show(Status, "CDSE", MessageBoxButton.OK, MessageBoxImage.Error);
         }
-        finally { progress?.Finish(); Busy = false; }
+        finally
+        {
+            try { progress?.Finish(); }
+            finally { Busy = false; }
+        }
     }
 
     private void Refresh(bool resetSelection = false, bool collectionChanged = true)

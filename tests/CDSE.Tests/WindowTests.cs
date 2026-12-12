@@ -115,6 +115,59 @@ public sealed class WindowTests
         finally { SettingsStore.Save(old); SettingsStore.FilePath = config; }
     }
 
+    [STATestMethod]
+    [TestCategory("UI")]
+    [DoNotParallelize]
+    public void BusyMainWindowRefusesCloseAndAnotherLoad()
+    {
+        using var session = new UiSession();
+        session.Model.Busy = true;
+        try
+        {
+            session.Window.Close();
+            Assert.IsTrue(session.Window.IsVisible);
+            TestUi.Pump(() => session.Model.LoadFileAsync("missing.save"));
+            Assert.IsTrue(session.Model.Busy);
+            Assert.IsFalse(session.Model.OpenCommand.CanExecute(null));
+        }
+        finally { session.Model.Busy = false; }
+    }
+
+    [STATestMethod]
+    [TestCategory("UI")]
+    [DoNotParallelize]
+    public void ClockPageFollowsItsModelOnlyWhileLoaded()
+    {
+        TestUi.EnsureApp();
+        var model = new MainViewModel { Clock = FieldClock.FromSeconds(86400) };
+        var page = new FieldTimePage { DataContext = model };
+        var window = TestUi.Hidden(new Window { Content = page });
+        var day = (TextBox)page.FindName("DayInput");
+        try
+        {
+            window.Show();
+            string initial = day.Text;
+            Assert.IsFalse(string.IsNullOrEmpty(initial));
+            day.Text = "999";
+            var first = model.Clock;
+            model.Clock = null;
+            model.Clock = first;
+            Assert.AreEqual(initial, day.Text);
+            Task Layout() => window.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle).Task;
+            window.Content = null;
+            TestUi.Pump(Layout);
+            Assert.IsFalse(page.IsLoaded);
+            model.Clock = FieldClock.FromSeconds(172800);
+            Assert.AreEqual(initial, day.Text);
+            window.Content = page;
+            window.UpdateLayout();
+            TestUi.Pump(Layout);
+            Assert.IsTrue(page.IsLoaded);
+            Assert.AreEqual(model.Clock.Days.ToString(), day.Text);
+        }
+        finally { window.Close(); }
+    }
+
     // A button asks its command again only when told to; a command RefreshCommands leaves out keeps the state it first showed.
     [STATestMethod]
     [TestCategory("UI")]
@@ -335,6 +388,8 @@ public sealed class WindowTests
                 showIconsItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                 Assert.IsFalse(SettingsStore.Current.ShowIcons);
                 Assert.AreEqual(Visibility.Collapsed, inventoryGrid.Columns[0].Visibility);
+                var npc = (NpcPage)window.FindName("NpcArea");
+                Assert.AreEqual(Visibility.Collapsed, ((DataGrid)npc.FindName("Rows")).Columns[0].Visibility);
                 viewMenu.RaiseEvent(new RoutedEventArgs(MenuItem.SubmenuOpenedEvent));
                 Assert.IsFalse(showIconsItem.IsChecked);
 

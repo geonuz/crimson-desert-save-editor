@@ -66,7 +66,8 @@ public sealed class AboutWindow : Window
         selector.ItemsSource = Licenses(Path.Combine(AppContext.BaseDirectory, "licenses"));
         selector.SelectionChanged += (_, _) =>
         {
-            try { notice.Text = File.ReadAllText(((LicenseEntry)selector.SelectedItem).FullPath); }
+            if (selector.SelectedItem is not LicenseEntry entry) { notice.Text = ""; return; }
+            try { notice.Text = File.ReadAllText(entry.FullPath); }
             catch (Exception e) when (e.IsFileError()) { notice.Text = Tr.Text("Notice file unavailable. Reinstall the complete application."); }
         };
         selector.SelectedIndex = 0;

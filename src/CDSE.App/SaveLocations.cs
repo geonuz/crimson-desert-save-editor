@@ -18,14 +18,17 @@ public static class SaveLocations
 {
     public static IEnumerable<(string Platform, string Path)> Roots(EditorSettings settings)
     {
-        if (Directory.Exists(settings.SaveRoot)) yield return ("Custom", settings.SaveRoot);
+        if (settings.SaveRoot.Length != 0)
+        {
+            if (Directory.Exists(settings.SaveRoot)) yield return ("Custom", settings.SaveRoot);
+            yield break;
+        }
         string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        if (settings.SaveRoot.Length == 0)
-            foreach (var (platform, directory) in new[] { ("Steam", "CD"), ("Epic", "CD_Epic"), ("Game Pass", "CD_GamePass") })
-            {
-                string path = Path.Combine(local, "Pearl Abyss", directory, "save");
-                if (Directory.Exists(path)) yield return (platform, path);
-            }
+        foreach (var (platform, directory) in new[] { ("Steam", "CD"), ("Epic", "CD_Epic"), ("Game Pass", "CD_GamePass") })
+        {
+            string path = Path.Combine(local, "Pearl Abyss", directory, "save");
+            if (Directory.Exists(path)) yield return (platform, path);
+        }
         foreach (string package in Directories(Path.Combine(local, "Packages")).Where(p => Path.GetFileName(p).StartsWith("PearlAbyss.CrimsonDesert", StringComparison.OrdinalIgnoreCase)))
         {
             string path = Path.Combine(package, "SystemAppData/wgs");
@@ -92,12 +95,16 @@ public static class SaveLocations
         return found.Values.OrderBy(r => Array.IndexOf(new[] { "default", "additional", "manual" }, r.Category)).ThenBy(r => r.Platform).ThenBy(r => r.Account)
             .ThenBy(r => Regex.Replace(r.Slot, @"\d+", m => m.Value.PadLeft(20, '0')), StringComparer.OrdinalIgnoreCase).ThenBy(r => r.Path).ToArray();
     }
-    public static bool ValidGame(string path) => File.Exists(Path.Combine(path, "0008/0.paz")) || File.Exists(Path.Combine(path, "0008/0.paz.sebak"));
+    public static bool ValidGame(string path) => !string.IsNullOrWhiteSpace(path) && (File.Exists(Path.Combine(path, "0008/0.paz")) || File.Exists(Path.Combine(path, "0008/0.paz.sebak")));
     public static string GameFolder(EditorSettings settings)
     {
         if (!settings.AutoGameFolder) return settings.GameInstallPath;
         var roots = new List<string>();
-        if (Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null) is string steam) roots.Add(steam);
+        try
+        {
+            if (Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null) is string steam) roots.Add(steam);
+        }
+        catch (Exception e) when (e.IsFileError() || e is System.Security.SecurityException) { }
         roots.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Steam"));
         foreach (string root in roots.ToArray())
         {

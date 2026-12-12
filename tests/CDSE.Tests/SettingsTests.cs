@@ -33,7 +33,12 @@ public sealed class SettingsTests
             string malformed = Path.Combine(root, "malformed.json");
             File.WriteAllText(malformed, """{"theme":null,"save_root":null,"recent_save_files":[null,"relative.save"],"custom_theme_colors":null}""");
             var defaults = SettingsStore.Read(malformed);
+            File.WriteAllText(malformed, """{"ui_scale":900,"font_scale":-1}""");
+            var bounded = SettingsStore.Read(malformed);
+            Assert.AreEqual((200, .75), (bounded.UiScale, bounded.FontScale));
             Assert.AreEqual("dark", defaults.Theme); Assert.AreEqual("", defaults.SaveRoot); Assert.AreEqual(0, defaults.RecentSaveFiles.Length);
+            CollectionAssert.AreEqual(new[] { ("Custom", root) }, SaveLocations.Roots(read).ToArray());
+            Assert.IsFalse(SaveLocations.ValidGame(""));
             var rows = SaveLocations.Find(read);
             Assert.IsTrue(rows.Any(r => r.Name == "Save Slot 1"));
             Assert.IsFalse(rows.Any(r => r.FileName is "lobby.save" or "hidden.save"));
@@ -253,6 +258,30 @@ public sealed class SettingsTests
     [STATestMethod]
     [TestCategory("UI")]
     [DoNotParallelize]
+    public void CancellingLayoutResetKeepsTheOwnerInPlace()
+    {
+        using var session = new UiSession();
+        var owner = session.Window;
+        var saved = Appearance.Applied;
+        Appearance.Apply(saved with { UiScale = 125 });
+        var before = (owner.Left, owner.Top, owner.Width, owner.Height);
+        var settings = TestUi.Hidden(new SettingsWindow(page: "theme") { Owner = owner });
+        try
+        {
+            settings.Show();
+            settings.UpdateLayout();
+            Assert.AreSame(owner, settings.Owner);
+            Assert.AreEqual(1.25, ((FrameworkElement)settings.Content).LayoutTransform.Value.M11);
+            var reset = TestUi.Find<Button>(settings).Single(b => Equals(b.Content, Tr.Text("settings.reset_layout")));
+            reset.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        }
+        finally { settings.Close(); Appearance.Apply(saved); }
+        Assert.AreEqual(before, (owner.Left, owner.Top, owner.Width, owner.Height));
+    }
+
+    [STATestMethod]
+    [TestCategory("UI")]
+    [DoNotParallelize]
     public void SettingsWindowGeneralBackupsAndDataPagesShowAndApplyTheirSettings()
     {
         TestUi.EnsureApp();
@@ -286,7 +315,13 @@ public sealed class SettingsTests
 
             window.Navigation.SelectedIndex = 2;
             Assert.IsFalse(Check("ui.auto_save_folder").IsChecked == true, "A chosen save folder turns automatic off.");
-            Assert.IsTrue(Shown<TextBox>().Any(t => t.Text == temp.Root));
+            var manual = Shown<TextBox>().Single(t => t.Text == temp.Root);
+            var detect = Check("ui.auto_save_folder");
+            manual.Text = temp.Named("draft");
+            detect.IsChecked = true; Click(detect);
+            detect.IsChecked = false; Click(detect);
+            Assert.AreEqual(temp.Named("draft"), manual.Text);
+            manual.Text = temp.Root;
             Assert.IsTrue(Check("settings.mirror_local_backups").IsChecked == true);
             var backups = Shown<ComboBox>();
             Assert.AreEqual(Tr.Text("settings.backup_always"), backups[0].Text);
@@ -309,6 +344,9 @@ public sealed class SettingsTests
             string dlc = found.Length == 0 ? "settings.dlc_unknown" : Directory.Exists(Path.Combine(found, "dlc", "dlc_01")) ? "settings.dlc_detected" : "settings.dlc_not_detected";
             CollectionAssert.Contains(Shown<TextBlock>().Select(t => t.Text).ToArray(), Tr.Text(dlc));
 
+            auto.IsChecked = false; Click(auto);
+            Assert.IsTrue(Shown<TextBox>().Any(t => t.IsEnabled && t.Text == ""));
+            auto.IsChecked = true; Click(auto);
             Click(apply);
             Assert.IsNotNull(applied);
             Assert.AreEqual((StartupAction.Empty, BackupMode.Always, 7, true), (applied.Startup, applied.BackupBeforeSave, applied.BackupRetention, applied.MirrorLocalBackups));

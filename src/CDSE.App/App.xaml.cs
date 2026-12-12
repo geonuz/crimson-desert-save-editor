@@ -13,10 +13,17 @@ public partial class App : Application
         Appearance.Apply(SettingsStore.Current);
         Appearance.WatchSystemTheme();
         // The last stop for an error no handler caught: logged with its code and shown, rather than closing the editor and its edits.
+        bool reporting = false;
         DispatcherUnhandledException += (_, e) =>
         {
-            e.Handled = true;
-            ThemedMessageBox.Show(Tr.Text("Operation failed: ") + ErrorCodes.Describe(e.Exception));
+            if (reporting || e.Exception is OutOfMemoryException) return;
+            reporting = true;
+            try
+            {
+                ThemedMessageBox.Show(Tr.Text("Operation failed: ") + ErrorCodes.Describe(e.Exception));
+                e.Handled = true;
+            }
+            finally { reporting = false; }
         };
     }
     protected override async void OnStartup(StartupEventArgs e)
@@ -32,12 +39,13 @@ public partial class App : Application
         // Before RecommendSyncAsync: its dialog would hold back the signal an updating version waits for.
         StartUpdates(model);
         if (firstRun && !CatalogFiles.Synced) await window.RecommendSyncAsync();
+        if (!window.IsVisible) return;
         if (e.Args.Length == 1) await model.LoadFileAsync(e.Args[0], createPristine: true);
         else await RunStartupActionAsync(model);
-        if (SettingsStore.Current.AutoSyncGameData) await model.CheckGameDataAsync();
+        if (window.IsVisible && SettingsStore.Current.AutoSyncGameData) await model.CheckGameDataAsync();
     }
 
-    private static async Task RunStartupActionAsync(MainViewModel model)
+    private async Task RunStartupActionAsync(MainViewModel model)
     {
         switch (SettingsStore.Current.Startup)
         {
@@ -48,6 +56,7 @@ public partial class App : Application
                 string? last = SettingsStore.Current.RecentSaveFiles.FirstOrDefault(System.IO.File.Exists);
                 if (last is null) break;
                 uint? version = await Task.Run(() => CDSE.Core.Saves.SaveDocument.ReadGameVersion(last));
+                if (MainWindow?.IsVisible != true) return;
                 if (SlotVersionRow.FitOf(version) is VersionFit.Match or VersionFit.Differs)
                     await model.TryLoadFileAsync(last);
                 break;

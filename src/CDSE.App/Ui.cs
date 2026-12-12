@@ -52,11 +52,17 @@ internal static class Ui
     public static void Follow(FrameworkElement page, string property, Action changed, Action? attached = null)
     {
         System.ComponentModel.PropertyChangedEventHandler handler = (_, e) => { if (e.PropertyName == property) changed(); };
-        page.DataContextChanged += (_, e) =>
+        MainViewModel? current = null;
+        void FollowModel(MainViewModel? model)
         {
-            if (e.OldValue is MainViewModel old) old.PropertyChanged -= handler;
-            if (e.NewValue is MainViewModel model) { model.PropertyChanged += handler; (attached ?? changed)(); }
-        };
+            if (current == model) return;
+            if (current is not null) current.PropertyChanged -= handler;
+            current = model;
+            if (model is not null) { model.PropertyChanged += handler; (attached ?? changed)(); }
+        }
+        page.DataContextChanged += (_, e) => { if (page.IsLoaded) FollowModel(e.NewValue as MainViewModel); };
+        page.Loaded += (_, _) => FollowModel(page.DataContext as MainViewModel);
+        page.Unloaded += (_, _) => FollowModel(null);
     }
     public static Window? Owner => Application.Current?.Dispatcher.CheckAccess() == true
         ? Application.Current.Windows.OfType<Window>().LastOrDefault(w => w.IsActive) : null;
@@ -67,7 +73,7 @@ internal static class Ui
         window.MinWidth = Math.Min(width, 640); window.MinHeight = Math.Min(height, 400);
         window.WindowStartupLocation = WindowStartupLocation.CenterOwner;
         window.Loaded += (_, _) => { if (window.Content is FrameworkElement content) content.SetResourceReference(FrameworkElement.LayoutTransformProperty, "UiTransform"); };
-        if (Owner is { } owner && owner != window) window.Owner = owner;
+        if (window.Owner is null && Owner is { } owner && owner != window) window.Owner = owner;
     }
     /// <summary>Crimson Desert version this release was verified against.</summary>
     public static string GameVersion { get; } = typeof(Ui).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
@@ -124,7 +130,23 @@ internal sealed class TypingDelay
     private readonly System.Windows.Threading.DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(200) };
     private readonly Action action;
     public TypingDelay(Action action) { this.action = action; timer.Tick += (_, _) => { timer.Stop(); action(); }; }
-    public void Restart(object sender) { timer.Stop(); if (sender is UIElement { IsKeyboardFocusWithin: true }) timer.Start(); else action(); }
+    private FrameworkElement? source;
+    public void Restart(object sender)
+    {
+        timer.Stop();
+        if (sender is FrameworkElement { IsKeyboardFocusWithin: true } element)
+        {
+            if (source != element)
+            {
+                if (source is not null) source.Unloaded -= Stop;
+                source = element;
+                source.Unloaded += Stop;
+            }
+            timer.Start();
+        }
+        else action();
+    }
+    private void Stop(object sender, RoutedEventArgs e) => timer.Stop();
 }
 
 public static class ThemedMessageBox
@@ -137,6 +159,8 @@ public static class ThemedMessageBox
         MessageBoxImage image = MessageBoxImage.None, MessageBoxResult defaultResult = MessageBoxResult.None, Dictionary<MessageBoxResult, string>? labels = null,
         UIElement? details = null)
     {
+        var progress = owner as ProgressWindow;
+        if (progress is not null) owner = progress.Owner;
         var dialog = new Window { SizeToContent = SizeToContent.Height, MaxHeight = 650, ResizeMode = ResizeMode.NoResize, Owner = owner };
         Ui.Setup(dialog, title, details is null ? 540 : 640, 230);
         var body = new DockPanel { Margin = new(20) };
@@ -161,6 +185,8 @@ public static class ThemedMessageBox
             button.IsCancel = choice == MessageBoxResult.Cancel || buttons == MessageBoxButton.YesNo && choice == MessageBoxResult.No;
             footer.Children.Add(button);
         }
-        dialog.ShowDialog(); return result;
+        progress?.Hide();
+        try { dialog.ShowDialog(); return result; }
+        finally { progress?.Resume(); }
     }
 }

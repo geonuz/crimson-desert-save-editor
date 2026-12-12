@@ -309,7 +309,7 @@ public partial class MainWindow : Window
         var visibility = Appearance.Applied.ShowIcons ? Visibility.Visible : Visibility.Collapsed;
         InventoryGrid.Columns[0].Visibility = DatabaseArea.Rows.Columns[0].Visibility = CompanionArea.Rows.Columns[0].Visibility = PetArea.Rows.Columns[0].Visibility =
             DyeArea.PictureColumn.Visibility = FishingArea.PictureColumn.Visibility = FurnitureArea.PictureColumn.Visibility =
-            PondArea.PictureColumn.Visibility = InsectArea.PictureColumn.Visibility = visibility;
+            PondArea.PictureColumn.Visibility = InsectArea.PictureColumn.Visibility = NpcArea.Rows.Columns[0].Visibility = visibility;
     }
     private void OnViewMenuOpened(object sender, RoutedEventArgs e)
     {

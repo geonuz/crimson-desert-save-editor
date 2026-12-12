@@ -79,6 +79,8 @@ public static class SettingsStore
                 SaveRoot = value.SaveRoot ?? "", AdditionalSaveRoot = value.AdditionalSaveRoot ?? "", GameInstallPath = value.GameInstallPath ?? "",
                 CustomThemeColors = value.CustomThemeColors ?? [],
                 RecentSaveFiles = (value.RecentSaveFiles ?? []).Where(p => !string.IsNullOrWhiteSpace(p) && Path.IsPathFullyQualified(p)).ToArray(),
+                FontScale = Math.Clamp(value.FontScale, .75, 2),
+                UiScale = Math.Clamp(value.UiScale, 75, 200),
                 BackupRetention = Math.Max(0, value.BackupRetention),
                 WindowWidth = double.IsFinite(value.WindowWidth) ? Math.Max(0, value.WindowWidth) : 0,
                 WindowHeight = double.IsFinite(value.WindowHeight) ? Math.Max(0, value.WindowHeight) : 0
@@ -90,7 +92,11 @@ public static class SettingsStore
     {
         string temp = FilePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try { File.WriteAllBytes(temp, JsonSerializer.SerializeToUtf8Bytes(settings, json)); File.Move(temp, FilePath, true); Current = settings; }
-        finally { if (File.Exists(temp)) File.Delete(temp); }
+        finally
+        {
+            try { File.Delete(temp); }
+            catch (Exception error) when (error.IsFileError()) { }
+        }
     }
     public static void Remember(string path) => Save(Current with { RecentSaveFiles = Current.RecentSaveFiles.Prepend(Path.GetFullPath(path)).Distinct(StringComparer.OrdinalIgnoreCase).Take(30).ToArray() });
 }
@@ -206,11 +212,18 @@ public static class Appearance
     {
         if (watchingSystemTheme) return;
         watchingSystemTheme = true;
-        SystemEvents.UserPreferenceChanged += (_, e) =>
+        SystemEvents.UserPreferenceChanged += OnPreferenceChanged;
+        Application.Current.Exit += (_, _) =>
         {
-            if (e.Category != UserPreferenceCategory.General || SettingsStore.Current.Theme != "system") return;
-            Application.Current?.Dispatcher.BeginInvoke(() => { if (SettingsStore.Current.Theme == "system") Apply(SettingsStore.Current); });
+            SystemEvents.UserPreferenceChanged -= OnPreferenceChanged;
+            watchingSystemTheme = false;
         };
+    }
+    private static void OnPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
+    {
+        if (e.Category != UserPreferenceCategory.General) return;
+        if (Application.Current?.Dispatcher is { HasShutdownStarted: false } dispatcher)
+            dispatcher.BeginInvoke(() => { if (Applied.Theme == "system") Apply(Applied); });
     }
     public static Brush Brush(string key) => (Brush)Application.Current.Resources[key];
     public static string Contrast(string hex)

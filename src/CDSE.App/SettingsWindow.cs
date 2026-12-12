@@ -48,6 +48,7 @@ public sealed partial class SettingsWindow : Window
     private string[] recentFiles;
     private bool resetLayoutRequested;
     private bool updating, synchronizing;
+    private string manualSave = "", manualGame = "";
     // The appearance on screen is a draft from this window; closing without applying puts the baseline back.
     private bool previewed;
 
@@ -162,7 +163,12 @@ public sealed partial class SettingsWindow : Window
         var savesCard = Card(backupsPage, "settings.saves_group");
         BindCheck(autoSave, "ui.auto_save_folder");
         autoSave.Margin = new(0, 0, 0, 12);
-        autoSave.Click += (_, _) => { UpdatePaths(); MarkDirty(); };
+        autoSave.Click += (_, _) =>
+        {
+            if (autoSave.IsChecked == true) manualSave = saveRoot.Text;
+            else saveRoot.Text = manualSave;
+            UpdatePaths(); MarkDirty();
+        };
         savesCard.Children.Add(autoSave);
         PathRow(savesCard, "ui.save_folder", saveRoot, () => MarkDirty());
         var currentBtn = Ui.Button("ui.use_current_folder", (_, _) =>
@@ -293,7 +299,6 @@ public sealed partial class SettingsWindow : Window
         var resetLayoutBtn = Ui.Button("settings.reset_layout", (_, _) =>
         {
             resetLayoutRequested = true;
-            if (Owner is MainWindow main) main.ResetWindowLayout();
             MarkDirty();
         });
         displayCard.Children.Add(WrapLeft(resetLayoutBtn));
@@ -302,7 +307,12 @@ public sealed partial class SettingsWindow : Window
         var gameCard = Card(dataPage, "settings.game_group");
         BindCheck(autoGame, "ui.auto_game_folder");
         autoGame.Margin = new(0, 0, 0, 12);
-        autoGame.Click += (_, _) => { UpdatePaths(); UpdateDataStatus(); MarkDirty(); };
+        autoGame.Click += (_, _) =>
+        {
+            if (autoGame.IsChecked == true) manualGame = gameRoot.Text;
+            else gameRoot.Text = manualGame;
+            UpdatePaths(); UpdateDataStatus(); MarkDirty();
+        };
         gameCard.Children.Add(autoGame);
         PathRow(gameCard, "ui.game_folder", gameRoot, () => { UpdateDataStatus(); MarkDirty(); });
         Hint(gameCard, "ui.game_hint", indent: false, bottomMargin: 0);
@@ -495,7 +505,7 @@ public sealed partial class SettingsWindow : Window
             unlockResidentLimits.IsChecked = source.UnlockResidentLimits;
             unlockBagLimits.IsChecked = source.UnlockBagLimits;
             autoSave.IsChecked = source.SaveRoot.Length == 0;
-            saveRoot.Text = source.SaveRoot;
+            saveRoot.Text = manualSave = source.SaveRoot;
             extraRoot.Text = source.AdditionalSaveRoot;
             SelectChoice(backupMode, source.BackupBeforeSave.ToString());
             EnsureRetention(source.BackupRetention);
@@ -508,11 +518,11 @@ public sealed partial class SettingsWindow : Window
             compact.IsChecked = source.CompactMode;
             showIcons.IsChecked = source.ShowIcons;
             autoGame.IsChecked = source.AutoGameFolder;
-            gameRoot.Text = source.GameInstallPath;
+            gameRoot.Text = manualGame = source.GameInstallPath;
             autoSync.IsChecked = source.AutoSyncGameData;
             resetLayoutRequested = false;
             LoadUpdateSettings(source);
-            UpdatePaths();
+            UpdatePaths(source);
             UpdateLimitSwitches();
             UpdateRecentSummary();
             UpdateDataStatus();
@@ -558,23 +568,20 @@ public sealed partial class SettingsWindow : Window
         foreach (var (box, _) in limitSwitches) box.IsEnabled = master;
     }
 
-    private void UpdatePaths()
+    private void UpdatePaths(EditorSettings? source = null)
     {
+        source ??= baseline;
         bool prev = updating;
         updating = true;
         try
         {
             ((UIElement)saveRoot.Parent).IsEnabled = autoSave.IsChecked != true;
             if (autoSave.IsChecked == true)
-                saveRoot.Text = string.Join("; ", SaveLocations.Roots(baseline with { SaveRoot = "" }).Select(r => r.Path).Distinct());
-            else if (saveRoot.Text.Contains(';'))
-                saveRoot.Text = baseline.SaveRoot;
+                saveRoot.Text = string.Join("; ", SaveLocations.Roots(source with { SaveRoot = "" }).Select(r => r.Path).Distinct());
 
             ((UIElement)gameRoot.Parent).IsEnabled = autoGame.IsChecked != true;
             if (autoGame.IsChecked == true)
-                gameRoot.Text = SaveLocations.GameFolder(baseline with { AutoGameFolder = true });
-            else if (string.Equals(gameRoot.Text, SaveLocations.GameFolder(baseline with { AutoGameFolder = true }), StringComparison.OrdinalIgnoreCase) && baseline.GameInstallPath.Length == 0)
-                gameRoot.Text = "";
+                gameRoot.Text = SaveLocations.GameFolder(source with { AutoGameFolder = true });
         }
         finally { updating = prev; }
     }
@@ -596,7 +603,7 @@ public sealed partial class SettingsWindow : Window
         syncStateText.SetResourceReference(TextBlock.ForegroundProperty, synced ? "success" : "text_dim");
         clearCacheButton.IsEnabled = synced;
 
-        string folder = autoGame.IsChecked == true ? SaveLocations.GameFolder(baseline with { AutoGameFolder = true }) : gameRoot.Text.Trim();
+        string folder = gameRoot.Text.Trim();
         if (folder.Length == 0 || !Directory.Exists(folder))
         {
             dlcStateText.Text = Tr.Text("settings.dlc_unknown");
@@ -717,34 +724,36 @@ public sealed partial class SettingsWindow : Window
 
     private async Task Synchronize()
     {
+        var model = (Owner as MainWindow)?.DataContext as MainViewModel;
+        if (synchronizing || model?.Busy == true) return;
         string path = gameRoot.Text.Trim();
         if (!SaveLocations.ValidGame(path)) { ThemedMessageBox.Show(this, Tr.Text("ui.invalid_game"), Tr.Text("Settings")); return; }
-        if (synchronizing) return;
+        string? failure = null;
         synchronizing = true;
         IsEnabled = false;
-        var model = (Owner as MainWindow)?.DataContext as MainViewModel;
         if (model is not null) model.Busy = true;
         try
         {
             await MainViewModel.Sync(path, text => syncStatus.Text = text, model);
-            UpdateDataStatus();
         }
-        catch (Exception error)
+        catch (Exception error) when (error is not OutOfMemoryException)
         {
             syncStatus.Text = Tr.Text("sync.failed") + " " + ErrorCodes.Describe(error);
-            ThemedMessageBox.Show(this, syncStatus.Text, Tr.Text("Sync Items Local"), MessageBoxButton.OK, MessageBoxImage.Error);
+            failure = syncStatus.Text;
         }
         finally
         {
             if (model is not null) model.Busy = false;
             IsEnabled = true;
             synchronizing = false;
+            UpdateDataStatus();
         }
+        if (failure is not null) ThemedMessageBox.Show(this, failure, Tr.Text("Sync Items Local"), MessageBoxButton.OK, MessageBoxImage.Error);
     }
 
     private void ClearCache()
     {
-        if (!CatalogFiles.Synced) return;
+        if (synchronizing || Owner?.DataContext is MainViewModel { Busy: true } || !CatalogFiles.Synced) return;
         if (ThemedMessageBox.Show(this, Tr.Text("settings.clear_cache_confirm"), Tr.Text("settings.clear_cache"),
             MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         try
@@ -775,7 +784,6 @@ public sealed partial class SettingsWindow : Window
 
     private EditorSettings? BuildSettings()
     {
-        foreach (var key in edits.Keys.ToArray()) EditColor(key);
         string root = autoSave.IsChecked == true ? "" : saveRoot.Text.Trim();
         string extra = extraRoot.Text.Trim();
         string game = autoGame.IsChecked == true ? "" : gameRoot.Text.Trim();
@@ -820,6 +828,10 @@ public sealed partial class SettingsWindow : Window
 
     private void TryApply(bool close)
     {
+        if (synchronizing || Owner?.DataContext is MainViewModel { Busy: true }) return;
+        if (System.Windows.Input.Keyboard.FocusedElement is TextBox focused)
+            foreach (var (key, edit) in edits)
+                if (edit == focused) { EditColor(key); break; }
         if (close && !applyButton.IsEnabled)
         {
             DialogResult = Result is not null;
@@ -835,6 +847,7 @@ public sealed partial class SettingsWindow : Window
             ThemedMessageBox.Show(this, ErrorCodes.Describe(error), Tr.Text("Settings"));
             return;
         }
+        if (resetLayoutRequested && Owner is MainWindow main) main.ResetWindowLayout();
         baseline = next;
         Result = next;
         previewed = false;

@@ -16,6 +16,10 @@ internal sealed class ProgressWindow : Window
         root.Children.Add(stage); root.Children.Add(new ProgressBar { IsIndeterminate = true }); Content = root;
         Closing += (_, e) => e.Cancel = !finished;
     }
+    public void Resume()
+    {
+        if (!finished && Owner?.IsVisible == true) Show();
+    }
     public void Finish()
     {
         finished = true;
