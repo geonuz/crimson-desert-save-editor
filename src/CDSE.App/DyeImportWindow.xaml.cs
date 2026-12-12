@@ -39,22 +39,28 @@ public partial class DyeImportWindow : Window
     public DyeImportWindow(MainViewModel model, IReadOnlyList<DyeEntry> entries)
     {
         this.model = model;
-        var owned = model.DyeCandidates();
+        var owned = model.DyeCandidates().ToLookup(i => i.Key);
+        var plan = model.PlanDyes(entries, true);
         var dyes = model.ReadDyes().DistinctBy(d => (d.Item.Number, d.Item.Key)).ToDictionary(d => (d.Item.Number, d.Item.Key), d => d.Parts);
         Option[] Options(DyeEntry entry) =>
         [
-            .. owned.Where(i => i.Key == entry.Item).Select(i => new Option(i, DyeText.Where(i), i.EnchantLevel is ushort level ? $"+{level}" : "",
+            .. owned[entry.Item].Select(i => new Option(i, DyeText.Where(i), i.EnchantLevel is ushort level ? $"+{level}" : "",
                 DyeText.Swatches(dyes.GetValueOrDefault((i.Number, i.Key)) ?? []))),
             .. ItemRules.CanAdd(entry.Item) ? new[] { new Option(null, Tr.Text("dye.target.new"), "", []) } : []
         ];
-        // Alone, an entry is only refused for its parts or for an item the player has none of and cannot make.
-        rows = entries.Select(e => model.PlanDyes([e], true)[0].Problem is { } problem ? new Row(e, [], problem, Chosen) : new Row(e, Options(e), null, Chosen)).ToArray();
+        // A previous row can claim the only copy. This row can still take it by hand.
+        rows = plan.Select(target =>
+        {
+            var entry = target.Entry;
+            string? problem = target.Problem == "cannot_add" && owned.Contains(entry.Item) ? null : target.Problem;
+            return new Row(entry, problem is null ? Options(entry) : [], problem, Chosen);
+        }).ToArray();
         InitializeComponent();
         PictureColumn.Visibility = Appearance.Applied.ShowIcons ? Visibility.Visible : Visibility.Collapsed;
         Loaded += (_, _) => (Content as FrameworkElement)?.SetResourceReference(LayoutTransformProperty, "UiTransform");
         // Owned items go to the entries in file order, worn ones first; an entry without dye would take the dye off an item the
         // player has, so that one is asked for. An entry left without a free item starts unchecked.
-        foreach (var (row, target) in rows.Zip(model.PlanDyes(entries, true)).Where(p => p.First.Possible))
+        foreach (var (row, target) in rows.Zip(plan).Where(p => p.First.Possible))
         {
             row.Choice = target.Problem is null ? row.Options.First(o => o.Item == target.Item) : Free(row);
             row.IsChecked = target.Problem is null && (row.Entry.Parts.Length > 0 || target.Item is null);

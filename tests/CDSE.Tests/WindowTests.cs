@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CDSE.App;
 using CDSE.Core.Saves;
+using CDSE.Core.Catalogs;
 
 namespace CDSE.Tests;
 
@@ -29,6 +30,38 @@ public sealed class WindowTests
         File.WriteAllBytes(temp.Named("broken.save"), new byte[256]);
         Assert.IsNull(SaveDocument.ReadGameVersion(temp.Named("broken.save")));
         Assert.IsNull(SaveDocument.ReadGameVersion(temp.Named("missing.save")));
+    }
+
+    [STATestMethod]
+    [TestCategory("UI")]
+    [DoNotParallelize]
+    public void ASecondDyeCanTakeTheOnlyOwnedCopyWhenNoNewCopyCanBeAdded()
+    {
+        TestUi.EnsureApp();
+        using var temp = new TempFolder();
+        var gear = GearCatalog.Shared;
+        uint key = gear.Dye.Keys.First(k => !ItemRules.CanAdd(k) && gear.PartsOf(k).Length > 0);
+        uint other = gear.Dye.Keys.First(k => k != key && gear.PartsOf(k).Length > 0);
+        var model = new MainViewModel(SyntheticSave.Open(temp, (key, 1), (other, 1)));
+        var part = new DyePart(gear.PartsOf(key)[0], true, 1, 2, 3, 0, 0, null, false);
+        var entry = new DyeEntry(key, "", [part]);
+        var invalid = entry with { Parts = [part with { Part = -1 }] };
+        var window = TestUi.Hidden(new DyeImportWindow(model, [entry, entry, invalid, new DyeEntry(other, "", [])]));
+        try
+        {
+            var rows = ((DataGrid)window.FindName("Rows")).Items.Cast<DyeImportWindow.Row>().ToArray();
+            Assert.IsTrue(rows[0].IsChecked);
+            Assert.IsTrue(rows[1].Possible && !rows[1].IsChecked);
+            Assert.IsFalse(rows[2].Possible);
+            Assert.IsTrue(rows[3].Possible && !rows[3].IsChecked, "Clearing an owned item's dye requires explicit selection.");
+            Assert.AreEqual(other, rows[3].Choice?.Item?.Key);
+            var item = window.Targets.Single().Item;
+            Assert.IsNotNull(item);
+            rows[0].IsChecked = false;
+            rows[1].Choice = rows[1].Options.Single();
+            Assert.AreEqual(item, window.Targets.Single().Item);
+        }
+        finally { window.Close(); }
     }
 
     [STATestMethod]
