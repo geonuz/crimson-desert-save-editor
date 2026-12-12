@@ -100,6 +100,12 @@ public sealed class WindowTests
                     TestUi.Pump(() => slots.VersionsRead);
                     Assert.AreEqual(0u, Row().GameVersion);
                 }
+                var timestamp = File.GetLastWriteTimeUtc(file);
+                File.WriteAllBytes(file, new byte[256]);
+                File.SetLastWriteTimeUtc(file, timestamp);
+                slots.Refresh();
+                TestUi.Pump(() => slots.VersionsRead);
+                Assert.AreEqual(VersionFit.Unreadable, Row().Fit, "A replacement of a different size invalidates the version.");
             }
             finally { slots.Close(); }
         }

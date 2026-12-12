@@ -58,7 +58,7 @@ public sealed class SlotsWindow : Window
     private readonly TextBlock heading = Ui.Text("ui.slots");
     public NoticeBox Notice { get; } = new() { Margin = new(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Right };
     // Reading a version decodes the whole save, so a file is read again only once it changes.
-    private static readonly ConcurrentDictionary<(string Path, DateTime Modified), uint> versions = new();
+    private static readonly ConcurrentDictionary<string, (DateTime Modified, long Length, uint Version)> versions = new(StringComparer.OrdinalIgnoreCase);
     private int reading;
     // Opening reads the file's version first, so a double click or a held Enter could start it twice; and the window can be
     // closed while a save loads, after which it takes no answer.
@@ -150,14 +150,18 @@ public sealed class SlotsWindow : Window
     }
     private static uint? VersionOf(string file)
     {
-        if (!File.Exists(file)) return null;
         try
         {
-            var key = (Path.GetFullPath(file).ToUpperInvariant(), File.GetLastWriteTimeUtc(file));
-            if (versions.TryGetValue(key, out uint cached)) return cached;
+            var info = new FileInfo(file);
+            if (!info.Exists) return null;
+            var modified = info.LastWriteTimeUtc;
+            long length = info.Length;
+            if (versions.TryGetValue(info.FullName, out var cached) && cached.Modified == modified && cached.Length == length)
+                return cached.Version;
             // A lock may go away without changing the timestamp. Zero is a valid, unversioned save.
             if (SaveDocument.ReadGameVersion(file) is not uint version) return null;
-            return versions.GetOrAdd(key, version);
+            versions[info.FullName] = (modified, length, version);
+            return version;
         }
         catch (Exception error) when (error.IsFileError()) { return null; }
     }
@@ -187,7 +191,8 @@ public sealed class SlotsWindow : Window
         opening = true;
         try
         {
-            uint? version = await Task.Run(() => VersionOf(file));
+            // A replacement may have the same size and timestamp. Confirm against the file, not the list cache.
+            uint? version = await Task.Run(() => SaveDocument.ReadGameVersion(file));
             // Saving first, if the user chooses to, also waits; the window may be closed by then.
             if (closed || !ConfirmVersion(version) || !await model.ConfirmLeaveAsync() || closed) return;
             IsEnabled = false;
