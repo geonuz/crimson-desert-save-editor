@@ -31,6 +31,90 @@ public sealed class WindowTests
         Assert.IsNull(SaveDocument.ReadGameVersion(temp.Named("missing.save")));
     }
 
+    [STATestMethod]
+    [TestCategory("UI")]
+    [DoNotParallelize]
+    public void SlotVersionsRetryLockedFilesAndIgnoreSupersededReads()
+    {
+        TestUi.EnsureApp();
+        using var temp = new TempFolder();
+        var old = SettingsStore.Current;
+        string config = SettingsStore.FilePath;
+        SettingsStore.FilePath = temp.Named("settings.json");
+        try
+        {
+            SettingsStore.Save(new EditorSettings { SaveRoot = temp.Root, AutoGameFolder = false });
+            var slots = TestUi.Hidden(new SlotsWindow(new MainViewModel()));
+            string file = SyntheticSave.Write(temp);
+            SlotVersionRow Row() => slots.Rows.Items.Cast<SlotVersionRow>().Single();
+            try
+            {
+                using (File.Open(file, FileMode.Open, FileAccess.Read, FileShare.None))
+                {
+                    slots.Refresh();
+                    TestUi.Pump(() => slots.VersionsRead);
+                    Assert.AreEqual(VersionFit.Unreadable, Row().Fit);
+                }
+                slots.Refresh();
+                var previous = (Row(), slots.VersionsRead);
+                slots.Refresh();
+                TestUi.Pump(() => Task.WhenAll(previous.Item2, slots.VersionsRead));
+                Assert.IsFalse(previous.Item1.Read);
+                Assert.AreEqual(0u, Row().GameVersion);
+                using (File.Open(file, FileMode.Open, FileAccess.Read, FileShare.None))
+                {
+                    slots.Refresh();
+                    TestUi.Pump(() => slots.VersionsRead);
+                    Assert.AreEqual(0u, Row().GameVersion);
+                }
+            }
+            finally { slots.Close(); }
+        }
+        finally { SettingsStore.Save(old); SettingsStore.FilePath = config; }
+    }
+
+    [STATestMethod]
+    [TestCategory("UI")]
+    [DoNotParallelize]
+    public void DoctorIgnoresOldInspectionsAndRescansAfterHiding()
+    {
+        TestUi.EnsureApp();
+        using var temp = new TempFolder();
+        string file = SyntheticSave.Write(temp);
+        var old = SettingsStore.Current;
+        string config = SettingsStore.FilePath;
+        SettingsStore.FilePath = temp.Named("settings.json");
+        try
+        {
+            SettingsStore.Save(new EditorSettings { SaveRoot = temp.Root, AutoGameFolder = false });
+            var page = new DoctorPage { DataContext = new MainViewModel() };
+            var window = TestUi.Hidden(new Window { Content = page });
+            try
+            {
+                window.Show();
+                TestUi.Pump(async () =>
+                {
+                    var first = page.Scan();
+                    Assert.AreSame(first, page.Scan());
+                    page.Visibility = Visibility.Collapsed;
+                    File.WriteAllText(temp.Named("broken.save"), "bad");
+                    page.Visibility = Visibility.Visible;
+                    var next = page.Scan();
+                    Assert.AreNotSame(first, next);
+                    await Task.WhenAll(first, next);
+                    Assert.AreEqual(2, page.Slots.Items.Count);
+                    var selected = page.Slots.Items.Cast<SlotRow>().Single(r => r.Path == file);
+                    await Task.WhenAll(page.Inspect(selected), page.Inspect(null));
+                    Assert.AreEqual("", page.View.FilePath);
+                    Assert.IsNull(page.View.Status);
+                    Assert.IsFalse(page.View.CanRepair || page.View.CanRestore);
+                });
+            }
+            finally { window.Close(); }
+        }
+        finally { SettingsStore.Save(old); SettingsStore.FilePath = config; }
+    }
+
     // A button asks its command again only when told to; a command RefreshCommands leaves out keeps the state it first showed.
     [STATestMethod]
     [TestCategory("UI")]

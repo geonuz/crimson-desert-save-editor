@@ -72,7 +72,7 @@ public partial class MainViewModel : ObservableObject
     // After the pages took the new language; a page that builds its own text once listens for this.
     public event Action? LanguageChanged;
     private SaveDocument? document;
-    private bool savedInSession, lastLoadSucceeded, collectionStale;
+    private bool savedInSession, collectionStale;
     private string gameFolder = DetectDlc(SaveLocations.GameFolder(SettingsStore.Current));
     // Steam installs the DLC folder only for owners; without a known install folder every catalog entry stays visible.
     private static string DetectDlc(string folder)
@@ -354,16 +354,17 @@ public partial class MainViewModel : ObservableObject
             await LoadFileAsync(document!.SourcePath);
     }
     private bool CanRevert() => HasUnsavedChanges;
-    public async Task<bool> TryLoadFileAsync(string path) { await LoadFileAsync(path, true); return lastLoadSucceeded; }
+    public Task<bool> TryLoadFileAsync(string path) => LoadAsync(path, true);
+    public Task LoadFileAsync(string path, bool createPristine = false) => LoadAsync(path, createPristine);
 
-    public async Task LoadFileAsync(string path, bool createPristine = false)
+    private async Task<bool> LoadAsync(string path, bool createPristine)
     {
-        lastLoadSucceeded = false;
+        bool succeeded = false;
         await RunAsync(Tr.Text("Validating the save and reading inventory…"), async () =>
         {
             var loaded = await Task.Run(() => SaveDocument.Open(path));
             document = loaded;
-            savedInSession = false; lastLoadSucceeded = true;
+            savedInSession = false; succeeded = true;
             Search = "";
             Storage = StorageFilters[0]; Owner = OwnerFilters[0];
             Refresh(resetSelection: true);
@@ -382,6 +383,7 @@ public partial class MainViewModel : ObservableObject
             // A damaged slot can crash the game at the title screen even if it is never selected.
             if (loaded.DamagedRows > 0) ThemedMessageBox.Show(Tr.Format("ui.doctor_loaded", ("count", loaded.DamagedRows.ToString("N0"))), Tr.Text("ui.doctor"), MessageBoxButton.OK, MessageBoxImage.Warning);
         });
+        return succeeded;
     }
 
     /// <summary>Reads every page of a newly opened or restored save, so no page is left showing "not loaded" next to ones

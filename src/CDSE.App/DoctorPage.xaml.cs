@@ -143,13 +143,36 @@ public sealed partial class DoctorPage : UserControl
     {
         InitializeComponent();
         Build();
-        // Queued on the dispatcher so the scan and its continuations stay on the UI thread.
-        IsVisibleChanged += (_, e) => { if (e.NewValue is true) Dispatcher.InvokeAsync(Scan); };
+        IsVisibleChanged += async (_, e) =>
+        {
+            if (e.NewValue is false) { StopScan(); return; }
+            // Defer selection until the page has its data context, and observe the scan itself.
+            await System.Windows.Threading.Dispatcher.Yield();
+            if (IsVisible && DataContext is MainViewModel) await Scan();
+        };
+        Loaded += (_, _) => FollowLanguage(DataContext as MainViewModel);
+        Unloaded += (_, _) => { StopScan(); FollowLanguage(null); };
         DataContextChanged += (_, e) =>
         {
-            if (e.OldValue is MainViewModel old) old.LanguageChanged -= OnLanguageChanged;
-            if (e.NewValue is MainViewModel now) now.LanguageChanged += OnLanguageChanged;
+            StopScan();
+            if (IsLoaded) FollowLanguage(e.NewValue as MainViewModel);
         };
+    }
+
+    private MainViewModel? subscribed;
+    private void FollowLanguage(MainViewModel? next)
+    {
+        if (subscribed == next) return;
+        if (subscribed is not null) subscribed.LanguageChanged -= OnLanguageChanged;
+        subscribed = next;
+        if (next is not null) next.LanguageChanged += OnLanguageChanged;
+    }
+
+    private void StopScan()
+    {
+        scan++; inspection++;
+        scanning = false;
+        scanned = inspected = Task.CompletedTask;
     }
 
     // The check names and group titles are read once, so a new language builds the view again and shows the slot anew.
@@ -176,26 +199,34 @@ public sealed partial class DoctorPage : UserControl
     private async Task ScanSlots()
     {
         int run = ++scan;
-        rows.Clear();
-        rows.AddRange(SaveLocations.Find(SettingsStore.Current).Where(s => File.Exists(s.Path)).Select(s => new SlotRow(s)));
-        ShowSlots();
-        Slots.SelectedItem = rows.FirstOrDefault(r => string.Equals(r.Path, model.LoadedPath, StringComparison.OrdinalIgnoreCase)) ?? rows.FirstOrDefault();
         scanning = true;
-        foreach (var (slot, done) in rows.Select((r, i) => (r, i + 1)).ToArray())
+        try
         {
-            View.ScanText = Tr.Format("ui.doctor_scanning", ("done", done.ToString("N0")), ("total", rows.Count.ToString("N0")));
-            // Selecting a slot already checks it, so wait for that result instead of checking the same file twice.
-            if (slot == Slots.SelectedItem) { await inspected; if (run != scan) return; }
-            if (!slot.Inspected)
+            rows.Clear();
+            rows.AddRange(SaveLocations.Find(SettingsStore.Current).Where(s => File.Exists(s.Path)).Select(s => new SlotRow(s)));
+            ShowSlots();
+            Slots.SelectedItem = rows.FirstOrDefault(r => string.Equals(r.Path, model.LoadedPath, StringComparison.OrdinalIgnoreCase)) ?? rows.FirstOrDefault();
+            foreach (var (slot, done) in rows.Select((r, i) => (r, i + 1)).ToArray())
             {
-                var found = await Task.Run(() => SaveCheckup.Run(slot.Path, Ui.GameVersion));
-                if (run != scan) return;
-                if (!slot.Inspected) slot.Status = Worst(found);
+                View.ScanText = Tr.Format("ui.doctor_scanning", ("done", done.ToString("N0")), ("total", rows.Count.ToString("N0")));
+                // Selecting a slot already checks it, so wait for that result instead of checking the same file twice.
+                if (slot == Slots.SelectedItem) { await inspected; if (run != scan) return; }
+                if (!slot.Inspected)
+                {
+                    var found = await Task.Run(() => SaveCheckup.Run(slot.Path, Ui.GameVersion));
+                    if (run != scan) return;
+                    if (!slot.Inspected) slot.Status = Worst(found);
+                }
             }
+            await inspected;
         }
-        scanning = false;
-        UpdateSummary();
-        await inspected;
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            if (run == scan) View.ScanText = ErrorCodes.Describe(error);
+            return;
+        }
+        finally { if (run == scan) scanning = false; }
+        if (run == scan) UpdateSummary();
     }
 
     private void ShowSlots() => Slots.ItemsSource = Ui.SlotGroups(rows);
@@ -207,7 +238,17 @@ public sealed partial class DoctorPage : UserControl
         : found.Any(c => c.Status == CheckStatus.Suspect) ? CheckStatus.Suspect : CheckStatus.Ok;
 
     private Task inspected = Task.CompletedTask;
-    private async void OnSlotSelected(object sender, SelectionChangedEventArgs e) => await (inspected = Inspect(Slots.SelectedItem as SlotRow));
+    private async void OnSlotSelected(object sender, SelectionChangedEventArgs e) =>
+        await (inspected = InspectSelection(Slots.SelectedItem as SlotRow));
+
+    private async Task InspectSelection(SlotRow? slot)
+    {
+        try { await Inspect(slot); }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            if (slot == Slots.SelectedItem && IsVisible) View.Verdict = ErrorCodes.Describe(error);
+        }
+    }
 
     public async Task Inspect(SlotRow? slot)
     {
@@ -243,7 +284,7 @@ public sealed partial class DoctorPage : UserControl
 
     private async void OnBrowse(object sender, RoutedEventArgs e)
     {
-        if (Ui.PickSave(Owner!) is not { } file) return;
+        if (Owner is not { } owner || Ui.PickSave(owner) is not { } file) return;
         var row = rows.FirstOrDefault(r => string.Equals(r.Path, file, StringComparison.OrdinalIgnoreCase));
         if (row is null)
         {
@@ -262,13 +303,20 @@ public sealed partial class DoctorPage : UserControl
     // The action returns the backups it made; their copy in the app folder only warns when it fails.
     private async Task<bool> Change(SlotRow slot, string confirm, Func<IEnumerable<(string Source, string Backup)>> action)
     {
+        if (model.Busy || !IsEnabled) return false;
         if (ThemedMessageBox.Show(Owner, confirm, Tr.Text("ui.doctor"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return false;
         bool loaded = string.Equals(slot.Path, model.LoadedPath, StringComparison.OrdinalIgnoreCase);
         if (loaded && !await model.ConfirmLeaveAsync()) return false;
+        if (model.Busy || !IsEnabled || Slots.SelectedItem != slot) return false;
+        StopScan();
+        int run = scan;
         IsEnabled = false;
         try
         {
-            string warning = await Task.Run(() => MainViewModel.MirrorBackups(action()));
+            string warning;
+            model.Busy = true;
+            try { warning = await Task.Run(() => MainViewModel.MirrorBackups(action())); }
+            finally { model.Busy = false; }
             if (loaded) await model.LoadFileAsync(slot.Path);
             if (warning.Length > 0) ThemedMessageBox.Show(Owner, warning.Trim(), Tr.Text("ui.doctor"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return true;
@@ -278,7 +326,11 @@ public sealed partial class DoctorPage : UserControl
             ThemedMessageBox.Show(Owner, ErrorCodes.Describe(error), Tr.Text("ui.doctor"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return false;
         }
-        finally { IsEnabled = true; await (inspected = Inspect(slot)); }
+        finally
+        {
+            IsEnabled = true;
+            if (run == scan && Slots.SelectedItem == slot) await (inspected = InspectSelection(slot));
+        }
     }
 
     private async void OnRepair(object sender, RoutedEventArgs e) => await RepairSelected();

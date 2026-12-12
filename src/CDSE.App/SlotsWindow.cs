@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.ComponentModel;
-using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -59,7 +58,7 @@ public sealed class SlotsWindow : Window
     private readonly TextBlock heading = Ui.Text("ui.slots");
     public NoticeBox Notice { get; } = new() { Margin = new(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Right };
     // Reading a version decodes the whole save, so a file is read again only once it changes.
-    private static readonly ConcurrentDictionary<(string Path, DateTime Modified), uint?> versions = new();
+    private static readonly ConcurrentDictionary<(string Path, DateTime Modified), uint> versions = new();
     private int reading;
     // Opening reads the file's version first, so a double click or a held Enter could start it twice; and the window can be
     // closed while a save loads, after which it takes no answer.
@@ -97,7 +96,11 @@ public sealed class SlotsWindow : Window
         var menu = new ContextMenu();
         void Action(string key, RoutedEventHandler action) { var item = new MenuItem(); Tr.Bind(item, HeaderedItemsControl.HeaderProperty, key); item.Click += action; menu.Items.Add(item); }
         Action("ui.load_save", async (_, _) => await OpenSelected());
-        Action("ui.open_file_location", (_, _) => { if (Rows.SelectedItem is SlotVersionRow slot && Directory.Exists(Path.GetDirectoryName(slot.Path))) Process.Start(new ProcessStartInfo("explorer.exe") { ArgumentList = { "/select,", slot.Path }, UseShellExecute = true }); });
+        Action("ui.open_file_location", (_, _) =>
+        {
+            if (Rows.SelectedItem is SlotVersionRow slot && Path.GetDirectoryName(slot.Path) is { } folder)
+                Ui.OpenFolder(this, folder, select: slot.Path);
+        });
         Action("ui.copy_file_path", (_, _) => { if (Rows.SelectedItem is SlotVersionRow slot) Ui.Copy(slot.Path); });
         Rows.ContextMenu = menu; root.Children.Add(Rows); Refresh();
         // A closed window stops reading versions, as a newer Refresh does.
@@ -133,20 +136,30 @@ public sealed class SlotsWindow : Window
         {
             uint? version = await Task.Run(() => VersionOf(row.Path)).ConfigureAwait(false);
             // The window may be built before a synchronization context exists, so the rows change on its own thread.
-            bool current = await Dispatcher.InvokeAsync(() =>
+            if (Dispatcher.HasShutdownStarted) return;
+            var update = Dispatcher.InvokeAsync(() =>
             {
                 if (run != reading) return false;
                 row.Show(version);
                 if (row == Rows.SelectedItem) SelectionChanged();
                 return true;
             });
-            if (!current) return;
+            try { if (!await update) return; }
+            catch (OperationCanceledException) when (Dispatcher.HasShutdownStarted) { return; }
         }
     }
     private static uint? VersionOf(string file)
     {
         if (!File.Exists(file)) return null;
-        return versions.GetOrAdd((Path.GetFullPath(file).ToUpperInvariant(), File.GetLastWriteTimeUtc(file)), _ => SaveDocument.ReadGameVersion(file));
+        try
+        {
+            var key = (Path.GetFullPath(file).ToUpperInvariant(), File.GetLastWriteTimeUtc(file));
+            if (versions.TryGetValue(key, out uint cached)) return cached;
+            // A lock may go away without changing the timestamp. Zero is a valid, unversioned save.
+            if (SaveDocument.ReadGameVersion(file) is not uint version) return null;
+            return versions.GetOrAdd(key, version);
+        }
+        catch (Exception error) when (error.IsFileError()) { return null; }
     }
     private void SelectionChanged()
     {

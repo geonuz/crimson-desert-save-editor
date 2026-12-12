@@ -97,7 +97,7 @@ internal static class Ui
             return problem;
         }
     }
-    public static void OpenFolder(Window? owner, string path, string title = "CDSE", bool create = false)
+    public static void OpenFolder(Window? owner, string path, string title = "CDSE", bool create = false, string? select = null)
     {
         if (!create && (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path)))
         {
@@ -107,7 +107,8 @@ internal static class Ui
         try
         {
             if (create) Directory.CreateDirectory(path);
-            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            Process.Start(select is null ? new ProcessStartInfo(path) { UseShellExecute = true }
+                : new ProcessStartInfo("explorer.exe") { ArgumentList = { "/select,", select }, UseShellExecute = true });
         }
         catch (Exception error) when (error.IsFileError() || error is System.ComponentModel.Win32Exception)
         {
