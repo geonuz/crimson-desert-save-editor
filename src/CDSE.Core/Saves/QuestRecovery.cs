@@ -68,8 +68,9 @@ public static class QuestRecovery
         var result = new HashSet<uint>();
         var queue = new Queue<uint>([mission]);
         while (queue.TryDequeue(out uint key))
-            if (Catalog.Missions.ContainsKey(key) && result.Add(key))
-                foreach (var b in Catalog.Missions[key].Branches.Where(b => b.OnStart)) queue.Enqueue(b.Target);
+            if (Catalog.Missions.TryGetValue(key, out var current) && result.Add(key))
+                foreach (var branch in current.Branches)
+                    if (branch.OnStart) queue.Enqueue(branch.Target);
         return result;
     }
     // The sub-missions a mission starts with.

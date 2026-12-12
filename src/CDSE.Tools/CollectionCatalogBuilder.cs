@@ -62,14 +62,20 @@ public static class CollectionCatalogBuilder
     // The record ends with the item list: u32 count, then [u32 item key][u32 1][u32 0] per item.
     private static uint[] List(ClientReader record)
     {
-        byte[] span = record.Take(record.Remaining).ToArray();
+        var span = record.Take(record.Remaining);
         for (int p = 0; p + 4 <= span.Length; p++)
         {
             int count = BinaryPrimitives.ReadInt32LittleEndian(span[p..]);
             if (count <= 0 || p + 4 + count * 12L != span.Length) continue;
-            var keys = Enumerable.Range(0, count).Select(i => p + 4 + i * 12).ToArray();
-            if (keys.All(o => BinaryPrimitives.ReadUInt32LittleEndian(span[(o + 4)..]) == 1 && BinaryPrimitives.ReadUInt32LittleEndian(span[(o + 8)..]) == 0))
-                return keys.Select(o => BinaryPrimitives.ReadUInt32LittleEndian(span[o..])).ToArray();
+            var keys = new uint[count];
+            int i = 0;
+            for (; i < count; i++)
+            {
+                var entry = span[(p + 4 + i * 12)..];
+                if (BinaryPrimitives.ReadUInt64LittleEndian(entry[4..]) != 1) break;
+                keys[i] = BinaryPrimitives.ReadUInt32LittleEndian(entry);
+            }
+            if (i == count) return keys;
         }
         throw new InvalidDataException("Missing collection item list.");
     }
