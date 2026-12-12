@@ -12,6 +12,55 @@ public sealed class SaveContainerTests
 
     [TestMethod]
     [TestCategory("Unit")]
+    public void InvalidHeadersAreRejectedBeforeAllocatingTheFile()
+    {
+        using var temp = new TempFolder();
+        string path = temp.Named("bad.save");
+        byte[] file = SyntheticSave.Encoded();
+        BinaryPrimitives.WriteUInt32LittleEndian(file.AsSpan(0x12), uint.MaxValue);
+        File.WriteAllBytes(path, file);
+        using (var stream = File.OpenWrite(path)) stream.SetLength(8 << 20);
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        Assert.ThrowsExactly<InvalidDataException>(() => SaveDocument.Open(path));
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.IsLessThan(1L << 20, allocated, $"Opening a bad header allocated {allocated} bytes.");
+        Assert.IsNull(SaveDocument.ReadGameVersion(path));
+        Assert.AreEqual(CheckStatus.Error, SaveCheckup.Run(path, "2.07.01").Single(c => c.Id == "container").Status);
+        Assert.ThrowsExactly<InvalidDataException>(() => SaveDocument.Repair(path, new HashSet<SaveFix> { SaveFix.Integrity }));
+        Assert.AreEqual(1, Directory.GetFiles(temp.Root).Length);
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void SaveFilesRespectThePackedLimitAndKeepTrailingBytes()
+    {
+        using var temp = new TempFolder();
+        string path = temp.Named("slot.save");
+        byte[] file = SyntheticSave.Encoded();
+        int max = SaveContainer.MaxFileSize;
+        Assert.IsGreaterThan(SaveContainer.MaxExpanded + 128, max);
+        foreach (ushort version in new ushort[] { 1, 2 })
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(file.AsSpan(4), version);
+            var header = SaveContainer.CheckHeader(file, max);
+            Assert.AreEqual(version, header.Version);
+            Assert.ThrowsExactly<InvalidDataException>(() => SaveContainer.CheckHeader(file, max + 1L));
+            File.WriteAllBytes(path, [.. file, 1, 2, 3]);
+            CollectionAssert.AreEqual(File.ReadAllBytes(path), SaveContainer.ReadFile(path));
+        }
+        SaveContainer.Check(path);
+        using (var stream = File.OpenWrite(path)) stream.SetLength(max + 1L);
+        Assert.ThrowsExactly<InvalidDataException>(() => SaveContainer.Check(path));
+        foreach (int length in new[] { 0, 127, 143, file.Length - 1 })
+        {
+            File.WriteAllBytes(path, file[..length]);
+            Assert.ThrowsExactly<InvalidDataException>(() => SaveContainer.ReadFile(path));
+        }
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
     public void EncodeDecodeAndCheckRoundTripV2Save()
     {
         byte[] blob = ParcReaderTests.Sample();

@@ -23,7 +23,7 @@ public sealed partial class SaveDocument
         if (LobbyPath(save) is not { } path || !File.Exists(path)) return null;
         try
         {
-            byte[] file = File.ReadAllBytes(path);
+            byte[] file = SaveContainer.ReadFile(path);
             LobbyCounter(file);
             return file;
         }
@@ -77,7 +77,7 @@ public sealed partial class SaveDocument
         if (LobbyPath(destination) is not { } path) return lobbyFile;
         // Opening can tolerate an unreadable lobby. Saving must know its counter before replacing it.
         byte[]? current;
-        try { current = File.ReadAllBytes(path); }
+        try { current = SaveContainer.ReadFile(path); }
         catch (FileNotFoundException) { current = null; }
         if ((lobbyFile ?? current) is not { } source) return null;
         var (blob, offset, counter) = LobbyCounter(source);

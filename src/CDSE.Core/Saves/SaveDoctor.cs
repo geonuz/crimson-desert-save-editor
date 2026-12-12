@@ -29,7 +29,7 @@ public sealed partial class SaveDocument
 
     private static string? Reseal(string path)
     {
-        byte[] file = File.ReadAllBytes(path);
+        byte[] file = SaveContainer.ReadFile(path);
         if (SaveContainer.Open(file).SignedBy(file)) return null;
         string prepared = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, $".prepared-{Guid.NewGuid():N}.save");
         try

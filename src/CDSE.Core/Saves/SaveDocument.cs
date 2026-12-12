@@ -96,7 +96,7 @@ public sealed partial class SaveDocument
     {
         try
         {
-            byte[] raw = SaveContainer.Decode(File.ReadAllBytes(path)).Blob;
+            byte[] raw = SaveContainer.Decode(SaveContainer.ReadFile(path)).Blob;
             return SavedGameVersion(raw, ParcLayout.Parse(raw));
         }
         catch (Exception error) when (error is not OutOfMemoryException) { return null; }
@@ -112,7 +112,7 @@ public sealed partial class SaveDocument
 
     public static SaveDocument Open(string path)
     {
-        byte[] file = File.ReadAllBytes(path);
+        byte[] file = SaveContainer.ReadFile(path);
         return new(path, file, SaveContainer.Decode(file).Blob);
     }
 

@@ -16,18 +16,45 @@ public sealed record SaveContainer(ushort Version, byte[] Header, byte[] Blob)
         public byte[] Expand() => Compression.Decode(Packed, 2, Expanded);
     }
 
-    internal static Opened Open(ReadOnlySpan<byte> bytes)
+    // Allow both versions to retain trailing bytes within the largest file our encoder can produce.
+    internal static readonly int MaxFileSize = 128 + LZ4Codec.MaximumOutputSize(MaxExpanded);
+
+    internal static byte[] ReadFile(string path)
     {
-        if (bytes.Length < 144 || !bytes[..4].SequenceEqual("SAVE"u8))
+        using var stream = File.OpenRead(path);
+        long length = stream.Length;
+        Span<byte> header = stackalloc byte[128];
+        try
+        {
+            stream.ReadExactly(header);
+            CheckHeader(header, length);
+            byte[] file = new byte[(int)length];
+            header.CopyTo(file);
+            stream.ReadExactly(file.AsSpan(header.Length));
+            return file;
+        }
+        catch (EndOfStreamException e) { throw new InvalidDataException("Not a complete SAVE container.", e); }
+    }
+
+    internal static (ushort Version, int Expanded, int Packed) CheckHeader(ReadOnlySpan<byte> bytes, long length)
+    {
+        if (bytes.Length < 128 || length < 144 || !bytes[..4].SequenceEqual("SAVE"u8))
             throw new InvalidDataException("Not a complete SAVE container.");
         ushort version = BinaryPrimitives.ReadUInt16LittleEndian(bytes[4..]);
-        var key = DeriveKey(version);
+        if (version is not (1 or 2)) throw new InvalidDataException($"Unsupported SAVE version {version}.");
         uint expanded = BinaryPrimitives.ReadUInt32LittleEndian(bytes[0x12..]);
         uint packed = BinaryPrimitives.ReadUInt32LittleEndian(bytes[0x16..]);
         // The header is read before the signature vouches for it, so a damaged length must not decide how much memory to take.
-        if (expanded is 0 or > MaxExpanded || packed == 0 || packed > bytes.Length - 128)
+        if (length > MaxFileSize || expanded is 0 or > MaxExpanded || packed == 0 || packed > length - 128)
             throw new InvalidDataException("Invalid SAVE payload length.");
-        return new(version, key, (int)expanded, GameChaCha.Transform(bytes.Slice(128, (int)packed), key, bytes.Slice(0x1a, 16)));
+        return (version, (int)expanded, (int)packed);
+    }
+
+    internal static Opened Open(ReadOnlySpan<byte> bytes)
+    {
+        var (version, expanded, packed) = CheckHeader(bytes, bytes.Length);
+        var key = DeriveKey(version);
+        return new(version, key, expanded, GameChaCha.Transform(bytes.Slice(128, packed), key, bytes.Slice(0x1a, 16)));
     }
     // The largest payload a save may expand to: far above any save seen (a few MB), the same bound as a PALOC table.
     internal const int MaxExpanded = 128 * 1024 * 1024;
@@ -43,7 +70,7 @@ public sealed record SaveContainer(ushort Version, byte[] Header, byte[] Blob)
     // Decodes a file and checks every record in it.
     public static SaveContainer Check(string path)
     {
-        var save = Decode(File.ReadAllBytes(path));
+        var save = Decode(ReadFile(path));
         ParcReader.Validate(save.Blob, ParcLayout.Parse(save.Blob));
         return save;
     }
@@ -101,7 +128,7 @@ public sealed record SaveContainer(ushort Version, byte[] Header, byte[] Blob)
                 stream.Write(file);
                 stream.Flush(true);
             }
-            byte[] written = File.ReadAllBytes(temporary);
+            byte[] written = ReadFile(temporary);
             if (!Decode(written).Blob.AsSpan().SequenceEqual(blob))
                 throw new InvalidDataException("Written save payload does not match the edited data.");
             File.Move(temporary, destination);

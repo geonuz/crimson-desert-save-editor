@@ -51,7 +51,7 @@ public static class SaveCheckup
         ParcLayout layout = null!;
         int damaged = 0;
         SaveDocument document = null!;
-        bool readable = Pass("container", () => { file = File.ReadAllBytes(path); opened = SaveContainer.Open(file); return null; });
+        bool readable = Pass("container", () => { file = SaveContainer.ReadFile(path); opened = SaveContainer.Open(file); return null; });
         bool signed = false;
         if (readable)
         {
