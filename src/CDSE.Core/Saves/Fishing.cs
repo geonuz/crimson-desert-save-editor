@@ -59,7 +59,7 @@ public sealed partial class SaveDocument
             records[key] = (size, existing.Field);
             return FishRows(Layout, list, records, levels);
         }
-        var type = Layout.Types.Single(t => t.Name == "MiniGameRecordSaveData");
+        var type = Layout.Types[Layout.TypeIndex("MiniGameRecordSaveData")];
         if (!type.Is(("_key", "KnowledgeKey", 0, 4), ("_record", "float", 0, 4)))
             throw new InvalidDataException("Unsupported catch record insertion layout.");
         byte[] candidate = RecordLists.Rewrite(blob, Layout, EditBuffer,

@@ -50,7 +50,7 @@ public sealed partial class SaveDocument
     {
         var list = MovedList(blob, Layout);
         if (!list.Present) throw new InvalidOperationException("This save has no list of items moved out of the quest bag yet, so quest items cannot go in the box as normal items. Read one document in the game, save, and try again.");
-        if (!Layout.Types.Single(t => t.Name == MovedType).Is(("_itemKey", "ItemKey", 0, 4), ("_changedInventoryKey", "InventoryKey", 0, 2)))
+        if (!Layout.Types[Layout.TypeIndex(MovedType)].Is(("_itemKey", "ItemKey", 0, 4), ("_changedInventoryKey", "InventoryKey", 0, 2)))
             throw new InvalidDataException("Unsupported moved item layout.");
         return RecordLists.Regions(blob, Layout, [new(list, MovedType, "_itemKey", keys.ToDictionary(k => k, k => new Dictionary<string, ScalarValue>
             { ["_itemKey"] = new("ItemKey", 4, k), ["_changedInventoryKey"] = new("InventoryKey", 2, InventoryBag) }))]);
@@ -77,22 +77,27 @@ public sealed partial class SaveDocument
         if (chosen.Select(i => i.Key).Distinct().Count() != chosen.Length) throw new InvalidOperationException("Release one of each item at a time.");
         Room(InventoryBag, chosen.Sum(RowSlots));
         var bags = SaveRecords.Read(blob, Layout, "InventorySaveData").Fields.Named("_inventorylist").Elements("InventoryElementSaveData");
-        SaveField Bag(ushort key) => bags.SingleOrDefault(b => b.ChildFields.Named("_inventoryKey").Scalar(blob, "InventoryKey", 2) == key)?.ChildFields.Named("_itemList")
-            is { Present: true } list ? list : throw new InvalidDataException($"Bag {key} has no item list.");
-        SaveField from = Bag(QuestBag), to = Bag(InventoryBag);
-        var fromRows = from.Elements("ItemSaveData"); var toRows = to.Elements("ItemSaveData");
+        SaveField BagRecord(ushort key) => bags.SingleOrDefault(b => b.ChildFields.Named("_inventoryKey").Scalar(blob, "InventoryKey", 2) == key)
+            ?? throw new InvalidDataException($"The save has no bag {key}.");
+        SaveField toBag = BagRecord(InventoryBag), from = BagRecord(QuestBag).ChildFields.Named("_itemList"), to = toBag.ChildFields.Named("_itemList");
+        if (!from.Present) throw new InvalidDataException($"Bag {QuestBag} has no item list.");
+        // An inventory emptied in the game keeps an empty list; one never used holds none, and the rows go into a new one.
+        var fromRows = from.Elements("ItemSaveData"); var toRows = to.Present ? to.Elements("ItemSaveData") : [];
         var rows = chosen.Select(i => fromRows.Single(r => r.StartOffset == i.RecordOffset)).OrderBy(r => r.StartOffset).ToArray();
-        if (toRows.Length == 0 || toRows[^1].EndOffset != to.EndOffset || fromRows[^1].EndOffset != from.EndOffset) throw new InvalidDataException("Item list does not end with its last row.");
+        if (fromRows[^1].EndOffset != from.EndOffset || to.Present && (toRows.Length > 0 ? toRows[^1].EndOffset : to.StartOffset + 18) != to.EndOffset)
+            throw new InvalidDataException("Item list does not end with its last row.");
         var used = toRows.Select(SlotOf).ToHashSet();
         ulong[] slots = Enumerable.Range(0, ushort.MaxValue).Select(i => (ulong)i).Where(s => !used.Contains(s)).Take(rows.Length).ToArray();
+        if (slots.Length != rows.Length) throw new InvalidOperationException("The bag does not have enough empty slots.");
         var moved = rows.Select((r, i) => With(Movable(r), ("_slotNo", Bytes(slots[i], 2)))).ToArray();
         static byte[] Count(int value) => BitConverter.GetBytes(value);
-        var regions = new List<(int Start, int End, Func<int, byte[]> Encode)>
+        var regions = new List<(int Start, int End, Func<int, byte[]> Encode)> { (from.StartOffset + 1, from.StartOffset + 5, _ => Count(fromRows.Length - rows.Length)) };
+        if (to.Present)
         {
-            (from.StartOffset + 1, from.StartOffset + 5, _ => Count(fromRows.Length - rows.Length)),
-            (to.StartOffset + 1, to.StartOffset + 5, _ => Count(toRows.Length + rows.Length)),
-            (to.EndOffset, to.EndOffset, start => RowsBytes(moved, start))
-        };
+            regions.Add((to.StartOffset + 1, to.StartOffset + 5, _ => Count(toRows.Length + rows.Length)));
+            regions.Add((to.EndOffset, to.EndOffset, start => RowsBytes(moved, start)));
+        }
+        else regions.AddRange(ListRegions(toBag, to, moved));
         regions.AddRange(rows.Select(r => (r.StartOffset, r.EndOffset, (Func<int, byte[]>)(_ => []))));
         regions.AddRange(MovedRegions(chosen.Select(i => i.Key).Order().ToArray()));
         byte[] candidate = RecordLists.RewriteRegions(blob, EditBuffer, regions);

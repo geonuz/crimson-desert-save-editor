@@ -23,7 +23,7 @@ public sealed class GameArchive
         if ((ulong)entry.Offset + entry.CompressedSize > (ulong)stream.Length)
             throw new InvalidDataException("Archive entry exceeds physical chunk size.");
         stream.Position = entry.Offset;
-        byte[] data = new byte[checked((int)entry.CompressedSize)];
+        byte[] data = new byte[ByteReader.ToInt(entry.CompressedSize)];
         stream.ReadExactly(data);
         if (entry.Crypto == 3) data = Decrypt(data, Index.EncryptionInfo, virtualPath);
         else if (entry.Crypto != 0) throw new NotSupportedException($"Archive crypto {entry.Crypto} is unsupported.");
@@ -35,9 +35,9 @@ public sealed class GameArchive
         if (entry.Compression == 1)
         {
             if (entry.Crypto != 0) throw new NotSupportedException("Encrypted partial textures are unsupported.");
-            return RestorePartialDds(data, checked((int)entry.UncompressedSize));
+            return RestorePartialDds(data, ByteReader.ToInt(entry.UncompressedSize));
         }
-        return Compression.Decode(data, entry.Compression, checked((int)entry.UncompressedSize));
+        return Compression.Decode(data, entry.Compression, ByteReader.ToInt(entry.UncompressedSize));
     }
 
     public static byte[] Decrypt(ReadOnlySpan<byte> data, ReadOnlySpan<byte> encryptionInfo, string path)
@@ -59,9 +59,10 @@ public sealed class GameArchive
             throw new InvalidDataException("Partial texture is not a complete DDS header.");
         int headerSize = data.Slice(84, 4).SequenceEqual("DX10"u8) ? 148 : 128;
         if (data.Length < headerSize) throw new InvalidDataException("Truncated DX10 header.");
+        if (expanded < headerSize) throw new InvalidDataException("Partial DDS length mismatch.");
         if (data.Length == expanded) return data.ToArray();
-        int packed = checked((int)BinaryPrimitives.ReadUInt32LittleEndian(data[32..]));
-        int unpacked = checked((int)BinaryPrimitives.ReadUInt32LittleEndian(data[36..]));
+        int packed = ByteReader.ToInt(BinaryPrimitives.ReadUInt32LittleEndian(data[32..]));
+        int unpacked = ByteReader.ToInt(BinaryPrimitives.ReadUInt32LittleEndian(data[36..]));
         if (packed != data.Length - headerSize || unpacked != expanded - headerSize)
             throw new InvalidDataException("Partial DDS length mismatch.");
         byte[] output = new byte[expanded];

@@ -18,7 +18,8 @@ internal sealed class ClientReader(ReadOnlyMemory<byte> data, int position = 0)
     public int Remaining => data.Length - Position;
     public ReadOnlySpan<byte> Take(int size)
     {
-        if (size < 0 || size > Remaining) throw new InvalidDataException("Truncated client record.");
+        // A reader may start at an offset counted from a record's end, before its start when the record is too short.
+        if (Position < 0 || Position > data.Length || size < 0 || size > Remaining) throw new InvalidDataException("Truncated client record.");
         var value = data.Span.Slice(Position, size); Position += size; return value;
     }
     public byte U8() => Take(1)[0];
@@ -30,8 +31,12 @@ internal sealed class ClientReader(ReadOnlyMemory<byte> data, int position = 0)
         uint count = U32();
         return count <= maximum ? (int)count : throw new InvalidDataException("Invalid client array length.");
     }
-    public string Text() => Utf8.GetString(Take(Count(128 * 1024 * 1024)));
-    public void SkipText() => Utf8.GetCharCount(Take(Count(128 * 1024 * 1024)));
+    public string Text(int maximum = 128 * 1024 * 1024) => ByteReader.Utf8(Take(Count(maximum)));
+    public void SkipText()
+    {
+        try { Utf8.GetCharCount(Take(Count(128 * 1024 * 1024))); }
+        catch (DecoderFallbackException e) { throw new InvalidDataException("Invalid UTF-8 text.", e); }
+    }
     public void Array(int width) => Take(checked(Count() * width));
     public uint[] Array32() { var values = new uint[Count()]; for (int i = 0; i < values.Length; i++) values[i] = U32(); return values; }
     public string Reference(byte category, uint member, uint owner, bool optional = false)
@@ -70,18 +75,19 @@ internal static class ClientTables
                 for (int i = 0; i < count; i++)
                 {
                     uint key = width == 4 ? index.U32() : width == 2 ? index.U16() : index.U8();
-                    string name = Utf8Strict.GetString(index.Take(index.Count(64 * 1024)));
+                    string name = index.Text(64 * 1024);
                     uint offset = index.U32(), size = index.U32();
-                    if (offset != next || size < width + 5 || name.Any(c => char.IsControl(c) && !char.IsWhiteSpace(c))) throw new InvalidDataException("Invalid static-info index.");
-                    entries[i] = (key, name, (int)offset, (int)size); next = offset + size;
+                    // In long arithmetic: a uint sum would wrap past 4 GB and point a record back into the body.
+                    if (offset != next || size < width + 5 || offset > int.MaxValue || size > int.MaxValue || (long)offset + size > body ||
+                        name.Any(c => char.IsControl(c) && !char.IsWhiteSpace(c))) throw new InvalidDataException("Invalid static-info index.");
+                    entries[i] = (key, name, (int)offset, (int)size); next = (long)offset + size;
                 }
                 if (count > 0 && index.Remaining == 0 && next == body) return entries;
             }
-            catch (Exception error) when (error is InvalidDataException or DecoderFallbackException) { }
+            catch (InvalidDataException) { }
         }
         throw new InvalidDataException("Invalid static-info index.");
     }
-    private static readonly UTF8Encoding Utf8Strict = new(false, true);
     // UiMapTextureInfo and StringInfo have unnamed records, hence emptyNames.
     public static Dictionary<uint, ClientRecord> Records(byte[] header, byte[] body, bool emptyNames = false)
     {

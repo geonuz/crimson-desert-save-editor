@@ -27,7 +27,8 @@ public sealed class BinaryTests
         Assert.Throws<InvalidDataException>(() => Read("""{"items":[{"itemKey":0,"socketLimit":1}]}"""));
         Assert.Throws<InvalidDataException>(() => Read("""{"items":[{"itemKey":1,"socketLimit":6}]}"""));
         Assert.Throws<InvalidDataException>(() => Read("{}"));
-        Assert.Throws<ArgumentException>(() => Read("""{"items":[{"itemKey":1,"socketLimit":1},{"itemKey":1,"socketLimit":2}]}"""));
+        // An item listed twice is a damaged catalog, refused before the limits are built.
+        Assert.ThrowsExactly<InvalidDataException>(() => Read("""{"items":[{"itemKey":1,"socketLimit":1},{"itemKey":1,"socketLimit":2}]}"""));
     }
 
     [TestMethod]

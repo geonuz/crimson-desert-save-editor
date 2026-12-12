@@ -13,7 +13,7 @@ public static class ItemRules
     private static readonly Lazy<HashSet<uint>> CollectionBox = new(() => CollectionCatalog.Shared.Items.Select(i => i.Key).ToHashSet());
     // Read on first use: the editor loads the synced cache at startup, and parsing the shipped catalog first would be wasted.
     // A load that lands while another thread reads the shipped one is kept.
-    private static Limits? loaded;
+    private static volatile Limits? loaded;
     private static Limits Rules => loaded ?? LoadShipped();
     private static Limits LoadShipped()
     {
@@ -35,7 +35,8 @@ public static class ItemRules
     internal static Rule[] ReadItems(Stream stream)
     {
         var items = JsonSerializer.Deserialize<Catalog>(stream, Embedded.Options)?.Items ?? throw new InvalidDataException("Missing item limits.");
-        if (items.Any(i => i.ItemKey == 0 || i.SocketLimit is < 0 or > 5)) throw new InvalidDataException("Invalid socket limits.");
+        if (items.Any(i => i is null || i.ItemKey == 0 || i.SocketLimit is < 0 or > 5)) throw new InvalidDataException("Invalid socket limits.");
+        if (items.Select(i => i.ItemKey).Distinct().Count() != items.Length) throw new InvalidDataException("Duplicate item limits.");
         return items;
     }
 

@@ -97,7 +97,8 @@ public sealed partial class SaveDocument
         {
             // The counts are fixed fields of a nested object: clear its mask and drop them; Relocate fixes its size.
             regions.Add((next.StartOffset + 2, next.StartOffset + 2 + next.ChildMaskByteCount, _ => new byte[next.ChildMaskByteCount]));
-            if (next.ChildFields.Any(f => f.Present && f.MetaKind is not 0 and not 2)) throw new InvalidDataException("Unsupported business progress layout.");
+            // Every field, present or not: an absent array or list still leaves its 01 marker in the payload, which this would drop.
+            if (next.ChildFields.Any(f => f.MetaKind is not 0 and not 2)) throw new InvalidDataException("Unsupported business progress layout.");
             regions.Add((next.ChildPayloadOffset + 4, next.EndOffset - 4, _ => []));
         }
         var before = ReadManagement();

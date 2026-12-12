@@ -15,13 +15,18 @@ public sealed partial class SaveDocument
     private static string? LobbyPath(string save) => Path.GetFileName(save).Equals(SlotSave, StringComparison.OrdinalIgnoreCase)
         ? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(save))!, SlotLobby) : null;
 
-    // A lobby that does not read leaves the document without one, as for a save outside a slot.
+    // A lobby that does not read leaves the document without one, as for a save outside a slot: a damaged one, and one the game
+    // holds locked or removes while it is read. The save beside it opens either way.
     private static byte[]? ReadLobbyBeside(string save)
     {
         if (LobbyPath(save) is not { } path || !File.Exists(path)) return null;
-        byte[] file = File.ReadAllBytes(path);
-        try { LobbyCounter(file); return file; }
-        catch (InvalidDataException) { return null; }
+        try
+        {
+            byte[] file = File.ReadAllBytes(path);
+            LobbyCounter(file);
+            return file;
+        }
+        catch (Exception error) when (error.IsFileError() || error is InvalidDataException or System.Text.DecoderFallbackException or OverflowException) { return null; }
     }
 
     private static (byte[] Blob, int Offset, ulong Value) LobbyCounter(byte[] file)
@@ -34,7 +39,7 @@ public sealed partial class SaveDocument
     /// <summary>The last number the game handed out: the lobby's counter, or a higher number this save already holds. Null without a lobby.</summary>
     public ulong? GeneratedNumber() => lobbyFile is null ? null : Math.Max(LobbyCounter(lobbyFile).Value, HighestNumber());
     // Decorations placed from the inventory keep their item, numbered from the counter, in FieldSaveData (a shop import numbers them anew).
-    private ulong HighestNumber() => ObjectNumbers(CountedBlocks, "_itemNo", "_reserveItemNo", "_mercenaryNo").Concat(PlacedItemNumbers(blob, Layout)).Where(n => n != ulong.MaxValue).Max();
+    private ulong HighestNumber() => ObjectNumbers(CountedBlocks, "_itemNo", "_reserveItemNo", "_mercenaryNo").Concat(PlacedItemNumbers(blob, Layout)).Where(n => n != ulong.MaxValue).DefaultIfEmpty(0ul).Max();
 
     // Items and mercenaries share one number sequence whose counter sits in the slot's lobby.save, so new records take the
     // next numbers as the game would hand them out, and saving raises the lobby past them. Without a lobby they take the
@@ -44,10 +49,11 @@ public sealed partial class SaveDocument
     {
         if (GeneratedNumber() is ulong generated) return Enumerable.Range(1, count).Select(i => generated + (ulong)i).ToArray();
         var numbers = new ulong[count];
-        ulong number = ObjectNumbers(["InventorySaveData"], "_itemNo").Where(n => n != ulong.MaxValue).Max();
+        // An inventory with no numbered item leaves nothing to count down from.
+        ulong number = ObjectNumbers(["InventorySaveData"], "_itemNo").Where(n => n != ulong.MaxValue).DefaultIfEmpty(0ul).Max();
         for (int i = 0; i < count; i++)
         {
-            do if (--number == 0) throw new InvalidOperationException("This save has no free number for a new record.");
+            do if (number <= 1 || --number == 0) throw new InvalidOperationException("This save has no free number for a new record.");
             while (blob.AsSpan().IndexOf(BitConverter.GetBytes(number)) >= 0);
             numbers[i] = number;
         }
@@ -84,6 +90,6 @@ public sealed partial class SaveDocument
             }
             return written;
         }
-        finally { if (File.Exists(prepared)) File.Delete(prepared); }
+        finally { FileErrors.DeleteQuietly(prepared); }
     }
 }

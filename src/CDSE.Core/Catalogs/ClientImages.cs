@@ -57,7 +57,8 @@ internal static class ClientImages
         {
             cancel.ThrowIfCancellationRequested();
             string xml = Encoding.UTF8.GetString(owners[path].Extract(path)).TrimStart('\uFEFF');
-            using var reader = XmlReader.Create(new StringReader("<Root>" + xml + "</Root>"), new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
+            using var text = new StringReader("<Root>" + xml + "</Root>");
+            using var reader = XmlReader.Create(text, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
             foreach (var node in XElement.Load(reader).Elements())
                 if (node.Attribute("Name") is { } name && node.Attribute("Filename") is not null) entries[name.Value.ToLowerInvariant()] = node;
         }
@@ -81,7 +82,14 @@ internal static class ClientImages
             entries.TryGetValue(symbols.GetValueOrDefault(r.U32(), ""), out var entry);
             Add($"knowledge/{key}.webp", entry is null ? null : Resolve(entry.Attribute("Filename")!.Value), null, 320, 240);
         }
-        static int[] Rect(XElement entry) => entry.Attribute("GetRect")!.Value.Split(',').Select(int.Parse).ToArray() is { Length: 4 } rect ? rect : throw new InvalidDataException("Invalid image crop.");
+        static int[] Rect(XElement entry)
+        {
+            string[] parts = entry.Attribute("GetRect")?.Value.Split(',') ?? [];
+            var rect = new int[parts.Length];
+            for (int i = 0; i < parts.Length; i++)
+                if (!int.TryParse(parts[i], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out rect[i])) rect = [];
+            return rect.Length == 4 ? rect : throw new InvalidDataException("Invalid image crop.");
+        }
         var characters = Records("characterinfo");
         foreach (uint key in CompanionTypes.Shared.Characters.Keys.Where(k => CompanionTypes.Shared.Group(k) is "pet" or "horse" or "special" or "dedicated" or "wagon" or "ship" or "domestic" or "fish" or "insect" or "mercenary"))
         {
@@ -97,7 +105,7 @@ internal static class ClientImages
         var skills = Records("skill");
         foreach (var (key, skill) in SkillCatalog.Shared.Skills.Where(p => p.Value.Observe is not null))
         {
-            string name = skills[skill.Skill].Name;
+            string name = skills.TryGetValue(skill.Skill, out var record) ? record.Name : throw new InvalidDataException($"Skill {skill.Skill} is missing from the game's tables.");
             if (name.StartsWith("Skill_")) name = name[6..];
             string shared = Regex.Replace(name, "^(Damian|Oongka|OongKa|Kliff)_", "");
             var entry = new[] { name, aliases["SKILL_ALIASES"].GetValueOrDefault(name, name), shared, aliases["SKILL_ALIASES"].GetValueOrDefault(shared, shared) }
@@ -172,8 +180,8 @@ internal static class ClientImages
                                 }
                                 if (image.Width > task.Width || image.Height > task.Height) image.Thumbnail(task.Width, task.Height);
                                 image.Settings.SetDefine(MagickFormat.WebP, "method", 4);
-                                image.Quality = name.EndsWith(".png") ? 10u : 90u;
-                                byte[] bytes = image.ToByteArray(name.EndsWith(".webp") ? MagickFormat.WebP : MagickFormat.Png);
+                                image.Quality = name.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ? 10u : 90u;
+                                byte[] bytes = image.ToByteArray(name.EndsWith(".webp", StringComparison.OrdinalIgnoreCase) ? MagickFormat.WebP : MagickFormat.Png);
                                 encoded = (bytes, GameDataSync.Hash(bytes)); variants[variant] = encoded;
                             }
                             finally { if (cloned) image.Dispose(); }

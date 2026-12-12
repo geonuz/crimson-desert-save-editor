@@ -79,7 +79,8 @@ public static class GameDataSync
             destination.Equals(resources, StringComparison.OrdinalIgnoreCase) || destination.StartsWith(resources + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("The cache must be separate from game files and bundled resources.");
         NoLinks(destination);
-        string parent = Path.GetDirectoryName(destination)!; Directory.CreateDirectory(parent);
+        // A destination at a drive's root has no parent; the staging folders then go inside it.
+        string parent = Path.GetDirectoryName(destination) ?? destination; Directory.CreateDirectory(parent);
         using var syncLock = new FileStream(destination + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         var watch = Stopwatch.StartNew(); progress?.Report(new("sync.metadata"));
         var inputs = Identity(game, resources);
@@ -128,9 +129,11 @@ public static class GameDataSync
         }
         finally
         {
-            if (!Path.GetFullPath(stage).StartsWith(parent + Path.DirectorySeparatorChar + ".game-sync-", StringComparison.OrdinalIgnoreCase))
+            if (!Path.GetFullPath(stage).StartsWith(Path.Combine(parent, ".game-sync-"), StringComparison.OrdinalIgnoreCase))
                 throw new IOException("Invalid synchronization staging path.");
-            if (Directory.Exists(stage)) Directory.Delete(stage, true);
+            // A locked leftover only costs space, and must not hide how the synchronization ended.
+            try { if (Directory.Exists(stage)) Directory.Delete(stage, true); }
+            catch (Exception error) when (error.IsFileError()) { }
         }
     }
     // Pictures the new manifest no longer lists (the knowledge PNGs of format 3, items the game removed) would stay on disk.
@@ -181,7 +184,9 @@ public static class GameDataSync
         }
         finally
         {
-            if (!keep && Path.GetFullPath(recovery) == Path.GetFullPath(stage) + "-recovery") Directory.Delete(recovery, true);
+            if (!keep && Path.GetFullPath(recovery) == Path.GetFullPath(stage) + "-recovery")
+                try { if (Directory.Exists(recovery)) Directory.Delete(recovery, true); }
+                catch (Exception error) when (error.IsFileError()) { }
         }
     }
 }

@@ -23,7 +23,7 @@ public sealed record GearCatalog(Dictionary<uint, string> Dye, Dictionary<uint, 
     public bool CanDye(uint item) => Dye.ContainsKey(item);
     /// <summary>The dye parts an item has.</summary>
     public int[] PartsOf(uint item) => Dye.TryGetValue(item, out var parts) ? Enumerable.Range(0, parts.Length).Where(i => parts[i] != '-').ToArray() : [];
-    public char MaterialOf(uint item, int part) => Dye.TryGetValue(item, out var parts) && part < parts.Length ? parts[part] : '-';
+    public char MaterialOf(uint item, int part) => Dye.TryGetValue(item, out var parts) && part >= 0 && part < parts.Length ? parts[part] : '-';
 
     /// <summary>The equipment types each gear slot of a companion takes; none for one that wears no gear.</summary>
     public uint[][] SlotsOf(uint character) => Mounts.TryGetValue(character, out var mount) && Slots.TryGetValue(mount[1], out var slots) ? slots : [];
@@ -37,10 +37,10 @@ public sealed record GearCatalog(Dictionary<uint, string> Dye, Dictionary<uint, 
     /// <summary>Whether a mercenary can take an item's look in a slot: an outfit slot of its set takes the item's type and the item
     /// has a model for the mercenary's tribe (a man wears men's clothes).</summary>
     public bool CanDress(uint character, int slot, uint item) => Outfits.Characters.TryGetValue(character, out uint tribe) && Outfits.Slots.Contains(slot) &&
-        Slots.TryGetValue(Outfits.Set, out var slots) && slot < slots.Length && Wearables.TryGetValue(item, out var wearable) && slots[slot].Contains(wearable[0]) &&
+        Slots.TryGetValue(Outfits.Set, out var slots) && slot >= 0 && slot < slots.Length && Wearables.TryGetValue(item, out var wearable) && slots[slot].Contains(wearable[0]) &&
         (wearable.Length == 1 || wearable.AsSpan(1).Contains(tribe));
     /// <summary>The equipment types of an outfit slot.</summary>
-    public uint[] OutfitTypes(int slot) => Outfits.Slots.Contains(slot) && Slots.TryGetValue(Outfits.Set, out var slots) && slot < slots.Length ? slots[slot] : [];
+    public uint[] OutfitTypes(int slot) => Outfits.Slots.Contains(slot) && Slots.TryGetValue(Outfits.Set, out var slots) && slot >= 0 && slot < slots.Length ? slots[slot] : [];
 }
 
 /// <summary>Mercenary outfits: the slot set (Set) mercenaries share, its slots that take a look (Slots), and each mercenary's tribe.</summary>

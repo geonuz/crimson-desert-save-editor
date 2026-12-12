@@ -137,7 +137,7 @@ public sealed partial class SaveDocument
     // The object layout RecordLists.ObjectBytes writes, with arrays (kind 3) as well: 00, u32 count, the elements.
     private static void WriteObject(MemoryStream s, int start, ParcLayout layout, JsonObject value, string what, bool texts)
     {
-        string typeName = value["$type"]?.GetValue<string>() ?? throw new InvalidDataException($"A {what} object has no type.");
+        string typeName = value["$type"] is JsonValue typeValue && typeValue.TryGetValue<string>(out var named) ? named : throw new InvalidDataException($"A {what} object has no type.");
         int typeIndex = layout.TypeIndex(typeName);
         var type = layout.Types[typeIndex];
         foreach (var (name, _) in value)

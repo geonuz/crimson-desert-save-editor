@@ -83,8 +83,10 @@ public static class SaveBackups
     {
         if (retention <= 0) return;
         var pattern = new Regex("^" + Regex.Escape(sourceName) + @"\.\d{8}_\d{6}(?:_\d{6}_[0-9a-f]{8})?\.bak$");
-        foreach (string old in Directory.EnumerateFiles(directory).Where(p => pattern.IsMatch(Path.GetFileName(p))).OrderDescending(StringComparer.Ordinal).Skip(retention))
-            File.Delete(old);
+        foreach (string old in Directory.EnumerateFiles(directory).Where(p => pattern.IsMatch(Path.GetFileName(p))).OrderDescending(StringComparer.Ordinal).Skip(retention).ToArray())
+            // The save or restore this follows is already done; a backup held open is left for the next one to remove.
+            try { File.Delete(old); }
+            catch (Exception error) when (error.IsFileError()) { }
     }
 
     // On opening, a reference lost beside the save comes back from the app folder rather than from the file now there.
@@ -118,7 +120,7 @@ public static class SaveBackups
             if (File.Exists(target)) File.Replace(temporary, target, null);
             else File.Move(temporary, target);
         }
-        finally { if (File.Exists(temporary)) File.Delete(temporary); }
+        finally { FileErrors.DeleteQuietly(temporary); }
     }
 
     public static string? Restore(string source, string backup, byte[] expectedHash)
@@ -132,7 +134,7 @@ public static class SaveBackups
             SaveContainer.Check(temporary);
             return ReplacePrepared(temporary, source, expectedHash, true);
         }
-        finally { if (File.Exists(temporary)) File.Delete(temporary); }
+        finally { FileErrors.DeleteQuietly(temporary); }
     }
 
     internal static string? ReplacePrepared(string temporary, string destination, byte[]? expectedHash, bool backup, int retention = 10)
@@ -160,6 +162,6 @@ public static class SaveBackups
             if (!SHA256.HashData(input).AsSpan().SequenceEqual(Hash(destination))) throw new IOException("Backup verification failed.");
             File.SetLastWriteTimeUtc(destination, File.GetLastWriteTimeUtc(source));
         }
-        catch { if (created && File.Exists(destination)) File.Delete(destination); throw; }
+        catch { if (created) FileErrors.DeleteQuietly(destination); throw; }
     }
 }

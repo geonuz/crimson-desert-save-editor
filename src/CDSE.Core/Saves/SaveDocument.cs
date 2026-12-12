@@ -28,7 +28,8 @@ public sealed partial class SaveDocument
         public byte[] Expand(byte[] target)
         {
             using var stream = Open();
-            stream.ReadExactly(target);
+            try { stream.ReadExactly(target); }
+            catch (EndOfStreamException e) { throw new InvalidDataException("Undo snapshot length mismatch.", e); }
             if (stream.ReadByte() != -1) throw new InvalidDataException("Undo snapshot length mismatch.");
             return target;
         }
@@ -41,7 +42,8 @@ public sealed partial class SaveDocument
             for (int offset = 0; offset < raw.Length;)
             {
                 var part = buffer[..Math.Min(buffer.Length, raw.Length - offset)];
-                stream.ReadExactly(part);
+                try { stream.ReadExactly(part); }
+                catch (EndOfStreamException e) { throw new InvalidDataException("Undo snapshot length mismatch.", e); }
                 if (!part.SequenceEqual(raw.AsSpan(offset, part.Length))) return false;
                 offset += part.Length;
             }
@@ -80,8 +82,13 @@ public sealed partial class SaveDocument
     public static string FormatGameVersion(uint version) => $"{version >> 16}.{(version >> 8) & 255:00}.{version & 255:00}";
     public static uint ParseGameVersion(string text)
     {
-        uint[] parts = text.Split('.').Select(uint.Parse).ToArray();
-        return parts[0] << 16 | parts[1] << 8 | parts[2];
+        string[] parts = text.Split('.');
+        var numbers = new uint[3];
+        if (parts.Length != 3) throw new FormatException($"Not a game version: {text}");
+        for (int i = 0; i < 3; i++)
+            if (!uint.TryParse(parts[i], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out numbers[i]) || numbers[i] > 255)
+                throw new FormatException($"Not a game version: {text}");
+        return numbers[0] << 16 | numbers[1] << 8 | numbers[2];
     }
 
     /// <summary>The game version that last saved the file (0 when the save does not record it), or null when it cannot be read.</summary>
@@ -329,7 +336,7 @@ public sealed partial class SaveDocument
         }
         finally
         {
-            if (File.Exists(prepared)) File.Delete(prepared);
+            FileErrors.DeleteQuietly(prepared);
         }
     }
 }

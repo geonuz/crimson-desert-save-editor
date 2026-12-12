@@ -29,8 +29,18 @@ public sealed record QuestCatalog(QuestChapter[] Chapters, QuestRegion[] Regions
     /// <summary>The missions of a quest, each root followed by its sub-missions, in play order.</summary>
     public IEnumerable<uint> Tree(uint quest)
     {
-        IEnumerable<uint> Walk(uint key) => [key, .. Missions[key].Children.SelectMany(Walk)];
-        return Quests[quest].Missions.SelectMany(Walk);
+        // A mission below itself in a damaged catalog reads as damage rather than running forever.
+        var path = new HashSet<uint>();
+        var result = new List<uint>();
+        void Walk(uint key)
+        {
+            if (!path.Add(key)) throw new InvalidDataException("The quest catalog's missions form a cycle.");
+            result.Add(key);
+            foreach (uint child in Missions[key].Children) Walk(child);
+            path.Remove(key);
+        }
+        foreach (uint root in Quests[quest].Missions) Walk(root);
+        return result;
     }
 }
 
@@ -54,7 +64,7 @@ public sealed record QuestJournalState(IReadOnlyDictionary<uint, JournalRecord> 
     internal static QuestJournalState Read(byte[] raw, ParcLayout layout, SaveObject block)
     {
         var rows = ChallengeState.Read(raw, block);
-        var type = layout.Types.Single(t => t.Name == "MissionStateData");
+        var type = layout.Types[layout.TypeIndex("MissionStateData")];
         var damaged = block.Fields.Named("_missionStateList").ListElements.Where(r => RecordLists.Fields(raw, type, r) is null)
             .Select(r => checked((uint)r.ChildFields.Named("_key").Scalar(raw, "MissionKey", 4))).ToHashSet();
         var known = QuestCatalog.Shared.Stages;

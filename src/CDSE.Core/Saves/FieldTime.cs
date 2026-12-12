@@ -34,7 +34,7 @@ public sealed record FieldClock(ulong Raw)
     }
     public FieldClock After(ulong days, ulong hours, ulong minutes) => Keep(FromSeconds(checked(Seconds + days * 86400 + hours * 3600 + minutes * 60)));
     /// <summary>The clock on a chosen day and minute. The seconds within the minute are kept, so the change from this clock is whole minutes.</summary>
-    public FieldClock At(ulong day, uint hour, uint minute) => Keep(FromSeconds(checked(day * 86400 + hour * 3600UL + minute * 60UL + SecondOfDay % 60)));
+    public FieldClock At(ulong day, uint hour, uint minute) => hour >= 24 ? throw new ArgumentOutOfRangeException(nameof(hour)) : minute >= 60 ? throw new ArgumentOutOfRangeException(nameof(minute)) : Keep(FromSeconds(checked(day * 86400 + hour * 3600UL + minute * 60UL + SecondOfDay % 60)));
 }
 
 public sealed partial class SaveDocument

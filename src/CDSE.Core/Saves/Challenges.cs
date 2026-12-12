@@ -90,15 +90,22 @@ public sealed partial class SaveDocument
     // Rows off the game's layout are skipped; Save Doctor repairs them.
     public IReadOnlyDictionary<uint, uint[]> ReadUsedTags()
     {
-        var type = Layout.Types.Single(t => t.Name == "MissionStateData");
+        var type = Layout.Types[Layout.TypeIndex("MissionStateData")];
         var tags = new Dictionary<uint, uint[]>();
         foreach (var row in SaveRecords.Read(blob, Layout, "QuestSaveData").Fields.Named("_missionStateList").ListElements)
-            if (RecordLists.Fields(blob, type, row) is { } values)
-                tags[BinaryPrimitives.ReadUInt32LittleEndian(values["_key"].Span)] = UsedTags(values);
+            if (RecordLists.Fields(blob, type, row) is { } values && values.TryGetValue("_key", out var key) && key.Length == 4)
+                tags[BinaryPrimitives.ReadUInt32LittleEndian(key.Span)] = UsedTags(values);
         return tags;
     }
-    private static uint[] UsedTags(Dictionary<string, ReadOnlyMemory<byte>> values) =>
-        values.TryGetValue("_usedTagList", out var list) ? MemoryMarshal.Cast<byte, uint>(list.Span[5..]).ToArray() : [];
+    // [0][count][u32 tags]; a list of another width or length is not one this reads.
+    private static uint[] UsedTags(Dictionary<string, ReadOnlyMemory<byte>> values)
+    {
+        if (!values.TryGetValue("_usedTagList", out var list)) return [];
+        var span = list.Span;
+        if (span.Length < 5 || span[0] != 0 || (span.Length - 5) % 4 != 0 || BinaryPrimitives.ReadUInt32LittleEndian(span[1..]) != (span.Length - 5) / 4)
+            throw new InvalidDataException("Unsupported used tag list.");
+        return MemoryMarshal.Cast<byte, uint>(span[5..]).ToArray();
+    }
 
     public (ChallengeState State, int Completed) CompleteChallenges(uint[] roots, uint[]? checkpoints = null)
     {
@@ -138,7 +145,7 @@ public sealed partial class SaveDocument
         var missions = new Dictionary<uint, JournalRecord>(before.Mission);
         var quests = new Dictionary<uint, JournalRecord>(before.Quest);
         var changes = new Dictionary<uint, Dictionary<string, ScalarValue>>();
-        var type = layout.Types.Single(t => t.Name == "MissionStateData");
+        var type = layout.Types[layout.TypeIndex("MissionStateData")];
         var rows = block.Fields.Named("_missionStateList").ListElements.ToDictionary(r => (uint)r.ChildFields.Named("_key").Scalar(raw, "MissionKey", 4));
         foreach (uint key in pending)
         {
@@ -170,7 +177,8 @@ public sealed partial class SaveDocument
         var questChanges = new Dictionary<uint, Dictionary<string, ScalarValue>>();
         foreach (uint key in checkpoints is null ? roots.Select(r => catalog.Missions[r].Quest).Distinct() : [])
         {
-            bool complete = catalog.Quests[key].Missions!.All(k => missions.GetValueOrDefault(k)?.State == 5);
+            var questMissions = catalog.Quests[key].Missions ?? throw new InvalidDataException("The challenge catalog lists no missions for a quest.");
+            bool complete = questMissions.All(k => missions.GetValueOrDefault(k)?.State == 5);
             // Without a recorded final state the quest row is left as the game wrote it.
             if (complete && !reference.Quests.ContainsKey(key)) continue;
             byte desired = complete ? reference.Quests[key] : (byte)2;

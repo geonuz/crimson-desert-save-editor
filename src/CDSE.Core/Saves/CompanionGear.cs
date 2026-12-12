@@ -37,7 +37,13 @@ public sealed partial class SaveDocument
         var before = ReadCompanions();
         if (!CompanionChoices(group, before, allowOverLimit).Contains(key)) throw new InvalidOperationException("This character cannot be added or is already in the roster.");
         if (!CanAddTo(group)) throw new InvalidOperationException("This save's format has no room for a new mount yet. Get one in the game first.");
-        var gear = GearCatalog.Shared.Comes.GetValueOrDefault(key, []).Select(k => (Slot: Enumerable.Range(0, GearCatalog.Shared.SlotsOf(key).Length).Single(s => GearCatalog.Shared.CanWear(key, s, k)), Key: k)).OrderBy(g => g.Slot).ToArray();
+        // Each piece it comes with goes to the first slot that takes it and holds nothing yet.
+        var taken = new HashSet<int>();
+        var gear = GearCatalog.Shared.Comes.GetValueOrDefault(key, []).Select(k =>
+        {
+            int slot = Enumerable.Range(0, GearCatalog.Shared.SlotsOf(key).Length).FirstOrDefault(s => !taken.Contains(s) && GearCatalog.Shared.CanWear(key, s, k), -1);
+            return slot >= 0 && taken.Add(slot) ? (Slot: slot, Key: k) : throw new InvalidDataException("The gear catalog has no slot for a mount's own gear.");
+        }).ToArray().OrderBy(g => g.Slot).ToArray();
         ulong[] numbers = NewNumbers(1 + gear.Length);
         var record = WorkerRecord(key, numbers[0], FieldTime())!;
         if (gear.Length > 0) record = With(record, ("_equipItemList", gear.Select((g, i) => NewGear(g.Key, numbers[i + 1], g.Slot)).ToArray()));
@@ -51,6 +57,10 @@ public sealed partial class SaveDocument
     private List<(int Start, int End, Func<int, byte[]> Encode)> RosterRegions(RecordLists.Nested[] add, Companion? remove)
     {
         var list = MercenaryList(blob, Layout);
+        // [0][count] heads the list and its last row ends it, or the count and the new rows would land elsewhere.
+        if (!list.Present || blob[list.StartOffset] != 0 || BitConverter.ToInt32(blob, list.StartOffset + 1) != list.ListElements.Length ||
+            (list.ListElements.Length > 0 ? list.ListElements[^1].EndOffset : list.StartOffset + 18) != list.EndOffset)
+            throw new InvalidDataException("Unsupported companion list.");
         byte[] count = BitConverter.GetBytes(list.ListElements.Length + add.Length - (remove is null ? 0 : 1));
         List<(int Start, int End, Func<int, byte[]> Encode)> regions = [(list.StartOffset + 1, list.StartOffset + 5, _ => count)];
         if (remove is not null && CompanionRow(remove) is var row) regions.Add((row.StartOffset, row.EndOffset, _ => []));
@@ -87,7 +97,7 @@ public sealed partial class SaveDocument
 
     // Slots no save has empty on a mount that wears anything (37 saves, 2.04 to 2.05.01): a horse's saddle, dragon armor, and what
     // a ship or the A.T.A.G. comes with.
-    private static bool Required(uint character, int slot) => (GearCatalog.Shared.Mounts[character][1], slot) is (201, 2) or (203, 0) ||
+    private static bool Required(uint character, int slot) => GearCatalog.Shared.Mounts.TryGetValue(character, out var mount) && mount.Length > 1 && (mount[1], slot) is (201, 2) or (203, 0) ||
         GearCatalog.Shared.Comes.GetValueOrDefault(character, []).Any(k => GearCatalog.Shared.CanWear(character, slot, k));
 
     /// <summary>The gear slots of a companion, by slot number. Empty for one that wears no gear.</summary>

@@ -91,12 +91,15 @@ public sealed partial class SaveDocument
         }).ToArray();
     }
     public Companion[] ReadCompanions() => CompanionRecords(blob, Layout).Select(r => r.Value).ToArray();
+    /// <summary>The longest name a companion takes; the game's own names are a few words.</summary>
+    public const int MaxCompanionName = 64;
     public Companion[] RenameCompanions(IReadOnlyList<Companion> selected, string? name)
     {
         if (name is not null)
         {
             name = name.Trim();
             if (name.Length == 0 || name.Contains('\0')) throw new ArgumentException("Enter a name.", nameof(name));
+            if (name.Length > MaxCompanionName) throw new ArgumentException($"A name has at most {MaxCompanionName} characters.", nameof(name));
         }
         var records = CompanionRecords(blob, Layout);
         var current = records.ToDictionary(r => r.Value.Number);
@@ -168,7 +171,8 @@ public sealed partial class SaveDocument
         void Visit(SaveField f)
         {
             if (!f.Present) return;
-            if (names.Contains(f.Name)) found.Add(f.Scalar(blob, f.TypeName, 8));
+            // A number field is an 8-byte scalar; one of another shape under the same name is not a number.
+            if (names.Contains(f.Name) && f.MetaKind is 0 or 2 && f.MetaSize == 8) found.Add(f.Scalar(blob, f.TypeName, 8));
             foreach (var c in f.ChildFields) Visit(c);
             foreach (var e in f.ListElements) Visit(e);
         }

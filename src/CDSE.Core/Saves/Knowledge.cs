@@ -121,7 +121,7 @@ public sealed partial class SaveDocument
     private List<ListEdit> KnowledgeEdits(SaveObject block, IReadOnlyDictionary<uint, uint> before, Dictionary<uint, uint> changes, Dictionary<uint, uint> paths, uint[]? forgotten = null)
     {
         ulong now = changes.Keys.Any(k => !before.ContainsKey(k)) ? FieldTime() : 0;
-        var type = Layout.Types.Single(t => t.Name == "KnowledgeElementSaveData");
+        var type = Layout.Types[Layout.TypeIndex("KnowledgeElementSaveData")];
         if (!type.Is(("_key", "KnowledgeKey", 0, 4), ("_level", "TLevel", 0, 4), ("_learnedFieldTime", "uint64", 0, 8), ("_isNewMark", "bool", 0, 1)))
             throw new InvalidDataException("Unsupported knowledge insertion layout.");
         var edits = new List<ListEdit>();

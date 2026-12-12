@@ -72,7 +72,7 @@ internal static class RecordLists
             }
             else if (!present) continue;
             else if (f.Kind is not 0 and not 2 || size <= 0 || cursor + size > end) return null;
-            values.Add(f.Name, raw.AsMemory(cursor, size));
+            if (!values.TryAdd(f.Name, raw.AsMemory(cursor, size))) throw new InvalidDataException($"{type.Name} names {f.Name} twice.");
             cursor += size;
         }
         return cursor == end ? values : null;
@@ -110,7 +110,9 @@ internal static class RecordLists
         var field = edit.Field;
         // Indexed lists hold an id per row and a next id, which rows rebuilt from their fields would lose.
         if (field.MetaKind != 6) throw new InvalidDataException("Unsupported record list.");
-        var records = field.Elements(type.Name).ToDictionary(r => Identity(raw, r.ChildFields.Named(edit.Key)), r => (SaveField?)r);
+        var records = new Dictionary<uint, SaveField?>();
+        foreach (var row in field.Elements(type.Name))
+            if (!records.TryAdd(Identity(raw, row.ChildFields.Named(edit.Key)), row)) throw new InvalidDataException($"Two {type.Name} rows have one {edit.Key}.");
         foreach (uint key in edit.Changes.Where(p => ReferenceEquals(p.Value, ListRow.Delete)).Select(p => p.Key)) records.Remove(key);
         foreach (uint key in edit.Changes.Where(p => !ReferenceEquals(p.Value, ListRow.Delete)).Select(p => p.Key).Except(records.Keys).Order())
             records.Add(key, null);
@@ -121,7 +123,7 @@ internal static class RecordLists
             if (edit.Changes.TryGetValue(key, out var changes))
                 foreach (var (name, value) in changes)
                 {
-                    var f = type.Fields.Single(f => f.Name == name);
+                    var f = type.Fields.FirstOrDefault(f => f.Name == name) ?? throw new InvalidDataException($"{type.Name} has no field {name}.");
                     if (value == ScalarValue.Remove) { values.Remove(name); continue; }
                     if (f.TypeName != value.Type || f.Size != value.Size || (value.Elements is null ? f.Kind is not 0 and not 2 : f.Kind != 3 || f.Size != 4))
                         throw new InvalidDataException("Record scalar schema changed.");

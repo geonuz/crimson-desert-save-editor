@@ -29,20 +29,22 @@ public static class CdseFiles
         if (number > version) throw new InvalidDataException(newer);
     }
 
-    /// <summary>Writes the file through a temporary one beside it, so a failed write leaves the old file whole and nothing else behind.</summary>
+    /// <summary>Writes the file through a temporary one of its own beside it, flushed to the disk before it takes the file's place, so a
+    /// failed write leaves the old file whole and nothing else behind.</summary>
     internal static void Write(string path, string text)
     {
-        string temp = path + ".tmp";
+        path = Path.GetFullPath(path);
+        string temp = Path.Combine(Path.GetDirectoryName(path) ?? path, $".cdse-{Guid.NewGuid():N}.tmp");
         try
         {
-            File.WriteAllText(temp, text, new UTF8Encoding(false));
+            using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                stream.Write(new UTF8Encoding(false).GetBytes(text));
+                stream.Flush(true);
+            }
             File.Move(temp, path, overwrite: true);
         }
-        catch
-        {
-            try { File.Delete(temp); } catch (Exception e) when (e.IsFileError()) { }
-            throw;
-        }
+        finally { FileErrors.DeleteQuietly(temp); }
     }
 
     /// <summary>A schema as files keep it: type name to its fields, each [name, type, kind, size, auxiliary].</summary>

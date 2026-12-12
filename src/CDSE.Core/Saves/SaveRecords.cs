@@ -1,12 +1,10 @@
 using System.Buffers.Binary;
-using System.Text;
 
 namespace CDSE.Core.Saves;
 
 internal sealed class SaveField
 {
     private static readonly ParcField NoDefinition = new("", "", 0, 0, 0, 0);
-    private static readonly UTF8Encoding StrictUtf8 = new(false, true);
     // List rows have no definition. The schema's values are not copied here: one block can hold hundreds of thousands of these.
     public ParcField Definition { get; init; } = NoDefinition;
     public string Name => Definition.Name;
@@ -52,7 +50,7 @@ internal sealed class SaveField
         if (StartOffset < 0 || EndOffset > raw.Length || EndOffset - StartOffset < 4 ||
             BinaryPrimitives.ReadUInt32LittleEndian(raw.AsSpan(StartOffset, 4)) != EndOffset - StartOffset - 4)
             throw new InvalidDataException($"Invalid text boundary: {Name}");
-        return StrictUtf8.GetString(raw, StartOffset + 4, EndOffset - StartOffset - 4);
+        return Binary.ByteReader.Utf8(raw.AsSpan(StartOffset + 4, EndOffset - StartOffset - 4));
     }
 }
 
@@ -90,7 +88,7 @@ internal static class SaveRecords
     }
 
     public static SaveObject Read(byte[] raw, ParcLayout layout, string name)
-        => ReadObjects(raw, layout, name).Single();
+        => ReadObjects(raw, layout, name) is [var only] ? only : throw new InvalidDataException($"The save holds more than one {name} block.");
 
     private static ParcBlock[] Blocks(ParcLayout layout, string name)
     {

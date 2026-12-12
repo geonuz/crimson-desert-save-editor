@@ -21,7 +21,16 @@ public static class DyeFiles
 
     public static void Write(string path, IEnumerable<DyeEntry> entries)
     {
-        CdseFiles.Write(path, Json(entries, Format, indented: true));
+        CdseFiles.Write(path, Json(Writable(entries), Format, indented: true));
+    }
+
+    // Only what Read takes back: one to MaxItems entries, grime within the save's int8.
+    private static DyeEntry[] Writable(IEnumerable<DyeEntry> entries)
+    {
+        var list = entries.ToArray();
+        if (list.Length is 0 or > MaxItems) throw new ArgumentException($"A dye file holds 1 to {MaxItems} items.", nameof(entries));
+        if (list.Any(e => e.Parts.Any(p => p.Grime > sbyte.MaxValue))) throw new ArgumentException("Grime is 0 to 127.", nameof(entries));
+        return list;
     }
 
     /// <summary>
@@ -31,14 +40,18 @@ public static class DyeFiles
     {
         using var packed = new MemoryStream();
         using (var deflate = new DeflateStream(packed, CompressionLevel.SmallestSize))
-            deflate.Write(Encoding.UTF8.GetBytes(Json(entries.Select(e => e with { Name = "" }), Format, indented: false)));
+            deflate.Write(Encoding.UTF8.GetBytes(Json(Writable(entries).Select(e => e with { Name = "" }), Format, indented: false)));
         return CodePrefix + Convert.ToBase64String(packed.ToArray());
     }
     public const string CodePrefix = "CDSE-DYE:";
+    // A code is at most MaxBytes once whitespace is gone; a pasted one may be broken over lines, which this allows for twice over.
+    private const int MaxCodeText = 2 * MaxBytes;
 
     /// <summary>Reads a code from <see cref="ToCode"/>; the prefix may be missing and whitespace or line breaks may split it.</summary>
     public static DyeEntry[] FromCode(string text)
     {
+        // Bounded before anything is copied: a pasted text far beyond any code is refused as it is.
+        if (text.Length > MaxCodeText) throw new InvalidDataException("Not a dye code.");
         string code = string.Concat(text.Where(c => !char.IsWhiteSpace(c)));
         if (code.StartsWith(CodePrefix, StringComparison.OrdinalIgnoreCase)) code = code[CodePrefix.Length..];
         if (code.Length is 0 or > MaxBytes) throw new InvalidDataException("Not a dye code.");
@@ -89,35 +102,43 @@ public static class DyeFiles
 
     public static DyeEntry[] Read(byte[] bytes)
     {
-        try
+        if (bytes.Length > MaxBytes) throw new InvalidDataException("The dye file is too large.");
+        JsonObject? root;
+        try { root = JsonNode.Parse(bytes) as JsonObject; }
+        catch (JsonException e) { throw new InvalidDataException("Not a dye file.", e); }
+        CdseFiles.Expect(root, Format, Version, "Not a dye file.", "This dye file needs a newer CDSE.");
+        if (root["items"] is not JsonArray { Count: > 0 and <= MaxItems } items) throw Damaged();
+        return items.Select(node =>
         {
-            var root = JsonNode.Parse(bytes) as JsonObject;
-            CdseFiles.Expect(root, Format, Version, "Not a dye file.", "This dye file needs a newer CDSE.");
-            var items = root["items"] as JsonArray ?? throw new InvalidDataException("The dye file is damaged.");
-            if (items.Count is 0 or > MaxItems) throw new InvalidDataException("The dye file is damaged.");
-            return items.Select(node =>
-            {
-                var item = node!.AsObject();
-                string name = item["name"]?.GetValue<string>() ?? "";
-                var parts = item["parts"]!.AsArray();
-                if (parts.Count > Catalogs.GearCatalog.DyeParts) throw new InvalidDataException("The dye file is damaged.");
-                return new DyeEntry(item["item"]!.GetValue<uint>(), name.Length > MaxName ? name[..MaxName] : name, parts.Select(p => Part(p!.AsObject())).ToArray());
-            }).ToArray();
-        }
-        catch (Exception e) when (e is not InvalidDataException and not OutOfMemoryException) { throw new InvalidDataException("The dye file is damaged.", e); }
+            if (node is not JsonObject item || item["parts"] is not JsonArray { Count: <= Catalogs.GearCatalog.DyeParts } parts) throw Damaged();
+            string name = Optional(item["name"], "");
+            return new DyeEntry(Required<uint>(item["item"]), name.Length > MaxName ? name[..MaxName] : name,
+                parts.Select(p => Part(p as JsonObject ?? throw Damaged())).ToArray());
+        }).ToArray();
     }
+
+    private static InvalidDataException Damaged() => new("The dye file is damaged.");
+    // A value of the field's type; a number out of its range or of another kind is damage.
+    private static T Required<T>(JsonNode? node) => node is JsonValue v && v.TryGetValue(out T? value) && value is not null ? value : throw Damaged();
+    private static T Optional<T>(JsonNode? node, T missing) => node is null ? missing : Required<T>(node);
 
     private static DyePart Part(JsonObject part)
     {
         byte[] rgb = [];
-        if (part["color"]?.GetValue<string>() is { } color)
+        if (part["color"] is { } colorNode)
         {
-            if (color.Length != 7 || color[0] != '#') throw new FormatException();
-            rgb = Enumerable.Range(0, 3).Select(i => byte.Parse(color.AsSpan(1 + 2 * i, 2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture)).ToArray();
+            string color = Required<string>(colorNode);
+            if (color.Length != 7 || color[0] != '#') throw Damaged();
+            rgb = new byte[3];
+            for (int i = 0; i < 3; i++)
+                if (!byte.TryParse(color.AsSpan(1 + 2 * i, 2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out rgb[i])) throw Damaged();
         }
-        int index = part["part"]!.GetValue<int>();
-        if (index is < 0 or >= Catalogs.GearCatalog.DyeParts) throw new FormatException();
-        return new(index, rgb.Length > 0, rgb.ElementAtOrDefault(0), rgb.ElementAtOrDefault(1), rgb.ElementAtOrDefault(2), part["group"]?.GetValue<uint>() ?? 0,
-            part["material"]?.GetValue<ushort>() ?? 0, part["grime"]?.GetValue<byte>(), part["hideEmblem"]?.GetValue<bool>() ?? false);
+        int index = Required<int>(part["part"]);
+        if (index is < 0 or >= Catalogs.GearCatalog.DyeParts) throw Damaged();
+        // The save keeps grime in an int8 (Dye: _grimeOpacity), so 0 to 127.
+        byte? grime = part["grime"] is { } grimeNode ? Required<byte>(grimeNode) : null;
+        if (grime > sbyte.MaxValue) throw Damaged();
+        return new(index, rgb.Length > 0, rgb.ElementAtOrDefault(0), rgb.ElementAtOrDefault(1), rgb.ElementAtOrDefault(2), Optional(part["group"], 0u),
+            Optional<ushort>(part["material"], 0), grime, Optional(part["hideEmblem"], false));
     }
 }

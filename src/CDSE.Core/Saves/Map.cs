@@ -71,7 +71,8 @@ public sealed partial class SaveDocument
         // another editor writes 1024 slots, so the stride is derived from the slot count.
         int slots = jumps.Bytes.Length / 4, stride = slots <= lengths.Bytes.Length ? lengths.Bytes.Length / slots : 0;
         if (stride == 0) throw new InvalidDataException("Invalid fog jump table.");
-        var expected = new List<uint>(); uint expanded = 0;
+        // In long: a uint sum of a damaged list's runs could wrap round to a size that looks right.
+        var expected = new List<long>(); long expanded = 0;
         for (int i = 0; i < lengths.Bytes.Length; i++) { expanded += lengths.Bytes[i]; if ((i + 1) % stride == 0 && expected.Count < slots) expected.Add(expanded); }
         // 64×64 tiles of 128 cells until 2.03; 2.04 (dlc_01) extends the grid to 109×109 tiles.
         if (expanded is not (524288 or 1520768)) throw new InvalidDataException("Unsupported fog dimensions.");
@@ -245,19 +246,24 @@ public sealed partial class SaveDocument
             foreach (var p in paths) expectedPaths[p.Key] = p.Value;
         }
         var (regions, discoveries) = PlanDiscoveries(blob, Layout, scenes, pivots);
+        // Only the blocks this edit writes are named as changed.
+        var changedBlocks = new List<string>();
+        if (edits.Count > 0) changedBlocks.Add("KnowledgeSaveData");
+        if (regions.Count > 0) changedBlocks.Add("DiscoveredLevelGimmickSceneObjectSaveData");
         ChallengeState? expectedProgress = null;
         if (roots.Count > 0)
         {
             // Catalog order, as a full activation always used.
             var plan = PlanChallenges(blob, Layout, all.SelectMany(a => a.ChallengeRoots ?? []).Where(roots.Contains).Distinct().ToArray());
             edits.AddRange(plan.Edits); expectedProgress = plan.Expected;
+            if (plan.Edits.Count > 0) changedBlocks.Add("QuestSaveData");
         }
         regions.AddRange(RecordLists.Regions(blob, Layout, edits));
         if (regions.Count == 0) return (ReadMap(), ReadSkills());
         byte[] candidate = RecordLists.RewriteRegions(blob, EditBuffer, regions);
         foreach (var p in changes) levels[p.Key] = p.Value;
         (MapState Map, SkillState Skills) result = default;
-        Transact(candidate, ["KnowledgeSaveData", "QuestSaveData", "DiscoveredLevelGimmickSceneObjectSaveData"], (layout, items) =>
+        Transact(candidate, changedBlocks.ToArray(), (layout, items) =>
         {
             var block = SaveRecords.Read(candidate, layout, "KnowledgeSaveData");
             var afterKnowledge = KnowledgeLevels(candidate, block);

@@ -36,7 +36,10 @@ public sealed partial class SaveDocument
         if (field.TypeName == GimmickKeyType && field.MetaKind == 0) yield return (uint)field.Scalar(raw, GimmickKeyType, 4);
         if (field.TypeName == GimmickKeyType && field.MetaKind == 3)
         {
-            int count = BinaryPrimitives.ReadInt32LittleEndian(raw.AsSpan(field.StartOffset + 1));
+            // [0][count][keys]: anything else is not a key list this reads, and the edit relying on it stops.
+            int count = field.EndOffset - field.StartOffset >= 5 ? BinaryPrimitives.ReadInt32LittleEndian(raw.AsSpan(field.StartOffset + 1)) : -1;
+            if (raw[field.StartOffset] != 0 || field.MetaSize != 4 || count < 0 || 5 + 4L * count != field.EndOffset - field.StartOffset)
+                throw new InvalidDataException("Unsupported gimmick key list.");
             for (int i = 0; i < count; i++) yield return BinaryPrimitives.ReadUInt32LittleEndian(raw.AsSpan(field.StartOffset + 5 + 4 * i));
         }
         foreach (var child in field.ChildFields) foreach (uint key in KeyReferences(raw, child)) yield return key;
@@ -213,16 +216,19 @@ public sealed partial class SaveDocument
     };
 
     // A file's rows must be one shop's decorations and their parts, keyed once each and naming no row outside them.
-    private static void CheckShopRows(ShopLayout layout, HashSet<string> keyFields)
+    internal static void CheckShopRows(ShopLayout layout, HashSet<(string Type, string Field)> keyFields)
     {
         var rows = layout.Rows.Select(r => r as JsonObject ?? throw new InvalidDataException("The shop file is damaged.")).ToArray();
         if (rows.Length == 0) throw new InvalidDataException("The shop file holds no decorations.");
         var keys = new Dictionary<uint, JsonObject>();
         foreach (var row in rows)
         {
-            if (row["$type"]?.GetValue<string>() != "FieldGimmickSaveData" || row[GimmickKey] is not JsonValue key || !key.TryGetValue<uint>(out uint k) || !keys.TryAdd(k, row))
+            if (row["$type"] is not JsonValue type || !type.TryGetValue<string>(out var name) || name != "FieldGimmickSaveData" ||
+                row[GimmickKey] is not JsonValue key || !key.TryGetValue<uint>(out uint k) || !keys.TryAdd(k, row))
                 throw new InvalidDataException("The shop file is damaged.");
-            if (row[PlacedTrigger] is JsonValue t && (!t.TryGetValue<uint>(out uint trigger) || trigger != layout.Trigger)) throw new InvalidDataException("The shop file holds another place's decorations.");
+            // A row holding the trigger at all is a decoration (ShopLayout.Decorations), so whatever it holds must be this place's.
+            if (row.ContainsKey(PlacedTrigger) && (row[PlacedTrigger] is not JsonValue t || !t.TryGetValue<uint>(out uint trigger) || trigger != layout.Trigger))
+                throw new InvalidDataException("The shop file holds another place's decorations.");
             if (ItemNumbers(row).Any(n => !n.TryGetValue<ulong>(out _))) throw new InvalidDataException("The shop file is damaged.");
         }
         var references = keys.ToDictionary(p => p.Key, p => KeyNodes(p.Value, keyFields, top: true).Select(n => n.TryGetValue<uint>(out uint k) ? k : throw new InvalidDataException("The shop file is damaged.")).ToArray());
@@ -233,12 +239,14 @@ public sealed partial class SaveDocument
         if (set.Count != keys.Count) throw new InvalidDataException("The shop file holds rows that belong to no decoration.");
     }
 
-    // The fields that hold a gimmick key (FieldGimmickSaveDataKey in the save's schema): own and part keys, the root of a part, joint
-    // ends, trigger lists. Names are the game's and one name is one type throughout.
-    private static HashSet<string> KeyFields(ParcLayout layout) =>
-        layout.Types.SelectMany(t => t.Fields).Where(f => f.TypeName == GimmickKeyType).Select(f => f.Name).ToHashSet(StringComparer.Ordinal);
+    // The fields that hold a gimmick key (FieldGimmickSaveDataKey in the save's schema), by the type that holds them: own and part
+    // keys, the root of a part, joint ends, trigger lists. A field of the same name in another type is not a key.
+    internal static HashSet<(string Type, string Field)> KeyFields(ParcLayout layout) =>
+        layout.Types.SelectMany(t => t.Fields.Where(f => f.TypeName == GimmickKeyType).Select(f => (t.Name, f.Name))).ToHashSet();
+    private static bool IsKeyField(JsonObject o, string name, HashSet<(string Type, string Field)> keyFields) =>
+        o["$type"] is JsonValue t && t.TryGetValue<string>(out var type) && keyFields.Contains((type, name));
     // The gimmick keys a row names in JSON, below its own key unless top is false.
-    private static IEnumerable<JsonValue> KeyNodes(JsonNode? node, HashSet<string> keyFields, bool top = false)
+    private static IEnumerable<JsonValue> KeyNodes(JsonNode? node, HashSet<(string Type, string Field)> keyFields, bool top = false)
     {
         switch (node)
         {
@@ -246,8 +254,9 @@ public sealed partial class SaveDocument
                 foreach (var (name, value) in o)
                 {
                     if (top && name == GimmickKey) continue;
-                    if (keyFields.Contains(name) && value is JsonValue v) yield return v;
-                    else if (keyFields.Contains(name) && value is JsonArray a) foreach (var e in a) yield return e as JsonValue ?? throw new InvalidDataException("The shop file is damaged.");
+                    bool key = IsKeyField(o, name, keyFields);
+                    if (key && value is JsonValue v) yield return v;
+                    else if (key && value is JsonArray a) foreach (var e in a) yield return e as JsonValue ?? throw new InvalidDataException("The shop file is damaged.");
                     else foreach (var inner in KeyNodes(value, keyFields)) yield return inner;
                 }
                 break;
@@ -256,7 +265,7 @@ public sealed partial class SaveDocument
                 break;
         }
     }
-    private static void Renumber(JsonObject row, Dictionary<uint, uint> map, HashSet<string> keyFields)
+    private static void Renumber(JsonObject row, Dictionary<uint, uint> map, HashSet<(string Type, string Field)> keyFields)
     {
         void Walk(JsonNode? node)
         {
@@ -265,8 +274,9 @@ public sealed partial class SaveDocument
                 case JsonObject o:
                     foreach (var name in o.Select(p => p.Key).ToArray())
                     {
-                        if (keyFields.Contains(name) && o[name] is JsonValue v) o[name] = map[v.GetValue<uint>()];
-                        else if (keyFields.Contains(name) && o[name] is JsonArray a) o[name] = new JsonArray(a.Select(e => (JsonNode)map[e!.GetValue<uint>()]).ToArray());
+                        bool key = IsKeyField(o, name, keyFields);
+                        if (key && o[name] is JsonValue v) o[name] = map[v.GetValue<uint>()];
+                        else if (key && o[name] is JsonArray a) o[name] = new JsonArray(a.Select(e => (JsonNode)map[e!.GetValue<uint>()]).ToArray());
                         else Walk(o[name]);
                     }
                     break;
@@ -315,6 +325,7 @@ public static class ShopFiles
     /// </summary>
     public static ShopLayout Read(byte[] bytes)
     {
+        if (bytes.Length > MaxBytes) throw new InvalidDataException("The shop file is too large.");
         try
         {
             var root = JsonNode.Parse(bytes) as JsonObject ?? throw new InvalidDataException("Not a shop file.");
@@ -336,13 +347,9 @@ public static class ShopFiles
             }
             if (rows.Count > MaxRows) throw new InvalidDataException("The shop file holds too much.");
             Walk(rows);
-            var types = (root["types"] as JsonObject ?? throw new InvalidDataException("The shop file is damaged.")).Select(p =>
-            {
-                if (!GameTypeName(p.Key) || p.Value is not JsonArray fields || fields.Count > 256) throw new InvalidDataException("The shop file is damaged.");
-                return new ParcType(p.Key, fields.Select((f, i) => f is JsonArray { Count: 5 } d
-                    ? new ParcField(d[0]!.GetValue<string>(), d[1]!.GetValue<string>(), d[2]!.GetValue<ushort>(), d[3]!.GetValue<ushort>(), d[4]!.GetValue<uint>(), i)
-                    : throw new InvalidDataException("The shop file is damaged.")).ToArray());
-            }).ToArray();
+            var typeList = root["types"] as JsonObject ?? throw new InvalidDataException("The shop file is damaged.");
+            if (typeList.Count > MaxTypes) throw new InvalidDataException("The shop file is damaged.");
+            var types = typeList.Select(p => Type(p.Key, p.Value)).ToArray();
             return new(root["shop"]!.GetValue<ushort>(), root["trigger"]!.GetValue<uint>(), root["field"]!.GetValue<uint>(), root["gameVersion"]?.GetValue<string>(),
                 (JsonArray)rows.DeepClone(), types);
         }
@@ -350,5 +357,34 @@ public static class ShopFiles
     }
 
     // The game's type names: letters, digits and underscores.
-    private static bool GameTypeName(string name) => name.Length is > 0 and <= 128 && name.All(c => char.IsAsciiLetterOrDigit(c) || c == '_');
+    private static bool GameTypeName(string? name) => name is { Length: > 0 and <= 128 } && name.All(c => char.IsAsciiLetterOrDigit(c) || c == '_');
+    // The most types a file may define; a shop's rows use a few dozen.
+    private const int MaxTypes = 256;
+
+    // A type as the file defines it: named fields, each once, of a kind the save format has; a fixed or array field has a size.
+    private static ParcType Type(string name, JsonNode? node)
+    {
+        if (!GameTypeName(name) || node is not JsonArray { Count: > 0 and <= 256 } fields) throw new InvalidDataException("The shop file is damaged.");
+        var list = new List<ParcField>();
+        foreach (var f in fields)
+        {
+            if (f is not JsonArray { Count: 5 } d || !Text(d[0], out var field) || !Text(d[1], out var type) || !Number(d[2], out ushort kind) ||
+                !Number(d[3], out ushort size) || d[4] is not JsonValue a || !a.TryGetValue<uint>(out uint auxiliary) ||
+                !GameTypeName(field) || !GameTypeName(type) || kind > 7 || kind is 0 or 2 or 3 && size == 0 || list.Any(x => x.Name == field))
+                throw new InvalidDataException("The shop file is damaged.");
+            list.Add(new(field, type, kind, size, auxiliary, list.Count));
+        }
+        return new(name, list);
+
+        static bool Text(JsonNode? n, out string value)
+        {
+            value = n is JsonValue v && v.TryGetValue<string>(out var text) ? text : "";
+            return value.Length > 0;
+        }
+        static bool Number(JsonNode? n, out ushort value)
+        {
+            value = 0;
+            return n is JsonValue v && v.TryGetValue(out value);
+        }
+    }
 }

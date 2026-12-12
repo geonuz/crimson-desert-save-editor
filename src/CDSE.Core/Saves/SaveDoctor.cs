@@ -37,7 +37,7 @@ public sealed partial class SaveDocument
             SaveContainer.Reseal(file, prepared);
             return SaveBackups.ReplacePrepared(prepared, path, SHA256.HashData(file), true);
         }
-        finally { if (File.Exists(prepared)) File.Delete(prepared); }
+        finally { FileErrors.DeleteQuietly(prepared); }
     }
 
     // The newest backup that opens and has no damaged rows, for a save nothing here can repair.
@@ -54,7 +54,7 @@ public sealed partial class SaveDocument
     {
         var block = SaveRecords.Read(blob, Layout, "QuestSaveData");
         var list = block.Fields.Named("_missionStateList");
-        var type = Layout.Types.Single(t => t.Name == "MissionStateData");
+        var type = Layout.Types[Layout.TypeIndex("MissionStateData")];
         int damaged = list.ListElements.Count(r => RecordLists.Fields(blob, type, r) is null);
         if (damaged == 0) return 0;
         var before = ChallengeState.Read(blob, block);
@@ -80,11 +80,11 @@ public sealed partial class SaveDocument
         {
             var f = type.Fields[i];
             if ((raw[record.StartOffset + 2 + i / 8] & (1 << (i % 8))) == 0 || f.Name == "_newAlarm") continue;
-            if (f.Kind is not 0 and not 2 || cursor + f.Size > end) throw new InvalidDataException("Unsupported damaged mission row.");
+            if (f.Kind is not 0 and not 2 || f.Size == 0 || cursor + f.Size > end) throw new InvalidDataException("Unsupported damaged mission row.");
             values.Add(f.Name, raw.AsMemory(cursor, f.Size));
             cursor += f.Size;
         }
-        if (!values.TryGetValue("_key", out var key)) throw new InvalidDataException("Unsupported damaged mission row.");
+        if (!values.TryGetValue("_key", out var key) || key.Length != 4) throw new InvalidDataException("Unsupported damaged mission row.");
         values["_newAlarm"] = new byte[1];
         if (values.ContainsKey("_completedTime"))
             values["_usedTagList"] = RecordLists.ArrayBytes(ChallengeCatalog.CompletedTags(BinaryPrimitives.ReadUInt32LittleEndian(key.Span)));

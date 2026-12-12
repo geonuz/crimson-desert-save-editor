@@ -22,12 +22,15 @@ public sealed record SaveContainer(ushort Version, byte[] Header, byte[] Blob)
             throw new InvalidDataException("Not a complete SAVE container.");
         ushort version = BinaryPrimitives.ReadUInt16LittleEndian(bytes[4..]);
         var key = DeriveKey(version);
-        int expanded = checked((int)BinaryPrimitives.ReadUInt32LittleEndian(bytes[0x12..]));
-        int packed = checked((int)BinaryPrimitives.ReadUInt32LittleEndian(bytes[0x16..]));
-        if (expanded == 0 || packed == 0 || packed > bytes.Length - 128)
+        uint expanded = BinaryPrimitives.ReadUInt32LittleEndian(bytes[0x12..]);
+        uint packed = BinaryPrimitives.ReadUInt32LittleEndian(bytes[0x16..]);
+        // The header is read before the signature vouches for it, so a damaged length must not decide how much memory to take.
+        if (expanded is 0 or > MaxExpanded || packed == 0 || packed > bytes.Length - 128)
             throw new InvalidDataException("Invalid SAVE payload length.");
-        return new(version, key, expanded, GameChaCha.Transform(bytes.Slice(128, packed), key, bytes.Slice(0x1a, 16)));
+        return new(version, key, (int)expanded, GameChaCha.Transform(bytes.Slice(128, (int)packed), key, bytes.Slice(0x1a, 16)));
     }
+    // The largest payload a save may expand to: far above any save seen (a few MB), the same bound as a PALOC table.
+    internal const int MaxExpanded = 128 * 1024 * 1024;
 
     public static SaveContainer Decode(ReadOnlySpan<byte> bytes)
     {
@@ -48,6 +51,8 @@ public sealed record SaveContainer(ushort Version, byte[] Header, byte[] Blob)
     internal static byte[] Encode(ReadOnlySpan<byte> source, byte[] blob)
     {
         // Only version 2 was ever checked in game; the first bytes after the magic stay as the game wrote them.
+        if (source.Length < 0x12) throw new InvalidDataException("Not a complete SAVE container.");
+        if (blob.Length is 0 or > MaxExpanded) throw new InvalidDataException("Invalid SAVE payload length.");
         if (BinaryPrimitives.ReadUInt16LittleEndian(source[4..]) != 2) throw new InvalidDataException("Only SAVE version 2 can be written.");
         byte[] key = DeriveKey(2);
         byte[] packed = new byte[LZ4Codec.MaximumOutputSize(blob.Length)];
@@ -102,7 +107,7 @@ public sealed record SaveContainer(ushort Version, byte[] Header, byte[] Blob)
             File.Move(temporary, destination);
             return written;
         }
-        finally { if (File.Exists(temporary)) File.Delete(temporary); }
+        finally { FileErrors.DeleteQuietly(temporary); }
     }
 
     internal static byte[] DeriveKey(ushort version)

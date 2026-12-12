@@ -31,7 +31,8 @@ public static class Compression
         {
             using var source = new MemoryStream(input.ToArray(), false);
             using var stream = new ZLibStream(source, CompressionMode.Decompress);
-            stream.ReadExactly(output);
+            try { stream.ReadExactly(output); }
+            catch (EndOfStreamException e) { throw new InvalidDataException("Zlib output is shorter than declared.", e); }
             if (stream.ReadByte() != -1) throw new InvalidDataException("Zlib output exceeds declared length.");
         }
     }

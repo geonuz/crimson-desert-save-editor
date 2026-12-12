@@ -490,8 +490,7 @@ public sealed partial class SaveDocument
         int count = 0;
         static bool Outside(JsonObject part)
         {
-            int[] Grid(string name) => part[name] is JsonArray a ? a.Select(v => v!.GetValue<int>()).ToArray() : [0, 0, 0];
-            int[] min = Grid("_minLocalIndex"), max = Grid("_maxLocalIndex");
+            int[] min = Ints(part, "_minLocalIndex", 3), max = Ints(part, "_maxLocalIndex", 3);
             const int x = BoxHalfX + BoxMargin, z = BoxHalfZ + BoxMargin;
             return min[0] < -x || max[0] > x || min[2] < -z || max[2] > z;
         }
@@ -507,7 +506,7 @@ public sealed partial class SaveDocument
         return count;
     }
 
-    private static bool IsDecoration(JsonObject objectRow) => (objectRow["_placementType"]?.GetValue<int>() ?? 0) == 0;
+    private static bool IsDecoration(JsonObject objectRow) => OptionalInt(objectRow, "_placementType") == 0;
 
     internal static HouseCounts CountHouse(JsonObject house)
     {
@@ -519,7 +518,7 @@ public sealed partial class SaveDocument
         int moldings = house["_customHouseRoomSaveDataList"] is JsonArray rooms
             ? rooms.OfType<JsonObject>().Sum(r => r["_moldingHousingObjectSaveDataList"] is JsonArray m ? m.Count : 0) : 0;
         int newer = new[] { "_housingObjectSaveDataList", "_fenceHousingObjectSaveDataList", "_roofHousingObjectSaveDataList", "_stairHousingObjectSaveDataList" }
-            .SelectMany(list => (house[list] as JsonArray ?? []).OfType<JsonObject>()).Count(r => ((r["_housingObjectSaveData"] as JsonObject ?? r)["_housingObjectKey"]?.GetValue<int>() ?? 0) > LastHousingObject);
+            .SelectMany(list => (house[list] as JsonArray ?? []).OfType<JsonObject>()).Count(r => OptionalInt(r["_housingObjectSaveData"] as JsonObject ?? r, "_housingObjectKey") > LastHousingObject);
         return new(N("_housingObjectSaveDataList"), N("_fenceHousingObjectSaveDataList"), N("_roofHousingObjectSaveDataList"), N("_stairHousingObjectSaveDataList"),
             N("_curvedWallHousingObjectSaveDataList"), N("_customHouseHoleAnchorSaveDataList"), N("_customHouseRoomSaveDataList"), tiles, decorations, newer, moldings);
     }

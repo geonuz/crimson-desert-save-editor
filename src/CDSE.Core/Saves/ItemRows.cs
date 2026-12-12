@@ -26,7 +26,8 @@ public sealed partial class SaveDocument
             ? QuantityEffect.Split : QuantityEffect.Refused;
     }
     /// <summary>Slots the game shows for a number of an item.</summary>
-    public static ulong SlotsFor(uint key, ulong quantity) => ItemRules.Stack(key) is 0 or 1 ? quantity : (quantity + ItemRules.Stack(key) - 1) / ItemRules.Stack(key);
+    public static ulong SlotsFor(uint key, ulong quantity) => ItemRules.Stack(key) is var stack && stack is 0 or 1 ? quantity
+        : quantity / stack + (quantity % stack == 0 ? 0UL : 1UL);
     /// <summary>The bag a split item's copies go to. Worn equipment has no bag of its own, so its copies go to the inventory.</summary>
     public static ushort CopyBag(InventoryItem item) => item.Source == ItemSource.Inventory ? item.Bag : InventoryBag;
 
@@ -51,8 +52,13 @@ public sealed partial class SaveDocument
         }
         var records = OwnedRecords();
         var rows = new List<(ushort Bag, RecordLists.Nested Row)>();
-        if (!allowOverLimit)
-            foreach (var bag in split.GroupBy(CopyBag)) Room(bag.Key, checked((decimal)bag.Count() * (value - 1)));
+        foreach (var bag in split.GroupBy(CopyBag))
+        {
+            // Checked before any row is made: a bag numbers at most ushort.MaxValue slots, whatever the limit allows.
+            decimal copies = (decimal)bag.Count() * (value - 1);
+            if (copies > ushort.MaxValue) throw new InvalidOperationException("The bag does not have enough empty slots.");
+            if (!allowOverLimit) Room(bag.Key, copies);
+        }
         foreach (var item in split)
         {
             var row = Copyable(records[item.RecordOffset]);
@@ -74,12 +80,15 @@ public sealed partial class SaveDocument
         var rows = new List<(ushort, RecordLists.Nested)>();
         var patches = new List<(int, int, byte[])>();
         if (!allowOverLimit) Room(InventoryBag, SlotsToAdd(chosen, quantity));
+        // Rows that never stack, one per item, counted before any is made: a bag numbers at most ushort.MaxValue slots.
+        decimal newRows = chosen.Sum(k => ItemRules.Stack(k) == 1 ? (decimal)quantity : held[k].Any() ? 0 : 1);
+        if (newRows > ushort.MaxValue) throw new InvalidOperationException("The bag does not have enough empty slots.");
         foreach (uint key in chosen)
         {
             bool stacks = ItemRules.Stack(key) != 1;
             if (stacks && held[key].FirstOrDefault() is { } row)
             {
-                if (row.Quantity + quantity > MaxQuantity) throw new InvalidOperationException("Quantity must be 1–999,999,999.");
+                if (row.Quantity > MaxQuantity || quantity > MaxQuantity - row.Quantity) throw new InvalidOperationException("Quantity must be 1–999,999,999.");
                 patches.Add((row.QuantityOffset, row.QuantityOffset + 8, BitConverter.GetBytes(row.Quantity + quantity)));
             }
             else for (ulong i = 0; i < (stacks ? 1 : quantity); i++) rows.Add((InventoryBag, PlainRow(key, stacks ? quantity : 1)));
@@ -90,8 +99,13 @@ public sealed partial class SaveDocument
     public decimal SlotsToAdd(IEnumerable<uint> keys, ulong quantity)
     {
         var held = Items.Where(i => i.Source == ItemSource.Inventory && i.Bag == InventoryBag).ToLookup(i => i.Key, i => i.Quantity);
-        return keys.Distinct().Sum(key => ItemRules.Stack(key) != 1 && held.Contains(key)
-            ? (decimal)(SlotsFor(key, held[key].First() + quantity) - SlotsFor(key, held[key].First())) : SlotsFor(key, quantity));
+        return keys.Distinct().Sum(key =>
+        {
+            if (ItemRules.Stack(key) == 1 || !held.Contains(key)) return SlotsFor(key, quantity);
+            // Saturated rather than wrapped: a row past ulong cannot be added to anyway, and the slots it takes only grow.
+            ulong now = held[key].First(), after = quantity > ulong.MaxValue - now ? ulong.MaxValue : now + quantity;
+            return (decimal)SlotsFor(key, after) - SlotsFor(key, now);
+        });
     }
 
     /// <summary>Slots a bag shows as taken, and has. Only for a bag that split items and new ones go to.</summary>
@@ -101,12 +115,13 @@ public sealed partial class SaveDocument
     public static decimal RowSlots(InventoryItem item) => ItemRules.Stack(item.Key) is 0 or 1 ? 1 : SlotsFor(item.Key, item.Quantity);
     private int SlotLimit(ushort bag)
     {
-        if (bag != InventoryBag) return MostSlots[bag];
+        if (!MostSlots.TryGetValue(bag, out int most)) throw new ArgumentOutOfRangeException(nameof(bag), "New items do not go to that bag.");
+        if (bag != InventoryBag) return most;
         // The quantity box asks on every key. Kept per state of the save: every edit and Undo gives it a new snapshot.
         if (inventoryLimit is not { } known || known.Snapshot != snapshot)
         {
             var grown = Bag(bag)?.ChildFields.Named("_varyExpandSlotCount");
-            inventoryLimit = known = new(snapshot, Math.Min(MostSlots[bag], InventorySlots + (grown is { Present: true } ? (int)grown.Scalar(blob, "TInventorySlotNo", 2) : 0)));
+            inventoryLimit = known = new(snapshot, Math.Min(most, InventorySlots + (grown is { Present: true } ? (int)grown.Scalar(blob, "TInventorySlotNo", 2) : 0)));
         }
         return known.Slots;
     }
@@ -148,7 +163,7 @@ public sealed partial class SaveDocument
     }
     private RecordLists.Nested PlainRow(uint key, ulong quantity)
     {
-        var item = Layout.Types.Single(t => t.Name == "ItemSaveData");
+        var item = Layout.Types[Layout.TypeIndex("ItemSaveData")];
         if (!PlainRowFields.All(w => item.Fields.Any(f => (f.Name, f.TypeName, (int)f.Kind, (int)f.Size) == w)) || !Layout.Types.Any(t => t.Name == "ItemSocketSaveData"))
             throw new InvalidDataException("Unsupported item record layout.");
         return new("ItemSaveData", new Dictionary<string, object>

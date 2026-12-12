@@ -31,6 +31,7 @@ public static class QuestRecovery
 
     public static (CheckpointPlan? Plan, RecoveryBlock Block) Plan(QuestJournalState journal, CheckpointAction action, uint quest, uint mission)
     {
+        if (!Enum.IsDefined(action)) throw new ArgumentOutOfRangeException(nameof(action));
         if (!Catalog.Quests.ContainsKey(quest) || !Catalog.Missions.TryGetValue(mission, out var m) || m.Quest != quest) return (null, RecoveryBlock.NotInCatalog);
         if (DlcContent.Hidden && DlcContent.Shared.Quests.Contains(quest)) return (null, RecoveryBlock.Dlc);
         if (journal.DamagedMissions.Count > 0) return (null, RecoveryBlock.DamagedRows);
@@ -51,10 +52,32 @@ public static class QuestRecovery
 
     private static IEnumerable<uint> Next(uint mission) =>
         Catalog.Missions[mission].Branches.Where(b => !b.OnStart && Catalog.Missions.TryGetValue(b.Target, out var t) && t.Quest == Catalog.Missions[mission].Quest).Select(b => b.Target);
-    private static IEnumerable<uint> Descendants(uint mission) => Catalog.Missions[mission].Children.SelectMany(c => (IEnumerable<uint>)[c, .. Descendants(c)]);
+    // The catalog is a tree; a mission below itself in a damaged one reads as damage rather than running forever.
+    private static IEnumerable<uint> Descendants(uint mission)
+    {
+        var path = new HashSet<uint> { mission };
+        var result = new List<uint>();
+        void Walk(uint key)
+        {
+            foreach (uint child in Catalog.Missions[key].Children)
+            {
+                if (!path.Add(child)) throw new InvalidDataException("The quest catalog's missions form a cycle.");
+                result.Add(child);
+                Walk(child);
+                path.Remove(child);
+            }
+        }
+        Walk(mission);
+        return result;
+    }
     private static IEnumerable<uint> Ancestors(uint mission)
     {
-        for (uint? parent = Catalog.Missions[mission].Parent; parent is uint key; parent = Catalog.Missions[key].Parent) yield return key;
+        var seen = new HashSet<uint> { mission };
+        for (uint? parent = Catalog.Missions[mission].Parent; parent is uint key; parent = Catalog.Missions[key].Parent)
+        {
+            if (!seen.Add(key)) throw new InvalidDataException("The quest catalog's missions form a cycle.");
+            yield return key;
+        }
     }
     // A mission and the missions its start branches start with it.
     private static HashSet<uint> Starting(uint mission)
@@ -252,7 +275,8 @@ public static class QuestRecovery
 
     // StageStateData holds texts and object lists, which RecordLists.Fields does not read, and a save has some 50,000 of them:
     // only the rows the plan touches are written again, each checked to read back to its own bytes first. Added rows follow
-    // the last row, so they ride on its replacement; the list's count moves with them.
+    // the last row, so they ride on its replacement, or on the header's in an empty list: Relocate takes no insertion where the
+    // next field's replacement starts. The list's count moves with them.
     internal static List<(int Start, int End, Func<int, byte[]> Encode)> StageRegions(byte[] raw, ParcLayout layout, SaveField list, CheckpointPlan plan, ulong timestamp)
     {
         if (!list.Present) throw new InvalidDataException("Missing quest stage list.");
@@ -278,31 +302,31 @@ public static class QuestRecovery
         foreach (uint key in plan.DeletedStages) touched[found[key].StartOffset] = (found[key], null);
         var added = plan.AddedStages.Select(k => NewStage(k, timestamp)).ToArray();
         var regions = new List<(int, int, Func<int, byte[]>)>();
-        if (added.Length > 0)
+        // A list header is the marker, count, a reserved byte, the next id and 8 more bytes; rows follow it.
+        if (added.Length > 0 && (rows.Length > 0 ? rows[^1].EndOffset : list.StartOffset + 18) != list.EndOffset)
+            throw new InvalidDataException("Invalid quest stage list.");
+        if (added.Length > 0 && rows.Length > 0 && !touched.ContainsKey(rows[^1].StartOffset)) touched[rows[^1].StartOffset] = (rows[^1], Read(rows[^1]));
+        // The replacement that ends the list carries the added rows after its own bytes.
+        byte[] Tail(int end, byte[] head, int start)
         {
-            var last = rows.LastOrDefault() ?? throw new InvalidDataException("Cannot add to an empty quest stage list.");
-            if (last.EndOffset != list.EndOffset) throw new InvalidDataException("Invalid quest stage list.");
-            if (!touched.ContainsKey(last.StartOffset)) touched[last.StartOffset] = (last, Read(last));
+            if (added.Length == 0 || end != list.EndOffset) return head;
+            using var output = new MemoryStream();
+            output.Write(head);
+            foreach (var stage in added) output.Write(SaveDocument.ObjectBytes(layout, stage, checked(start + (int)output.Position), "stage", texts: true));
+            return output.ToArray();
         }
         int count = rows.Length + added.Length - plan.DeletedStages.Length;
         if (raw[list.StartOffset] != 0 || BinaryPrimitives.ReadInt32LittleEndian(raw.AsSpan(list.StartOffset + 1)) != rows.Length) throw new InvalidDataException("Invalid quest stage list.");
         if (count != rows.Length)
         {
-            byte[] bytes = new byte[4];
-            BinaryPrimitives.WriteInt32LittleEndian(bytes, count);
-            regions.Add((list.StartOffset + 1, list.StartOffset + 5, _ => bytes));
+            // In an empty list the count's replacement runs to the end of the header, so the added rows can follow it.
+            int end = rows.Length == 0 ? list.EndOffset : list.StartOffset + 5;
+            byte[] head = raw.AsSpan(list.StartOffset + 1, end - list.StartOffset - 1).ToArray();
+            BinaryPrimitives.WriteInt32LittleEndian(head, count);
+            regions.Add((list.StartOffset + 1, end, start => Tail(end, head, start)));
         }
         foreach (var (row, json) in touched.Values)
-        {
-            var tail = added.Length > 0 && row.EndOffset == list.EndOffset ? added : [];
-            regions.Add((row.StartOffset, row.EndOffset, start =>
-            {
-                using var output = new MemoryStream();
-                if (json is not null) output.Write(SaveDocument.ObjectBytes(layout, json, start, "stage", texts: true));
-                foreach (var stage in tail) output.Write(SaveDocument.ObjectBytes(layout, stage, start + (int)output.Position, "stage", texts: true));
-                return output.ToArray();
-            }));
-        }
+            regions.Add((row.StartOffset, row.EndOffset, start => Tail(row.EndOffset, json is null ? [] : SaveDocument.ObjectBytes(layout, json, start, "stage", texts: true), start)));
         return regions;
     }
 }
@@ -327,7 +351,7 @@ public sealed partial class SaveDocument
         ulong timestamp = before.Quests.Values.Concat(before.Missions.Values).SelectMany(r => new[] { r.Completed ?? 0, r.Branched ?? 0 }).DefaultIfEmpty().Max();
         if (timestamp == 0 || timestamp >= 1UL << 63) throw new InvalidDataException("No usable quest timestamp.");
 
-        var type = Layout.Types.Single(t => t.Name == "MissionStateData");
+        var type = Layout.Types[Layout.TypeIndex("MissionStateData")];
         var rows = block.Fields.Named("_missionStateList").ListElements.ToDictionary(r => checked((uint)r.ChildFields.Named("_key").Scalar(blob, "MissionKey", 4)));
         uint[]? Used(uint key) => rows.TryGetValue(key, out var row)
             ? UsedTags(RecordLists.Fields(blob, type, row) ?? throw new InvalidDataException("Damaged mission row. Repair the save with File > Save Doctor first.")) : null;

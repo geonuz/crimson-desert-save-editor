@@ -29,8 +29,14 @@ public sealed partial class SaveDocument
             return new(level.Present ? (uint)level.Scalar(raw, "TLevel", 4) : null,
                 exp.Present ? exp.Scalar(raw, "TExperience", 8) : null, exp.StartOffset);
         }
-        static Dictionary<uint, FriendshipValue> Rows(byte[] raw, IEnumerable<SaveField> rows) => rows.ToDictionary(
-            r => (uint)r.ChildFields.Named("_characterKey").Scalar(raw, "CharacterKey", 4), r => Value(raw, r.ChildFields.Named("_levelData")));
+        static Dictionary<uint, FriendshipValue> Rows(byte[] raw, IEnumerable<SaveField> rows)
+        {
+            var result = new Dictionary<uint, FriendshipValue>();
+            foreach (var r in rows)
+                if (!result.TryAdd((uint)r.ChildFields.Named("_characterKey").Scalar(raw, "CharacterKey", 4), Value(raw, r.ChildFields.Named("_levelData"))))
+                    throw new InvalidDataException("Two friendship rows name one NPC.");
+            return result;
+        }
         var block = SaveRecords.Read(raw, layout, "FriendlySaveData").Fields;
         var list = block.Named("_friendlyDataList");
         if (!list.Present) return [];
@@ -90,8 +96,7 @@ public sealed partial class SaveDocument
         if (patches.Count == 0) return before;
         byte[] candidate = CopyForEdit(); foreach (var p in patches) p.After.CopyTo(candidate, p.Offset);
         var after = ReadFriendship(candidate, Layout);
-        var changed = Find(after, key, playable)!;
-        if (changed.Value != (ulong)value || changed.NeedsSync) throw new InvalidDataException("NPC synchronization failed.");
+        if (Find(after, key, playable) is not { } changed || changed.Value != (ulong)value || changed.NeedsSync) throw new InvalidDataException("NPC synchronization failed.");
         Edit(patches); return after;
     }
 }

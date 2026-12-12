@@ -46,11 +46,17 @@ public static class HouseFiles
     /// </summary>
     public static HouseLayout Read(byte[] bytes)
     {
-        HouseLayout layout;
-        try { layout = bytes.AsSpan().StartsWith("SHPACK01"u8) ? LayoutFile.Read(bytes) : ReadOwn(bytes); }
+        if (bytes.Length > MaxBytes) throw new InvalidDataException("The house file is too large.");
+        try
+        {
+            var layout = bytes.AsSpan().StartsWith("SHPACK01"u8) ? LayoutFile.Read(bytes) : ReadOwn(bytes);
+            CheckContent(layout);
+            // What the import dialog shows of a file reads from here on without failing.
+            _ = layout.Counts;
+            _ = layout.BeyondBox;
+            return layout;
+        }
         catch (Exception e) when (e is not InvalidDataException and not OutOfMemoryException) { throw new InvalidDataException("The house file is damaged.", e); }
-        CheckContent(layout);
-        return layout;
     }
 
     // The most rows a house may hold. The largest house seen holds about 3,500; far above that is no house anyone built.
@@ -160,10 +166,14 @@ internal static class LayoutFile
         bool holes = root.TryGetProperty("hasNativeHoleData", out var openings) && openings.ValueKind == JsonValueKind.True;
         int curved = 0;
 
+        // Rows are counted as they are made, so a file far beyond any house stops here rather than after all of it is built.
+        int made = 0;
+        void Made(int rows = 1) { if ((made += rows) > HouseFiles.MaxRows) throw new InvalidDataException("The house file holds too many parts."); }
         var objects = new JsonArray(); var fences = new JsonArray(); var roofs = new JsonArray(); var stairs = new JsonArray();
         foreach (var p in root.GetProperty("parts").EnumerateArray())
         {
             if (p.GetProperty("editorKind").GetInt32() != 0) continue;
+            Made(2);
             if (p.TryGetProperty("nativeCurveSize", out var curve) && curve.GetInt32() != 0) { curved++; continue; }
             int category = p.GetProperty("nativeCategory").GetInt32();
             if (category == 14) continue;
@@ -201,6 +211,7 @@ internal static class LayoutFile
         var rooms = new JsonArray();
         foreach (var r in root.GetProperty("rooms").EnumerateArray())
         {
+            Made();
             var room = Typed("CustomHouseRoomSaveData");
             Put(room, "_floor", r.GetProperty("floorIndex").GetInt32());
             PutInts(room, "_localAnchorIndex", r.GetProperty("anchorSavedGrid"));
@@ -216,6 +227,7 @@ internal static class LayoutFile
             if (r.TryGetProperty("moldings", out var list))
                 foreach (var m in list.EnumerateArray())
                 {
+                    Made();
                     var molding = Typed("MoldingHousingObjectSaveData");
                     Put(molding, "_moldingHousingObjectKey", m.GetProperty("partKey").GetInt32());
                     if (m.GetProperty("height").GetSingle() is var height && height != 0) molding["_localPositionY"] = height;
@@ -231,9 +243,11 @@ internal static class LayoutFile
         var grids = new Dictionary<(int X, int Z), int[]>();
         foreach (var t in root.GetProperty("pathTiles").EnumerateArray())
         {
-            var g = t.GetProperty("savedGrid"); int x = g[0].GetInt32(), z = g[1].GetInt32();
+            var g = t.GetProperty("savedGrid");
+            if (g.GetArrayLength() != 2) throw new InvalidDataException("The house file is damaged.");
+            int x = g[0].GetInt32(), z = g[1].GetInt32();
             var at = (X: (int)Math.Floor(x / 8.0), Z: (int)Math.Floor(z / 8.0));
-            if (!grids.TryGetValue(at, out var cells)) grids[at] = cells = new int[64];
+            if (!grids.TryGetValue(at, out var cells)) { Made(); grids[at] = cells = new int[64]; }
             int cell = (z - at.Z * 8) * 8 + (x - at.X * 8);
             if (cells[cell] != 0) throw new InvalidDataException("The house file is damaged.");
             cells[cell] = t.GetProperty("partKey").GetInt32();
@@ -324,19 +338,18 @@ internal static class LayoutFile
         // A stair turns in quarter steps, so its step turns with the plot. Other parts keep the file's step, as the game did
         // when the same layout was set up in it; their Transform places them.
         int step = p.GetProperty("rotationStep").GetInt32();
-        Put(part, "_rotationStep", stair ? (step + turns) % 4 : step);
+        Put(part, "_rotationStep", stair ? (int)(((long)step + turns) % 4 + 4) % 4 : step);
         int placement = p.GetProperty("placementType").GetInt32();
         if (turns % 2 == 1) placement = placement switch { 1 => 2, 2 => 1, 3 => 4, 4 => 3, _ => placement };
         Put(part, "_placementType", placement);
-        int[] min = p.GetProperty("minGrid").EnumerateArray().Select(v => v.GetInt32()).ToArray();
-        int[] max = p.GetProperty("maxGrid").EnumerateArray().Select(v => v.GetInt32()).ToArray();
+        int[] min = Ints(p.GetProperty("minGrid"), 3), max = Ints(p.GetProperty("maxGrid"), 3);
         var (ax, az) = Turn(min[0], min[2], turns); var (bx, bz) = Turn(max[0], max[2], turns);
         int[] low = [Math.Min(ax, bx), min[1], Math.Min(az, bz)], high = [Math.Max(ax, bx), max[1], Math.Max(az, bz)];
         PutGrid(part, "_minLocalIndex", low);
         PutGrid(part, "_maxLocalIndex", high);
         PutGrid(part, "_overridedHalfMeterSize", p.GetProperty("halfMeterSize").EnumerateArray().Select(v => v.GetInt32()).ToArray());
         var t = p.GetProperty("plotRelativeTransform");
-        float[] scale = Floats(t.GetProperty("scaleXYZ")), rotation = Floats(t.GetProperty("rotationXYZW")), position = Floats(t.GetProperty("translationXYZ"));
+        float[] scale = Floats(t.GetProperty("scaleXYZ"), 3), rotation = Floats(t.GetProperty("rotationXYZW"), 4), position = Floats(t.GetProperty("translationXYZ"), 3);
         if (turns != 0)
         {
             double x = position[0], z = position[2];
@@ -359,5 +372,8 @@ internal static class LayoutFile
     }
 
     private static void PutGrid(JsonObject o, string name, int[] values) { if (values.Any(v => v != 0)) o[name] = new JsonArray(values.Select(v => (JsonNode)v).ToArray()); }
-    private static float[] Floats(JsonElement values) => values.EnumerateArray().Select(v => v.GetSingle()).ToArray();
+    private static float[] Floats(JsonElement values, int count) => values.GetArrayLength() == count
+        ? values.EnumerateArray().Select(v => v.GetSingle()).ToArray() : throw new InvalidDataException("The house file is damaged.");
+    private static int[] Ints(JsonElement values, int count) => values.GetArrayLength() == count
+        ? values.EnumerateArray().Select(v => v.GetInt32()).ToArray() : throw new InvalidDataException("The house file is damaged.");
 }
