@@ -1,11 +1,28 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CDSE.Core.Saves;
+using CDSE.Tools;
+using System.IO;
 
 namespace CDSE.Tests;
 
 [TestClass]
 public sealed class ChallengeTests
 {
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void CompletionKeepsSharedCheckpointsInOrderAndRejectsCycles()
+    {
+        var missions = new Dictionary<string, string[]> { ["1"] = ["2", "3"], ["2"] = ["4"], ["3"] = ["4"], ["4"] = [] };
+        var tree = ChallengeCompletionBuilder.Traverse(missions, "1");
+        CollectionAssert.AreEqual(new[] { "1", "2", "4", "3", "4" }, tree.Keys);
+        CollectionAssert.AreEqual(new[] { 2, 1, 0, 1, 0 }, tree.Arity);
+        foreach (var child in new[] { "4", "1", "missing" })
+        {
+            missions["4"] = [child];
+            Assert.ThrowsExactly<InvalidDataException>(() => ChallengeCompletionBuilder.Traverse(missions, "1"));
+        }
+    }
+
     [TestMethod]
     [TestCategory("Unit")]
     public void ShippedCompletionCoversEveryOfferedChallenge()

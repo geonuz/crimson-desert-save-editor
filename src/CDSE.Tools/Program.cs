@@ -115,83 +115,19 @@ completionCommand.SetAction(result =>
 {
     System.Text.Json.Nodes.JsonObject Load(Argument<string> a) => System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllBytes(result.GetValue(a)!))!.AsObject();
     var catalog = Load(newCatalogPath); var oldCatalog = Load(oldCatalogPath); var old = Load(oldCompletionPath);
-    var missions = catalog["missions"]!.AsObject(); var oldMissions = oldCatalog["missions"]!.AsObject();
-    var shapes = new Dictionary<string, System.Text.Json.Nodes.JsonNode>();
-    // A reviewed shape stays valid while the mission keeps its quest and children.
-    foreach (var (key, mission) in missions)
-        if (old["missions"]![key] is { } shape && oldMissions[key] is { } before &&
-            before["quest"]!.GetValue<uint>() == mission!["quest"]!.GetValue<uint>() && System.Text.Json.Nodes.JsonNode.DeepEquals(before["children"], mission["children"]))
-            shapes[key] = shape.DeepClone();
-    var quests = old["quests"]!.AsObject().ToDictionary(p => p.Key, p => p.Value!.GetValue<byte>());
-    var supplements = new System.Text.Json.Nodes.JsonArray((old["supplementSha256"]?.AsArray() ?? []).Select(s => s!.DeepClone()).ToArray());
-    var catalogMissions = missions.ToDictionary(p => p.Key, p => p.Value!["children"]!.AsArray().Select(c => c!.GetValue<uint>().ToString()).ToArray());
-    string[] Walk(string key) => [key, .. catalogMissions[key].SelectMany(Walk)];
-    var inferredRoots = (old["inferredRoots"]?.AsArray() ?? []).Select(r => r!.ToString()).Where(missions.ContainsKey).ToArray();
-    var borrowed = inferredRoots.SelectMany(Walk).ToHashSet();
-    var usedTags = (old["usedTags"]?.AsArray() ?? []).Select(t => t!.GetValue<uint>()).ToHashSet();
-    foreach (string path in result.GetValue(completedSaves) ?? [])
+    try
     {
-        var document = SaveDocument.Open(path); var progress = document.ReadChallenges(); var saved = document.ReadUsedTags(); int added = 0;
-        foreach (var tags in saved.Values) usedTags.UnionWith(tags);
-        foreach (var (key, _) in missions)
-            if ((!shapes.ContainsKey(key) || borrowed.Contains(key)) && progress.Mission.GetValueOrDefault(uint.Parse(key)) is { State: 5, Completed: not null } row)
-            {
-                var shape = new System.Text.Json.Nodes.JsonObject { ["_completeCount"] = row.Count, ["_uiState"] = row.Ui, ["branched"] = row.Branched is not null };
-                if (saved.TryGetValue(uint.Parse(key), out var tags) && tags.Length > 0 && !tags.Contains(0xEAC5E173)) shape["emptyTag"] = false;
-                shapes[key] = shape; borrowed.Remove(key);
-                added++;
-            }
-        // A quest's final state is only meaningful once every challenge mission of that quest is complete.
-        foreach (var group in catalog["groups"]!.AsArray())
-            foreach (var quest in group!["quests"]!.AsArray())
-            {
-                uint questKey = quest!.GetValue<uint>();
-                bool done = missions.Where(p => p.Value!["quest"]!.GetValue<uint>() == questKey).All(p => progress.Mission.GetValueOrDefault(uint.Parse(p.Key))?.State == 5);
-                if (done && !quests.ContainsKey(quest.ToString()) && progress.Quest.GetValueOrDefault(questKey)?.State is byte state and (2 or 5))
-                    quests[quest.ToString()] = state;
-            }
-        supplements.Add(Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path))));
-        Console.WriteLine($"{Path.GetFileName(path)}: {added} completion shapes added");
+        var (output, total) = ChallengeCompletionBuilder.Build(catalog, oldCatalog, old, result.GetValue(completedSaves) ?? [], Console.WriteLine);
+        int count = output["roots"]!.AsArray().Count;
+        WriteJson(result.GetValue(completionOutput)!, output);
+        Console.WriteLine($"{count} of {total} challenges completable; {total - count} need a completed reference save");
+        return 0;
     }
-    bool Covered(string key) => shapes.ContainsKey(key) && catalogMissions[key].All(Covered);
-    var roots = catalog["groups"]!.AsArray().SelectMany(g => g!["quests"]!.AsArray())
-        .SelectMany(q => catalog["quests"]![q!.ToString()]!["missions"]!.AsArray()).Select(m => m!.GetValue<uint>()).ToArray();
-    // A challenge series (same quest, or the same internal name up to its trailing number) shares one completion shape
-    // per checkpoint position: on the 374 reviewed 2.03 challenges this predicts 252 of 260 exactly, the rest differing
-    // only in _uiState/_branchedTime display fields. An uncovered root borrows the shape only when every covered
-    // sibling with the same checkpoint tree agrees.
-    string Tree(string key) => "(" + string.Concat(catalogMissions[key].Select(Tree)) + ")";
-    // The empty tag varies between missions of one series, so a borrowed shape does not take it.
-    System.Text.Json.Nodes.JsonObject Shape(string key) { var shape = shapes[key].DeepClone().AsObject(); shape.Remove("emptyTag"); return shape; }
-    string Series(string key) => System.Text.RegularExpressions.Regex.Replace(missions[key]!["internalName"]!.GetValue<string>(), @"_(\d+|[IVX]+)$", "");
-    string Quest(string key) => missions[key]!["quest"]!.ToString();
-    var covered = roots.Select(r => r.ToString()).Where(Covered).ToArray();
-    // Carried shapes keep their origin, so a later run still lists challenges whose shape was inferred.
-    var inferred = new System.Text.Json.Nodes.JsonArray(inferredRoots.Where(r => Walk(r).Any(borrowed.Contains)).Select(r => (System.Text.Json.Nodes.JsonNode)uint.Parse(r)).ToArray());
-    foreach (string root in roots.Select(r => r.ToString()).Where(r => !Covered(r)).ToArray())
+    catch (InvalidDataException error)
     {
-        var siblings = covered.Where(c => (Quest(c) == Quest(root) || Series(c) == Series(root)) && Tree(c) == Tree(root)).ToArray();
-        var patterns = siblings.Select(c => string.Join("|", Walk(c).Select(k => Shape(k).ToJsonString()))).Distinct().ToArray();
-        if (patterns.Length != 1) continue;
-        foreach (var (target, source) in Walk(root).Zip(Walk(siblings[0])))
-            shapes.TryAdd(target, Shape(source));
-        inferred.Add(uint.Parse(root));
+        Console.Error.WriteLine(error.Message);
+        return 1;
     }
-    Console.WriteLine($"{inferred.Count} challenges take the completion shape of their series");
-    var completable = roots.Where(r => Covered(r.ToString())).ToArray();
-    var output = new System.Text.Json.Nodes.JsonObject
-    {
-        ["sourceSha256"] = old["sourceSha256"]!.DeepClone(),
-        ["clientSources"] = catalog["sourceSha256"]!.DeepClone(),
-        ["roots"] = new System.Text.Json.Nodes.JsonArray(completable.Select(r => (System.Text.Json.Nodes.JsonNode)r).ToArray()),
-        ["missions"] = new System.Text.Json.Nodes.JsonObject(shapes.Where(p => missions.ContainsKey(p.Key)).Select(p => KeyValuePair.Create<string, System.Text.Json.Nodes.JsonNode?>(p.Key, p.Value))),
-        ["quests"] = new System.Text.Json.Nodes.JsonObject(quests.Where(p => catalog["quests"]![p.Key] is not null).Select(p => KeyValuePair.Create<string, System.Text.Json.Nodes.JsonNode?>(p.Key, p.Value)))
-    };
-    output["usedTags"] = new System.Text.Json.Nodes.JsonArray(usedTags.Order().Select(t => (System.Text.Json.Nodes.JsonNode)t).ToArray());
-    if (supplements.Count > 0) output["supplementSha256"] = supplements;
-    if (inferred.Count > 0) output["inferredRoots"] = inferred;
-    WriteJson(result.GetValue(completionOutput)!, output);
-    Console.WriteLine($"{completable.Length} of {roots.Length} challenges completable; {roots.Length - completable.Length} need a completed reference save");
 });
 root.Subcommands.Add(completionCommand);
 var localeNames = new Command("locale-names", "Build the game-name pack of an added language from the Japanese and Russian packs and the game's string tables");
