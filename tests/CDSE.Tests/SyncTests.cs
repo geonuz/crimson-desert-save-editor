@@ -66,6 +66,32 @@ public sealed class SyncTests
         }
     }
 
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void GearStatusNeedsEightValueBytesUnlessTheLineUsesALevel()
+    {
+        const uint id = 1234567, status = 1234;
+        using var stream = new MemoryStream();
+        using var writer = new BinaryWriter(stream);
+        writer.Write(1); stream.Position = 8; writer.Write(1);
+        stream.Position = 48;
+        byte[] label = Encoding.UTF8.GetBytes("\uAC00\uB098");
+        writer.Write(label.Length); writer.Write(label);
+        long line = stream.Position;
+        writer.Write(id);
+        stream.Position = line + 56;
+        writer.Write(3); writer.Write((byte)0); writer.Write(status); writer.Write(2000L);
+        byte[] bytes = stream.ToArray();
+        var lines = new Dictionary<uint, string> { [id] = "+{Param1}" };
+        var patterns = new Dictionary<string, Dictionary<uint, string>> { ["ko"] = lines, ["en"] = lines };
+        JsonObject? Read(byte[] data) => GearEffectsBuilder.Line(new("buff", data, 0), 1, new() { [status] = new("status", new byte[10], 0) }, patterns);
+        Assert.AreEqual("+2", Read(bytes)!["ko"]!.GetValue<string>());
+        Assert.ThrowsExactly<InvalidDataException>(() => Read(bytes[..^1]));
+        patterns["ko"][id] = "Lv{Param1}";
+        bytes[^8] = 3;
+        Assert.AreEqual("Lv3", Read(bytes[..^7])!["ko"]!.GetValue<string>());
+    }
+
     private static (byte[] Header, byte[] Body) Table(bool old, params (uint Key, string Name, byte Payload)[] rows)
     {
         using var header = new MemoryStream(); using var h = new BinaryWriter(header);

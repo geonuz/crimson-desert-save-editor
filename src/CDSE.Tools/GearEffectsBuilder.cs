@@ -71,10 +71,18 @@ public static class GearEffectsBuilder
         throw new InvalidDataException($"No effect found in {record.Name}.");
     }
 
+    private static (double Value, bool Percent) StatusValue(ClientRecord status, long value)
+    {
+        if ((uint)status.Prefix > status.Bytes.Length || status.Bytes.Length - status.Prefix < 10)
+            throw new InvalidDataException($"Truncated status {status.Name}.");
+        bool rate = status.Bytes.Span[status.Prefix + 9] == 1;
+        return (Math.Round(value / (rate ? 10_000_000.0 : 1000.0), 3), rate);
+    }
+
     private static (string, JsonNode)[] Amount(ClientRecord status, long value)
     {
-        bool rate = status.Bytes.Span[status.Prefix + 9] == 1;
-        return [("status", status.Name), ("amount", Math.Round(value / (rate ? 10_000_000.0 : 1000.0), 3)), ("percent", rate)];
+        var (amount, rate) = StatusValue(status, value);
+        return [("status", status.Name), ("amount", amount), ("percent", rate)];
     }
 
     // The one-level enchant layout: u32 1, u16 0, then the maximum, regeneration, stat and stat level lists.
@@ -167,7 +175,7 @@ public static class GearEffectsBuilder
     //  - a one-byte kind and the value (i64 for a percentage, u32 for a count),
     //  - a target (a hash: creature type, armor material, gathering kind) and the value (i64).
     // Percentages that are not statuses count 10,000 per percent: arrows 1,000,000 at the top level is 100%.
-    private static JsonObject? Line(ClientRecord buff, int level, Dictionary<uint, ClientRecord> statuses, Dictionary<string, Dictionary<uint, string>> patterns)
+    internal static JsonObject? Line(ClientRecord buff, int level, Dictionary<uint, ClientRecord> statuses, Dictionary<string, Dictionary<uint, string>> patterns)
     {
         var span = buff.Bytes.Span; var korean = patterns["ko"]; var ids = new List<int>(); var lines = new List<uint>();
         for (int p = buff.Prefix; p + 4 <= span.Length; p++)
@@ -188,20 +196,21 @@ public static class GearEffectsBuilder
         string? value = null;
         if (Param.IsMatch(template))
         {
-            if (at + 66 > span.Length || BinaryPrimitives.ReadInt32LittleEndian(span[(at + 56)..]) != 3 || span[at + 60] != 0)
+            if (span.Length - at < 66 || BinaryPrimitives.ReadInt32LittleEndian(span[(at + 56)..]) != 3 || span[at + 60] != 0)
                 throw new InvalidDataException($"No value after the line of {buff.Name}.");
             int m = at + 61; bool percent = template.Contains('%'); double amount;
             uint head = BinaryPrimitives.ReadUInt32LittleEndian(span[m..]);
             // The last level can end the record right after a count.
-            long tagged = m + 9 <= span.Length ? BinaryPrimitives.ReadInt64LittleEndian(span[(m + 1)..]) : -1;
-            long targeted = m + 12 <= span.Length ? BinaryPrimitives.ReadInt64LittleEndian(span[(m + 4)..]) : -1;
+            long tagged = span.Length - m >= 9 ? BinaryPrimitives.ReadInt64LittleEndian(span[(m + 1)..]) : -1;
+            long? targeted = span.Length - m >= 12 ? BinaryPrimitives.ReadInt64LittleEndian(span[(m + 4)..]) : null;
             bool leveled = template.Contains("Lv{");
             if (statuses.TryGetValue(head, out var status))
-                amount = leveled ? span[m + 4] : Amount(status, targeted)[1].Item2.GetValue<double>();
+                amount = leveled ? span[m + 4] : StatusValue(status,
+                    targeted ?? throw new InvalidDataException($"Truncated status value in {buff.Name}.")).Value;
             else if (span[m] < 0x20 && (percent ? tagged is > 0 and < uint.MaxValue : BinaryPrimitives.ReadUInt32LittleEndian(span[(m + 1)..]) is > 0 and < 1000))
                 amount = percent ? tagged / 10_000.0 : BinaryPrimitives.ReadUInt32LittleEndian(span[(m + 1)..]);
             else if (leveled && span[m + 4] > 0) amount = span[m + 4];
-            else if (targeted is > 0 and < uint.MaxValue) amount = percent ? targeted / 10_000.0 : targeted;
+            else if (targeted is > 0 and < uint.MaxValue and long target) amount = percent ? target / 10_000.0 : target;
             else throw new InvalidDataException($"No value of {buff.Name} level {level}.");
             value = Math.Round(amount, 3).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
         }
