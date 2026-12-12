@@ -17,7 +17,8 @@ public sealed partial class SettingsWindow : Window
     private static readonly int[] RetentionPresets = [5, 10, 20, 50, 0];
     private static readonly string[] ThemeModes = ["dark", "light", "system", "custom"];
 
-    private EditorSettings baseline;
+    private readonly EditorSettings initial;
+    private EditorSettings Baseline => Result ?? initial;
     private readonly string? currentFile;
     private readonly Action<EditorSettings>? onApply;
     private readonly ComboBox language = new(), startup = new(), backupMode = new(), retention = new();
@@ -49,7 +50,7 @@ public sealed partial class SettingsWindow : Window
     private bool resetLayoutRequested;
     private bool updating, synchronizing;
     private string manualSave = "", manualGame = "";
-    // The appearance on screen is a draft from this window; closing without applying puts the baseline back.
+    // The appearance on screen is a draft from this window; closing without applying restores the last applied settings.
     private bool previewed;
 
     public ListBox Navigation { get; } = new()
@@ -61,11 +62,11 @@ public sealed partial class SettingsWindow : Window
 
     public SettingsWindow(string? currentFile = null, string page = "general", EditorSettings? settings = null, Action<EditorSettings>? onApply = null)
     {
-        baseline = settings ?? SettingsStore.Current;
+        initial = settings ?? SettingsStore.Current;
         this.currentFile = currentFile;
         this.onApply = onApply;
-        recentFiles = [.. baseline.RecentSaveFiles];
-        custom = Appearance.Palette(baseline with { Theme = "custom" });
+        recentFiles = [.. Baseline.RecentSaveFiles];
+        custom = Appearance.Palette(Baseline with { Theme = "custom" });
 
         Ui.Setup(this, "Settings", 1040, 740);
         MinWidth = 780;
@@ -339,10 +340,10 @@ public sealed partial class SettingsWindow : Window
 
         Closing += (_, e) => e.Cancel = synchronizing;
         // Cancel, the close button and OK without changes all end here: a preview never outlives the window unapplied.
-        Closed += (_, _) => { if (previewed) Appearance.Apply(baseline); };
+        Closed += (_, _) => { if (previewed) Appearance.Apply(Baseline); };
 
         PopulateDynamicChoices();
-        LoadFrom(baseline);
+        LoadFrom(Baseline);
         Navigation.SelectedIndex = Math.Max(0, Array.IndexOf(PageKeys, page));
     }
 
@@ -570,7 +571,7 @@ public sealed partial class SettingsWindow : Window
 
     private void UpdatePaths(EditorSettings? source = null)
     {
-        source ??= baseline;
+        source ??= Baseline;
         bool prev = updating;
         updating = true;
         try
@@ -621,15 +622,15 @@ public sealed partial class SettingsWindow : Window
         }
     }
 
-    private Dictionary<string, string> CurrentPalette() => Appearance.Palette(baseline with { Theme = selectedTheme, CustomThemeColors = custom });
+    private Dictionary<string, string> CurrentPalette() => Appearance.Palette(Baseline with { Theme = selectedTheme, CustomThemeColors = custom });
 
     // What the appearance controls show, on the whole editor before it is applied; nothing is saved until Apply or OK.
-    private EditorSettings AppearanceDraft() => baseline with
+    private EditorSettings AppearanceDraft() => Baseline with
     {
         Theme = selectedTheme,
         CustomThemeColors = new(custom),
-        FontScale = font.SelectedItem is ComboBoxItem { Tag: double f } ? f : baseline.FontScale,
-        UiScale = scale.SelectedItem is ComboBoxItem { Tag: double s } ? (int)Math.Round(s * 100) : baseline.UiScale,
+        FontScale = font.SelectedItem is ComboBoxItem { Tag: double f } ? f : Baseline.FontScale,
+        UiScale = scale.SelectedItem is ComboBoxItem { Tag: double s } ? (int)Math.Round(s * 100) : Baseline.UiScale,
         CompactMode = compact.IsChecked == true,
         ShowIcons = showIcons.IsChecked == true
     };
@@ -775,7 +776,7 @@ public sealed partial class SettingsWindow : Window
     {
         if (ThemedMessageBox.Show(this, Tr.Text("settings.reset_confirm"), Tr.Text("settings.reset_defaults"),
             MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
-        var defaults = new EditorSettings { Language = baseline.Language, RecentSaveFiles = recentFiles };
+        var defaults = new EditorSettings { Language = Baseline.Language, RecentSaveFiles = recentFiles };
         LoadFrom(defaults);
         resetLayoutRequested = true;
         PreviewAppearance();
@@ -791,7 +792,7 @@ public sealed partial class SettingsWindow : Window
             if (path.Length > 0 && !Directory.Exists(path)) { ThemedMessageBox.Show(this, Tr.Format("ui.invalid_folder", ("path", path)), Tr.Text("Settings")); return null; }
         if (game.Length > 0 && !SaveLocations.ValidGame(game)) { ThemedMessageBox.Show(this, Tr.Text("ui.invalid_game"), Tr.Text("Settings")); return null; }
 
-        var next = baseline with
+        var next = AppearanceDraft() with
         {
             Language = ((Choice)language.SelectedItem).Key,
             Startup = Enum.Parse<StartupAction>(((Choice)startup.SelectedItem).Key),
@@ -808,19 +809,13 @@ public sealed partial class SettingsWindow : Window
             BackupRetention = int.Parse(((Choice)retention.SelectedItem).Key),
             MirrorLocalBackups = mirrorBackups.IsChecked == true,
             RecentSaveFiles = [.. recentFiles],
-            Theme = selectedTheme,
-            FontScale = (double)((ComboBoxItem)font.SelectedItem).Tag,
-            UiScale = (int)Math.Round((double)((ComboBoxItem)scale.SelectedItem).Tag * 100),
-            CompactMode = compact.IsChecked == true,
-            ShowIcons = showIcons.IsChecked == true,
-            CustomThemeColors = new(custom),
             AutoGameFolder = autoGame.IsChecked == true,
             GameInstallPath = game,
             AutoSyncGameData = autoSync.IsChecked == true,
-            WindowWidth = resetLayoutRequested ? 0 : baseline.WindowWidth,
-            WindowHeight = resetLayoutRequested ? 0 : baseline.WindowHeight,
-            WindowMaximized = !resetLayoutRequested && baseline.WindowMaximized,
-            NavigationCollapsed = resetLayoutRequested ? null : baseline.NavigationCollapsed
+            WindowWidth = resetLayoutRequested ? 0 : Baseline.WindowWidth,
+            WindowHeight = resetLayoutRequested ? 0 : Baseline.WindowHeight,
+            WindowMaximized = !resetLayoutRequested && Baseline.WindowMaximized,
+            NavigationCollapsed = resetLayoutRequested ? null : Baseline.NavigationCollapsed
         };
         ApplyUpdateSettings(ref next);
         return next;
@@ -848,7 +843,6 @@ public sealed partial class SettingsWindow : Window
             return;
         }
         if (resetLayoutRequested && Owner is MainWindow main) main.ResetWindowLayout();
-        baseline = next;
         Result = next;
         previewed = false;
         resetLayoutRequested = false;
@@ -857,7 +851,11 @@ public sealed partial class SettingsWindow : Window
             DialogResult = true;
             return;
         }
-        // Refresh dynamic choice labels and preview so language/theme switches reflect inside Settings immediately.
+        RefreshAfterApply(next);
+    }
+
+    private void RefreshAfterApply(EditorSettings next)
+    {
         updating = true;
         try
         {

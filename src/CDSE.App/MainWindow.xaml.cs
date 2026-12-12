@@ -320,26 +320,24 @@ public partial class MainWindow : Window
         CompactModeMenuItem.IsChecked = SettingsStore.Current.CompactMode;
     }
     private void OnToggleHelp(object sender, RoutedEventArgs e) => ShowHelp(CurrentTopic(), toggle: true);
-    private void OnToggleIcons(object sender, RoutedEventArgs e)
+    private static void SaveAndApply(EditorSettings settings)
     {
-        try
-        {
-            var next = SettingsStore.Current with { ShowIcons = !SettingsStore.Current.ShowIcons };
-            SettingsStore.Save(next);
-            Appearance.Apply(next);
-        }
+        SettingsStore.Save(settings);
+        Appearance.Apply(settings);
+    }
+
+    private static void ApplyViewSetting(EditorSettings next)
+    {
+        try { SaveAndApply(next); }
         catch (Exception error) when (error.IsFileError()) { ThemedMessageBox.Show(ErrorCodes.Describe(error)); }
     }
-    private void OnToggleCompact(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            var next = SettingsStore.Current with { CompactMode = !SettingsStore.Current.CompactMode };
-            SettingsStore.Save(next);
-            Appearance.Apply(next);
-        }
-        catch (Exception error) when (error.IsFileError()) { ThemedMessageBox.Show(ErrorCodes.Describe(error)); }
-    }
+
+    private void OnToggleIcons(object sender, RoutedEventArgs e) =>
+        ApplyViewSetting(SettingsStore.Current with { ShowIcons = !SettingsStore.Current.ShowIcons });
+
+    private void OnToggleCompact(object sender, RoutedEventArgs e) =>
+        ApplyViewSetting(SettingsStore.Current with { CompactMode = !SettingsStore.Current.CompactMode });
+
     private void OnResetWindowLayout(object sender, RoutedEventArgs e)
     {
         ResetWindowLayout();
@@ -358,11 +356,7 @@ public partial class MainWindow : Window
     public void ShowSettings(string page = "general")
     {
         if (DataContext is not MainViewModel { Busy: false } model) return;
-        var dialog = new SettingsWindow(model.LoadedPath, page, onApply: next =>
-        {
-            SettingsStore.Save(next);
-            Appearance.Apply(next);
-        }) { Owner = this };
+        var dialog = new SettingsWindow(model.LoadedPath, page, onApply: SaveAndApply) { Owner = this };
         dialog.ShowDialog();
     }
     // Game images and names are not bundled; on first run point the user at the sync instead of leaving icons blank.
