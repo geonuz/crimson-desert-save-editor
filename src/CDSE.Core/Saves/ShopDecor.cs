@@ -91,9 +91,8 @@ public sealed partial class SaveDocument
 
     // A place's decorations with their parts, in list order: the rows naming the trigger and every row they name, all in one list.
     // Nothing outside them names them (2.06 slot: three shops, 8 to 75 rows), which the edit relies on and checks.
-    private static (uint Field, SaveField List, SaveField[] Rows)? PlacedRows(byte[] raw, ParcLayout layout, uint trigger)
+    private static (uint Field, SaveField List, SaveField[] Rows)? PlacedRows(byte[] raw, (uint Field, SaveField List)[] lists, uint trigger)
     {
-        var lists = GimmickLists(raw, layout);
         var holding = lists.Where(l => l.List.ListElements.Any(r => RowTrigger(raw, r) == trigger)).ToArray();
         if (holding.Length == 0) return null;
         if (holding.Length > 1) throw new InvalidDataException("A shop's decorations are kept in two fields.");
@@ -117,7 +116,7 @@ public sealed partial class SaveDocument
     public ShopLayout ExportShop(ushort shop)
     {
         var info = DecoratedShop(shop);
-        var (field, _, rows) = PlacedRows(blob, Layout, info.Trigger) ?? throw new InvalidOperationException("Nothing is placed in this shop.");
+        var (field, _, rows) = PlacedRows(blob, GimmickLists(blob, Layout), info.Trigger) ?? throw new InvalidOperationException("Nothing is placed in this shop.");
         var json = new JsonArray(rows.Select(r => (JsonNode)GimmickJson(blob, r)).ToArray());
         json = (JsonArray)JsonNode.Parse(json.ToJsonString())!;
         // What is written back from this has to give the same bytes, or the writer misunderstands a row.
@@ -139,8 +138,9 @@ public sealed partial class SaveDocument
     {
         var info = DecoratedShop(shop);
         if (layout.Trigger != info.Trigger || layout.Shop != shop) throw new InvalidOperationException("This file holds another shop's decorations.");
-        var existing = PlacedRows(blob, Layout, info.Trigger);
-        var target = existing is { } e ? (e.Field, e.List) : GimmickLists(blob, Layout).FirstOrDefault(l => l.Field == layout.Field);
+        var lists = GimmickLists(blob, Layout);
+        var existing = PlacedRows(blob, lists, info.Trigger);
+        var target = existing is { } e ? (e.Field, e.List) : lists.FirstOrDefault(l => l.Field == layout.Field);
         if (target.List is null || target.Field != layout.Field) throw new InvalidOperationException("This save keeps the shop elsewhere.");
         foreach (string name in UsedTypes(layout.Rows))
         {
@@ -153,7 +153,7 @@ public sealed partial class SaveDocument
         var misc = SaveRecords.Read(blob, Layout, MiscBlock).Fields.Named(LastGimmickKey);
         if (misc is not { Present: true, MetaKind: 0, MetaSize: 4 }) throw new InvalidDataException("This save has no gimmick counter.");
         uint last = (uint)misc.Scalar(blob, misc.TypeName, 4);
-        uint used = GimmickLists(blob, Layout).SelectMany(l => l.List.ListElements).Select(r => RowKey(blob, r)).DefaultIfEmpty(0u).Max();
+        uint used = lists.SelectMany(l => l.List.ListElements).Select(r => RowKey(blob, r)).DefaultIfEmpty(0u).Max();
         last = Math.Max(last, used);
         var rows = layout.Rows.Select(r => (JsonObject)r!.DeepClone()).ToArray();
         var map = rows.Select((r, i) => (Old: r[GimmickKey]!.GetValue<uint>(), New: checked(last + 1 + (uint)i))).ToDictionary(p => p.Old, p => p.New);
@@ -180,10 +180,11 @@ public sealed partial class SaveDocument
         ManagementState[] after = [];
         Transact(candidate, [FieldBlock, MiscBlock], (layout2, _) =>
         {
-            var placed = PlacedRows(candidate, layout2, info.Trigger) ?? throw new InvalidDataException("Shop decoration verification failed.");
+            var field = FieldObjects(candidate, layout2);
+            var placed = PlacedRows(candidate, GimmickLists(candidate, field), info.Trigger) ?? throw new InvalidDataException("Shop decoration verification failed.");
             var got = JsonNode.Parse(new JsonArray(placed.Rows.Select(r => (JsonNode)GimmickJson(candidate, r)).ToArray()).ToJsonString())!;
             if (!JsonNode.DeepEquals(got, wanted)) throw new InvalidDataException("Shop decoration verification failed.");
-            after = ManagementStates(candidate, layout2);
+            after = ManagementStates(candidate, layout2, field);
         });
         return after;
     }
