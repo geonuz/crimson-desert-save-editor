@@ -45,6 +45,7 @@ public partial class KnowledgePage : UserControl
     public KnowledgePage()
     {
         InitializeComponent();
+        TypingDelay.Bind(Search, () => { if (DataContext is MainViewModel && IsInitialized) Filter(); });
         Ui.Follow(this, nameof(MainViewModel.Knowledge), Refresh);
         IsVisibleChanged += (_, e) => { if ((bool)e.NewValue) Ui.FitAutoColumns(Rows); };
     }
@@ -135,8 +136,6 @@ public partial class KnowledgePage : UserControl
         ShowRows();
     }
     private void OnFilterChanged(object sender, RoutedEventArgs e) { if (DataContext is MainViewModel && IsInitialized) Filter(); }
-    private TypingDelay? typing;
-    private void OnSearchChanged(object sender, TextChangedEventArgs e) => (typing ??= new(() => OnFilterChanged(this, e))).Restart(sender);
     private void OnSelectionChanged(object sender, SelectionChangedEventArgs e) { if (!updating && Level is not null) Select(); }
     private async void OnLearn(object sender, RoutedEventArgs e) => await Model.EditKnowledgeAsync(SelectedKeys(), KnowledgeAction.Learn);
     private async void OnUnlearn(object sender, RoutedEventArgs e) => await Model.EditKnowledgeAsync(SelectedKeys(), KnowledgeAction.Unlearn);

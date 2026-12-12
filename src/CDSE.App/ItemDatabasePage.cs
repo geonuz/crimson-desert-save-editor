@@ -2,7 +2,6 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Data;
-using System.Windows.Threading;
 using CDSE.Core.Catalogs;
 using CDSE.Core.Saves;
 
@@ -33,7 +32,7 @@ public sealed class ItemDatabasePage : UserControl
     public NoticeBox AddBlock { get; } = new() { Margin = new(0, 8, 0, 0) };
     private MainViewModel? Model => DataContext as MainViewModel;
     private Dictionary<uint, ulong> owned = [];
-    private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(150) };
+    private readonly Action cancelSearch;
     // Filled on first visit rather than in the constructor, so startup does not parse the item catalogs before a save opens.
     private ItemCatalog? catalog;
     private bool filling;
@@ -74,9 +73,10 @@ public sealed class ItemDatabasePage : UserControl
         foreach (UIElement part in new UIElement[] { title, picture, quantityLabel, Quantity, AddHint, new StackPanel { Margin = new(0, 8, 0, 16), Children = { Add, AddBlock } }, description, copyKey }) detail.Children.Add(part);
         var menu = new ContextMenu(); var copy = new MenuItem(); Tr.Bind(copy, HeaderedItemsControl.HeaderProperty, "Copy Key"); copy.Click += (_, _) => Copy(); menu.Items.Add(copy); Rows.ContextMenu = menu;
         var split = new DetailSplit(); split.Children.Add(Rows); split.Children.Add(Ui.Scroll(detail)); root.Children.Add(split);
-        timer.Tick += (_, _) => Filter(); search.TextChanged += (_, _) => { timer.Stop(); timer.Start(); }; category.SelectionChanged += (_, _) => { if (!filling) Filter(); };
-        IsVisibleChanged += (_, _) => { if (IsVisible) { Filter(); Rows.Columns[0].Visibility = Appearance.Applied.ShowIcons ? Visibility.Visible : Visibility.Collapsed; } };
-        Unloaded += (_, _) => timer.Stop();
+        cancelSearch = TypingDelay.Bind(search, Filter, milliseconds: 150, delayAll: true);
+        category.SelectionChanged += (_, _) => { if (!filling) Filter(); };
+        Appearance.BindIconColumn(Rows.Columns[0]);
+        IsVisibleChanged += (_, _) => { if (IsVisible) Filter(); };
         // Edits and opened saves change what is owned and how many slots are free.
         Ui.Follow(this, nameof(MainViewModel.ItemsView), () => { if (IsVisible) Filter(); });
         Ui.Follow(this, nameof(MainViewModel.Busy), UpdateAdd);
@@ -112,7 +112,7 @@ public sealed class ItemDatabasePage : UserControl
     private void Copy() { if (Rows.SelectedItem is Row row) Ui.Copy(row.Key.ToString()); }
     private void Filter()
     {
-        timer.Stop(); owned = Model?.OwnedCounts() ?? []; var selected = Rows.SelectedItems.Cast<Row>().Select(r => r.Key).ToHashSet(); string text = search.Text.Trim();
+        cancelSearch(); owned = Model?.OwnedCounts() ?? []; var selected = Rows.SelectedItems.Cast<Row>().Select(r => r.Key).ToHashSet(); string text = search.Text.Trim();
         var current = ItemCatalog.Shared;
         filling = true;
         try

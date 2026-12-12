@@ -25,11 +25,11 @@ public partial class MapPlacesPage : UserControl
 {
     private MainViewModel Model => (MainViewModel)DataContext;
     private MapRow[] all = [];
-    private TypingDelay? typing;
     private bool filling;
     public MapPlacesPage()
     {
         InitializeComponent();
+        TypingDelay.BindFilter(this, Search, Filter);
         Ui.Follow(this, nameof(MainViewModel.Map), Refresh);
     }
 
@@ -71,7 +71,6 @@ public partial class MapPlacesPage : UserControl
     private void OnCategoriesSelected(object sender, SelectionChangedEventArgs e) { if (!filling) ShowRows(); }
     private void OnRowsSelected(object sender, SelectionChangedEventArgs e) { if (!filling) ActivateSelected.IsEnabled = SelectedRows.Any(r => !r.Done); }
     private void OnFilterChanged(object sender, SelectionChangedEventArgs e) { if (DataContext is MainViewModel && IsInitialized) Filter(); }
-    private void OnSearchChanged(object sender, TextChangedEventArgs e) => (typing ??= new(() => { if (DataContext is MainViewModel) Filter(); })).Restart(sender);
     private async void OnActivateCategories(object sender, RoutedEventArgs e) =>
         await Model.ActivateMapEntriesAsync(SelectedCategories.SelectMany(c => c.Rows).Where(r => !r.Done).Select(r => r.Entry).ToArray());
     private async void OnActivateSelected(object sender, RoutedEventArgs e) => await Model.ActivateMapEntriesAsync(SelectedRows.Where(r => !r.Done).Select(r => r.Entry).ToArray());

@@ -5,7 +5,7 @@
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
   <local:PageHeader x:Name="Header" LoadedState="{Binding Companions, Converter={x:Static local:PresentConverter.Shared}}"><local:PageHeader.LoadButton><Button x:Name="LoadData" Content="{local:Tr ui.load_data}" Command="{Binding LoadCompanionsCommand}"/></local:PageHeader.LoadButton>
    <Label Content="{local:Tr 'Search:'}" Target="{Binding ElementName=Search}" Margin="0,0,12,0"/>
-   <TextBox Tag="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}" x:Name="Search" TextChanged="OnSearch" ToolTip="{local:Tr resident.search}" AutomationProperties.Name="{local:Tr resident.search}"/>
+   <TextBox Tag="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}" x:Name="Search" ToolTip="{local:Tr resident.search}" AutomationProperties.Name="{local:Tr resident.search}"/>
   </local:PageHeader>
   <DockPanel Grid.Row="1" Style="{StaticResource CountRow}">
    <Button Style="{StaticResource AccentButton}" x:Name="Add" DockPanel.Dock="Right" Click="OnAdd" IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>

@@ -34,7 +34,7 @@ public partial class FishingPage : UserControl
     {
         InitializeComponent();
         Ui.Follow(this, nameof(MainViewModel.Fishing), Refresh);
-        IsVisibleChanged += (_, _) => { if (IsVisible) PictureColumn.Visibility = Appearance.Applied.ShowIcons ? Visibility.Visible : Visibility.Collapsed; };
+        Appearance.BindIconColumn(PictureColumn);
     }
     private void Refresh()
     {

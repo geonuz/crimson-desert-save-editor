@@ -10,7 +10,7 @@
    </ComboBox>
    <CheckBox x:Name="DyedOnly" Content="{local:Tr dye.dyed_only}" IsChecked="True" Click="OnFilter" VerticalAlignment="Center" Margin="0,0,16,0"/>
    <Label Content="{local:Tr 'Search:'}" Target="{Binding ElementName=Search}" Margin="0,0,12,0"/>
-   <TextBox x:Name="Search" Tag="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}" TextChanged="OnSearch" ToolTip="{local:Tr 'Search by item name, ID or storage'}" AutomationProperties.Name="{local:Tr 'Search items, IDs or storage'}"/>
+   <TextBox x:Name="Search" Tag="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}" ToolTip="{local:Tr 'Search by item name, ID or storage'}" AutomationProperties.Name="{local:Tr 'Search items, IDs or storage'}"/>
   </local:PageHeader>
   <DockPanel Grid.Row="1" Style="{StaticResource CountRow}">
    <Button x:Name="ExportChecked" DockPanel.Dock="Right" Click="OnExportChecked" IsEnabled="False" Margin="8,0,0,0"/>

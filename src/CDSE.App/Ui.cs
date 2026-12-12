@@ -124,29 +124,25 @@ internal static class Ui
     public static ScrollViewer Scroll(UIElement content) => new() { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
 }
 
-/// <summary>Runs a filter once typing pauses; text set without keyboard focus (code, tests) applies at once.</summary>
-internal sealed class TypingDelay
+internal static class TypingDelay
 {
-    private readonly System.Windows.Threading.DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(200) };
-    private readonly Action action;
-    public TypingDelay(Action action) { this.action = action; timer.Tick += (_, _) => { timer.Stop(); action(); }; }
-    private FrameworkElement? source;
-    public void Restart(object sender)
+    public static void BindFilter(FrameworkElement page, TextBox search, Action filter) =>
+        Bind(search, () => { if (page.DataContext is MainViewModel) filter(); });
+
+    // Programmatic changes normally filter immediately. The database also batches changes made by code.
+    public static Action Bind(TextBox search, Action filter, int milliseconds = 200, bool delayAll = false)
     {
-        timer.Stop();
-        if (sender is FrameworkElement { IsKeyboardFocusWithin: true } element)
+        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(milliseconds) };
+        timer.Tick += (_, _) => { timer.Stop(); filter(); };
+        search.Unloaded += (_, _) => timer.Stop();
+        search.TextChanged += (_, _) =>
         {
-            if (source != element)
-            {
-                if (source is not null) source.Unloaded -= Stop;
-                source = element;
-                source.Unloaded += Stop;
-            }
-            timer.Start();
-        }
-        else action();
+            timer.Stop();
+            if (delayAll || search.IsKeyboardFocusWithin) timer.Start();
+            else filter();
+        };
+        return timer.Stop;
     }
-    private void Stop(object sender, RoutedEventArgs e) => timer.Stop();
 }
 
 public static class ThemedMessageBox

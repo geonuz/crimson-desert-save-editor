@@ -56,7 +56,7 @@ public partial class DyeImportWindow : Window
             return new Row(entry, problem is null ? Options(entry) : [], problem, Chosen);
         }).ToArray();
         InitializeComponent();
-        PictureColumn.Visibility = Appearance.Applied.ShowIcons ? Visibility.Visible : Visibility.Collapsed;
+        Appearance.BindIconColumn(PictureColumn);
         Loaded += (_, _) => (Content as FrameworkElement)?.SetResourceReference(LayoutTransformProperty, "UiTransform");
         // Owned items go to the entries in file order, worn ones first; an entry without dye would take the dye off an item the
         // player has, so that one is asked for. An entry left without a free item starts unchecked.

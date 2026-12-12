@@ -49,18 +49,18 @@ public partial class FurniturePage : UserControl
     // The checks outlive the rows, which every registration and language switch rebuilds.
     private readonly HashSet<ushort> marked = [];
     private string? path;
-    private TypingDelay? typing;
     private bool filling;
     public FurniturePage()
     {
         InitializeComponent();
+        TypingDelay.BindFilter(this, Search, Filter);
         Choices();
         StatColumns();
         Ui.Follow(this, nameof(MainViewModel.Furniture), Refresh);
+        Appearance.BindIconColumn(PictureColumn);
         IsVisibleChanged += (_, _) =>
         {
             if (!IsVisible) return;
-            PictureColumn.Visibility = Appearance.Applied.ShowIcons ? Visibility.Visible : Visibility.Collapsed;
             // A table wider than its side narrows its columns to their minimum: keep the whole picture.
             PictureColumn.MinWidth = (double)FindResource("PictureSize") + 8;
             Ui.FitAutoColumns(Rows);
@@ -193,7 +193,6 @@ public partial class FurniturePage : UserControl
         Mark(row, !row.Checked); Rows.Items.Refresh(); CountChecked(); e.Handled = true;
     }
     private void OnFilterChanged(object sender, SelectionChangedEventArgs e) { if (DataContext is MainViewModel && IsInitialized && !filling) Filter(); }
-    private void OnSearchChanged(object sender, TextChangedEventArgs e) => (typing ??= new(() => { if (DataContext is MainViewModel) Filter(); })).Restart(sender);
     private void OnSelectionChanged(object sender, SelectionChangedEventArgs e) => Select();
     // Every checked part, shown by the filters or not; registered parts drop their checks on the next refresh.
     private async void OnRegisterChecked(object sender, RoutedEventArgs e) => await Model.RegisterFurnitureAsync(all.Where(r => marked.Contains(r.Key)).Select(r => r.Entry).ToArray());

@@ -192,6 +192,18 @@ public static class Appearance
     public static readonly Dictionary<string, ThemeDefinition> Themes = new() { ["dark"] = Presets["dark"], ["light"] = Presets["light"] };
     /// <summary>The settings last shown, which a Settings preview may differ from <see cref="SettingsStore.Current"/>.</summary>
     public static EditorSettings Applied { get; private set; } = SettingsStore.Current;
+    // DataGridColumn has no inherited DataContext. A shared binding follows previews and cancellation even on hidden tabs.
+    private sealed class IconColumns : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
+    {
+        public Visibility Visibility => Applied.ShowIcons ? Visibility.Visible : Visibility.Collapsed;
+        public void Refresh() => OnPropertyChanged(nameof(Visibility));
+    }
+
+    private static readonly IconColumns icons = new();
+    internal static void BindIconColumn(DataGridColumn column) =>
+        System.Windows.Data.BindingOperations.SetBinding(column, DataGridColumn.VisibilityProperty,
+            new System.Windows.Data.Binding(nameof(IconColumns.Visibility)) { Source = icons, Mode = System.Windows.Data.BindingMode.OneWay });
+
     public static event Action? Changed;
     private static bool watchingSystemTheme;
     public static string NormalizeTheme(string? theme) => theme is "dark" or "light" or "system" or "custom" ? theme : "dark";
@@ -264,6 +276,7 @@ public static class Appearance
     public static bool ValidColor(string text) => text is { Length: 7 } && text[0] == '#' && text.Skip(1).All(Uri.IsHexDigit);
     public static void Apply(EditorSettings settings)
     {
+        bool iconsChanged = Applied.ShowIcons != settings.ShowIcons;
         Applied = settings;
         var resources = Application.Current.Resources;
         var palette = Palette(settings);
@@ -289,6 +302,7 @@ public static class Appearance
         resources["InputPadding"] = settings.CompactMode ? new Thickness(6, 3, 6, 3) : new Thickness(8, 5, 8, 5);
         var transform = new ScaleTransform(scale, scale); transform.Freeze(); resources["UiTransform"] = transform;
         Tr.SetLanguage(settings.Language);
+        if (iconsChanged) icons.Refresh();
         Changed?.Invoke();
     }
 }

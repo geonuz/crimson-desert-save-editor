@@ -85,9 +85,11 @@ public partial class DyePage : UserControl
     public DyePage()
     {
         InitializeComponent();
+        TypingDelay.BindFilter(this, Search, Filter);
         // Every edit, undo and language switch gives the model new item rows.
         Ui.Follow(this, nameof(MainViewModel.ItemsView), () => { stale = true; Refresh(); });
-        IsVisibleChanged += (_, _) => { if (IsVisible) { PictureColumn.Visibility = Appearance.Applied.ShowIcons ? Visibility.Visible : Visibility.Collapsed; Refresh(); } };
+        Appearance.BindIconColumn(PictureColumn);
+        IsVisibleChanged += (_, _) => { if (IsVisible) Refresh(); };
         // Each export goes to a file or, as a code, to the clipboard; an import comes from either. The wear-set menu lists each
         // character with its two actions in one popup: a submenu would open over the list.
         foreach (int owner in new[] { 1, 2, 3 })
@@ -160,8 +162,6 @@ public partial class DyePage : UserControl
         CheckAll.IsChecked = Rows.Items.Count > 0 && Rows.Items.Cast<DyeRow>().All(r => r.Checked);
     }
     private void OnFilter(object sender, RoutedEventArgs e) { if (DataContext is MainViewModel && IsLoaded) Filter(); }
-    private TypingDelay? typing;
-    private void OnSearch(object sender, TextChangedEventArgs e) => (typing ??= new(() => { if (DataContext is MainViewModel) Filter(); })).Restart(sender);
     private void OnSelect(object sender, SelectionChangedEventArgs e) => Select();
     private void OnCheck(object sender, RoutedEventArgs e) => CountChecked();
     private void OnCheckAll(object sender, RoutedEventArgs e)

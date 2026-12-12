@@ -9,7 +9,7 @@
     <ComboBoxItem Content="{local:Tr 'All'}"/><ComboBoxItem Content="{local:Tr 'map.state_active'}"/><ComboBoxItem Content="{local:Tr 'map.state_inactive'}"/>
    </ComboBox>
    <Label Content="{local:Tr 'Search:'}" Target="{Binding ElementName=Search}" Margin="0,0,12,0"/>
-   <TextBox x:Name="Search" Tag="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}" TextChanged="OnSearchChanged" ToolTip="{local:Tr map.search_places}" AutomationProperties.Name="{local:Tr map.search_places}"/>
+   <TextBox x:Name="Search" Tag="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}" ToolTip="{local:Tr map.search_places}" AutomationProperties.Name="{local:Tr map.search_places}"/>
   </local:PageHeader>
   <DockPanel Grid.Row="1" Style="{StaticResource CountRow}"><TextBlock x:Name="Count" Text="{local:Tr map.load_prompt}" Style="{StaticResource CountText}"/></DockPanel>
   <!-- Each table has its title above and its action below, in shared rows, so both tables start and end at the same height. -->

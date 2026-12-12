@@ -35,6 +35,7 @@ public partial class ChallengePage : UserControl
     public ChallengePage()
     {
         InitializeComponent();
+        TypingDelay.BindFilter(this, Search, Populate);
         Ui.Follow(this, nameof(MainViewModel.Challenges), Changed, Populate);
     }
     private void Changed()
@@ -178,8 +179,6 @@ public partial class ChallengePage : UserControl
     private void OnSelected(object sender, RoutedPropertyChangedEventArgs<object> e) { if (!updating) { selected = e.NewValue as ChallengeNode; ShowDetails(); } }
     private void OnRowsSelected(object sender, SelectionChangedEventArgs e) => UpdateActions();
     private void OnFilter(object sender, RoutedEventArgs e) { if (DataContext is MainViewModel) Populate(); }
-    private TypingDelay? typing;
-    private void OnSearch(object sender, TextChangedEventArgs e) => (typing ??= new(() => OnFilter(this, e))).Restart(sender);
     private async void OnCompleteAll(object sender, RoutedEventArgs e) { var targets = Targets(false); await Model.CompleteChallengesAsync(targets.Roots); }
     private async void OnCompleteSelected(object sender, RoutedEventArgs e) { var targets = Targets(true); await Model.CompleteChallengesAsync(targets.Roots, targets.Checkpoints); }
     // A whole-list action, so it asks first; Undo still takes it back in one step.

@@ -26,10 +26,10 @@ public partial class CollectionPage : UserControl
     public CollectionPage()
     {
         InitializeComponent();
+        TypingDelay.BindFilter(this, Search, Filter);
         Ui.Follow(this, nameof(MainViewModel.Collection), Refresh);
     }
     private CollectionRow[] all = [];
-    private TypingDelay? typing;
     private bool filling;
     private void Refresh()
     {
@@ -62,7 +62,6 @@ public partial class CollectionPage : UserControl
         Select();
     }
     private void OnFilterChanged(object sender, SelectionChangedEventArgs e) { if (DataContext is MainViewModel && IsInitialized) Filter(); }
-    private void OnSearchChanged(object sender, TextChangedEventArgs e) => (typing ??= new(() => { if (DataContext is MainViewModel) Filter(); })).Restart(sender);
     private CategoryRow<CollectionRow>[] SelectedCategories => Categories.SelectedItems.Cast<CategoryRow<CollectionRow>>().ToArray();
     private CollectionRow[] Selected => Rows.SelectedItems.Cast<CollectionRow>().ToArray();
     private bool LearnChecked => Learn.IsChecked == true;

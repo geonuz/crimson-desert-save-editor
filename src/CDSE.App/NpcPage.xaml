@@ -4,7 +4,7 @@
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
   <local:PageHeader HelpTopic="npc.title" LoadedState="{Binding Friendship, Converter={x:Static local:PresentConverter.Shared}}"><local:PageHeader.LoadButton><Button x:Name="LoadData" Content="{local:Tr ui.load_data}" Command="{Binding LoadFriendshipCommand}"/></local:PageHeader.LoadButton>
    <Label Content="{local:Tr 'Search:'}" Target="{Binding ElementName=Search}" Margin="0,0,12,0"/>
-   <TextBox Tag="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}" x:Name="Search" TextChanged="OnSearch" ToolTip="{local:Tr npc.search}" AutomationProperties.Name="{local:Tr npc.search}"/>
+   <TextBox Tag="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}" x:Name="Search" ToolTip="{local:Tr npc.search}" AutomationProperties.Name="{local:Tr npc.search}"/>
   </local:PageHeader>
   <DockPanel Grid.Row="1" Style="{StaticResource CountRow}"><TextBlock x:Name="Count" Style="{StaticResource CountText}"/></DockPanel>
   <local:DetailSplit Grid.Row="2">

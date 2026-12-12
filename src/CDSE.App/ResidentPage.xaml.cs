@@ -29,17 +29,17 @@ public partial class ResidentPage : UserControl
     private string Keys => Group == "fish" ? "pond" : "insect";
     private MainViewModel Model => (MainViewModel)DataContext;
     private ResidentRow[] all = [];
-    private TypingDelay? typing;
     // Read once per change of the companions, as the companion page does: selecting a row reads no quest block.
     private HashSet<ulong>? questLinked;
     public ResidentPage()
     {
         InitializeComponent();
+        TypingDelay.BindFilter(this, Search, Filter);
         Loaded += (_, _) => { Header.HelpTopic = Keys + ".title"; Tr.Bind(Add, ContentControl.ContentProperty, Keys + ".add"); Tr.Bind(Remove, ContentControl.ContentProperty, Keys + ".remove"); };
+        Appearance.BindIconColumn(PictureColumn);
         IsVisibleChanged += (_, _) =>
         {
             if (!IsVisible) return;
-            PictureColumn.Visibility = Appearance.Applied.ShowIcons ? Visibility.Visible : Visibility.Collapsed;
             PictureColumn.MinWidth = (double)FindResource("PictureSize") + 8;
             Refresh();
         };
@@ -91,7 +91,6 @@ public partial class ResidentPage : UserControl
         Note.Text = row?.Kind is { Unique: true } ? Tr.Text("resident.unique") : "";
         Note.Visibility = Note.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
-    private void OnSearch(object sender, TextChangedEventArgs e) => (typing ??= new(() => { if (DataContext is MainViewModel) Filter(); })).Restart(sender);
     private void OnSelect(object sender, SelectionChangedEventArgs e) => Select();
     // The kinds the game takes in as items (a unique one once); the internal name tells apart kinds that share a name.
     private ItemSearchWindow Picker(bool allowOverLimit) => new(SaveDocument.CompanionChoices(Group, Model.Companions ?? [], allowOverLimit).Select(k =>

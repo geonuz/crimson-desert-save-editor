@@ -8,11 +8,11 @@ public partial class MapFragmentsPage : UserControl
 {
     private MainViewModel Model => (MainViewModel)DataContext;
     private MapRow[] all = [];
-    private TypingDelay? typing;
     private bool filling;
     public MapFragmentsPage()
     {
         InitializeComponent();
+        TypingDelay.BindFilter(this, Search, Filter);
         Ui.Follow(this, nameof(MainViewModel.Map), Refresh);
     }
 
@@ -48,7 +48,6 @@ public partial class MapFragmentsPage : UserControl
         ActivateSelected.IsEnabled = rows.Any(r => !r.Done);
     }
     private void OnFilterChanged(object sender, SelectionChangedEventArgs e) { if (DataContext is MainViewModel && IsInitialized) Filter(); }
-    private void OnSearchChanged(object sender, TextChangedEventArgs e) => (typing ??= new(() => { if (DataContext is MainViewModel) Filter(); })).Restart(sender);
     private void OnSelectionChanged(object sender, SelectionChangedEventArgs e) { if (!filling) Select(); }
     private async void OnActivateSelected(object sender, RoutedEventArgs e) => await Model.ActivateMapEntriesAsync(Selected.Where(r => !r.Done).Select(r => r.Entry).ToArray());
     // Every fragment not active yet, whatever the filters show.

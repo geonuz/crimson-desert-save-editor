@@ -7,7 +7,7 @@
   <local:PageHeader HelpTopic="Challenges" LoadedState="{Binding Challenges, Converter={x:Static local:PresentConverter.Shared}}"><local:PageHeader.LoadButton><Button x:Name="LoadData" Content="{local:Tr ui.load_data}" Command="{Binding LoadChallengesCommand}"/></local:PageHeader.LoadButton>
    <CheckBox x:Name="Incomplete" Content="{local:Tr challenge.incomplete}" VerticalAlignment="Center" Margin="0,0,12,0" Checked="OnFilter" Unchecked="OnFilter"/>
    <Label Content="{local:Tr 'Search:'}" Target="{Binding ElementName=Search}" Margin="0,0,12,0"/>
-   <TextBox x:Name="Search" Tag="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}" TextChanged="OnSearch" ToolTip="{local:Tr challenge.search}" AutomationProperties.Name="{local:Tr challenge.search}"/>
+   <TextBox x:Name="Search" Tag="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}" ToolTip="{local:Tr challenge.search}" AutomationProperties.Name="{local:Tr challenge.search}"/>
   </local:PageHeader>
   <DockPanel Grid.Row="1" Style="{StaticResource CountRow}"><TextBlock x:Name="Count" Text="{local:Tr challenge.load_prompt}" Style="{StaticResource CountText}"/></DockPanel>
   <!-- Like the map's places tab: each side has its title above and its action below, in shared rows. -->

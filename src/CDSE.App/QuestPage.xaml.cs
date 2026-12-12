@@ -45,6 +45,7 @@ public partial class QuestPage : UserControl
     public QuestPage()
     {
         InitializeComponent();
+        TypingDelay.Bind(Search, Populate);
         Loaded += (_, _) => Header.HelpTopic = Main ? "quest.main_title" : "quest.faction_title";
         Ui.Follow(this, nameof(MainViewModel.QuestJournal), Populate);
         Ui.Follow(this, nameof(MainViewModel.QuestRecoveryUnlocked), UpdateActions, Populate);
@@ -258,8 +259,6 @@ public partial class QuestPage : UserControl
     private void OnSelected(object sender, RoutedPropertyChangedEventArgs<object> e) { if (!updating) { selected = e.NewValue as QuestNode; ShowDetails(); } }
     private void OnRowsSelected(object sender, SelectionChangedEventArgs e) => UpdateActions();
     private void OnFilter(object sender, RoutedEventArgs e) => Populate();
-    private TypingDelay? typing;
-    private void OnSearch(object sender, TextChangedEventArgs e) => (typing ??= new(() => OnFilter(this, e))).Restart(sender);
 
     private static string List(IEnumerable<string> items)
     {

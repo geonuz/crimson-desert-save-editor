@@ -28,7 +28,7 @@ public partial class ItemSearchWindow : Window
     {
         this.choices = choices;
         InitializeComponent();
-        PictureColumn.Visibility = Appearance.Applied.ShowIcons ? Visibility.Visible : Visibility.Collapsed;
+        Appearance.BindIconColumn(PictureColumn);
         Filter();
     }
 

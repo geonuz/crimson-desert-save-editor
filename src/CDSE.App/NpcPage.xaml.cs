@@ -44,8 +44,9 @@ public partial class NpcPage : UserControl
     public NpcPage()
     {
         InitializeComponent();
+        TypingDelay.BindFilter(this, Search, Filter);
         // Character pictures follow the same icon setting as item tables.
-        IsVisibleChanged += (_, _) => { if (IsVisible) Rows.Columns[0].Visibility = Appearance.Applied.ShowIcons ? Visibility.Visible : Visibility.Collapsed; };
+        Appearance.BindIconColumn(Rows.Columns[0]);
         Ui.Follow(this, nameof(MainViewModel.Friendship), Refresh);
     }
     private void Refresh()
@@ -96,7 +97,5 @@ public partial class NpcPage : UserControl
     }
     private void OnSelect(object sender, SelectionChangedEventArgs e) => Select();
     private void OnValue(object sender, SelectionChangedEventArgs e) => UpdateApply();
-    private TypingDelay? typing;
-    private void OnSearch(object sender, TextChangedEventArgs e) => (typing ??= new(() => { if (DataContext is MainViewModel) Filter(); })).Restart(sender);
     private async void OnApply(object sender, RoutedEventArgs e) { if (Rows.SelectedItem is NpcRow { Record.Editable: true } row && Value.SelectedItem is int value) await Model.SetFriendshipAsync(row.Key, row.Record.Value!.Value, value); }
 }

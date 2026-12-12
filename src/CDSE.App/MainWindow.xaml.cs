@@ -20,6 +20,7 @@ public partial class MainWindow : Window
     public MainWindow(MainViewModel model)
     {
         InitializeComponent();
+        Appearance.BindIconColumn(InventoryGrid.Columns[0]);
         DataContext = model;
         AddUpdateControls(model);
         AppVersion.Text = $"v{typeof(MainWindow).Assembly.GetName().Version!.ToString(3)}";
@@ -292,7 +293,6 @@ public partial class MainWindow : Window
             UpdateColumns(model);
         }
         SetNavigationCollapsed(navigationCollapsed);
-        ApplyShowIcons();
         var settings = SettingsStore.Current;
         LimitsBadge.Visibility = settings.AnyLimitUnlocked ? Visibility.Visible : Visibility.Collapsed;
         string[] unlocked = new (bool On, string Key)[]
@@ -303,13 +303,6 @@ public partial class MainWindow : Window
         }.Where(f => f.On).Select(f => Tr.Text(f.Key)).ToArray();
         LimitsBadge.ToolTip = Tr.Format("settings.limits_unlocked_tip", ("features", string.Join(", ", unlocked)));
         ((MainViewModel)DataContext).RefreshAppearance(true);
-    }
-    private void ApplyShowIcons()
-    {
-        var visibility = Appearance.Applied.ShowIcons ? Visibility.Visible : Visibility.Collapsed;
-        InventoryGrid.Columns[0].Visibility = DatabaseArea.Rows.Columns[0].Visibility = CompanionArea.Rows.Columns[0].Visibility = PetArea.Rows.Columns[0].Visibility =
-            DyeArea.PictureColumn.Visibility = FishingArea.PictureColumn.Visibility = FurnitureArea.PictureColumn.Visibility =
-            PondArea.PictureColumn.Visibility = InsectArea.PictureColumn.Visibility = NpcArea.Rows.Columns[0].Visibility = visibility;
     }
     private void OnViewMenuOpened(object sender, RoutedEventArgs e)
     {

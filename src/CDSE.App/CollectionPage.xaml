@@ -10,7 +10,7 @@
     <ComboBoxItem Content="{local:Tr 'All'}"/><ComboBoxItem Content="{local:Tr collection.state.collected}"/><ComboBoxItem Content="{local:Tr collection.state.missing}"/><ComboBoxItem Content="{local:Tr collection.state.elsewhere}"/>
    </ComboBox>
    <Label Content="{local:Tr 'Search:'}" Target="{Binding ElementName=Search}" Margin="0,0,12,0"/>
-   <TextBox x:Name="Search" Tag="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}" TextChanged="OnSearchChanged" ToolTip="{local:Tr collection.search}" AutomationProperties.Name="{local:Tr collection.search}"/>
+   <TextBox x:Name="Search" Tag="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}" ToolTip="{local:Tr collection.search}" AutomationProperties.Name="{local:Tr collection.search}"/>
   </local:PageHeader>
   <DockPanel Grid.Row="1" Style="{StaticResource CountRow}">
    <CheckBox x:Name="Learn" DockPanel.Dock="Right" Content="{local:Tr collection.learn}" IsChecked="True" Click="OnLearnChanged" VerticalAlignment="Center" Margin="12,0,0,0"/>

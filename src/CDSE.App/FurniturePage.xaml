@@ -14,7 +14,7 @@
    <TextBlock Text="{local:Tr furniture.stat}" Style="{StaticResource FilterLabel}"/>
    <ComboBox x:Name="StatFilter" Style="{StaticResource FilterBox}" SelectionChanged="OnFilterChanged" AutomationProperties.Name="{local:Tr furniture.stat}"/>
    <Label Content="{local:Tr 'Search:'}" Target="{Binding ElementName=Search}" Margin="0,0,12,0"/>
-   <TextBox x:Name="Search" Tag="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}" TextChanged="OnSearchChanged" ToolTip="{local:Tr furniture.search}" AutomationProperties.Name="{local:Tr furniture.search}"/>
+   <TextBox x:Name="Search" Tag="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}" ToolTip="{local:Tr furniture.search}" AutomationProperties.Name="{local:Tr furniture.search}"/>
   </local:PageHeader>
   <DockPanel Grid.Row="1" Style="{StaticResource CountRow}">
    <Button Style="{StaticResource BulkButton}" x:Name="RegisterChecked" DockPanel.Dock="Right" Click="OnRegisterChecked" IsEnabled="False"/>

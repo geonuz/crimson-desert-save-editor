@@ -9,7 +9,7 @@
     <ComboBoxItem Content="{local:Tr 'All'}"/><ComboBoxItem Content="{local:Tr 'map.state_active'}"/><ComboBoxItem Content="{local:Tr 'map.state_inactive'}"/>
    </ComboBox>
    <Label Content="{local:Tr 'Search:'}" Target="{Binding ElementName=Search}" Margin="0,0,12,0"/>
-   <TextBox x:Name="Search" Tag="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}" TextChanged="OnSearchChanged" ToolTip="{local:Tr map.search_fragments}" AutomationProperties.Name="{local:Tr map.search_fragments}"/>
+   <TextBox x:Name="Search" Tag="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}" ToolTip="{local:Tr map.search_fragments}" AutomationProperties.Name="{local:Tr map.search_fragments}"/>
   </local:PageHeader>
   <DockPanel Grid.Row="1" Style="{StaticResource CountRow}">
    <Button Style="{StaticResource BulkButton}" x:Name="ActivateAll" DockPanel.Dock="Right" Content="{local:Tr map.activate_all}" Click="OnActivateAll" IsEnabled="False"/>

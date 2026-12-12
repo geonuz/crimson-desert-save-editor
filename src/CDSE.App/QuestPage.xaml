@@ -10,7 +10,7 @@
     <ComboBoxItem Content="{local:Tr map.all}"/><ComboBoxItem Content="{local:Tr quest.status_in_progress}"/><ComboBoxItem Content="{local:Tr Completed}"/><ComboBoxItem Content="{local:Tr quest.status_not_started}"/>
    </ComboBox>
    <Label Content="{local:Tr 'Search:'}" Target="{Binding ElementName=Search}" Margin="0,0,12,0"/>
-   <TextBox x:Name="Search" Tag="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}" TextChanged="OnSearch" ToolTip="{local:Tr quest.search}" AutomationProperties.Name="{local:Tr quest.search}"/>
+   <TextBox x:Name="Search" Tag="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}" ToolTip="{local:Tr quest.search}" AutomationProperties.Name="{local:Tr quest.search}"/>
   </local:PageHeader>
   <DockPanel Grid.Row="1" Style="{StaticResource CountRow}"><TextBlock x:Name="Count" Text="{local:Tr quest.load_prompt}" Style="{StaticResource CountText}"/></DockPanel>
   <!-- Like the challenges tab: quests on the left, the selected quest's checkpoints and their recovery on the right. -->

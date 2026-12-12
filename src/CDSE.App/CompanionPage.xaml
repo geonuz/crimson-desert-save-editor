@@ -18,7 +18,7 @@
   <local:PageHeader Grid.Row="1" x:Name="Header" HelpTopic="companion.title" LoadedState="{Binding Companions, Converter={x:Static local:PresentConverter.Shared}}"><local:PageHeader.LoadButton><Button x:Name="LoadData" Content="{local:Tr ui.load_data}" Command="{Binding LoadCompanionsCommand}"/></local:PageHeader.LoadButton>
    <!-- Search as on the trust tab; mercenaries only, since Move Up and Move Down on the pet tabs work on the whole order. -->
    <Label x:Name="SearchLabel" Content="{local:Tr 'Search:'}" Target="{Binding ElementName=Search}" Margin="0,0,12,0"/>
-   <TextBox Tag="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}" x:Name="Search" TextChanged="OnSearch" ToolTip="{local:Tr companion.search}" AutomationProperties.Name="{local:Tr companion.search}"/>
+   <TextBox Tag="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}" x:Name="Search" ToolTip="{local:Tr companion.search}" AutomationProperties.Name="{local:Tr companion.search}"/>
   </local:PageHeader>
   <!-- Whole-list actions sit with the count, not with the selected row; the rare one is in the menu. -->
   <DockPanel Grid.Row="2" Style="{StaticResource CountRow}">

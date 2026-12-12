@@ -65,8 +65,10 @@ public partial class CompanionPage : UserControl
     public CompanionPage()
     {
         InitializeComponent();
+        TypingDelay.Bind(Search, () => { if (DataContext is MainViewModel && !updating) Filter(); });
         // Character pictures follow the same icon setting as item tables.
-        IsVisibleChanged += (_, _) => { if (IsVisible) { Rows.Columns[0].Visibility = Appearance.Applied.ShowIcons ? Visibility.Visible : Visibility.Collapsed; SelectPet(); } };
+        Appearance.BindIconColumn(Rows.Columns[0]);
+        IsVisibleChanged += (_, _) => { if (IsVisible) SelectPet(); };
         Ui.Follow(this, nameof(MainViewModel.Companions), Refresh);
         // What can be worn and removed depends on the inventory.
         Ui.Follow(this, nameof(MainViewModel.ItemsView), SelectPet);
@@ -241,8 +243,6 @@ public partial class CompanionPage : UserControl
             await Model.EditWorkersAsync(0, row.Record);
     }
     private void OnGroup(object sender, SelectionChangedEventArgs e) { if (e.OriginalSource == sender && !updating && DataContext is MainViewModel) Filter(); }
-    private TypingDelay? typing;
-    private void OnSearch(object sender, TextChangedEventArgs e) => (typing ??= new(() => { if (DataContext is MainViewModel && !updating) Filter(); })).Restart(sender);
     private async void OnMove(object sender, RoutedEventArgs e)
     {
         int index = Rows.SelectedIndex, other = index + (sender == MoveUp ? -1 : 1);
