@@ -222,4 +222,12 @@ gems.SetAction(result =>
     Console.WriteLine($"{catalog.Count} Abyss Gears, {catalog.Count(g => g!["amount"] is not null)} with an amount, {catalog.Count(g => g!["level"] is not null)} with a level");
 });
 root.Subcommands.Add(gems);
-return root.Parse(args).Invoke();
+try
+{
+    return root.Parse(args).Invoke(new InvocationConfiguration { EnableDefaultExceptionHandler = false });
+}
+catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException or JsonException or ArgumentException or FormatException)
+{
+    Console.Error.WriteLine($"CDSE.Tools: {error.Message}");
+    return 1;
+}
