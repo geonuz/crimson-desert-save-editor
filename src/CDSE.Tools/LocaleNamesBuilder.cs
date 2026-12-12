@@ -17,7 +17,7 @@ internal static class LocaleNamesBuilder
     {
         ["items"] = ["item"], ["item_descriptions"] = ["item"], ["item_groups"] = ["itemgroup", "localstringinfo"],
         ["characters"] = ["character", "npcname"], ["npc_titles"] = ["character", "npc"], ["npc_services"] = ["character", "npc"], ["npc_areas"] = ["character", "npc", "region"],
-        ["knowledge"] = ["knowledge"], ["knowledge_descriptions"] = ["knowledge"], ["knowledge_groups"] = ["knowledge"], ["skill_descriptions"] = ["knowledge"],
+        ["knowledge"] = ["knowledge"], ["knowledge_descriptions"] = ["knowledge"], ["knowledge_groups"] = ["knowledge"],
         ["quests"] = ["quest"], ["missions"] = ["quest"], ["quest_groups"] = ["quest"], ["stores"] = ["npc", "character"],
     };
 
@@ -70,6 +70,7 @@ internal static class LocaleNamesBuilder
         {
             if (node is not JsonObject entries) continue;
             if (section.StartsWith('_')) { pack[section] = node.DeepClone(); continue; }
+            if (section == "skill_descriptions") continue;
             var other = russian[section] as JsonObject; string[] tables = Tables.GetValueOrDefault(section, []);
             var result = new JsonObject(); int found = 0;
             foreach (var (key, value) in entries)
@@ -85,6 +86,12 @@ internal static class LocaleNamesBuilder
                 if (text is { Length: > 0 }) { result[key] = text; found++; }
             }
             pack[section] = result; coverage[section] = (entries.Count, found);
+        }
+        if (japanese["skill_descriptions"] is JsonObject skills)
+        {
+            var descriptions = SkillCatalogBuilder.LocalizeDescriptions(new ClientSource(game), skills, code, texts, pack["knowledge"]!.AsObject());
+            pack["skill_descriptions"] = descriptions;
+            coverage["skill_descriptions"] = (skills.Count, descriptions.Count);
         }
         return (pack, coverage);
     }

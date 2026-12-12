@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
@@ -104,7 +105,7 @@ public static partial class SkillCatalogBuilder
     private static string Reference(ClientReader r)
     {
         byte category = r.U8(); uint member = r.U32(), owner = r.U32(); string value = r.Text();
-        if (!(category == 9 && value == (((ulong)owner << 32) | member).ToString()) && (category, member, owner, value) != (0, 0u, 0u, ""))
+        if (!(category == 9 && value == (((ulong)owner << 32) | member).ToString(CultureInfo.InvariantCulture)) && (category, member, owner, value) != (0, 0u, 0u, ""))
             throw new InvalidDataException("Unsupported skill string reference.");
         return value;
     }
@@ -189,6 +190,38 @@ public static partial class SkillCatalogBuilder
         return skills;
     }
 
+    private static string FormatDescription(string text, string language, IReadOnlyDictionary<string, string> bindings,
+        Func<string, string?> knowledgeName)
+    {
+        text = KnowledgeLink().Replace(text, m =>
+        {
+            string[] link = m.Groups[1].Value.Split('#', 2);
+            return knowledgeName(link[0]) ?? link[^1];
+        });
+        return Markup().Replace(Break().Replace(KeyLabels(text, bindings, language), "\n"), "").Trim();
+    }
+
+    // The shipped descriptions contain rendered key prompts and links, so matching them against raw text loses entries.
+    internal static JsonObject LocalizeDescriptions(ClientSource source, JsonObject entries, string language,
+        IReadOnlyDictionary<string, string> texts, JsonObject knowledge)
+    {
+        var records = KnowledgeCatalogBuilder.Records(source, KnowledgeCatalogBuilder.Groups(source).Keys.ToHashSet());
+        var bindings = KeyBindings(System.Text.Encoding.UTF8.GetString(source.Ui("ui/inputmap.xml")));
+        var names = new Dictionary<string, string>();
+        foreach (var k in records.Values)
+            if (knowledge[k.Key.ToString(CultureInfo.InvariantCulture)] is JsonNode name) names[k.Internal] = name.GetValue<string>();
+        var result = new JsonObject();
+        foreach (var (id, _) in entries)
+        {
+            if (!records.TryGetValue(uint.Parse(id, CultureInfo.InvariantCulture), out var record)) continue;
+            string key = Definition(record)["description"]!.GetValue<string>();
+            if (texts.TryGetValue("knowledge/" + key, out var raw) &&
+                FormatDescription(raw, language, bindings, name => names.GetValueOrDefault(name)) is { Length: > 0 } text)
+                result[id] = text;
+        }
+        return result;
+    }
+
     // data/skills.json (en/ko names, and descriptions of skills learned by watching) and skill_descriptions for the other languages.
     public static Dictionary<string, JsonNode> Build(ClientSource source, Func<string, JsonNode> load)
     {
@@ -211,22 +244,16 @@ public static partial class SkillCatalogBuilder
             names[k.Key] = [english, ko.GetValueOrDefault(label, english)];
             internalNames[k.Internal] = k.Key;
         }
-        string Clean(string text, string language)
+        string Clean(string text, string language) => FormatDescription(text, language, bindings, name =>
         {
-            // Links may carry their own label after '#' (Knowledge_Evade_Shot#Evasive Shot).
-            text = KnowledgeLink().Replace(text, m =>
+            if (!internalNames.TryGetValue(name, out uint key)) return null;
+            return language switch
             {
-                string[] link = m.Groups[1].Value.Split('#', 2);
-                if (!internalNames.TryGetValue(link[0], out uint key)) return link[^1];
-                return language switch
-                {
-                    "en" => names[key][0],
-                    "ko" => names[key][1],
-                    _ => translations[language].Pack["knowledge"]?[key.ToString()]?.GetValue<string>() ?? names[key][0]
-                };
-            });
-            return Markup().Replace(Break().Replace(KeyLabels(text, bindings, language), "\n"), "").Trim();
-        }
+                "en" => names[key][0],
+                "ko" => names[key][1],
+                _ => translations[language].Pack["knowledge"]?[key.ToString(CultureInfo.InvariantCulture)]?.GetValue<string>() ?? names[key][0]
+            };
+        });
         var definitions = records.Values.Where(k => skillIds.Contains(k.Skill)).ToDictionary(k => k.Key, k => Definition(k));
         var skillKeys = definitions.Values.ToDictionary(d => d["skill"]!.GetValue<uint>(), d => d["key"]!.GetValue<uint>());
         if (!skillIds.Except(skillKeys.Keys).Order().SequenceEqual([1026u])) throw new InvalidDataException("Unresolved or ambiguous skill knowledge.");
@@ -255,13 +282,13 @@ public static partial class SkillCatalogBuilder
             definition["description"] = new JsonArray(Clean(en.GetValueOrDefault(description, ""), "en"), Clean(ko.GetValueOrDefault(description, ""), "ko"));
             foreach (var (code, translation) in translations)
                 if (Clean(translation.Texts.GetValueOrDefault(description, ""), code) is { Length: > 0 } text)
-                    translation.Descriptions[key.ToString()] = text;
+                    translation.Descriptions[key.ToString(CultureInfo.InvariantCulture)] = text;
         }
         var catalog = new JsonObject
         {
             ["version"] = 2,
-            ["skills"] = new JsonObject(definitions.Select(d => KeyValuePair.Create<string, JsonNode?>(d.Key.ToString(), d.Value))),
-            ["names"] = new JsonObject(names.Select(n => KeyValuePair.Create<string, JsonNode?>(n.Key.ToString(), new JsonArray(n.Value[0], n.Value[1])))),
+            ["skills"] = new JsonObject(definitions.Select(d => KeyValuePair.Create<string, JsonNode?>(d.Key.ToString(CultureInfo.InvariantCulture), d.Value))),
+            ["names"] = new JsonObject(names.Select(n => KeyValuePair.Create<string, JsonNode?>(n.Key.ToString(CultureInfo.InvariantCulture), new JsonArray(n.Value[0], n.Value[1])))),
             ["sourceSha256"] = source.Digests()
         };
         var outputs = new Dictionary<string, JsonNode> { ["data/skills.json"] = catalog };
