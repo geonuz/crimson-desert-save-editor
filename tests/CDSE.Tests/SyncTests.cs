@@ -2,6 +2,7 @@ using System.IO;
 using System.Text;
 using System.Text.Json.Nodes;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using CDSE.App;
 using CDSE.Core.Catalogs;
 using CDSE.Core.Saves;
 using CDSE.Tools;
@@ -11,6 +12,16 @@ namespace CDSE.Tests;
 [TestClass]
 public sealed class SyncTests
 {
+    // CDSE_GAME names the game folder; without it the tests use the folder the editor finds on its own (the Steam libraries),
+    // and a machine without the game reports Inconclusive.
+    internal static string InstalledGame()
+    {
+        string? named = Environment.GetEnvironmentVariable("CDSE_GAME");
+        string game = string.IsNullOrWhiteSpace(named) ? SaveLocations.GameFolder(new EditorSettings { AutoGameFolder = true }) : named.Trim();
+        return game.Length > 0 && SaveLocations.ValidGame(game) ? game
+            : throw new AssertInconclusiveException("The game was not found; set CDSE_GAME to its folder.");
+    }
+
     [TestMethod]
     [TestCategory("Unit")]
     public void ClientTablesRejectTruncationAndDuplicateLocalizedKeys()
@@ -112,43 +123,49 @@ public sealed class SyncTests
         Assert.IsTrue(File.Exists(Path.Combine(destination, "data/item_names.json")), "Only pictures are cleaned up.");
     }
 
+    // ItemRules is process-wide, and loading the test's cache into it must not reach tests running beside this one.
     [TestMethod]
     [TestCategory("Game")]
+    [DoNotParallelize]
     public void InstalledGameSyncMatchesShippedMetadataAndReusesValidatedCache()
     {
-        string game = Environment.GetEnvironmentVariable("CDSE_GAME") ?? throw new AssertInconclusiveException("Set game.");
+        string game = InstalledGame();
         using var temp = new TempFolder();
-        string destination = temp.Named("cache");
-        string resources = Path.Combine(AppContext.BaseDirectory, "resources");
-        Assert.IsFalse(GameDataSync.IsCurrent(game, resources, destination));
-        var result = GameDataSync.Run(game, resources, destination);
-        Assert.IsFalse(result.Reused); Assert.IsTrue(result.Items > 0 && result.Images > 0);
-        Assert.IsTrue(Directory.GetFiles(Path.Combine(destination, "images", "characters"), "*.webp").Length > 600);
-        Assert.IsTrue(GameDataSync.IsCurrent(game, resources, destination));
-        JsonNode Load(string folder, string name) => JsonNode.Parse(File.ReadAllBytes(Path.Combine(folder, name)))!;
-        string repository = TestFiles.Resources;
-        foreach (string name in new[] { "data/item_names.json", "data/max_enchant_map.json" }.Concat(ClientMetadata.Languages.Keys.Where(c => c != "en").Select(c => $"locale/names_{c}.json")))
-            Assert.IsTrue(JsonNode.DeepEquals(Load(repository, name), Load(destination, name)), name);
-        foreach (string part in new[] { "items", "stats" })
-            Assert.IsTrue(JsonNode.DeepEquals(Load(repository, "data/item_details.json")[part], Load(destination, "data/item_details.json")[part]), part);
-        ItemRules.LoadCache(destination);
-        var warm = GameDataSync.Run(game, resources, destination);
-        Assert.IsTrue(warm.Reused); Assert.AreEqual(0, warm.Decoded); Assert.AreEqual(0, warm.Written);
-        byte[] manifest = File.ReadAllBytes(Path.Combine(destination, "manifest.json"));
-        Assert.Throws<OperationCanceledException>(() => GameDataSync.Run(game, resources, destination, cancel: new CancellationToken(true)));
-        CollectionAssert.AreEqual(manifest, File.ReadAllBytes(Path.Combine(destination, "manifest.json")));
-        string metadata = Path.Combine(destination, "data/max_enchant_map.json");
-        byte[] valid = File.ReadAllBytes(metadata); File.WriteAllText(metadata, "{}");
-        var repair = GameDataSync.Run(game, resources, destination);
-        Assert.IsFalse(repair.Reused); CollectionAssert.AreEqual(valid, File.ReadAllBytes(metadata));
-        Assert.AreEqual(0, repair.Decoded, "Metadata repair must preserve valid images.");
+        try
+        {
+            string destination = temp.Named("cache");
+            string resources = Path.Combine(AppContext.BaseDirectory, "resources");
+            Assert.IsFalse(GameDataSync.IsCurrent(game, resources, destination));
+            var result = GameDataSync.Run(game, resources, destination);
+            Assert.IsFalse(result.Reused); Assert.IsTrue(result.Items > 0 && result.Images > 0);
+            Assert.IsTrue(Directory.GetFiles(Path.Combine(destination, "images", "characters"), "*.webp").Length > 600);
+            Assert.IsTrue(GameDataSync.IsCurrent(game, resources, destination));
+            JsonNode Load(string folder, string name) => JsonNode.Parse(File.ReadAllBytes(Path.Combine(folder, name)))!;
+            string repository = TestFiles.Resources;
+            foreach (string name in new[] { "data/item_names.json", "data/max_enchant_map.json" }.Concat(ClientMetadata.Languages.Keys.Where(c => c != "en").Select(c => $"locale/names_{c}.json")))
+                Assert.IsTrue(JsonNode.DeepEquals(Load(repository, name), Load(destination, name)), name);
+            foreach (string part in new[] { "items", "stats" })
+                Assert.IsTrue(JsonNode.DeepEquals(Load(repository, "data/item_details.json")[part], Load(destination, "data/item_details.json")[part]), part);
+            ItemRules.LoadCache(destination);
+            var warm = GameDataSync.Run(game, resources, destination);
+            Assert.IsTrue(warm.Reused); Assert.AreEqual(0, warm.Decoded); Assert.AreEqual(0, warm.Written);
+            byte[] manifest = File.ReadAllBytes(Path.Combine(destination, "manifest.json"));
+            Assert.Throws<OperationCanceledException>(() => GameDataSync.Run(game, resources, destination, cancel: new CancellationToken(true)));
+            CollectionAssert.AreEqual(manifest, File.ReadAllBytes(Path.Combine(destination, "manifest.json")));
+            string metadata = Path.Combine(destination, "data/max_enchant_map.json");
+            byte[] valid = File.ReadAllBytes(metadata); File.WriteAllText(metadata, "{}");
+            var repair = GameDataSync.Run(game, resources, destination);
+            Assert.IsFalse(repair.Reused); CollectionAssert.AreEqual(valid, File.ReadAllBytes(metadata));
+            Assert.AreEqual(0, repair.Decoded, "Metadata repair must preserve valid images.");
+        }
+        finally { ItemRules.Reset(); }
     }
 
     [TestMethod]
     [TestCategory("Game")]
     public void HouseRotationKnowsEveryPartOfTheInstalledGame()
     {
-        string game = Environment.GetEnvironmentVariable("CDSE_GAME") ?? throw new AssertInconclusiveException("Set game.");
+        string game = InstalledGame();
         var parts = ClientTables.Records16(new CDSE.Core.Archives.GameFiles(game).Tables("housingobjectinfo")).ToDictionary(p => (int)p.Key, p =>
         {
             byte[] fields = p.Value.Reader.Take(27).ToArray();
@@ -164,7 +181,7 @@ public sealed class SyncTests
     [TestCategory("Game")]
     public void ShippedCatalogsAreWhatTheBuildersReadFromTheInstalledGame()
     {
-        string game = Environment.GetEnvironmentVariable("CDSE_GAME") ?? throw new AssertInconclusiveException("Set game.");
+        string game = InstalledGame();
         JsonNode Load(string name) => JsonNode.Parse(File.ReadAllBytes(Path.Combine(TestFiles.Resources, name)))!;
         var files = new CDSE.Core.Archives.GameFiles(game);
         var outputs = KnowledgeCatalogBuilder.Build(new ClientSource(files), Load)

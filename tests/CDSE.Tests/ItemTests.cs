@@ -68,20 +68,26 @@ public sealed class ItemTests
     }
 
     // Direct pixel decoding produces a frozen BitmapSource, and trimming a fully transparent image never throws.
+    // The icon cache is process-wide and not thread-safe, so this test runs alone and leaves no temporary icon in it.
     [TestMethod]
     [TestCategory("Unit")]
+    [DoNotParallelize]
     public void ItemImagesDecodesPixelsAndHandlesEmptyTrim()
     {
         using var temp = new TempFolder();
-        string icon = temp.Named("icon.png"), blank = temp.Named("blank.png");
-        using (var img = new ImageMagick.MagickImage(ImageMagick.MagickColors.Crimson, 8, 8)) img.Write(icon);
-        using (var empty = new ImageMagick.MagickImage(ImageMagick.MagickColors.Transparent, 8, 8)) empty.Write(blank);
-        var loaded = ItemImages.GetFile(icon, 4);
-        Assert.IsNotNull(loaded);
-        Assert.IsTrue(loaded.IsFrozen);
-        Assert.AreEqual((4, 4), (loaded.PixelWidth, loaded.PixelHeight));
-        Assert.AreSame(loaded, ItemImages.GetFile(icon, 4), "A cached icon comes back without decoding again.");
-        _ = ItemImages.GetFile(blank, 4, trim: true);
+        try
+        {
+            string icon = temp.Named("icon.png"), blank = temp.Named("blank.png");
+            using (var img = new ImageMagick.MagickImage(ImageMagick.MagickColors.Crimson, 8, 8)) img.Write(icon);
+            using (var empty = new ImageMagick.MagickImage(ImageMagick.MagickColors.Transparent, 8, 8)) empty.Write(blank);
+            var loaded = ItemImages.GetFile(icon, 4);
+            Assert.IsNotNull(loaded);
+            Assert.IsTrue(loaded.IsFrozen);
+            Assert.AreEqual((4, 4), (loaded.PixelWidth, loaded.PixelHeight));
+            Assert.AreSame(loaded, ItemImages.GetFile(icon, 4), "A cached icon comes back without decoding again.");
+            _ = ItemImages.GetFile(blank, 4, trim: true);
+        }
+        finally { CatalogFiles.Reload(); } // Clears the icon cache with the catalogs it belongs to.
     }
 
     internal static InventoryItem Sold(ulong quantity = 1, ushort? enchant = null, ushort endurance = ushort.MaxValue, int gems = 0, int unlocked = 0,

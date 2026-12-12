@@ -8,14 +8,7 @@ namespace CDSE.Tests;
 [TestClass]
 public sealed class SaveContainerTests
 {
-    private static byte[] Header(ushort version = 2)
-    {
-        byte[] header = new byte[128];
-        "SAVE"u8.CopyTo(header);
-        BinaryPrimitives.WriteUInt16LittleEndian(header.AsSpan(4), version);
-        BinaryPrimitives.WriteUInt16LittleEndian(header.AsSpan(6), 0x80);
-        return header;
-    }
+    private static byte[] Header(ushort version = 2) => SyntheticSave.Header(version);
 
     [TestMethod]
     [TestCategory("Unit")]
@@ -121,7 +114,7 @@ public sealed class SaveContainerTests
         CollectionAssert.AreEqual(grown, SaveContainer.Check(extended).Blob);
 
         // A save with a different schema is refused and leaves no output file behind.
-        var different = new ParcReaderTests.BlobWriter(0, ("Other", [("_v", "uint32", 0, 4)]));
+        var different = new BlobWriter(0, ("Other", [("_v", "uint32", 0, 4)]));
         byte[] otherBlob = different.Block([1], () => different.U32(1)).Finish();
         string refused = temp.Named("refused.save");
         Assert.ThrowsExactly<InvalidDataException>(() => SaveContainer.Write(source, otherBlob, refused));

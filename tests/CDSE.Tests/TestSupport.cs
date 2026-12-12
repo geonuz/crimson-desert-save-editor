@@ -13,6 +13,8 @@ using CDSE.Core.Saves;
 namespace CDSE.Tests;
 
 // Every run uses a throwaway settings file in Korean, so UI tests read Korean text and never touch the user's own settings.
+// The run starts from default settings, not the user's: an automatic game folder on a machine without the DLC would hide
+// DLC content (DlcContent.Hidden) and change what catalog tests see.
 [TestClass]
 public sealed class TestRun
 {
@@ -25,8 +27,9 @@ public sealed class TestRun
     {
         old = SettingsStore.Current; oldPath = SettingsStore.FilePath;
         SettingsStore.FilePath = Path.Combine(Path.GetTempPath(), "save-tests-" + Guid.NewGuid().ToString("N") + ".json");
-        SettingsStore.Save(old with { Language = "ko" });
+        SettingsStore.Save(new EditorSettings { Language = "ko", AutoGameFolder = false });
         Tr.SetLanguage("ko");
+        DlcContent.Hidden = false;
         // A dialog a test opens by mistake would wait for a click on the real screen, and its Save button would write to the test's save.
         EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.SizeChangedEvent, new SizeChangedEventHandler((sender, _) =>
         {
@@ -45,6 +48,7 @@ public sealed class TestRun
     public static void Cleanup()
     {
         string temporary = SettingsStore.FilePath;
+        DlcContent.Hidden = false;
         SettingsStore.Save(old); SettingsStore.FilePath = oldPath; File.Delete(temporary);
         Assert.AreEqual("", string.Join(", ", dialogs), "Tests opened these dialogs.");
     }

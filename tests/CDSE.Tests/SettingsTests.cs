@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CDSE.App;
 using CDSE.Core.Saves;
@@ -246,5 +247,75 @@ public sealed class SettingsTests
             SettingsStore.Save(old);
             Appearance.Apply(old);
         }
+    }
+
+    // General, Backups and Data show the settings they were given and hand back what was changed; nothing is saved by the window.
+    [STATestMethod]
+    [TestCategory("UI")]
+    [DoNotParallelize]
+    public void SettingsWindowGeneralBackupsAndDataPagesShowAndApplyTheirSettings()
+    {
+        TestUi.EnsureApp();
+        using var temp = new TempFolder();
+        string kept = temp.Named("kept.save"), missing = temp.Named("missing.save");
+        File.WriteAllBytes(kept, [1]);
+        var initial = new EditorSettings
+        {
+            Language = "ko", Startup = StartupAction.OpenSlots, SaveRoot = temp.Root, BackupBeforeSave = BackupMode.Always, BackupRetention = 7,
+            MirrorLocalBackups = true, RecentSaveFiles = [kept, missing], AutoGameFolder = false, GameInstallPath = "", AutoSyncGameData = false
+        };
+        EditorSettings? applied = null;
+        var stored = SettingsStore.Current;
+        var window = TestUi.Hidden(new SettingsWindow(page: "general", settings: initial, onApply: s => applied = s));
+        window.Show();
+        try
+        {
+            T[] Shown<T>() where T : FrameworkElement { window.UpdateLayout(); return TestUi.Find<T>(window).Where(e => e.IsVisible).ToArray(); }
+            Button Button(string key) => Shown<Button>().Single(b => Equals(b.Content, Tr.Text(key)));
+            CheckBox Check(string key) => Shown<CheckBox>().Single(c => Equals(c.Content, Tr.Text(key)));
+            void Click(ButtonBase control) => control.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            var apply = TestUi.Find<Button>(window).Single(b => Equals(b.Content, Tr.Text("settings.apply")));
+
+            Assert.AreEqual(0, window.Navigation.SelectedIndex);
+            var general = Shown<ComboBox>();
+            Assert.AreEqual(Tr.Languages.Single(l => l.Code == "ko").Name, general[0].Text);
+            Assert.AreEqual(Tr.Text("settings.startup_slots"), general[1].Text);
+            Assert.IsFalse(apply.IsEnabled, "Showing the settings changes nothing.");
+            general[1].SelectedIndex = 0;
+            Assert.IsTrue(apply.IsEnabled);
+
+            window.Navigation.SelectedIndex = 2;
+            Assert.IsFalse(Check("ui.auto_save_folder").IsChecked == true, "A chosen save folder turns automatic off.");
+            Assert.IsTrue(Shown<TextBox>().Any(t => t.Text == temp.Root));
+            Assert.IsTrue(Check("settings.mirror_local_backups").IsChecked == true);
+            var backups = Shown<ComboBox>();
+            Assert.AreEqual(Tr.Text("settings.backup_always"), backups[0].Text);
+            Assert.AreEqual(Tr.Format("settings.retention_count", ("count", 7)), backups[1].Text, "A retention outside the presets is kept.");
+            Assert.IsTrue(Shown<TextBlock>().Any(t => t.Text == Tr.Format("settings.recent_summary", ("total", 2), ("missing", 1))));
+            Click(Button("settings.clean_missing_recent"));
+            Assert.IsTrue(Shown<TextBlock>().Any(t => t.Text == Tr.Format("settings.recent_summary", ("total", 1), ("missing", 0))));
+            Assert.IsFalse(Button("settings.clean_missing_recent").IsEnabled);
+
+            window.Navigation.SelectedIndex = 4;
+            var auto = Check("ui.auto_game_folder");
+            Assert.IsFalse(auto.IsChecked == true);
+            var texts = Shown<TextBlock>().Select(t => t.Text).ToArray();
+            CollectionAssert.Contains(texts, Tr.Text("settings.sync_state_bundled"));
+            CollectionAssert.Contains(texts, Tr.Text("settings.dlc_unknown"), "Without a game folder the DLC is unknown.");
+            Assert.IsFalse(Button("settings.clear_cache").IsEnabled, "There is no synced data to clear.");
+            auto.IsChecked = true; Click(auto);
+            string found = SaveLocations.GameFolder(initial with { AutoGameFolder = true });
+            Assert.IsTrue(Shown<TextBox>().Any(t => t.Text == found), "Automatic shows the folder it finds.");
+            string dlc = found.Length == 0 ? "settings.dlc_unknown" : Directory.Exists(Path.Combine(found, "dlc", "dlc_01")) ? "settings.dlc_detected" : "settings.dlc_not_detected";
+            CollectionAssert.Contains(Shown<TextBlock>().Select(t => t.Text).ToArray(), Tr.Text(dlc));
+
+            Click(apply);
+            Assert.IsNotNull(applied);
+            Assert.AreEqual((StartupAction.Empty, BackupMode.Always, 7, true), (applied.Startup, applied.BackupBeforeSave, applied.BackupRetention, applied.MirrorLocalBackups));
+            Assert.AreEqual((temp.Root, true, ""), (applied.SaveRoot, applied.AutoGameFolder, applied.GameInstallPath));
+            CollectionAssert.AreEqual(new[] { kept }, applied.RecentSaveFiles);
+            Assert.AreSame(stored, SettingsStore.Current, "The window hands the settings back; the caller saves them.");
+        }
+        finally { window.Close(); }
     }
 }

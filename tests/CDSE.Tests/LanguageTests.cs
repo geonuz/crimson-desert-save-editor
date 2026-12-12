@@ -33,6 +33,7 @@ public sealed class LanguageTests
                     Regex.Matches(pack[key], @"\{\w+\}").Select(m => m.Value).Distinct().Order().ToArray(), $"{language}: {key}");
             }
         }
+        string previous = Tr.Language;
         try
         {
             var storage = new StorageFilter("tab.inventory");
@@ -55,7 +56,7 @@ public sealed class LanguageTests
                 }
             }
         }
-        finally { Tr.SetLanguage("ko"); }
+        finally { Tr.SetLanguage(previous); }
     }
 
     [TestMethod]

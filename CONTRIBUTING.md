@@ -48,13 +48,15 @@ These tests need no saves. Each carries a `TestCategory`:
 |---|---|---|
 | `Unit` | Parsers, formats, catalogs, settings, error codes | Nothing |
 | `UI` | Windows and dialogs that open without a save | Nothing |
-| `Game` | The shipped catalogs against the installed game | `CDSE_GAME`, the game folder |
+| `Game` | The shipped catalogs against the installed game | The installed game: found in the Steam libraries, or named by `CDSE_GAME` |
 
-Only tests that open a window are `UI`. `Game` tests report Inconclusive without the game. UI tests start the app with
+Only tests that open a window are `UI`. `Game` tests find the game the way the editor does (its Steam library folders),
+so `CDSE_GAME` is needed only for a copy elsewhere; without the game they report Inconclusive. UI tests start the app with
 `TestUi.EnsureApp`, which mirrors the resources in `App.xaml`, and never open a real dialog. A test that opens the main
 window does it with `using var ui = new UiSession(document)`, which takes the document's edits back and closes the window
 even when an assert fails. `TestRun` closes a dialog that opens and fails the run with its title; a Windows file dialog it
-cannot close, so the run stops at the 5-minute limit in `test.runsettings`. Use `TempFolder` for temporary files. The whole
+cannot close, so the run stops at the 5-minute limit in `test.runsettings`. Use `TempFolder` for temporary files and
+`SyntheticSave` for a small save that `SaveDocument` opens and edits without a real one. The whole
 suite should stay under 3 minutes.
 
 Edits are also tested on real saves. Saves are personal data, so those tests and the saves stay outside the repository.

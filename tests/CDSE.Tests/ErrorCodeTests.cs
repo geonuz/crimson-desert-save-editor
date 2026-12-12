@@ -8,8 +8,10 @@ namespace CDSE.Tests;
 [TestClass]
 public sealed class ErrorCodeTests
 {
+    // The messages come in the current language, which tests that run alone switch.
     [TestMethod]
     [TestCategory("Unit")]
+    [DoNotParallelize]
     public void ExceptionsMapToStableCodes()
     {
         Assert.AreEqual("CDSE-201", ErrorCodes.Classify(new FileNotFoundException("x")).Code);
@@ -26,6 +28,7 @@ public sealed class ErrorCodeTests
         Assert.AreEqual("CDSE-301", ErrorCodes.Classify(save).Code);
         StringAssert.Contains(ErrorCodes.Classify(save).Message, save.Message);
         // Tests run in Korean; an English Core message with a locale entry is shown translated.
+        Assert.AreEqual("ko", Tr.Language);
         StringAssert.Contains(ErrorCodes.Classify(new InvalidOperationException("This save has no free number for a new record.")).Message, "이 세이브에는 새 레코드에 쓸 빈 번호가 없습니다.");
     }
 

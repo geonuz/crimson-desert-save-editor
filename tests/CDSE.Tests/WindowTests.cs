@@ -56,23 +56,27 @@ public sealed class WindowTests
     {
         TestUi.EnsureApp();
         var window = TestUi.Hidden(new ItemSearchWindow(ItemTests.Sold(quantity: 2)));
-        window.Show(); window.UpdateLayout();
-        var results = (DataGrid)window.FindName("Results");
-        var search = (TextBox)window.FindName("SearchBox");
-        Assert.IsTrue(results.Items.Count is > 0 and <= 100);
-        Assert.IsTrue(results.Items.Cast<ItemSearchWindow.Choice>().All(c => ItemTests.Sold(quantity: 2).CanBecome(c.Key)));
-        results.SelectedItem = results.Items[0];
-        Assert.IsNotNull(window.SelectedKey);
-        search.Text = "unlikely_missing_item_12345";
-        Assert.AreEqual(0, results.Items.Count);
-        Assert.IsNull(window.SelectedKey);
-        Assert.IsFalse(((Button)window.FindName("Accept")).IsEnabled);
-        search.Text = "1004316"; // Lumen Sword holds one per stack.
-        Assert.AreEqual(0, results.Items.Count);
-        search.Text = "1002785";
-        Assert.IsTrue(results.Items.Cast<ItemSearchWindow.Choice>().Any(c => c.Key == 1002785));
-        TestUi.Capture(window, "search");
-        window.Close();
+        window.Show();
+        try
+        {
+            window.UpdateLayout();
+            var results = (DataGrid)window.FindName("Results");
+            var search = (TextBox)window.FindName("SearchBox");
+            Assert.IsTrue(results.Items.Count is > 0 and <= 100);
+            Assert.IsTrue(results.Items.Cast<ItemSearchWindow.Choice>().All(c => ItemTests.Sold(quantity: 2).CanBecome(c.Key)));
+            results.SelectedItem = results.Items[0];
+            Assert.IsNotNull(window.SelectedKey);
+            search.Text = "unlikely_missing_item_12345";
+            Assert.AreEqual(0, results.Items.Count);
+            Assert.IsNull(window.SelectedKey);
+            Assert.IsFalse(((Button)window.FindName("Accept")).IsEnabled);
+            search.Text = "1004316"; // Lumen Sword holds one per stack.
+            Assert.AreEqual(0, results.Items.Count);
+            search.Text = "1002785";
+            Assert.IsTrue(results.Items.Cast<ItemSearchWindow.Choice>().Any(c => c.Key == 1002785));
+            TestUi.Capture(window, "search");
+        }
+        finally { window.Close(); }
     }
 
     // Every table fits its headers to the language as they change; a closed window must still be freed, table and all.
@@ -160,18 +164,37 @@ public sealed class WindowTests
         finally { window.Close(); }
     }
 
-    [TestMethod]
-    [TestCategory("Unit")]
+    // A page left from the previous save would show next to the new one while its pages are read, and stay if reading fails.
+    // A page is what the model shows from a SaveDocument.Read method; each is empty when the view resets, before any is read.
+    [STATestMethod]
+    [TestCategory("UI")]
+    [DoNotParallelize]
     public void OpeningASaveClearsEveryPageItReads()
     {
-        // A page read on open but not cleared first would show the previous save's data if reading it fails.
-        string source = File.ReadAllText(Path.Combine(Path.GetDirectoryName(TestFiles.Resources)!, "src", "CDSE.App", "MainViewModel.cs"));
-        var cleared = System.Text.RegularExpressions.Regex.Match(source, @"if \(resetSelection\) \{ ((?:\w+ = null; )+)\}").Groups[1].Value
-            .Split("= null;", StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        var read = System.Text.RegularExpressions.Regex.Match(source, @"\(((?:\w+, )+\w+)\) =\s*\(pages\.").Groups[1].Value.Split(", ");
-        Assert.IsTrue(read.Length > 5, "The page list in ReadPagesAsync was not found.");
-        CollectionAssert.AreEquivalent(read, cleared);
+        TestUi.EnsureApp();
+        using var temp = new TempFolder();
+        var model = new MainViewModel();
+        var reads = typeof(SaveDocument).GetMethods().Where(m => !m.IsStatic && m.Name.StartsWith("Read", StringComparison.Ordinal)).Select(m => m.ReturnType).ToHashSet();
+        var pages = typeof(MainViewModel).GetProperties().Where(p => p.SetMethod is { IsPublic: true } && reads.Contains(p.PropertyType)).ToArray();
+        Assert.IsTrue(pages.Length > 10, string.Join(", ", pages.Select(p => p.Name)));
+        // What the previous save left, put where the model keeps it so no page reacts to it.
+        var stale = pages.ToDictionary(p => p, p => Stale(p.PropertyType));
+        foreach (var (page, value) in stale)
+            (typeof(MainViewModel).GetField(char.ToLowerInvariant(page.Name[0]) + page.Name[1..], System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                ?? throw new AssertFailedException(page.Name + " keeps its value elsewhere.")).SetValue(model, value);
+        string[]? left = null;
+        model.ViewReset += () => left ??= pages.Where(p => p.GetValue(model) is not null).Select(p => p.Name).ToArray();
+
+        TestUi.Pump(() => model.LoadFileAsync(SyntheticSave.Write(temp, (SyntheticSave.Stone, 1))));
+        Assert.IsTrue(model.HasDocument);
+        Assert.IsNotNull(left, "Opening a save resets the view.");
+        Assert.AreEqual("", string.Join(", ", left), "Pages still holding the previous save when the view reset.");
+        Assert.AreEqual("", string.Join(", ", pages.Where(p => ReferenceEquals(p.GetValue(model), stale[p])).Select(p => p.Name)), "Pages showing the previous save after opening.");
     }
+    private static object Stale(Type type) =>
+        type.IsArray ? Array.CreateInstance(type.GetElementType()!, 0)
+        : type.IsInterface ? Activator.CreateInstance(typeof(Dictionary<,>).MakeGenericType(type.GetGenericArguments()))!
+        : System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(type);
 
     [STATestMethod]
     [TestCategory("UI")]
@@ -295,6 +318,7 @@ public sealed class WindowTests
 
     [STATestMethod]
     [TestCategory("UI")]
+    [DoNotParallelize]
     public void AboutWindowShowsBrandCreditsAndMonospacedLicenses()
     {
         TestUi.EnsureApp();

@@ -70,8 +70,10 @@ public sealed class AppUpdateTests
 
     [TestMethod]
     [TestCategory("Unit")]
-    public void InstallReplacesReleaseFilesAndKeepsUserData() => InFolders((app, package) =>
+    public async Task InstallReplacesReleaseFilesAndKeepsUserData()
     {
+        using var temp = new TempFolder();
+        var (app, package) = Folders(temp);
         InstalledRelease(app);
         AppUpdate.Install(package, app);
 
@@ -83,9 +85,10 @@ public sealed class AppUpdateTests
         Assert.AreEqual("mine", File.ReadAllText(Path.Combine(app, "backups", "a.save")));
         Assert.AreEqual("mine", File.ReadAllText(Path.Combine(app, "game_data", "manifest.json")));
 
-        AppUpdate.CleanUpAsync(app).GetAwaiter().GetResult();
+        await AppUpdate.CleanUpAsync(app);
         Assert.IsFalse(Directory.Exists(Path.Combine(app, ".update")));
-    });
+        OutsideKept(temp);
+    }
 
     [TestMethod]
     [TestCategory("Unit")]
@@ -133,27 +136,40 @@ public sealed class AppUpdateTests
         Assert.AreEqual("mine", File.ReadAllText(Path.Combine(app, "editor_config.json")));
     });
 
+    // Sets a process-wide environment variable, so it runs alone; every process it starts is stopped, whatever the outcome.
     [TestMethod]
     [TestCategory("Unit")]
+    [DoNotParallelize]
     public void OnlyASignalFromTheNewVersionCountsAsStarted()
     {
-        static System.Diagnostics.Process Run(string arguments) => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", arguments) { CreateNoWindow = true, UseShellExecute = false })!;
         string name = "CDSE-test-" + Guid.NewGuid().ToString("N");
         using var started = new EventWaitHandle(false, EventResetMode.ManualReset, name);
-        using (var crashed = Run("/c exit 1")) Assert.IsFalse(AppUpdate.WaitForStart(crashed, started, TimeSpan.FromSeconds(30)), "It exited without a window.");
-        using (var hung = Run("/c ping -n 60 127.0.0.1 >nul"))
+        Running("/c exit 1", crashed => Assert.IsFalse(AppUpdate.WaitForStart(crashed, started, TimeSpan.FromSeconds(30)), "It exited without a window."));
+        Running("/c ping -n 60 127.0.0.1 >nul", hung =>
         {
             Assert.IsFalse(AppUpdate.WaitForStart(hung, started, TimeSpan.FromMilliseconds(300)), "It never reported.");
             Assert.IsTrue(hung.HasExited, "A version that never reported is stopped.");
-        }
+        });
         Environment.SetEnvironmentVariable("CDSE_UPDATE_STARTED", name);
         try { AppUpdate.ReportStarted(); }
         finally { Environment.SetEnvironmentVariable("CDSE_UPDATE_STARTED", null); }
-        using (var running = Run("/c ping -n 2 127.0.0.1 >nul")) Assert.IsTrue(AppUpdate.WaitForStart(running, started, TimeSpan.FromSeconds(30)));
+        Running("/c ping -n 2 127.0.0.1 >nul", running => Assert.IsTrue(AppUpdate.WaitForStart(running, started, TimeSpan.FromSeconds(30))));
+    }
+
+    private static void Running(string arguments, Action<System.Diagnostics.Process> test)
+    {
+        using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", arguments) { CreateNoWindow = true, UseShellExecute = false })!;
+        try { test(process); }
+        finally
+        {
+            try { process.Kill(entireProcessTree: true); process.WaitForExit(); }
+            catch (Exception error) when (error is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+        }
     }
 
     [TestMethod]
     [TestCategory("Unit")]
+    [DoNotParallelize]
     public void AnUpdateFromSaveUltimateIsReportedStarted()
     {
         // The updater of 1.9.0 and earlier sets this name and rolls back unless the version it started answers.
@@ -200,11 +216,8 @@ public sealed class AppUpdateTests
     {
         using var temp = new TempFolder();
         byte[] package = "package"u8.ToArray();
-        int port;
-        using (var free = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0)) { free.Start(); port = ((System.Net.IPEndPoint)free.LocalEndpoint).Port; free.Stop(); }
-        using var server = new System.Net.HttpListener();
-        server.Prefixes.Add($"http://localhost:{port}/");
-        server.Start();
+        var (server, port) = Listen();
+        using var _ = server;
         var serving = Task.Run(async () =>
         {
             for (int i = 0; i < 2; i++)
@@ -220,6 +233,20 @@ public sealed class AppUpdateTests
         CollectionAssert.AreEqual(package, File.ReadAllBytes(saved));
         await Assert.ThrowsAsync<IOException>(() => AppUpdate.DownloadAsync(new(new(9, 9, 9), "", url, Digest), temp.Root, new Progress<int>()));
         await serving;
+    }
+
+    // Another process can take a free port between finding it and binding it, so this tries again on a new one.
+    private static (System.Net.HttpListener Server, int Port) Listen()
+    {
+        for (int attempt = 1; ; attempt++)
+        {
+            int port;
+            using (var free = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0)) { free.Start(); port = ((System.Net.IPEndPoint)free.LocalEndpoint).Port; free.Stop(); }
+            var server = new System.Net.HttpListener();
+            server.Prefixes.Add($"http://localhost:{port}/");
+            try { server.Start(); return (server, port); }
+            catch (System.Net.HttpListenerException) when (attempt < 5) { server.Close(); }
+        }
     }
 
     private static void InstalledRelease(string app)
@@ -238,13 +265,20 @@ public sealed class AppUpdateTests
     private static void InFolders(Action<string, string> test)
     {
         using var temp = new TempFolder();
+        var (app, package) = Folders(temp);
+        test(app, package);
+        OutsideKept(temp);
+    }
+    private static (string App, string Package) Folders(TempFolder temp)
+    {
         string app = temp.Named("app"), source = temp.Named("source"), package = temp.Named("package.zip");
         Directory.CreateDirectory(app);
         foreach (string file in new[] { "CDSE.exe", "added.dll", @"resources\data.json" }) Write(source, file, "new");
         Write(source, "release-manifest.json", """{"files":[]}""");
         ZipFile.CreateFromDirectory(source, package);
         Write(temp.Root, "outside.txt", "mine");
-        test(app, package);
-        Assert.AreEqual("mine", File.ReadAllText(temp.Named("outside.txt")), "A manifest path cannot leave the folder.");
+        return (app, package);
     }
+    private static void OutsideKept(TempFolder temp) =>
+        Assert.AreEqual("mine", File.ReadAllText(temp.Named("outside.txt")), "A manifest path cannot leave the folder.");
 }
