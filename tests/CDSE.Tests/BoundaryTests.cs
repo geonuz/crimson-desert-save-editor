@@ -416,6 +416,29 @@ public sealed class BoundaryTests
 
     [TestMethod]
     [TestCategory("Unit")]
+    public void NewNumbersNeverIssueTheReservedMaximumOrWrapToZero()
+    {
+        using var temp = new TempFolder();
+        string save = SyntheticSave.Write(temp, "save.save", (SyntheticSave.Sword, 1)), lobby = temp.Named("lobby.save");
+        File.WriteAllBytes(lobby, Lobby(ulong.MaxValue - 2));
+        var doc = SaveDocument.Open(save);
+        CollectionAssert.AreEqual(new[] { ulong.MaxValue - 1 }, doc.NewNumbers(1));
+        string original = doc.BlobSha256;
+        Assert.ThrowsExactly<InvalidOperationException>(() => doc.SetQuantity(doc.Items.Single(), 3));
+        Assert.AreEqual((original, false, 0, 0), (doc.BlobSha256, doc.IsDirty, doc.History.Count, doc.Position));
+
+        foreach (ulong counter in new[] { ulong.MaxValue - 1, ulong.MaxValue })
+        {
+            File.WriteAllBytes(lobby, Lobby(counter));
+            doc = SaveDocument.Open(save);
+            Assert.IsEmpty(doc.NewNumbers(0));
+            Assert.ThrowsExactly<InvalidOperationException>(() => doc.NewNumbers(1));
+            Assert.ThrowsExactly<InvalidOperationException>(() => doc.NewNumbers(2));
+        }
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
     public void EmptyInventoriesAndUnreadableLobbiesOpen()
     {
         using var temp = new TempFolder();

@@ -48,13 +48,21 @@ public sealed partial class SaveDocument
     // that matches the save, so the game never hands them out again.
     internal ulong[] NewNumbers(int count)
     {
-        if (GeneratedNumber() is ulong generated) return Enumerable.Range(1, count).Select(i => generated + (ulong)i).ToArray();
+        ArgumentOutOfRangeException.ThrowIfNegative(count);
+        if (count == 0) return [];
+        const string exhausted = "This save has no free number for a new record.";
+        if (GeneratedNumber() is ulong generated)
+        {
+            // The maximum is reserved. Check the whole batch before adding to the counter.
+            if ((ulong)count >= ulong.MaxValue - generated) throw new InvalidOperationException(exhausted);
+            return Enumerable.Range(1, count).Select(i => generated + (ulong)i).ToArray();
+        }
         var numbers = new ulong[count];
         // An inventory with no numbered item leaves nothing to count down from.
         ulong number = ObjectNumbers(["InventorySaveData"], "_itemNo").Where(n => n != ulong.MaxValue).DefaultIfEmpty(0ul).Max();
         for (int i = 0; i < count; i++)
         {
-            do if (number <= 1 || --number == 0) throw new InvalidOperationException("This save has no free number for a new record.");
+            do if (number <= 1 || --number == 0) throw new InvalidOperationException(exhausted);
             while (blob.AsSpan().IndexOf(BitConverter.GetBytes(number)) >= 0);
             numbers[i] = number;
         }
