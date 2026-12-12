@@ -313,11 +313,8 @@ public static class ShopFiles
         CdseFiles.Write(path, root.ToJsonString());
     }
 
-    public static ShopLayout Read(string path)
-    {
-        if (new FileInfo(path).Length > MaxBytes) throw new InvalidDataException("The shop file is too large.");
-        return Read(File.ReadAllBytes(path));
-    }
+    private const string TooLarge = "The shop file is too large.";
+    public static ShopLayout Read(string path) => Read(CdseFiles.ReadFile(path, MaxBytes, TooLarge));
 
     /// <summary>
     /// A shop file is data from someone else, read as JSON only: nothing in it is run, opened or named as a path, and no .NET type
@@ -326,7 +323,7 @@ public static class ShopFiles
     /// </summary>
     public static ShopLayout Read(byte[] bytes)
     {
-        if (bytes.Length > MaxBytes) throw new InvalidDataException("The shop file is too large.");
+        if (bytes.Length > MaxBytes) throw new InvalidDataException(TooLarge);
         try
         {
             var root = JsonNode.Parse(bytes) as JsonObject ?? throw new InvalidDataException("Not a shop file.");

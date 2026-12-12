@@ -68,7 +68,7 @@ public static class DyeFiles
             catch (InvalidDataException) { throw new InvalidDataException("Not a dye code."); }
             if (read == 0) break;
             // Like a file, at most MaxBytes once unpacked.
-            if (json.Length + read > MaxBytes) throw new InvalidDataException("The dye file is too large.");
+            if (json.Length + read > MaxBytes) throw new InvalidDataException(TooLarge);
             json.Write(buffer, 0, read);
         }
         return Read(json.ToArray());
@@ -94,15 +94,12 @@ public static class DyeFiles
         return root.ToJsonString(new JsonSerializerOptions { WriteIndented = indented, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
     }
 
-    public static DyeEntry[] Read(string path)
-    {
-        if (new FileInfo(path).Length > MaxBytes) throw new InvalidDataException("The dye file is too large.");
-        return Read(File.ReadAllBytes(path));
-    }
+    private const string TooLarge = "The dye file is too large.";
+    public static DyeEntry[] Read(string path) => Read(CdseFiles.ReadFile(path, MaxBytes, TooLarge));
 
     public static DyeEntry[] Read(byte[] bytes)
     {
-        if (bytes.Length > MaxBytes) throw new InvalidDataException("The dye file is too large.");
+        if (bytes.Length > MaxBytes) throw new InvalidDataException(TooLarge);
         JsonObject? root;
         try { root = JsonNode.Parse(bytes) as JsonObject; }
         catch (JsonException e) { throw new InvalidDataException("Not a dye file.", e); }

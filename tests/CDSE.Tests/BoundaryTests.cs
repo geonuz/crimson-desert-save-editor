@@ -153,8 +153,6 @@ public sealed class BoundaryTests
         var key = Part();
         key["_housingObjectKey"] = "17183";
         Assert.ThrowsExactly<InvalidDataException>(() => SaveDocument.CountHouse(new JsonObject { ["_housingObjectSaveDataList"] = new JsonArray(key) }));
-        var oversized = Assert.ThrowsExactly<InvalidDataException>(() => HouseFiles.Read(new byte[(64 << 20) + 1]));
-        StringAssert.Contains(oversized.Message, "too large");
 
         // A turn negates grid indexes: int.MinValue has no negative, and the transform must be ten finite numbers.
         static JsonObject House(JsonObject part) => new() { ["_housingObjectSaveDataList"] = new JsonArray(part) };
@@ -212,8 +210,6 @@ public sealed class BoundaryTests
         foreach (string types in new[] { """{"T":[["_a","int32",0,4,0],["_a","int32",0,4,0]]}""", """{"T":[]}""", """{"T":[["_a","int32",9,4,0]]}""",
             """{"T":[["_a","int32",0,0,0]]}""", """{"T":[[5,"int32",0,4,0]]}""", manyTypes })
             Assert.ThrowsExactly<InvalidDataException>(() => ShopFiles.Read(Encoding.UTF8.GetBytes(valid.Replace("""{"T":[["_a","int32",0,4,0]]}""", types))), types[..Math.Min(40, types.Length)]);
-        var oversized = Assert.ThrowsExactly<InvalidDataException>(() => ShopFiles.Read(new byte[(64 << 20) + 1]));
-        StringAssert.Contains(oversized.Message, "too large");
 
         // A decoration names its trigger as a number; an object, a list or null there is no decoration of this place.
         static ShopLayout Shop(params string[] rows) => new(1, 7, 3, null, JsonNode.Parse("[" + string.Join(",", rows) + "]")!.AsArray(), []);
@@ -229,6 +225,25 @@ public sealed class BoundaryTests
 
     [TestMethod]
     [TestCategory("Unit")]
+    public void ImportsRejectOversizedFilesBeforeParsing()
+    {
+        using var temp = new TempFolder();
+        string path = temp.Named("oversized.cdse");
+        void Check(int limit, Action<string> readFile, Action<byte[]> readBytes, byte[] bytes)
+        {
+            using (var file = File.Create(path)) file.SetLength(limit + 1L);
+            var error = Assert.ThrowsExactly<InvalidDataException>(() => readFile(path));
+            StringAssert.Contains(error.Message, "too large");
+            Assert.AreEqual(error.Message, Assert.ThrowsExactly<InvalidDataException>(() => readBytes(bytes)).Message);
+        }
+        byte[] layout = new byte[(64 << 20) + 1];
+        Check(64 << 20, p => HouseFiles.Read(p), b => HouseFiles.Read(b), layout);
+        Check(64 << 20, p => ShopFiles.Read(p), b => ShopFiles.Read(b), layout);
+        Check(4 << 20, p => DyeFiles.Read(p), b => DyeFiles.Read(b), new byte[(4 << 20) + 1]);
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
     public void DyeFilesAndCodesAreBoundedAndTyped()
     {
         uint item = GearCatalog.Shared.Dye.First().Key;
@@ -239,7 +254,6 @@ public sealed class BoundaryTests
             Dye("null"), """{"format":"CDSE.Dye","version":1,"items":[null]}""", """{"format":"CDSE.Dye","version":1,"items":[{"item":null,"parts":[]}]}""",
             """{"format":"CDSE.Dye","version":1,"items":[{"item":1,"parts":{}}]}""" })
             Assert.ThrowsExactly<InvalidDataException>(() => DyeFiles.Read(Encoding.UTF8.GetBytes(damaged)), damaged);
-        Assert.ThrowsExactly<InvalidDataException>(() => DyeFiles.Read(new byte[(4 << 20) + 1]), "Bytes are bounded as a path is.");
         Assert.ThrowsExactly<InvalidDataException>(() => DyeFiles.FromCode(new string(' ', (8 << 20) + 1)), "A paste far beyond any code is refused before it is copied.");
         // Only what reads back is written.
         using var temp = new TempFolder();

@@ -13,6 +13,18 @@ public static class CdseFiles
     public const string Extension = ".cdse";
     public const string House = "CDSE.House", Dye = "CDSE.Dye", Shop = "CDSE.Shop";
 
+    // Check and read the same open file. A replacement at the path cannot bypass the allocation limit.
+    internal static byte[] ReadFile(string path, int maximum, string tooLarge)
+    {
+        using var stream = File.OpenRead(path);
+        long length = stream.Length;
+        if (length > maximum) throw new InvalidDataException(tooLarge);
+        byte[] bytes = new byte[(int)length];
+        try { stream.ReadExactly(bytes); }
+        catch (EndOfStreamException e) { throw new InvalidDataException("Incomplete CDSE file.", e); }
+        return bytes;
+    }
+
     /// <summary>Accepts a root whose format is the wanted one at a version this CDSE reads.</summary>
     internal static void Expect([System.Diagnostics.CodeAnalysis.NotNull] JsonObject? root, string format, int version, string notThis, string newer)
     {

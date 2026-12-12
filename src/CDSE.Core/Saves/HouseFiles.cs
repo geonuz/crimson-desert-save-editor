@@ -31,12 +31,8 @@ public static class HouseFiles
         CdseFiles.Write(path, root.ToJsonString());
     }
 
-    public static HouseLayout Read(string path)
-    {
-        var info = new FileInfo(path);
-        if (info.Length > MaxBytes) throw new InvalidDataException("The house file is too large.");
-        return Read(File.ReadAllBytes(path));
-    }
+    private const string TooLarge = "The house file is too large.";
+    public static HouseLayout Read(string path) => Read(CdseFiles.ReadFile(path, MaxBytes, TooLarge));
 
     /// <summary>
     /// A house file is data from someone else. It is only parsed as JSON: nothing in it is run, opened or named as a path, and
@@ -46,7 +42,7 @@ public static class HouseFiles
     /// </summary>
     public static HouseLayout Read(byte[] bytes)
     {
-        if (bytes.Length > MaxBytes) throw new InvalidDataException("The house file is too large.");
+        if (bytes.Length > MaxBytes) throw new InvalidDataException(TooLarge);
         try
         {
             var layout = bytes.AsSpan().StartsWith("SHPACK01"u8) ? LayoutFile.Read(bytes) : ReadOwn(bytes);
