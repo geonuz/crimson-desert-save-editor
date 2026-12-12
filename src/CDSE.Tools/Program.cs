@@ -154,16 +154,17 @@ catalogs.SetAction(result =>
     string target = Path.GetFullPath(result.GetValue(catalogOutput)!), resources = result.GetValue(catalogResources)!;
     if (Path.Exists(target)) throw new IOException("The output folder must be new.");
     var game = new GameFiles(result.GetValue(catalogGame)!);
+    var source = new ClientSource(game);
     // Later builders start from earlier outputs, so the name packs collect every section.
     var outputs = new Dictionary<string, System.Text.Json.Nodes.JsonNode>();
     System.Text.Json.Nodes.JsonNode Load(string name) => outputs.TryGetValue(name, out var built) ? built : System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllBytes(Path.Combine(resources, name)))!;
-    foreach (var (name, node) in KnowledgeCatalogBuilder.Build(new ClientSource(game), Load)) outputs[name] = node;
-    foreach (var (name, node) in CharacterCatalogBuilder.Build(new ClientSource(game), Load)) outputs[name] = node;
-    foreach (var (name, node) in MapCatalogBuilder.Build(new ClientSource(game), Load)) outputs[name] = node;
-    foreach (var (name, node) in SkillCatalogBuilder.Build(new ClientSource(game), Load)) outputs[name] = node;
-    outputs["data/dlc_content.json"] = DlcContentBuilder.Build(new ClientSource(game));
-    outputs["data/collection_catalog.json"] = CollectionCatalogBuilder.Build(new ClientSource(game));
-    outputs["data/learn_sources.json"] = LearnSourceBuilder.Build(new ClientSource(game));
+    foreach (var (name, node) in KnowledgeCatalogBuilder.Build(source.ForCatalog(), Load)) outputs[name] = node;
+    foreach (var (name, node) in CharacterCatalogBuilder.Build(source.ForCatalog(), Load)) outputs[name] = node;
+    foreach (var (name, node) in MapCatalogBuilder.Build(source.ForCatalog(), Load)) outputs[name] = node;
+    foreach (var (name, node) in SkillCatalogBuilder.Build(source.ForCatalog(), Load)) outputs[name] = node;
+    outputs["data/dlc_content.json"] = DlcContentBuilder.Build(source.ForCatalog());
+    outputs["data/collection_catalog.json"] = CollectionCatalogBuilder.Build(source.ForCatalog());
+    outputs["data/learn_sources.json"] = LearnSourceBuilder.Build(source.ForCatalog());
     foreach (var (name, node) in outputs) WriteJson(Path.Combine(target, name), node, name is "data/skills.json" or "data/map_actions.json" or "data/map_catalog.json" or "data/dlc_content.json" or "data/collection_catalog.json" or "data/learn_sources.json");
     Console.WriteLine($"{outputs["data/knowledge_ui.json"]["itemPaths"]!.AsObject().Count} visible knowledge entries, {outputs["data/fishing_catalog.json"]["fish"]!.AsArray().Count} fish, " +
         $"{outputs["data/skills.json"]["skills"]!.AsObject().Count} skill definitions, {outputs["data/character_names.json"].AsObject().Count} characters, {outputs["data/map_catalog.json"]["scenes"]!.AsArray().Count} map scenes -> {target}");

@@ -209,17 +209,24 @@ public sealed class SyncTests
         string game = InstalledGame();
         JsonNode Load(string name) => JsonNode.Parse(File.ReadAllBytes(Path.Combine(TestFiles.Resources, name)))!;
         var files = new CDSE.Core.Archives.GameFiles(game);
-        var outputs = KnowledgeCatalogBuilder.Build(new ClientSource(files), Load)
-            .Concat(CharacterCatalogBuilder.Build(new ClientSource(files), Load))
-            .Concat(MapCatalogBuilder.Build(new ClientSource(files), Load))
-            .Concat(SkillCatalogBuilder.Build(new ClientSource(files), Load))
-            .Append(new("data/dlc_content.json", DlcContentBuilder.Build(new ClientSource(files))))
-            .Append(new("data/collection_catalog.json", CollectionCatalogBuilder.Build(new ClientSource(files))))
+        var source = new ClientSource(files);
+        var outputs = KnowledgeCatalogBuilder.Build(source.ForCatalog(), Load)
+            .Concat(CharacterCatalogBuilder.Build(source.ForCatalog(), Load))
+            .Concat(MapCatalogBuilder.Build(source.ForCatalog(), Load))
+            .Concat(SkillCatalogBuilder.Build(source.ForCatalog(), Load))
+            .Append(new("data/dlc_content.json", DlcContentBuilder.Build(source.ForCatalog())))
+            .Append(new("data/collection_catalog.json", CollectionCatalogBuilder.Build(source.ForCatalog())))
             .Append(new("data/gear_catalog.json", GearCatalogBuilder.Build(files)))
             .Append(new("data/furniture_catalog.json", FurnitureCatalogBuilder.Build(new ClientSource(files))))
-            .Append(new("data/learn_sources.json", LearnSourceBuilder.Build(new ClientSource(files))))
+            .Append(new("data/learn_sources.json", LearnSourceBuilder.Build(source.ForCatalog())))
             .Append(new("data/challenge_catalog.json", ChallengeCatalogBuilder.Build(new ClientSource(files), Load("data/challenge_catalog.json").AsObject())))
             .Append(new("data/quest_catalog.json", QuestCatalogBuilder.Build(new ClientSource(files))));
-        foreach (var (name, node) in outputs) Assert.IsTrue(JsonNode.DeepEquals(Load(name), node), name);
+        foreach (var (name, node) in outputs)
+        {
+            var expected = Load(name);
+            Assert.IsTrue(JsonNode.DeepEquals(expected, node), name);
+            if (expected is JsonObject obj && obj["sourceSha256"] is JsonObject hashes)
+                CollectionAssert.AreEqual(hashes.Select(p => p.Key).ToArray(), node["sourceSha256"]!.AsObject().Select(p => p.Key).ToArray(), name);
+        }
     }
 }
