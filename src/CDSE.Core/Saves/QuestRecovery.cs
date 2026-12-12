@@ -305,7 +305,14 @@ public static class QuestRecovery
         // A list header is the marker, count, a reserved byte, the next id and 8 more bytes; rows follow it.
         if (added.Length > 0 && (rows.Length > 0 ? rows[^1].EndOffset : list.StartOffset + 18) != list.EndOffset)
             throw new InvalidDataException("Invalid quest stage list.");
-        if (added.Length > 0 && rows.Length > 0 && !touched.ContainsKey(rows[^1].StartOffset)) touched[rows[^1].StartOffset] = (rows[^1], Read(rows[^1]));
+        if (added.Length > 0 && rows.Length > 0 && !touched.ContainsKey(rows[^1].StartOffset))
+        {
+            // An untouched object's trailing payload size stays the same even if earlier edits move it.
+            // Leave its body to Relocate so nested pointers move without a JSON round-trip.
+            int end = list.EndOffset;
+            byte[] size = raw.AsSpan(end - sizeof(uint), sizeof(uint)).ToArray();
+            regions.Add((end - sizeof(uint), end, start => Tail(end, size, start)));
+        }
         // The replacement that ends the list carries the added rows after its own bytes.
         byte[] Tail(int end, byte[] head, int start)
         {

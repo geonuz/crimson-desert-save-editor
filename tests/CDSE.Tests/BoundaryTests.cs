@@ -302,7 +302,7 @@ public sealed class BoundaryTests
             ("StageStateData", [("_key", "StageKey", 0, 4), ("_state", "QuestStateType", 2, 1), ("_branchedTime", "uint64", 0, 8)]),
         ];
         var plan = new CheckpointPlan(CheckpointAction.Restart, 1, 2, [], [], [], [], [100u, 101u], [], [], [], [], false);
-        foreach (int existing in new[] { 0, 2 })
+        foreach (var (existing, restartLast) in new[] { (0, false), (2, false), (2, true) })
         {
             var writer = new BlobWriter(0, types);
             writer.Block([0b11], () =>
@@ -314,9 +314,10 @@ public sealed class BoundaryTests
             byte[] raw = writer.Finish();
             var layout = ParcLayout.Parse(raw);
             var list = SaveRecords.Read(raw, layout, "QuestSaveData").Fields.Named("_stageStateData");
-            var regions = QuestRecovery.StageRegions(raw, layout, list, plan, 5000);
-            // Only the count and the region that ends the list change: the header in an empty list, else the last row.
-            int last = existing == 0 ? list.StartOffset + 1 : list.EndOffset - (list.EndOffset - list.StartOffset - 18) / existing;
+            var edit = restartLast ? plan with { StartedStages = [11] } : plan;
+            var regions = QuestRecovery.StageRegions(raw, layout, list, edit, 5000);
+            // Only an edited last row needs to be written in full.
+            int last = restartLast ? list.ListElements[^1].StartOffset : list.EndOffset - sizeof(uint);
             CollectionAssert.AreEquivalent((existing == 0 ? new[] { (list.StartOffset + 1, list.EndOffset) } : [(list.StartOffset + 1, list.StartOffset + 5), (last, list.EndOffset)]),
                 regions.Select(r => (r.Start, r.End)).ToArray(), existing.ToString());
             // The next field may be rewritten in the same edit; its replacement starts where the list ends.
@@ -327,6 +328,8 @@ public sealed class BoundaryTests
             var edited = ParcLayout.Parse(candidate);
             ParcReader.Validate(candidate, edited);
             var fields = SaveRecords.Read(candidate, edited, "QuestSaveData").Fields;
+            if (existing > 0)
+                Assert.AreEqual(restartLast ? 2UL : 5UL, fields.Named("_stageStateData").ListElements[1].ChildFields.Named("_state").Scalar(candidate, "QuestStateType", 1));
             CollectionAssert.AreEqual(Enumerable.Range(10, existing).Select(i => (ulong)i).Concat(new[] { 100UL, 101UL }).ToArray(),
                 fields.Named("_stageStateData").ListElements.Select(r => r.ChildFields.Named("_key").Scalar(candidate, "StageKey", 4)).ToArray());
             Assert.AreEqual(8UL, fields.Named("_after").Scalar(candidate, "uint32", 4));
@@ -435,6 +438,62 @@ public sealed class BoundaryTests
             Assert.ThrowsExactly<InvalidOperationException>(() => doc.NewNumbers(1));
             Assert.ThrowsExactly<InvalidOperationException>(() => doc.NewNumbers(2));
         }
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void StageAppendPreservesUntouchedIndexedDataAndHandlesLastRowEdits()
+    {
+        var writer = new BlobWriter(0,
+            ("QuestSaveData", [("_stageStateData", "StageStateData", 6, 0), ("_after", "uint32", 0, 4)]),
+            ("StageStateData", [("_key", "StageKey", 0, 4), ("_state", "QuestStateType", 2, 1), ("_branchedTime", "uint64", 0, 8),
+                ("_completedTime", "uint64", 0, 8), ("_completedCount", "uint16", 0, 2), ("_indexed", "Extra", 7, 0)]),
+            ("Extra", [("_value", "uint32", 0, 4)]));
+        writer.Block([3], () =>
+        {
+            writer.List(2);
+            writer.Object(1, [0b011111], () => writer.U32(10).Bytes(5).U64(1).U64(2).U16(1).Bytes(1));
+            writer.Object(1, [0b100111], () =>
+            {
+                writer.U32(11).Bytes(2).U64(1).List(1, 9);
+                writer.Object(2, [1], () => writer.U32(42), 8);
+            });
+            writer.U32(7);
+        });
+        byte[] raw = writer.Finish(), original = raw.ToArray();
+        var layout = ParcLayout.Parse(raw);
+        ParcReader.Validate(raw, layout);
+        var fields = SaveRecords.Read(raw, layout, "QuestSaveData").Fields;
+        var list = fields.Named("_stageStateData");
+        var after = fields.Named("_after");
+        var plan = new CheckpointPlan(CheckpointAction.Restart, 1, 2, [], [], [], [10], [100], [], [], [], [], false);
+
+        // A kind-7 list cannot round-trip through ObjectJson. Editing that row must still fail.
+        Assert.ThrowsExactly<InvalidDataException>(() => QuestRecovery.StageRegions(raw, layout, list, plan with { StartedStages = [11] }, 5000));
+        foreach (bool deleteLast in new[] { false, true })
+        {
+            var edit = deleteLast ? plan with { DeletedStages = [11] } : plan;
+            var regions = QuestRecovery.StageRegions(raw, layout, list, edit, 5000);
+            regions.Add((after.StartOffset, after.EndOffset, _ => [8, 0, 0, 0]));
+            byte[] candidate = RecordLists.RewriteRegions(raw, n => new byte[n], regions);
+            var updated = ParcLayout.Parse(candidate);
+            ParcReader.Validate(candidate, updated);
+            var result = SaveRecords.Read(candidate, updated, "QuestSaveData").Fields;
+            var rows = result.Named("_stageStateData").ListElements;
+            CollectionAssert.AreEqual(deleteLast ? new ulong[] { 10, 100 } : [10, 11, 100],
+                rows.Select(r => r.ChildFields.Named("_key").Scalar(candidate, "StageKey", 4)).ToArray());
+            Assert.IsFalse(rows[0].ChildFields.Named("_completedTime").Present);
+            Assert.AreEqual(5000UL, rows[^1].ChildFields.Named("_branchedTime").Scalar(candidate, "uint64", 8));
+            Assert.AreEqual(8UL, result.Named("_after").Scalar(candidate, "uint32", 4));
+            if (!deleteLast)
+            {
+                Assert.IsLessThan(list.ListElements[1].StartOffset, rows[1].StartOffset);
+                var extra = rows[1].ChildFields.Named("_indexed").ListElements.Single();
+                Assert.AreEqual(8UL, BinaryPrimitives.ReadUInt64LittleEndian(candidate.AsSpan(extra.ChildPayloadOffset - 12)));
+                Assert.AreEqual(42UL, extra.ChildFields.Named("_value").Scalar(candidate, "uint32", 4));
+            }
+        }
+        CollectionAssert.AreEqual(original, raw);
     }
 
     [TestMethod]
