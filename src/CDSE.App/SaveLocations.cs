@@ -70,7 +70,7 @@ public static class SaveLocations
                             try
                             {
                                 var file = new FileInfo(path);
-                                if (file.Name.StartsWith("container") || file.Length <= 1000) continue;
+                                if (file.Name.StartsWith("container", StringComparison.Ordinal) || file.Length <= 1000) continue;
                                 using var stream = File.OpenRead(path); byte[] magic = new byte[4];
                                 if (stream.Read(magic) == 4 && magic.AsSpan().SequenceEqual("SAVE"u8)) candidates.Add(file);
                             }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Buffers.Binary;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -163,7 +164,7 @@ public static class QuestCatalogBuilder
         }
         Func<string, string> Label(string label) => code => questTexts[code].GetValueOrDefault(label, "");
         string Knowledge(uint key, string code) => key == 0 || !knowledge.TryGetValue(key, out var record) ? "" : knowledgeTexts[code].GetValueOrDefault(KnowledgeLabel(record), "");
-        string Region(uint key, string code) => factionTexts[code].GetValueOrDefault((((ulong)key << 32) | RegionNameMember).ToString(), "");
+        string Region(uint key, string code) => factionTexts[code].GetValueOrDefault((((ulong)key << 32) | RegionNameMember).ToString(CultureInfo.InvariantCulture), "");
         JsonArray Keys(IEnumerable<uint> values) => new(values.Select(v => (JsonNode)v).ToArray());
 
         var questRows = new JsonObject();
@@ -174,7 +175,7 @@ public static class QuestCatalogBuilder
             row["kind"] = kind;
             foreach (var (name, value) in place) row[name] = value!.DeepClone();
             row["missions"] = Keys(Roots(key));
-            questRows[key.ToString()] = row;
+            questRows[key.ToString(CultureInfo.InvariantCulture)] = row;
         }
         foreach (var chapter in chapters)
             foreach (uint quest in chapter.Quests) AddQuest(quest, "main", new() { ["chapter"] = chapter.Key });
@@ -193,14 +194,14 @@ public static class QuestCatalogBuilder
                 {
                     ["target"] = b.Target, ["condition"] = b.Condition, ["onStart"] = b.OnStart, ["hasDelay"] = b.Delay
                 }).ToArray());
-                missionRows[m.Key.ToString()] = row;
+                missionRows[m.Key.ToString(CultureInfo.InvariantCulture)] = row;
             }
 
         // A stage several missions list, by every mission that lists it, so recovery never rewinds a stage another mission ran.
         var owners = missions.Values.SelectMany(m => m.Stages.Distinct().Select(s => (Stage: s, Mission: m.Key))).ToLookup(p => p.Stage, p => p.Mission);
         var included = mainQuests.Concat(factionQuests).SelectMany(q => byQuest.GetValueOrDefault(q, [])).SelectMany(m => m.Stages).ToHashSet();
         var sharedStages = new JsonObject(included.Where(s => owners[s].Count() > 1).Order()
-            .Select(s => KeyValuePair.Create<string, JsonNode?>(s.ToString(), Keys(owners[s].Order()))));
+            .Select(s => KeyValuePair.Create<string, JsonNode?>(s.ToString(CultureInfo.InvariantCulture), Keys(owners[s].Order()))));
 
         return new JsonObject
         {

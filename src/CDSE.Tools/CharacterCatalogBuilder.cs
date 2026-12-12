@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Nodes;
 
 using CDSE.Core.Catalogs;
@@ -25,21 +26,21 @@ public static class CharacterCatalogBuilder
         foreach (var (key, record) in characters)
         {
             if (ClientTables.Anchor(record, 3, NameMember, key) < 0) throw new InvalidDataException("Unsupported character-name reference.");
-            string label = (((ulong)key << 32) | NameMember).ToString();
-            nameRows[key.ToString()] = new JsonObject { ["name"] = names["en"].GetValueOrDefault(label, ""), ["internalName"] = record.Name, ["stringKey"] = label };
+            string label = (((ulong)key << 32) | NameMember).ToString(CultureInfo.InvariantCulture);
+            nameRows[key.ToString(CultureInfo.InvariantCulture)] = new JsonObject { ["name"] = names["en"].GetValueOrDefault(label, ""), ["internalName"] = record.Name, ["stringKey"] = label };
             var span = record.Bytes.Span;
             uint npc = BitConverter.ToUInt32(span[(record.Prefix + CharacterNpcOffset)..]);
             int type = ClientTables.Anchor(record, 3, CompanionMember, key) >= 0 ? span[record.Prefix + CharacterCompanionTypeOffset] : -1;
             if (npc != 0 && !npcs.ContainsKey(npc)) throw new InvalidDataException("Unresolved character NPC link.");
-            if (npc != 0) links[key.ToString()] = npc;
-            if (type >= 0 && types.ContainsKey((uint)type)) companions[key.ToString()] = type;
+            if (npc != 0) links[key.ToString(CultureInfo.InvariantCulture)] = npc;
+            if (type >= 0 && types.ContainsKey((uint)type)) companions[key.ToString(CultureInfo.InvariantCulture)] = type;
         }
 
         var items = ClientTables.Records(source.Tables("iteminfo"));
-        var single = new JsonArray(companions.Select(p => uint.Parse(p.Key)).Where(k => characters[k].Bytes.Span[characters[k].Prefix + CharacterRepeatsOffset] == 0)
+        var single = new JsonArray(companions.Select(p => uint.Parse(p.Key, CultureInfo.InvariantCulture)).Where(k => characters[k].Bytes.Span[characters[k].Prefix + CharacterRepeatsOffset] == 0)
             .Order().Select(k => (JsonNode)k).ToArray());
         var residents = new JsonObject(); var taken = new HashSet<uint>();
-        foreach (var (key, type) in companions.Select(p => (uint.Parse(p.Key), (int)p.Value!)).Where(p => p.Item2 is 69 or 84).OrderBy(p => p.Item1))
+        foreach (var (key, type) in companions.Select(p => (uint.Parse(p.Key, CultureInfo.InvariantCulture), (int)p.Value!)).Where(p => p.Item2 is 69 or 84).OrderBy(p => p.Item1))
         {
             var record = characters[key];
             uint item = BitConverter.ToUInt32(record.Bytes.Span[(record.Prefix + ResidentItemOffset)..]);
@@ -48,19 +49,19 @@ public static class CharacterCatalogBuilder
             byte counts = found.Bytes.Span[found.Prefix + ItemCountsTowardLimitOffset];
             if (counts > 1) throw new InvalidDataException($"Unexpected pond flag {counts} on item {item}.");
             if (!taken.Add(item)) continue;
-            residents[key.ToString()] = new JsonObject { ["item"] = item, ["unique"] = counts == 0 };
+            residents[key.ToString(CultureInfo.InvariantCulture)] = new JsonObject { ["item"] = item, ["unique"] = counts == 0 };
         }
 
         var knowledge = KnowledgeCatalogBuilder.Records(source, KnowledgeCatalogBuilder.Groups(source).Keys.ToHashSet()).Values;
-        var skillKnowledge = knowledge.Where(k => k.Internal.StartsWith("Knowledge_Skill_") && k.Skill != 0).GroupBy(k => k.Skill).ToDictionary(g => g.Key, g => g.Min(k => k.Key));
+        var skillKnowledge = knowledge.Where(k => k.Internal.StartsWith("Knowledge_Skill_", StringComparison.Ordinal) && k.Skill != 0).GroupBy(k => k.Skill).ToDictionary(g => g.Key, g => g.Min(k => k.Key));
         var skills = new JsonObject();
-        foreach (var key in companions.Where(p => (int)p.Value! is >= 70 and <= 74).Select(p => uint.Parse(p.Key)).Order())
-            if (WorkSkills(characters[key], skillKnowledge) is { Count: > 0 } found) skills[key.ToString()] = new JsonArray(found.Select(k => (JsonNode)k).ToArray());
+        foreach (var key in companions.Where(p => (int)p.Value! is >= 70 and <= 74).Select(p => uint.Parse(p.Key, CultureInfo.InvariantCulture)).Order())
+            if (WorkSkills(characters[key], skillKnowledge) is { Count: > 0 } found) skills[key.ToString(CultureInfo.InvariantCulture)] = new JsonArray(found.Select(k => (JsonNode)k).ToArray());
 
-        string Label(string code, uint key, uint member) => ClientTables.Anchor(npcs[key], 14, member, key) >= 0 ? labels[code].GetValueOrDefault((((ulong)key << 32) | member).ToString(), "") : "";
+        string Label(string code, uint key, uint member) => ClientTables.Anchor(npcs[key], 14, member, key) >= 0 ? labels[code].GetValueOrDefault((((ulong)key << 32) | member).ToString(CultureInfo.InvariantCulture), "") : "";
         JsonObject Fields(string code, uint key) => new(NpcLabels.Select(l => KeyValuePair.Create<string, JsonNode?>(l.Field, Label(code, key, l.Member))));
         var npcRows = new JsonObject();
-        foreach (uint key in npcs.Keys) npcRows[key.ToString()] = new JsonObject { ["ko"] = Fields("ko", key), ["en"] = Fields("en", key) };
+        foreach (uint key in npcs.Keys) npcRows[key.ToString(CultureInfo.InvariantCulture)] = new JsonObject { ["ko"] = Fields("ko", key), ["en"] = Fields("en", key) };
 
         var stores = ClientTables.Records16(source.Tables("storeinfo"));
         var sellers = npcs.Keys.Order().GroupBy(k => (uint)BitConverter.ToUInt16(npcs[k].Bytes.Span[(npcs[k].Prefix + NpcStoreOffset)..])).Where(g => g.Key != 0).ToDictionary(g => g.Key, g => g.ToArray());
@@ -69,7 +70,7 @@ public static class CharacterCatalogBuilder
         string StoreName(string code, uint[] owners) => owners.Select(n => Label(code, n, TitleMember)).Where(t => t.Length > 0).GroupBy(t => t).OrderByDescending(g => g.Count()).FirstOrDefault()?.Key ?? "";
         var storeNames = load("data/store_names.json").AsObject();
         foreach (var (store, owners) in sellers.OrderBy(p => p.Key))
-            if (StoreName("en", owners) is { Length: > 0 } name) storeNames[store.ToString()] = name;
+            if (StoreName("en", owners) is { Length: > 0 } name) storeNames[store.ToString(CultureInfo.InvariantCulture)] = name;
 
         var digests = source.Digests();
         var outputs = new Dictionary<string, JsonNode>
@@ -78,7 +79,7 @@ public static class CharacterCatalogBuilder
             ["data/companion_types.json"] = new JsonObject
             {
                 ["sourceSha256"] = digests.DeepClone(), ["characters"] = companions, ["skills"] = skills, ["residents"] = residents, ["single"] = single,
-                ["types"] = new JsonObject(types.Select(t => KeyValuePair.Create<string, JsonNode?>(t.Key.ToString(), t.Value.Name))),
+                ["types"] = new JsonObject(types.Select(t => KeyValuePair.Create<string, JsonNode?>(t.Key.ToString(CultureInfo.InvariantCulture), t.Value.Name))),
                 ["method"] = "Owned CharacterInfo localization reference 0x32; MercenaryInfo key at +220. Unresolved keys omitted. Residents: fish and insects with a catch item (CharacterInfo +120), one per item, unique when the item's byte 14 is 0. Single: companions whose CharacterInfo byte 21 is 0, of which the game has one."
             },
             ["data/npc_catalog.json"] = new JsonObject { ["sourceSha256"] = digests.DeepClone(), ["characters"] = links, ["npcs"] = npcRows },
@@ -87,13 +88,13 @@ public static class CharacterCatalogBuilder
         foreach (string code in ClientMetadata.Translated)
         {
             var pack = load($"locale/names_{code}.json").AsObject();
-            pack["characters"] = new JsonObject(characters.Keys.Select(k => (k, Text: names[code].GetValueOrDefault((((ulong)k << 32) | NameMember).ToString(), "")))
-                .Where(p => p.Text.Length > 0).Select(p => KeyValuePair.Create<string, JsonNode?>(p.k.ToString(), p.Text)));
+            pack["characters"] = new JsonObject(characters.Keys.Select(k => (k, Text: names[code].GetValueOrDefault((((ulong)k << 32) | NameMember).ToString(CultureInfo.InvariantCulture), "")))
+                .Where(p => p.Text.Length > 0).Select(p => KeyValuePair.Create<string, JsonNode?>(p.k.ToString(CultureInfo.InvariantCulture), p.Text)));
             pack["stores"] = new JsonObject(sellers.OrderBy(p => p.Key).Select(p => (p.Key, Text: StoreName(code, p.Value)))
-                .Where(p => p.Text.Length > 0).Select(p => KeyValuePair.Create<string, JsonNode?>(p.Key.ToString(), p.Text)));
+                .Where(p => p.Text.Length > 0).Select(p => KeyValuePair.Create<string, JsonNode?>(p.Key.ToString(CultureInfo.InvariantCulture), p.Text)));
             foreach (var (_, member, section) in NpcLabels.Where(l => pack[l.Section] is not null))
                 pack[section] = new JsonObject(npcs.Keys.Select(k => (k, Text: Label(code, k, member)))
-                    .Where(p => p.Text.Length > 0).Select(p => KeyValuePair.Create<string, JsonNode?>(p.k.ToString(), p.Text)));
+                    .Where(p => p.Text.Length > 0).Select(p => KeyValuePair.Create<string, JsonNode?>(p.k.ToString(CultureInfo.InvariantCulture), p.Text)));
             outputs[$"locale/names_{code}.json"] = pack;
         }
         return outputs;

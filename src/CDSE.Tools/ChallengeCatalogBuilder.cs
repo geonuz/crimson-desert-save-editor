@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -32,7 +33,7 @@ public static partial class ChallengeCatalogBuilder
     {
         byte category = r.U8(); uint member = r.U32(), owner = r.U32(); string value = r.Text();
         if (category == 0 && member == 0 && owner == 0 && value.Length == 0) return "";
-        if (category != 16 || value != (((ulong)owner << 32) | member).ToString()) throw new InvalidDataException("Invalid quest string reference.");
+        if (category != 16 || value != (((ulong)owner << 32) | member).ToString(CultureInfo.InvariantCulture)) throw new InvalidDataException("Invalid quest string reference.");
         return value;
     }
 
@@ -116,7 +117,7 @@ public static partial class ChallengeCatalogBuilder
             objectives[rootKey] = new JsonObject { ["prerequisite"] = acquire[0], ["artifact"] = use[0], ["goals"] = new JsonArray(goals.Select(g => (JsonNode)g).ToArray()) };
             foreach (uint goal in goals)
             {
-                if (missions[goal].Label.Length == 0 || previousMissions?[goal.ToString()] is not JsonObject old ||
+                if (missions[goal].Label.Length == 0 || previousMissions?[goal.ToString(CultureInfo.InvariantCulture)] is not JsonObject old ||
                     old["quest"]?.GetValue<uint>() != missions[goal].Quest || old["objectiveEdit"] is not JsonObject kept) continue;
                 var info = (JsonObject)kept.DeepClone();
                 if (info["parent"]?.GetValue<uint>() != rootKey) continue;
@@ -155,9 +156,9 @@ public static partial class ChallengeCatalogBuilder
                 ["key"] = g.Key, ["internalName"] = g.Internal, ["type"] = g.Type, ["name"] = En(g.Label), ["nameKo"] = Ko(g.Label),
                 ["quests"] = new JsonArray(g.Quests.Select(q => (JsonNode)q).ToArray())
             }).ToArray()),
-            ["quests"] = new JsonObject(quests.Values.Select(q => KeyValuePair.Create<string, JsonNode?>(q.Key.ToString(), QuestJson(q)))),
-            ["missions"] = new JsonObject(challengeMissions.Values.Select(m => KeyValuePair.Create<string, JsonNode?>(m.Key.ToString(), MissionJson(m)))),
-            ["missionOwners"] = new JsonObject(missions.Values.Select(m => KeyValuePair.Create<string, JsonNode?>(m.Key.ToString(), m.Quest))),
+            ["quests"] = new JsonObject(quests.Values.Select(q => KeyValuePair.Create<string, JsonNode?>(q.Key.ToString(CultureInfo.InvariantCulture), QuestJson(q)))),
+            ["missions"] = new JsonObject(challengeMissions.Values.Select(m => KeyValuePair.Create<string, JsonNode?>(m.Key.ToString(CultureInfo.InvariantCulture), MissionJson(m)))),
+            ["missionOwners"] = new JsonObject(missions.Values.Select(m => KeyValuePair.Create<string, JsonNode?>(m.Key.ToString(CultureInfo.InvariantCulture), m.Quest))),
             ["sourceSha256"] = source.Digests()
         };
     }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Buffers.Binary;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -45,7 +46,7 @@ public static partial class MapCatalogBuilder
                 string[] parents = Enumerable.Range(0, r.Count()).Select(_ => r.Text()).ToArray();
                 if (!position.All(float.IsFinite)) throw new InvalidDataException("Invalid scene position.");
                 string category = Travel.Contains(key) ? "travel"
-                    : type.Name.StartsWith("Mine") || type.Name.StartsWith("Vein_Minerals") || type.Name.StartsWith("SulfurStone") || type.Name == "Mercury" ? "ore"
+                    : type.Name.StartsWith("Mine", StringComparison.Ordinal) || type.Name.StartsWith("Vein_Minerals", StringComparison.Ordinal) || type.Name.StartsWith("SulfurStone", StringComparison.Ordinal) || type.Name == "Mercury" ? "ore"
                     : type.Name.Contains("campfire", StringComparison.OrdinalIgnoreCase) ? "camp" : "other";
                 scenes.Add(new($"{key}:{uuid}", key, type.Name, name, parents, position, category));
             }
@@ -79,7 +80,7 @@ public static partial class MapCatalogBuilder
             uint related = U32(record, U32(record, 0) switch { 0 => 38, 1 => 56, _ => throw new InvalidDataException("Unsupported map icon layout.") });
             if (related != 0 && !knowledge.ContainsKey(related)) throw new InvalidDataException("Unresolved map icon knowledge.");
             int caption = ClientTables.Anchor(record, 25, 0x190, key);
-            string label = caption < 0 ? "" : (((ulong)key << 32) | 0x190).ToString();
+            string label = caption < 0 ? "" : (((ulong)key << 32) | 0x190).ToString(CultureInfo.InvariantCulture);
             iconInfo[key] = new JsonObject
             {
                 ["knowledge"] = related,
@@ -92,7 +93,7 @@ public static partial class MapCatalogBuilder
         {
             uint icon = U32(record, 16);
             if (icon != 0 && !iconInfo.ContainsKey(icon)) throw new InvalidDataException("Unresolved scene map icon.");
-            typeInfo[key.ToString()] = iconInfo.TryGetValue(icon, out var info) ? info.DeepClone() : new JsonObject { ["knowledge"] = 0u, ["names"] = new JsonObject() };
+            typeInfo[key.ToString(CultureInfo.InvariantCulture)] = iconInfo.TryGetValue(icon, out var info) ? info.DeepClone() : new JsonObject { ["knowledge"] = 0u, ["names"] = new JsonObject() };
         }
         // Explicit KnowledgeInfo -> FactionNode references, not name matching.
         var nodeKnowledge = new Dictionary<uint, List<uint>>();
@@ -135,7 +136,7 @@ public static partial class MapCatalogBuilder
     private static JsonArray Actions(JsonObject catalog, Func<string, JsonNode> load, ClientSource source)
     {
         var journal = load("data/knowledge_ui.json");
-        var visible = journal["itemPaths"]!.AsObject().Select(p => uint.Parse(p.Key)).ToHashSet();
+        var visible = journal["itemPaths"]!.AsObject().Select(p => uint.Parse(p.Key, CultureInfo.InvariantCulture)).ToHashSet();
         var known = load("data/knowledge_keys_all.json").AsArray();
         var valid = known.Select(r => r!["key"]!.GetValue<uint>()).ToHashSet();
         var named = known.GroupBy(r => r!["name"]!.GetValue<string>()).Where(g => g.Count() == 1).ToDictionary(g => g.Key, g => g.Single()!["key"]!.GetValue<uint>());
@@ -143,7 +144,7 @@ public static partial class MapCatalogBuilder
         uint[] Members(uint group) => groups.Single(g => g["key"]!.GetValue<uint>() == group)["members"]!.AsArray().Select(m => m!.GetValue<uint>()).ToArray();
         var scenes = catalog["scenes"]!.AsArray().Select(s => (Id: s!["id"]!.GetValue<string>(), Key: s["key"]!.GetValue<uint>(), Name: s["name"]!.GetValue<string>(), Category: s["category"]!.GetValue<string>())).ToArray();
         var sceneNames = scenes.ToDictionary(s => s.Id, s => s.Name);
-        var types = catalog["types"]!.AsObject().Select(p => (Key: uint.Parse(p.Key), Knowledge: p.Value!["knowledge"]!.GetValue<uint>(), Names: p.Value["names"]!)).ToArray();
+        var types = catalog["types"]!.AsObject().Select(p => (Key: uint.Parse(p.Key, CultureInfo.InvariantCulture), Knowledge: p.Value!["knowledge"]!.GetValue<uint>(), Names: p.Value["names"]!)).ToArray();
         var actions = new JsonArray();
         JsonObject? Add(string group, JsonNode names, IEnumerable<uint> keys, string mode, IEnumerable<string>? scenes = null)
         {
@@ -212,7 +213,7 @@ public static partial class MapCatalogBuilder
         foreach (var (quest, name, count) in new[] { (1000066u, "Challenge_Standstone_Adventure", 60), (1000860u, "Challenge_Standstone_Puzzle", 37),
             (1000039u, "Challenge_Maze", 4), (1000830u, "Challenge_Standstone_Adventure_II", 20), (1000887u, "Challenge_Standstone_Puzzle_II", 9) })
         {
-            var definition = quests[quest.ToString()]!;
+            var definition = quests[quest.ToString(CultureInfo.InvariantCulture)]!;
             var missions = definition["missions"]!.AsArray().Select(m => m!.GetValue<uint>()).ToArray();
             if (definition["internalName"]!.GetValue<string>() != name || missions.Length != count) throw new InvalidDataException("Abyss Cresset challenge definitions changed.");
             roots.AddRange(missions);
@@ -237,7 +238,7 @@ public static partial class MapCatalogBuilder
         var result = new JsonObject();
         foreach (uint root in roots)
         {
-            string name = names[root.ToString()]!["internalName"]!.GetValue<string>();
+            string name = names[root.ToString(CultureInfo.InvariantCulture)]!["internalName"]!.GetValue<string>();
             var found = new HashSet<string>();
             foreach (var record in missions.Values.Where(r => r.Name == name || r.Name.StartsWith(name + "_", StringComparison.Ordinal)))
             {

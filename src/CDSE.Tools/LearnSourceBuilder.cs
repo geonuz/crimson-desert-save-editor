@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Buffers.Binary;
 using System.Text.Json.Nodes;
 using CDSE.Core.Catalogs;
@@ -56,7 +57,7 @@ public static class LearnSourceBuilder
         return new JsonObject
         {
             ["source"] = "Client events that teach each knowledge: item (iteminfo +108), read/zoom (inspect entries, action 0xD01D/0xC10C), region/node (regioninfo knowledge +14, node when the region type +4 is 7), character (knowledgeinfo character list), meditation (knowledgegroupinfo meditation flag).",
-            ["knowledge"] = new JsonObject(sources.Select(p => KeyValuePair.Create<string, JsonNode?>(p.Key.ToString(),
+            ["knowledge"] = new JsonObject(sources.Select(p => KeyValuePair.Create<string, JsonNode?>(p.Key.ToString(CultureInfo.InvariantCulture),
                 new JsonArray(p.Value.Select(v => (JsonNode)v).ToArray())))),
             ["sourceSha256"] = source.Digests()
         };

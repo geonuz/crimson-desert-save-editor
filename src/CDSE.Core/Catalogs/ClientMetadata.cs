@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Nodes;
 using CDSE.Core.Archives;
 
@@ -65,7 +66,7 @@ internal static class ClientMetadata
         foreach (var (key, group) in groups)
         {
             var target = BroadNames.ContainsKey(group.Internal) ? broad :
-                group.Internal.StartsWith("ItemGroup_SubCategory_") || group.Internal == "ItemGroup_Collection" ? detail : null;
+                group.Internal.StartsWith("ItemGroup_SubCategory_", StringComparison.Ordinal) || group.Internal == "ItemGroup_Collection" ? detail : null;
             if (target is null) continue;
             foreach (string code in new[] { "en", "ko" })
                 if (Label(key, code).Length == 0) throw new InvalidDataException("Missing game classification translation.");
@@ -85,7 +86,7 @@ internal static class ClientMetadata
             var pack = JsonNode.Parse(File.ReadAllBytes(Path.Combine(resources, name)))!.AsObject();
             if (valid.Contains(name))
                 foreach (var p in JsonNode.Parse(File.ReadAllBytes(Path.Combine(destination, name)))!.AsObject()) pack[p.Key] = p.Value?.DeepClone();
-            pack["item_groups"] = new JsonObject(groups.Where(p => Label(p.Key, code).Length > 0).Select(p => KeyValuePair.Create<string, JsonNode?>(p.Key.ToString(), JsonValue.Create(Label(p.Key, code)))));
+            pack["item_groups"] = new JsonObject(groups.Where(p => Label(p.Key, code).Length > 0).Select(p => KeyValuePair.Create<string, JsonNode?>(p.Key.ToString(CultureInfo.InvariantCulture), JsonValue.Create(Label(p.Key, code)))));
             pack["items"] ??= new JsonObject(); pack["item_descriptions"] ??= new JsonObject(); packs[code] = pack;
         }
         var baseItems = JsonNode.Parse(File.ReadAllBytes(Path.Combine(resources, "data/item_names.json")))!.AsObject();
@@ -107,13 +108,13 @@ internal static class ClientMetadata
             var row = new JsonObject { ["description"] = Description("en"), ["descriptionKo"] = Description("ko"),
                 ["icons"] = new JsonArray(header.Icons.Select(i => (JsonNode?)JsonValue.Create(i)).ToArray()) };
             if (ClientTables.EnchantLevels(item, header.End, statuses, items) is { } levels)
-            { row["levels"] = levels; row["maxEnchant"] = levels.Count - 1; caps[key.ToString()] = levels.Count - 1; }
-            details[key.ToString()] = row;
+            { row["levels"] = levels; row["maxEnchant"] = levels.Count - 1; caps[key.ToString(CultureInfo.InvariantCulture)] = levels.Count - 1; }
+            details[key.ToString(CultureInfo.InvariantCulture)] = row;
             foreach (var (code, pack) in packs)
             {
-                if (texts[code].TryGetValue(nameRef, out string? translated) && translated.Length > 0) pack["items"]![key.ToString()] = translated;
-                else pack["items"]!.AsObject().Remove(key.ToString());
-                pack["item_descriptions"]![key.ToString()] = Description(code);
+                if (texts[code].TryGetValue(nameRef, out string? translated) && translated.Length > 0) pack["items"]![key.ToString(CultureInfo.InvariantCulture)] = translated;
+                else pack["items"]!.AsObject().Remove(key.ToString(CultureInfo.InvariantCulture));
+                pack["item_descriptions"]![key.ToString(CultureInfo.InvariantCulture)] = Description(code);
             }
             string name = texts["en"].GetValueOrDefault(nameRef, "");
             var old = previous.GetValueOrDefault(key);
@@ -134,7 +135,7 @@ internal static class ClientMetadata
         var outputs = new Dictionary<string, JsonNode>
         {
             ["data/item_names.json"] = new JsonObject { ["version"] = (baseItems["version"]?.GetValue<int>() ?? 0) + (JsonNode.DeepEquals(rows, baseItems["items"]) ? 0 : 1), ["items"] = rows },
-            ["data/item_details.json"] = new JsonObject { ["items"] = details, ["stats"] = new JsonObject(statuses.Select(p => KeyValuePair.Create<string, JsonNode?>(p.Key.ToString(), JsonValue.Create(p.Value.Name)))) },
+            ["data/item_details.json"] = new JsonObject { ["items"] = details, ["stats"] = new JsonObject(statuses.Select(p => KeyValuePair.Create<string, JsonNode?>(p.Key.ToString(CultureInfo.InvariantCulture), JsonValue.Create(p.Value.Name)))) },
             ["data/max_enchant_map.json"] = caps
         };
         foreach (var (code, pack) in packs) outputs[$"locale/names_{code}.json"] = pack;

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -52,7 +53,7 @@ public static class GearCatalogBuilder
                 foreach (string mesh in prefabs.GetValueOrDefault(name, []).Append(name))
                     foreach (var (part, material) in parts.GetValueOrDefault(mesh, [])) found[part].Add(material);
             if (found.All(s => s.Count == 0)) continue;
-            dye[key.ToString()] = string.Concat(found.Select(s => s.Count == 0 ? '-' : s.Count == 1 ? s.First() : s.Count == 2 && s.Remove('n') ? s.First() : 'x'));
+            dye[key.ToString(CultureInfo.InvariantCulture)] = string.Concat(found.Select(s => s.Count == 0 ? '-' : s.Count == 1 ? s.First() : s.Count == 2 && s.Remove('n') ? s.First() : 'x'));
         }
 
         var sets = ClientTables.Records(source.Tables("equipslotinfo")).ToDictionary(p => p.Key, p => Slots(p.Value, types));
@@ -63,7 +64,7 @@ public static class GearCatalogBuilder
             if (!characters.TryGetValue(key, out var record)) continue;
             uint set = ClientTables.ItemU32(record, CharacterSlots);
             if (!sets.ContainsKey(set)) continue;
-            mounts[key.ToString()] = new JsonArray(ClientTables.ItemU32(record, CharacterTribe), set);
+            mounts[key.ToString(CultureInfo.InvariantCulture)] = new JsonArray(ClientTables.ItemU32(record, CharacterTribe), set);
             usedSets.Add(set);
         }
         var outfits = new JsonObject();
@@ -71,7 +72,7 @@ public static class GearCatalogBuilder
         {
             if (!characters.TryGetValue(key, out var record)) continue;
             if (ClientTables.ItemU32(record, CharacterSlots) != OutfitSet) throw new InvalidDataException($"Mercenary {key} wears another slot set.");
-            outfits[key.ToString()] = ClientTables.ItemU32(record, CharacterTribe);
+            outfits[key.ToString(CultureInfo.InvariantCulture)] = ClientTables.ItemU32(record, CharacterTribe);
         }
         var outfitTypes = OutfitSlots.SelectMany(s => sets[OutfitSet][s]).ToHashSet();
         if (OutfitSlots.Any(s => sets[OutfitSet][s].Length == 0)) throw new InvalidDataException("A mercenary outfit slot takes nothing.");
@@ -86,20 +87,20 @@ public static class GearCatalogBuilder
             if (!usedTypes.Contains(type)) continue;
             if (outfitTypes.Contains(type) && record.Bytes.Span[record.Prefix + ClientTables.ItemEquipable] != 1) continue;
             var tribes = Named(record).Where(s => Tribe.IsMatch(s.Name)).Select(s => s.Key).Distinct().Order();
-            wearables[key.ToString()] = new JsonArray(tribes.Prepend(type).Select(v => (JsonNode)v).ToArray());
+            wearables[key.ToString(CultureInfo.InvariantCulture)] = new JsonArray(tribes.Prepend(type).Select(v => (JsonNode)v).ToArray());
         }
 
         var tables = source.Tables("entitlementinfo");
         var partTypes = usedSets.Where(PartSet).SelectMany(s => sets[s]).SelectMany(t => t).ToHashSet();
-        var parted = new JsonObject(items.Where(p => wearables.ContainsKey(p.Key.ToString()) && partTypes.Contains(ClientTables.ItemU32(p.Value, ClientTables.ItemEquipType)) && ClientTables.PickupBag(p.Value) == 2 &&
-            tables.All(t => t.Body.AsSpan().IndexOf(BitConverter.GetBytes(p.Key)) < 0)).OrderBy(p => p.Key).Select(p => KeyValuePair.Create<string, JsonNode?>(p.Key.ToString(), ClientTables.ItemU32(p.Value, ClientTables.ItemCharges))));
+        var parted = new JsonObject(items.Where(p => wearables.ContainsKey(p.Key.ToString(CultureInfo.InvariantCulture)) && partTypes.Contains(ClientTables.ItemU32(p.Value, ClientTables.ItemEquipType)) && ClientTables.PickupBag(p.Value) == 2 &&
+            tables.All(t => t.Body.AsSpan().IndexOf(BitConverter.GetBytes(p.Key)) < 0)).OrderBy(p => p.Key).Select(p => KeyValuePair.Create<string, JsonNode?>(p.Key.ToString(CultureInfo.InvariantCulture), ClientTables.ItemU32(p.Value, ClientTables.ItemCharges))));
 
         var comes = new JsonObject();
         foreach (var (name, mount) in mounts.Where(m => PartSet(m.Value![1]!.GetValue<uint>())))
         {
             uint[] fits = wearables.Where(w => sets[mount![1]!.GetValue<uint>()].Any(t => t.Contains(w.Value![0]!.GetValue<uint>())) &&
-                (w.Value!.AsArray().Count == 1 || w.Value.AsArray().Skip(1).Any(t => t!.GetValue<uint>() == mount[0]!.GetValue<uint>()))).Select(w => uint.Parse(w.Key)).ToArray();
-            var record = characters[uint.Parse(name)];
+                (w.Value!.AsArray().Count == 1 || w.Value.AsArray().Skip(1).Any(t => t!.GetValue<uint>() == mount[0]!.GetValue<uint>()))).Select(w => uint.Parse(w.Key, CultureInfo.InvariantCulture)).ToArray();
+            var record = characters[uint.Parse(name, CultureInfo.InvariantCulture)];
             var runs = new List<uint[]>();
             for (int i = record.Prefix; i + 68 <= record.Bytes.Length; i++)
             {
@@ -121,8 +122,8 @@ public static class GearCatalogBuilder
         JsonObject Names(string file, uint member, IEnumerable<uint> keys)
         {
             var texts = ClientMetadata.Languages.ToDictionary(l => l.Key, l => source.Strings(l.Value.Name, file));
-            return new(keys.Select(k => KeyValuePair.Create<string, JsonNode?>(k.ToString(), new JsonObject(texts.Select(t =>
-                KeyValuePair.Create<string, JsonNode?>(t.Key, t.Value.GetValueOrDefault((((ulong)k << 32) | member).ToString(), "")))))));
+            return new(keys.Select(k => KeyValuePair.Create<string, JsonNode?>(k.ToString(CultureInfo.InvariantCulture), new JsonObject(texts.Select(t =>
+                KeyValuePair.Create<string, JsonNode?>(t.Key, t.Value.GetValueOrDefault((((ulong)k << 32) | member).ToString(CultureInfo.InvariantCulture), "")))))));
         }
         return new JsonObject
         {
@@ -133,7 +134,7 @@ public static class GearCatalogBuilder
             ["mounts"] = mounts, ["outfits"] = new JsonObject { ["set"] = OutfitSet, ["slots"] = new JsonArray(OutfitSlots.Select(s => (JsonNode)s).ToArray()), ["characters"] = outfits },
             ["wearables"] = wearables, ["parts"] = parted, ["comes"] = comes,
             ["services"] = new JsonArray(ClientTables.Records(source.Tables("stageinfo")).Where(p => Service.IsMatch(p.Value.Name)).Select(p => p.Key).Order().Select(k => (JsonNode)k).ToArray()),
-            ["slots"] = new JsonObject(usedSets.Select(s => KeyValuePair.Create<string, JsonNode?>(s.ToString(),
+            ["slots"] = new JsonObject(usedSets.Select(s => KeyValuePair.Create<string, JsonNode?>(s.ToString(CultureInfo.InvariantCulture),
                 new JsonArray(sets[s].Select((t, i) => (JsonNode)new JsonArray((s == OutfitSet && !OutfitSlots.Contains(i) ? [] : t).Select(v => (JsonNode)v).ToArray())).ToArray())))),
             ["sourceSha256"] = source.Digests()
         };

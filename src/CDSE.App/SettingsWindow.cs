@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Automation;
@@ -806,7 +807,7 @@ public sealed partial class SettingsWindow : Window
             SaveRoot = root,
             AdditionalSaveRoot = extra,
             BackupBeforeSave = Enum.Parse<BackupMode>(((Choice)backupMode.SelectedItem).Key),
-            BackupRetention = int.Parse(((Choice)retention.SelectedItem).Key),
+            BackupRetention = int.Parse(((Choice)retention.SelectedItem).Key, CultureInfo.InvariantCulture),
             MirrorLocalBackups = mirrorBackups.IsChecked == true,
             RecentSaveFiles = [.. recentFiles],
             AutoGameFolder = autoGame.IsChecked == true,

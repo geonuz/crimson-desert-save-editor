@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Buffers.Binary;
 using System.Text.Json.Nodes;
 using CDSE.Core.Catalogs;
@@ -53,7 +54,7 @@ public static class FurnitureCatalogBuilder
 
         var groupRows = new JsonArray();
         foreach (var (key, group) in groups)
-            groupRows.Add(new JsonObject { ["key"] = key, ["parent"] = group.Parent, ["names"] = Names("housingobjectgroup", (((ulong)key << 32) | 0x3C0).ToString()) });
+            groupRows.Add(new JsonObject { ["key"] = key, ["parent"] = group.Parent, ["names"] = Names("housingobjectgroup", (((ulong)key << 32) | 0x3C0).ToString(CultureInfo.InvariantCulture)) });
         var statRows = new JsonArray();
         foreach (uint stat in Stats)
         {

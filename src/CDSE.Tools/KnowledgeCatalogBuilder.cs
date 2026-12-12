@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Buffers.Binary;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -104,7 +105,7 @@ public static class KnowledgeCatalogBuilder
             uint member = U32(span, i + 1), owner = U32(span, i + 5), length = U32(span, i + 9);
             if (length is 0 or > 32 || i + 13 + length > span.Length) continue;
             string key = Encoding.ASCII.GetString(span.Slice(i + 13, (int)length));
-            if (key == (((ulong)owner << 32) | member).ToString()) { result.Add((member, key)); i += 12 + (int)length; }
+            if (key == (((ulong)owner << 32) | member).ToString(CultureInfo.InvariantCulture)) { result.Add((member, key)); i += 12 + (int)length; }
         }
         return result;
     }
@@ -161,9 +162,9 @@ public static class KnowledgeCatalogBuilder
         var journal = new JsonObject
         {
             ["roots"] = Json(roots.Select(g => g.Key)), ["groups"] = included,
-            ["itemPaths"] = new JsonObject(paths.Select(p => KeyValuePair.Create<string, JsonNode?>(p.Key.ToString(), Json(p.Value)))),
-            ["levelCounts"] = new JsonObject(knowledge.Values.Select(k => KeyValuePair.Create<string, JsonNode?>(k.Key.ToString(), k.Levels))),
-            ["characters"] = new JsonObject(profiles.Select(p => KeyValuePair.Create<string, JsonNode?>(p.Key.ToString(), p.Value))),
+            ["itemPaths"] = new JsonObject(paths.Select(p => KeyValuePair.Create<string, JsonNode?>(p.Key.ToString(CultureInfo.InvariantCulture), Json(p.Value)))),
+            ["levelCounts"] = new JsonObject(knowledge.Values.Select(k => KeyValuePair.Create<string, JsonNode?>(k.Key.ToString(CultureInfo.InvariantCulture), k.Levels))),
+            ["characters"] = new JsonObject(profiles.Select(p => KeyValuePair.Create<string, JsonNode?>(p.Key.ToString(CultureInfo.InvariantCulture), p.Value))),
             ["clientKnowledgeCount"] = knowledge.Count, ["sourceSha256"] = digests.DeepClone()
         };
 
@@ -177,7 +178,7 @@ public static class KnowledgeCatalogBuilder
         var details = new JsonObject();
         foreach (var k in knowledge.Values)
         {
-            var references = References(k.Record); string key = k.Key.ToString();
+            var references = References(k.Record); string key = k.Key.ToString(CultureInfo.InvariantCulture);
             var label = references.FirstOrDefault(r => r.Member is NameMember or LevelNameMember && en.ContainsKey(r.Key)).Key;
             if (label is not null)
             {
@@ -190,7 +191,7 @@ public static class KnowledgeCatalogBuilder
             details[key] = new JsonObject { ["description"] = Description("en"), ["descriptionKo"] = Description("ko") };
             Pack("knowledge_descriptions", key, Description);
         }
-        foreach (var group in groups.Values) Pack("knowledge_groups", group.Key.ToString(), c => texts[c].GetValueOrDefault(group.Label, ""));
+        foreach (var group in groups.Values) Pack("knowledge_groups", group.Key.ToString(CultureInfo.InvariantCulture), c => texts[c].GetValueOrDefault(group.Label, ""));
 
         var fishing = load("data/fishing_catalog.json").AsObject();
         var previousFish = fishing["fish"]!.AsArray().ToDictionary(f => f!["key"]!.GetValue<uint>(), f => f!);

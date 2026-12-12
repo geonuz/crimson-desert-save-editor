@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Buffers.Binary;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -27,7 +28,7 @@ public sealed record HousingPlotInfo(uint Key, string Region, int Number, bool K
     // The 15 DLC plots: House_Construction_* runs 1000095..1000109 in plot order (each one seen set with its plot in saves);
     // the knowledge is the Knowledge_Node_<region>_Housing_<number> of the same name as the plot's trigger.
     private static HousingPlotInfo Site(uint key, string region, int number, uint knowledge) => new(key, region, number, false, "", key - 1000463 + 1000095, knowledge);
-    public static HousingPlotInfo Find(uint key) => All.FirstOrDefault(p => p.Key == key) ?? new(key, "", 0, false, key.ToString());
+    public static HousingPlotInfo Find(uint key) => All.FirstOrDefault(p => p.Key == key) ?? new(key, "", 0, false, key.ToString(CultureInfo.InvariantCulture));
     // The knowledge whose name the game gives the place: the plot's own for the DLC plots, the island's for the two Ocean plots.
     public uint NameKnowledge => Knowledge != 0 ? Knowledge : Key switch { 1000485 => 1006364u, 1000486 => 1006405u, _ => 0u };
 }

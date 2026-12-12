@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Buffers.Binary;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -36,7 +37,7 @@ public static class GearEffectsBuilder
         var knowledge = new Dictionary<string, uint>();
         foreach (var (key, entry) in JsonNode.Parse(File.ReadAllBytes(Path.Combine(resources, "data", "knowledge_details.json")))!["items"]!.AsObject())
             foreach (Match family in Regex.Matches(entry!["description"]?.GetValue<string>() ?? "", @"MultiChange:(Item_(?:Stat|Skill)_AbyssGear_\w+?)_LV1:"))
-                if (!knowledge.TryAdd(family.Groups[1].Value, uint.Parse(key))) throw new InvalidDataException($"Two knowledge entries describe {family.Groups[1].Value}.");
+                if (!knowledge.TryAdd(family.Groups[1].Value, uint.Parse(key, CultureInfo.InvariantCulture))) throw new InvalidDataException($"Two knowledge entries describe {family.Groups[1].Value}.");
         var named = JsonNode.Parse(File.ReadAllBytes(Path.Combine(resources, "data", "knowledge_keys_all.json")))!.AsArray()
             .GroupBy(k => k!["display_name"]!.GetValue<string>()).ToDictionary(g => g.Key, g => g.Select(k => k!["key"]!.GetValue<uint>()).ToArray());
 
@@ -162,7 +163,7 @@ public static class GearEffectsBuilder
     {
         var lines = new Dictionary<uint, string>();
         foreach (var (_, layer) in game.ReadLayers(group, $"gamedata/stringtable/binary__/{folder}/patterndescription.paloc"))
-            foreach (var (key, text) in ClientTables.Strings(layer)) lines[(uint)(ulong.Parse(key) >> 32)] = text;
+            foreach (var (key, text) in ClientTables.Strings(layer)) lines[(uint)(ulong.Parse(key, CultureInfo.InvariantCulture) >> 32)] = text;
         return lines;
     }
 

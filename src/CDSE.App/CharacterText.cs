@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using System.Text.Json;
 
@@ -22,7 +23,7 @@ internal sealed record CharacterText(string Name, string Title, string Area, str
         string root = CatalogFiles.Resources;
         using var names = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(root, "data", "character_names.json")));
         using var catalog = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(root, "data", "npc_catalog.json")));
-        return names.RootElement.EnumerateObject().ToDictionary(p => uint.Parse(p.Name), p =>
+        return names.RootElement.EnumerateObject().ToDictionary(p => uint.Parse(p.Name, CultureInfo.InvariantCulture), p =>
         {
             string fallback = p.Value.GetProperty("name").GetString() ?? p.Value.GetProperty("internalName").GetString() ?? p.Name;
             string name = Tr.Name("characters", p.Name, fallback);

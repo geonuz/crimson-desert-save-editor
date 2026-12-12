@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Nodes;
 using CDSE.Core.Saves;
 
@@ -39,11 +40,11 @@ internal static class ChallengeCompletionBuilder
                 shapes[key] = shape.DeepClone();
         var quests = old["quests"]!.AsObject().ToDictionary(p => p.Key, p => p.Value!.GetValue<byte>());
         var supplements = new JsonArray((old["supplementSha256"]?.AsArray() ?? []).Select(s => s!.DeepClone()).ToArray());
-        var catalogMissions = missions.ToDictionary(p => p.Key, p => p.Value!["children"]!.AsArray().Select(c => c!.GetValue<uint>().ToString()).ToArray());
+        var catalogMissions = missions.ToDictionary(p => p.Key, p => p.Value!["children"]!.AsArray().Select(c => c!.GetValue<uint>().ToString(CultureInfo.InvariantCulture)).ToArray());
         var roots = catalog["groups"]!.AsArray().SelectMany(g => g!["quests"]!.AsArray())
             .SelectMany(q => catalog["quests"]![q!.ToString()]!["missions"]!.AsArray()).Select(m => m!.GetValue<uint>()).ToArray();
         var inferredRoots = (old["inferredRoots"]?.AsArray() ?? []).Select(r => r!.ToString()).Where(missions.ContainsKey).ToArray();
-        var trees = roots.Select(r => r.ToString()).Concat(inferredRoots).Distinct()
+        var trees = roots.Select(r => r.ToString(CultureInfo.InvariantCulture)).Concat(inferredRoots).Distinct()
             .ToDictionary(key => key, key => Traverse(catalogMissions, key));
         string[] Walk(string key) => trees[key].Keys;
         var borrowed = inferredRoots.SelectMany(Walk).ToHashSet();
@@ -53,10 +54,10 @@ internal static class ChallengeCompletionBuilder
             var document = SaveDocument.Open(path); var progress = document.ReadChallenges(); var saved = document.ReadUsedTags(); int added = 0;
             foreach (var tags in saved.Values) usedTags.UnionWith(tags);
             foreach (var (key, _) in missions)
-                if ((!shapes.ContainsKey(key) || borrowed.Contains(key)) && progress.Mission.GetValueOrDefault(uint.Parse(key)) is { State: 5, Completed: not null } row)
+                if ((!shapes.ContainsKey(key) || borrowed.Contains(key)) && progress.Mission.GetValueOrDefault(uint.Parse(key, CultureInfo.InvariantCulture)) is { State: 5, Completed: not null } row)
                 {
                     var shape = new JsonObject { ["_completeCount"] = row.Count, ["_uiState"] = row.Ui, ["branched"] = row.Branched is not null };
-                    if (saved.TryGetValue(uint.Parse(key), out var tags) && tags.Length > 0 && !tags.Contains(0xEAC5E173)) shape["emptyTag"] = false;
+                    if (saved.TryGetValue(uint.Parse(key, CultureInfo.InvariantCulture), out var tags) && tags.Length > 0 && !tags.Contains(0xEAC5E173)) shape["emptyTag"] = false;
                     shapes[key] = shape; borrowed.Remove(key);
                     added++;
                 }
@@ -65,7 +66,7 @@ internal static class ChallengeCompletionBuilder
                 foreach (var quest in group!["quests"]!.AsArray())
                 {
                     uint questKey = quest!.GetValue<uint>();
-                    bool done = missions.Where(p => p.Value!["quest"]!.GetValue<uint>() == questKey).All(p => progress.Mission.GetValueOrDefault(uint.Parse(p.Key))?.State == 5);
+                    bool done = missions.Where(p => p.Value!["quest"]!.GetValue<uint>() == questKey).All(p => progress.Mission.GetValueOrDefault(uint.Parse(p.Key, CultureInfo.InvariantCulture))?.State == 5);
                     if (done && !quests.ContainsKey(quest.ToString()) && progress.Quest.GetValueOrDefault(questKey)?.State is byte state and (2 or 5))
                         quests[quest.ToString()] = state;
                 }
@@ -81,20 +82,20 @@ internal static class ChallengeCompletionBuilder
         JsonObject Shape(string key) { var shape = shapes[key].DeepClone().AsObject(); shape.Remove("emptyTag"); return shape; }
         string Series(string key) => System.Text.RegularExpressions.Regex.Replace(missions[key]!["internalName"]!.GetValue<string>(), @"_(\d+|[IVX]+)$", "");
         string Quest(string key) => missions[key]!["quest"]!.ToString();
-        var covered = roots.Select(r => r.ToString()).Where(Covered).ToArray();
+        var covered = roots.Select(r => r.ToString(CultureInfo.InvariantCulture)).Where(Covered).ToArray();
         // Carried shapes keep their origin, so a later run still lists challenges whose shape was inferred.
-        var inferred = new JsonArray(inferredRoots.Where(r => Walk(r).Any(borrowed.Contains)).Select(r => (JsonNode)uint.Parse(r)).ToArray());
-        foreach (string root in roots.Select(r => r.ToString()).Where(r => !Covered(r)).ToArray())
+        var inferred = new JsonArray(inferredRoots.Where(r => Walk(r).Any(borrowed.Contains)).Select(r => (JsonNode)uint.Parse(r, CultureInfo.InvariantCulture)).ToArray());
+        foreach (string root in roots.Select(r => r.ToString(CultureInfo.InvariantCulture)).Where(r => !Covered(r)).ToArray())
         {
             var siblings = covered.Where(c => (Quest(c) == Quest(root) || Series(c) == Series(root)) && trees[c].Arity.SequenceEqual(trees[root].Arity)).ToArray();
             var patterns = siblings.Select(c => string.Join("|", Walk(c).Select(k => Shape(k).ToJsonString()))).Distinct().ToArray();
             if (patterns.Length != 1) continue;
             foreach (var (target, source) in Walk(root).Zip(Walk(siblings[0])))
                 shapes.TryAdd(target, Shape(source));
-            inferred.Add(uint.Parse(root));
+            inferred.Add(uint.Parse(root, CultureInfo.InvariantCulture));
         }
         log($"{inferred.Count} challenges take the completion shape of their series");
-        var completable = roots.Where(r => Covered(r.ToString())).ToArray();
+        var completable = roots.Where(r => Covered(r.ToString(CultureInfo.InvariantCulture))).ToArray();
         var output = new JsonObject
         {
             ["sourceSha256"] = old["sourceSha256"]!.DeepClone(),

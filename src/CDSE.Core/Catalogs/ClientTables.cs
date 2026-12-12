@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Buffers.Binary;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -43,7 +44,7 @@ internal sealed class ClientReader(ReadOnlyMemory<byte> data, int position = 0)
     {
         var actual = (U8(), U32(), U32()); string value = Text();
         if (optional && actual == (0, 0u, 0u) && value.Length == 0) return "";
-        if (actual != (category, member, owner) || value != (((ulong)owner << 32) | member).ToString())
+        if (actual != (category, member, owner) || value != (((ulong)owner << 32) | member).ToString(CultureInfo.InvariantCulture))
             throw new InvalidDataException("Invalid localized client reference.");
         return value;
     }
@@ -54,7 +55,7 @@ internal static class ClientTables
     // The record's only [category][member][owner][length][decimal owner << 32 | member] reference, or -1.
     public static int Anchor(ClientRecord record, byte category, uint member, uint owner)
     {
-        string label = (((ulong)owner << 32) | member).ToString(); var anchor = new byte[13 + label.Length];
+        string label = (((ulong)owner << 32) | member).ToString(CultureInfo.InvariantCulture); var anchor = new byte[13 + label.Length];
         anchor[0] = category; BinaryPrimitives.WriteUInt32LittleEndian(anchor.AsSpan(1), member); BinaryPrimitives.WriteUInt32LittleEndian(anchor.AsSpan(5), owner);
         BinaryPrimitives.WriteInt32LittleEndian(anchor.AsSpan(9), label.Length); Encoding.ASCII.GetBytes(label, anchor.AsSpan(13));
         var span = record.Bytes.Span; int first = span.IndexOf(anchor);

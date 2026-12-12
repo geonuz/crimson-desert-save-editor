@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.ComponentModel;
 using System.IO;
 using System.Windows;
@@ -165,7 +166,7 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog() == true && dialog.SelectedKey is uint key) row.SelectedKey = key;
     }
     private void OnSocketClear(object sender, RoutedEventArgs e) { if ((sender as FrameworkElement)?.DataContext is SocketRow { CanClear: true } row) row.SelectedKey = 0; }
-    private void OnQuantityStep(object sender, RoutedEventArgs e) => StepQuantity(int.Parse((string)((FrameworkElement)sender).Tag));
+    private void OnQuantityStep(object sender, RoutedEventArgs e) => StepQuantity(int.Parse((string)((FrameworkElement)sender).Tag, CultureInfo.InvariantCulture));
     private void OnQuantityKey(object sender, KeyEventArgs e)
     {
         if (e.Key is Key.Up or Key.Down) { StepQuantity(e.Key == Key.Up ? 1 : -1); e.Handled = true; }

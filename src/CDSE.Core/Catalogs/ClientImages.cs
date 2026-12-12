@@ -106,7 +106,7 @@ internal static class ClientImages
         foreach (var (key, skill) in SkillCatalog.Shared.Skills.Where(p => p.Value.Observe is not null))
         {
             string name = skills.TryGetValue(skill.Skill, out var record) ? record.Name : throw new InvalidDataException($"Skill {skill.Skill} is missing from the game's tables.");
-            if (name.StartsWith("Skill_")) name = name[6..];
+            if (name.StartsWith("Skill_", StringComparison.Ordinal)) name = name[6..];
             string shared = Regex.Replace(name, "^(Damian|Oongka|OongKa|Kliff)_", "");
             var entry = new[] { name, aliases["SKILL_ALIASES"].GetValueOrDefault(name, name), shared, aliases["SKILL_ALIASES"].GetValueOrDefault(shared, shared) }
                 .Select(n => entries.GetValueOrDefault(("cd_icon_skill_" + n).ToLowerInvariant())).FirstOrDefault(e => e is not null);

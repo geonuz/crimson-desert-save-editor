@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Nodes;
 using CDSE.Core.Saves;
 
@@ -41,7 +42,7 @@ public static class LearnPathBuilder
         {
             ["source"] = "_learnedFollowLearnKnowledge of learned knowledge in saves played without an editor, one per player; rows with field time 0 or in a batch over 500 rows are skipped. \"-\" is no record.",
             ["saveSha256"] = digests,
-            ["knowledge"] = new JsonObject(counts.Select(p => KeyValuePair.Create<string, JsonNode?>(p.Key.ToString(),
+            ["knowledge"] = new JsonObject(counts.Select(p => KeyValuePair.Create<string, JsonNode?>(p.Key.ToString(CultureInfo.InvariantCulture),
                 new JsonObject(p.Value.Select(v => KeyValuePair.Create<string, JsonNode?>(v.Key, v.Value))))))
         };
     }
