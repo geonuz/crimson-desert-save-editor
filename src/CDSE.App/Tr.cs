@@ -56,7 +56,7 @@ public sealed class Tr(string key) : MarkupExtension
         language = Languages.Any(l => l.Code == language) ? language : "en";
         if (language == Language) return;
         var old = strings; strings = Read(language); Language = language; names = null;
-        ItemCatalog.Reset(); GameText.Reset(); KnowledgeText.Reset(); CharacterText.Reset();
+        ItemCatalog.ResetLanguage(); GameText.Reset(); KnowledgeText.Reset(); CharacterText.Reset();
         var replacements = old.GroupBy(p => p.Value.Replace("&&", "&")).Where(g => g.Select(p => Text(p.Key)).Distinct().Count() == 1)
             .ToDictionary(g => g.Key, g => Text(g.First().Key));
         if (Application.Current?.Dispatcher.CheckAccess() == true)

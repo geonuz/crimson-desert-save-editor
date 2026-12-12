@@ -11,40 +11,44 @@ public sealed class ItemCatalog
 {
     // Built on first use: startup resets it several times (language, cache, DLC) before anything reads it.
     private static ItemCatalog? shared;
+    private static Source? source;
     public static bool Loaded => shared is not null;
-    public static ItemCatalog Shared => shared ??= new();
-    public static void Reset() => shared = null;
-    private readonly Dictionary<uint, JsonElement> items;
-    private readonly Dictionary<string, JsonElement> details;
-    private readonly Dictionary<string, string> stores;
-    private readonly Dictionary<string, JsonElement> characterInfo;
+    public static ItemCatalog Shared => shared ??= new(source ??= new());
+    public static void Reset() { shared = null; source = null; }
+    internal static void ResetLanguage() => shared = null;
+
+    // The game files stay the same across languages. Only the displayed choices and gear labels change.
+    private sealed class Source
+    {
+        public readonly Dictionary<uint, JsonElement> Items = Read("data/item_names.json").GetProperty("items").EnumerateArray().ToDictionary(i => i.GetProperty("itemKey").GetUInt32());
+        public readonly Dictionary<string, JsonElement> Details = Read("data/item_details.json").GetProperty("items").EnumerateObject().ToDictionary(p => p.Name, p => p.Value);
+        public readonly Dictionary<string, string> Stores = Strings(Read("data/store_names.json"));
+        public readonly Dictionary<string, JsonElement> Characters = Read("data/character_names.json").EnumerateObject().ToDictionary(p => p.Name, p => p.Value);
+        public readonly Dictionary<uint, JsonElement> Gems = Read("data/socket_gems.json").EnumerateArray().ToDictionary(g => g.GetProperty("key").GetUInt32());
+    }
+    private readonly Source data;
     public ItemSearchWindow.Choice[] Choices { get; }
     public GemChoice[] Gems { get; }
     private static JsonElement Read(string relative) => JsonSerializer.Deserialize<JsonElement>(File.ReadAllBytes(CatalogFiles.Find(relative)));
     private static string Text(JsonElement value, string name) => value.TryGetProperty(name, out var property) ? property.GetString() ?? "" : "";
     private static Dictionary<string, string> Strings(JsonElement value) => value.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString() ?? "");
 
-    private ItemCatalog()
+    private ItemCatalog(Source data)
     {
-        items = Read("data/item_names.json").GetProperty("items").EnumerateArray().ToDictionary(i => i.GetProperty("itemKey").GetUInt32());
-        details = Read("data/item_details.json").GetProperty("items").EnumerateObject().ToDictionary(p => p.Name, p => p.Value);
-        stores = Strings(Read("data/store_names.json"));
-        characterInfo = Read("data/character_names.json").EnumerateObject().ToDictionary(p => p.Name, p => p.Value);
+        this.data = data;
         static bool Shown(uint key) => !DlcContent.Hidden || !DlcContent.Shared.Items.Contains(key);
-        Choices = items.Where(p => Shown(p.Key)).Select(p => new ItemSearchWindow.Choice(p.Key, Name(p.Key), Category(p.Key), Text(p.Value, "internalName"))).OrderBy(c => c.Key).ToArray();
-        gemRows = Read("data/socket_gems.json").EnumerateArray().ToDictionary(g => g.GetProperty("key").GetUInt32(), g => g.Clone());
-        var categories = gemRows.ToDictionary(p => p.Key, p => Text(p.Value, "category"));
+        Choices = data.Items.Where(p => Shown(p.Key)).Select(p => new ItemSearchWindow.Choice(p.Key, Name(p.Key), Category(p.Key), Text(p.Value, "internalName"))).OrderBy(c => c.Key).ToArray();
+        var categories = data.Gems.ToDictionary(p => p.Key, p => Text(p.Value, "category"));
         // ItemGroupInfo 18317 is the game's "Abyss Gear" group, so gears from game updates list themselves.
         // shortcut: a gear missing from socket_gems.json counts as Special Effects with no effect text; rerun catalog-gems after a game update.
-        var gears = categories.Keys.Concat(items.Keys.Where(k => InGroup(k, 18317)).Except(categories.Keys).Order()).Where(k => items.ContainsKey(k) && Shown(k));
+        var gears = categories.Keys.Concat(data.Items.Keys.Where(k => InGroup(k, 18317)).Except(categories.Keys).Order()).Where(k => data.Items.ContainsKey(k) && Shown(k));
         Gems = new[] { new GemChoice(0, Tr.Text("Clear")) }.Concat(gears.Select(key =>
         {
             string category = categories.GetValueOrDefault(key, "Special Effects");
-            return new GemChoice(key, Name(key), Tr.Text(category), Text(items[key], "name"));
+            return new GemChoice(key, Name(key), Tr.Text(category), Text(data.Items[key], "name"));
         })).ToArray();
     }
 
-    private readonly Dictionary<uint, JsonElement> gemRows;
     /// <summary>
     /// What an Abyss Gear does in one line: its category and amount ("Attack +2", "Move Speed +4%"), its level for the elemental
     /// resistances, the game's own tooltip line for a skill gear that has one ("+2 Pet Trust Gain"), or else the effect its knowledge
@@ -52,7 +56,7 @@ public sealed class ItemCatalog
     /// </summary>
     public string GemEffect(uint key)
     {
-        if (!gemRows.TryGetValue(key, out var row)) return "";
+        if (!data.Gems.TryGetValue(key, out var row)) return "";
         string category = Tr.Text(Text(row, "category"));
         if (row.TryGetProperty("amount", out var amount))
         {
@@ -72,7 +76,7 @@ public sealed class ItemCatalog
     /// <summary>The effect line, then what the game's knowledge entry says about using the gear (where it fits, what it does).</summary>
     public string GemDetail(uint key)
     {
-        if (!gemRows.TryGetValue(key, out var row)) return "";
+        if (!data.Gems.TryGetValue(key, out var row)) return "";
         string use = GemUse(row), effect = GemEffect(key);
         return use.Length == 0 ? effect : row.TryGetProperty("amount", out _) || row.TryGetProperty("level", out _) || row.TryGetProperty("effect", out _) ? effect + "\n\n" + use : use;
     }
@@ -86,39 +90,39 @@ public sealed class ItemCatalog
 
     private Dictionary<string, uint>? named;
     /// <summary>The item with an English name, or 0. Names the fish of the journal, whose items have the cut-out pictures.</summary>
-    public uint KeyNamed(string english) => (named ??= items.GroupBy(p => Text(p.Value, "name")).ToDictionary(g => g.Key, g => g.Min(p => p.Key))).GetValueOrDefault(english);
-    public string InternalName(uint key) => items.TryGetValue(key, out var row) ? Text(row, "internalName") : "";
-    public string Name(uint key) => Tr.Name("items", key.ToString(), items.TryGetValue(key, out var row) ? Text(row, "name") : $"Item {key}");
+    public uint KeyNamed(string english) => (named ??= data.Items.GroupBy(p => Text(p.Value, "name")).ToDictionary(g => g.Key, g => g.Min(p => p.Key))).GetValueOrDefault(english);
+    public string InternalName(uint key) => data.Items.TryGetValue(key, out var row) ? Text(row, "internalName") : "";
+    public string Name(uint key) => Tr.Name("items", key.ToString(), data.Items.TryGetValue(key, out var row) ? Text(row, "name") : $"Item {key}");
     public string KnowledgeName(uint key) => Tr.Name("knowledge", key.ToString(), SkillCatalog.Shared.Names.TryGetValue(key, out var names) ? names[Tr.Language == "ko" ? 1 : 0] : key.ToString());
     public string Category(uint key)
     {
-        if (!items.TryGetValue(key, out var row) || !row.TryGetProperty("gameClassification", out var group)) return Tr.Text("Unclassified");
+        if (!data.Items.TryGetValue(key, out var row) || !row.TryGetProperty("gameClassification", out var group)) return Tr.Text("Unclassified");
         string name = Tr.Language == "ko" ? Text(group, "nameKo") : Text(group, "name");
         if (group.TryGetProperty("groupKey", out var groupKey)) name = Tr.Name("item_groups", groupKey.ToString(), name);
         if (name.Length == 0) name = Text(group, "name");
         return name.Length == 0 ? Tr.Text("Unclassified") : name;
     }
-    private bool InGroup(uint key, uint itemGroup) => items.TryGetValue(key, out var row) && row.TryGetProperty("gameClassification", out var group) &&
+    private bool InGroup(uint key, uint itemGroup) => data.Items.TryGetValue(key, out var row) && row.TryGetProperty("gameClassification", out var group) &&
         group.TryGetProperty("groupKey", out var groupKey) && groupKey.GetUInt32() == itemGroup;
     // ItemGroupInfo 18312 is the game's "Currency" group.
     public bool IsCurrency(uint key) => InGroup(key, 18312);
     public string CategoryHint(uint key)
     {
-        if (!items.TryGetValue(key, out var row) || !row.TryGetProperty("gameClassification", out var group)) return Tr.Text("No verified game classification");
+        if (!data.Items.TryGetValue(key, out var row) || !row.TryGetProperty("gameClassification", out var group)) return Tr.Text("No verified game classification");
         string category = Category(key), detail = Text(group, Tr.Language == "ko" ? "detailKo" : "detail");
         if (detail.Length == 0) detail = Text(group, "detail");
         if (group.TryGetProperty("detailKey", out var detailKey)) detail = Tr.Name("item_groups", detailKey.ToString(), detail);
         // The game's table keys stay out of the tooltip: it names the category and its detail only.
         return category + (detail.Length > 0 && detail != category ? "\n" + detail : "");
     }
-    public ulong MaxStack(uint key) => items.TryGetValue(key, out var row) && row.TryGetProperty("maxStack", out var value) && value.TryGetUInt64(out ulong count) ? count : 0;
-    public string Store(ushort key) => Tr.Name("stores", key.ToString(), stores.GetValueOrDefault(key.ToString(), key.ToString()));
+    public ulong MaxStack(uint key) => data.Items.TryGetValue(key, out var row) && row.TryGetProperty("maxStack", out var value) && value.TryGetUInt64(out ulong count) ? count : 0;
+    public string Store(ushort key) => Tr.Name("stores", key.ToString(), data.Stores.GetValueOrDefault(key.ToString(), key.ToString()));
     public string Owner(InventoryItem item) => item.Source == ItemSource.Equipment ? Tr.Text("skills.character.0")
         : item.OwnerNumber == 0 ? "" : item.OwnerName.Length > 0 ? item.OwnerName
-        : Tr.Name("characters", item.OwnerCharacter.ToString(), characterInfo.TryGetValue(item.OwnerCharacter.ToString(), out var row) ? Text(row, "name") : $"? ({item.OwnerCharacter})");
+        : Tr.Name("characters", item.OwnerCharacter.ToString(), data.Characters.TryGetValue(item.OwnerCharacter.ToString(), out var row) ? Text(row, "name") : $"? ({item.OwnerCharacter})");
     public string Description(uint key)
     {
-        if (!details.TryGetValue(key.ToString(), out var row)) return Tr.Text("No description available");
+        if (!data.Details.TryGetValue(key.ToString(), out var row)) return Tr.Text("No description available");
         string text = Tr.Name("item_descriptions", key.ToString(), Text(row, Tr.Language == "ko" ? "descriptionKo" : "description"));
         if (text.Length == 0) text = Text(row, "description");
         text = WebUtility.HtmlDecode(Regex.Replace(Regex.Replace(text, @"<br\s*/?>", "\n", RegexOptions.IgnoreCase), "<[^>]*>", ""));
@@ -126,7 +130,7 @@ public sealed class ItemCatalog
     }
     public string Stats(InventoryItem item)
     {
-        if (!details.TryGetValue(item.Key.ToString(), out var row)) return item.EnchantLevel is ushort e ? Tr.Format("port.enchant", ("level", e), ("max", "?")) : "";
+        if (!data.Details.TryGetValue(item.Key.ToString(), out var row)) return item.EnchantLevel is ushort e ? Tr.Format("port.enchant", ("level", e), ("max", "?")) : "";
         var lines = new List<string>();
         if (item.EnchantLevel is ushort enchant) lines.Add(Tr.Format("port.enchant", ("level", enchant), ("max", row.TryGetProperty("maxEnchant", out var max) ? max.ToString() : "?")));
         if (row.TryGetProperty("levels", out var levels))

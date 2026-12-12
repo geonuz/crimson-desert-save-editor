@@ -103,9 +103,11 @@ public sealed class CatalogTextTests
         try
         {
             Directory.CreateDirectory(Path.Combine(cache, "data"));
-            // The enchant map ships inside CDSE.Core, so the checkout's copy stands in for the one a sync writes.
-            File.Copy(Path.Combine(CatalogFiles.Resources, "data/item_names.json"), Path.Combine(cache, "data/item_names.json"));
-            File.Copy(Path.Combine(TestFiles.Resources, "data/max_enchant_map.json"), Path.Combine(cache, "data/max_enchant_map.json"));
+            string items = Path.Combine(cache, "data/item_names.json");
+            void WriteStone(int stack) => File.WriteAllText(items, JsonSerializer.Serialize(
+                new { items = new[] { new { itemKey = SyntheticSave.Stone, name = "Stone", maxStack = stack, socketLimit = 2 } } }));
+            WriteStone(60);
+            File.WriteAllText(Path.Combine(cache, "data/max_enchant_map.json"), "{}");
             Assert.IsNull(CatalogFiles.TryReload());
             Assert.IsFalse(CatalogFiles.Synced, "A cache without its manifest is not used.");
             File.WriteAllText(Path.Combine(cache, "manifest.json"), "{}");
@@ -113,8 +115,7 @@ public sealed class CatalogTextTests
             Assert.IsTrue(CatalogFiles.Synced);
             Assert.AreEqual(Path.Combine(cache, "data/item_names.json"), CatalogFiles.Find("data/item_names.json"));
             Assert.AreEqual(Path.Combine(CatalogFiles.Resources, "data/gear_catalog.json"), CatalogFiles.Find("data/gear_catalog.json"), "A file the cache lacks comes from the shipped data.");
-            Assert.AreEqual(50, (int)ItemRules.Stack(SyntheticSave.Stone));
-            string items = Path.Combine(cache, "data/item_names.json");
+            Assert.AreEqual(60UL, ItemCatalog.Shared.MaxStack(SyntheticSave.Stone));
             string icon = Path.Combine(cache, "images/items", $"{SyntheticSave.Stone}.webp");
             Directory.CreateDirectory(Path.GetDirectoryName(icon)!);
             Directory.CreateDirectory(Path.Combine(cache, "locale"));
@@ -123,9 +124,10 @@ public sealed class CatalogTextTests
             using (var image = new ImageMagick.MagickImage(ImageMagick.MagickColors.Crimson, 8, 8)) image.Write(icon);
             void Load()
             {
-                File.WriteAllText(items, JsonSerializer.Serialize(new { items = new[] { new { itemKey = SyntheticSave.Stone, maxStack = 77, socketLimit = 2 } } }));
+                WriteStone(77);
                 CatalogFiles.Reload();
                 Assert.AreEqual(77UL, ItemRules.Stack(SyntheticSave.Stone));
+                Assert.AreEqual(77UL, ItemCatalog.Shared.MaxStack(SyntheticSave.Stone));
                 Assert.AreEqual(2, ItemRules.Sockets(SyntheticSave.Stone));
                 Assert.AreEqual("synced", Tr.Name("test", "key", "fallback"));
                 Assert.IsNotNull(ItemImages.Get(SyntheticSave.Stone, 4));
@@ -134,6 +136,7 @@ public sealed class CatalogTextTests
             {
                 Assert.IsFalse(CatalogFiles.Synced);
                 Assert.AreEqual(50UL, ItemRules.Stack(SyntheticSave.Stone));
+                Assert.AreEqual(50UL, ItemCatalog.Shared.MaxStack(SyntheticSave.Stone));
                 Assert.AreEqual(0, ItemRules.Sockets(SyntheticSave.Stone));
                 Assert.AreEqual("fallback", Tr.Name("test", "key", "fallback"));
                 Assert.IsNull(ItemImages.Get(SyntheticSave.Stone, 4));
@@ -142,6 +145,12 @@ public sealed class CatalogTextTests
             File.Delete(Path.Combine(cache, "manifest.json"));
             CatalogFiles.Reload();
             Shipped();
+            string StoneName() => ItemCatalog.Shared.Choices.Single(c => c.Key == SyntheticSave.Stone).Name;
+            string korean = StoneName();
+            Tr.SetLanguage("en");
+            Assert.AreNotEqual(korean, StoneName());
+            Tr.SetLanguage("ko");
+            Assert.AreEqual(korean, StoneName());
             File.WriteAllText(Path.Combine(cache, "manifest.json"), "{}");
             Load();
             File.WriteAllText(items, "{");
