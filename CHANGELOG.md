@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.12.0]
+
+Updated for Crimson Desert 2.07.01, including free construction in Housing.
+
+### New
+
+- **Main Quests and Faction Quests** show your progress by chapter, region and faction. If a quest gets stuck, you can reset a checkpoint or mark it complete. Review the changes and back up your save first. This only changes the journal. Skipped events and rewards won’t play out automatically.
+- **Settings → Editing & Limits** lets you enable quest recovery and choose which limits to lift for housing, bags, guest workers, unique pets and mounts, the pond and the insect enclosure. These options are off by default.
+- **Settings** now lets you choose what opens at startup, when to make backups and how many to keep. Follow the Windows theme, preview custom colors or fit more on screen at 80% or 90% scale.
+
+### Fixed
+
+- **Select save file** now refreshes the game version when a slot is replaced and asks you to reopen it if the file changes during confirmation.
+
+### Other
+
+- Switching languages, opening the dye import window and importing shop layouts are faster.
+
 ## [1.11.3]
 
 Updated to work with Crimson Desert 2.07.00. The items, furniture, challenges and collection entries are updated to match the game (including removed entries and the 24 DLC fences added to the furniture catalog), and game data sync reads companion pictures from a 2.07.00 install.

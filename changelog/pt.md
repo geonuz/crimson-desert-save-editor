@@ -1,5 +1,23 @@
 # Registro de alterações
 
+## [1.12.0]
+
+Atualizado para Crimson Desert 2.07.01, incluindo a construção livre.
+
+### Novidades
+
+- **Missões principais e Missões de facção** mostram o progresso por capítulo, região e facção. Se uma missão travar, você pode redefinir um ponto de controle ou marcá-lo como concluído. Faça um backup e confira as alterações antes de prosseguir. Só o diário muda. Eventos e recompensas pulados não são ativados automaticamente.
+- Em **Configurações → Edição e limites**, você pode ativar a recuperação de missões e remover separadamente os limites de casas, bolsas, trabalhadores convidados, mascotes e montarias únicas, lagoa e viveiro de insetos. Todas as opções vêm desativadas.
+- Nas **Configurações**, escolha a tela inicial, quando fazer backups e quantos manter. Acompanhe o tema do Windows, veja uma prévia das suas cores ou use a escala de 80% ou 90% para ver mais conteúdo.
+
+### Correções
+
+- A **seleção de salvamento** atualiza a versão do jogo ao substituir um arquivo. Se ele mudar durante a confirmação, você precisará abri-lo novamente.
+
+### Outros
+
+- A troca de idioma, a abertura da janela de importação de tinturas e a importação da disposição das lojas ficaram mais rápidas.
+
 ## [1.11.3]
 
 Atualizado para Crimson Desert 2.07.00. As listas de itens, móveis, desafios e coleção foram atualizadas para o jogo (entradas removidas saíram e 24 cercas de DLC entraram no catálogo de móveis), e a sincronização de dados do jogo lê as imagens dos companheiros de uma instalação 2.07.00.

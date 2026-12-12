@@ -1,5 +1,23 @@
 # Journal des modifications
 
+## [1.12.0]
+
+Mise à jour pour Crimson Desert 2.07.01, y compris la construction libre.
+
+### Nouveautés
+
+- **Quêtes principales et Quêtes de faction** permettent de suivre votre progression par chapitre, région et faction. Si une quête se bloque, vous pouvez réinitialiser une étape clé ou la marquer comme terminée. Faites d’abord une copie de votre sauvegarde et vérifiez les changements. Seul le journal est modifié. Les événements et récompenses ignorés ne sont pas déclenchés automatiquement.
+- Dans **Paramètres → Édition et limites**, activez la récupération de quête et levez séparément les limites des maisons, sacs, ouvriers invités, familiers et montures uniques, de l’étang et de la cage à insectes. Ces options sont désactivées par défaut.
+- Les **paramètres** permettent de choisir la vue au démarrage, quand créer des copies et combien en garder. Adoptez le thème Windows, prévisualisez vos couleurs ou affichez plus de contenu à 80 % ou 90 %.
+
+### Corrections
+
+- La **sélection de sauvegarde** actualise la version du jeu quand un emplacement est remplacé. Si le fichier change pendant la confirmation, vous êtes invité à le rouvrir.
+
+### Divers
+
+- Le changement de langue, l’ouverture de la fenêtre d’importation des teintures et l’importation des aménagements de boutique sont plus rapides.
+
 ## [1.11.3]
 
 Mis à jour pour Crimson Desert 2.07.00. Les listes d'objets, de meubles, de défis et de collection suivent la mise à jour (entrées retirées supprimées et 24 clôtures DLC ajoutées au catalogue de mobilier), et la synchronisation des données du jeu lit les images des compagnons d'une installation 2.07.00.

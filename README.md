@@ -80,13 +80,13 @@ game_data/          Synchronized game data and images
 
 ## Features
 
-Every edit is designed to match *Crimson Desert*'s native save structure and record patterns, validated against the full file format before and after writing.
+The editor checks the structure of your save before and after editing. Keep a separate backup, especially before using **Settings → Editing & Limits**. You can enable quest recovery or relax limits for housing, bags, guest workers, unique pets and mounts, the pond and the insect enclosure. Each option requires both the main switch and its own switch. Going beyond the usual limits can affect your game.
 
 | Category | Highlights |
 | --- | --- |
 | **Items** | Inventory quantities & copies, vendor repurchase swap, collection box, item database with item add |
 | **Character** | Equipment enchantments, Abyss Gear sockets with effects, Watch-and-Learn skills, dyes with `.cdse` file & code sharing |
-| **Adventure Journal** | Knowledge entries & levels, challenge completion, fishing records |
+| **Adventure Journal** | Main and faction quests, checkpoint recovery, knowledge entries & levels, challenge completion, fishing records |
 | **Map** | Nodes & places, memory fragments, full map reveal, Abyss points, crafting stations, chests & ore deposits |
 | **NPC** | Mercenary looks, Grey-0 & festival recruits, trust & DLC bonds |
 | **Pets & Mounts** | Pets, horses, special mounts, wagons & ships — add, remove, rename, reorder, change gear |
@@ -114,9 +114,10 @@ Every edit is designed to match *Crimson Desert*'s native save structure and rec
 </details>
 
 <details>
-<summary><b>Adventure Journal</b> — Knowledge, Challenges, Fishing</summary>
+<summary><b>Adventure Journal</b> — Knowledge, Main Quests, Faction Quests, Challenges, Fishing</summary>
 
 - **Knowledge**: Learn/unlearn selected entries, set the level of a learned entry, or apply maximum levels in bulk. Each entry shows how the save recorded it was learned (the game's code and what it means); unlearning clears that record, so learning the entry again records it anew.
+- **Main Quests and Faction Quests** show progress by chapter, region and faction. For a stuck quest, select a mission or checkpoint, choose **Reset Progress** or **Complete**, then review the changes. Recovery only edits the journal. Skipping events can leave rewards missing or block later quests, especially if the quest has never started.
 - **Challenges**: Complete whole challenges, several at once, or selected checkpoints. Challenges that need a step in the game first, such as using a sealed artifact, are view-only.
 - **Fishing**: Learn fish knowledge and set the size of a recorded catch (requires at least one fish caught in-game).
 
@@ -151,7 +152,7 @@ Every edit is designed to match *Crimson Desert*'s native save structure and rec
 <details>
 <summary><b>Housing</b> — House, Shop, Furniture Catalog, Pond, Insect Enclosure</summary>
 
-- **House**: See each free-construction house's structures and placed items by kind, adding up to the game's Installed count. Activate all 15 DLC plots without finding them or sending mercenaries, export a free-construction house to a `.cdse` file, and import one into any active plot, replacing the house there. A ready-built house is switched to free construction; one with furniture in it needs the furniture recalled in the game first. Every plot has the same 28 × 24 m build area, so a house built on one plot fits another and can be turned by 180° (not 90°). A house with structures beyond what the game builds there, or more than the game's 1,500 placed, was built with a mod; it goes in after a warning that the game may be unstable without that mod. Structures the save has never had and parts you lack the knowledge for go in too; decorations go in without their items, and recalling them in the game gives those items.
+- **House**: See each free-construction house's structures and placed items by kind, adding up to the game's Installed count. Activate all 15 DLC plots without finding them or sending mercenaries, export a free-construction house to a `.cdse` file, and import one into any active plot, replacing the house there. A ready-built house is switched to free construction; one with furniture in it needs the furniture recalled in the game first. Every plot has the same 28 × 24 m build area, so a house built on one plot fits another and can be turned by 180° (not 90°). To import or rotate a house outside the normal building area or over the 1,500-object limit, enable the housing override in **Editing & Limits**. The game may be unstable without the corresponding mod. Structures the save has never had and parts you lack the knowledge for go in too; decorations go in without their items, and recalling them in the game gives those items.
 - **Shop**: Inspect every DLC sawmill, restaurant, forge, and clothier; set renown (`1`–`5`) for the shops you run. A shop you have not opened, or one with no renown yet, says what to do in the game first. Export what is placed in a shop to a `.cdse` file and import it into the same shop, in this save or another; it replaces what stands there. Decorations stand where they were placed in the world, so a file fits its own shop only. They go in as placed from the furniture catalog, so taking them in gives no item.
 - **Furniture Catalog**: Every piece of furniture in the game's furniture catalog (game 2.06), with its placement cost in camp currencies and the stats it brings (Service, Logging, Smithing, Smelting, Crafting, Cooking, Weaving). Filter by the game's tabs, registration, or a stat (highest first), and check what you have not registered yet to register it together, without needing the item.
 - **Pond** and **Insect Enclosure**: The fish in the camp pond and the insects in the insect enclosure, with the game's count of 30 and of Special Creatures. Add the kinds the game takes as items, as often as you like up to 30 and one of each Special Creature, or remove one. A new one is placed where the last one is, so the game must have put one there first.
@@ -163,7 +164,7 @@ Every edit is designed to match *Crimson Desert*'s native save structure and rec
 
 - **Time**: Set the day and time to move the game clock to; the time it adds shows below. It never goes back.
 - **Editing**: Opening a save reads every page at once, and edits preview instantly across all pages. `Ctrl+Z` / `Ctrl+Y` undo and redo, **History** lists every edit and jumps to any point with one click (kept across saves until the file is closed), and **Reset All Changes** reloads the file from disk.
-- **Interface**: Eight built-in themes, CDSE Obsidian (the default) and CDSE Daylight among them, plus custom colors.
+- **Interface**: Follow the Windows theme or preview custom colors based on any of eight presets. Choose a startup action and adjust the interface scale in Settings.
 
 </details>
 
@@ -172,7 +173,7 @@ Every edit is designed to match *Crimson Desert*'s native save structure and rec
 CDSE treats save integrity as a hard constraint rather than an afterthought:
 
 - **Two-pass validation**: Structural edits (adding, removing, or moving records) are verified against the full save schema before applying. On **Save**, data is validated before writing, then read back and re-validated — a file that fails any check is never replaced.
-- **Automatic backups & `.PRISTINE.bak`**: Every write backs up the previous file, keeping the 10 newest backups per save plus a permanent `.PRISTINE.bak` copy made the first time a save is opened. A game slot's backups go to `backups/<slot>/` beside the slot folders, because the game empties a slot folder when it saves there; other saves keep a `backups/` folder beside them. Each backup is also copied to the editor folder's `backups/<account>/<slot>/`. **Backup/Restore** restores or deletes them.
+- **Automatic backups & `.PRISTINE.bak`**: By default, the editor asks before backing up a save and keeps the 10 newest backups plus the permanent `.PRISTINE.bak` made on first open. In **Settings → Save & Backup**, choose whether to back up automatically, ask each time or skip backups when saving. You can also change how many copies to keep. A game slot's backups go to `backups/<slot>/` beside the slot folders, because the game empties a slot folder when it saves there; other saves keep a `backups/` folder beside them. By default, each backup is also copied to the editor folder's `backups/<account>/<slot>/`. **Backup/Restore** restores or deletes them.
 
 ### Save Doctor (Experimental)
 
@@ -185,7 +186,7 @@ Accessible from **Other > Save Doctor** or **File > Save Doctor** without openin
 
 ## Updates
 
-- **Standard build** asks GitHub for the latest release on startup (sending nothing about you or your saves; editing works offline) and shows an **Update** button above Settings when one is available (also via **File > Check for Updates**). Downloads are checked against the hash GitHub publishes, settings/backups/`game_data/` are kept, and if the new version does not open its window within two minutes, the previous version is put back.
+- **Standard build** by default asks GitHub for the latest release on startup (sending nothing about you or your saves; editing works offline) and shows an **Update** button above Settings when one is available (also via **Help → Check for Updates**). Downloads are checked against the hash GitHub publishes, settings/backups/`game_data/` are kept, and if the new version does not open its window within two minutes, the previous version is put back.
 - **Offline build** (`CDSE-<version>-windows-x64-noupdate.zip`) never connects to the internet and has no update UI. Update manually by extracting over your existing folder; settings, backups, and `game_data/` stay.
 - **Auto re-sync**: Each start compares the synced data with the installed game and this release, and re-syncs automatically if either changed, reusing unchanged images. If that sync fails, the status bar says so and the existing data stays.
 
@@ -206,7 +207,7 @@ Copyright in *Crimson Desert* and all game assets and data belongs to **Pearl Ab
 - **potter4208467 / Potter420 & crimson_rs contributors** — Rust parsing and archive tools (archive reader derived from `crimson-rs`; MIT notice credits Tommy Tran).
 - **Pretendard** — Kil Hyung-jin (orioncactus). **Rajdhani** — Indian Type Foundry. Both fonts are under the SIL Open Font License 1.1.
 
-Built with **.NET / WPF**, **CommunityToolkit.Mvvm**, **K4os.Compression.LZ4**, **Magick.NET**, and **LZ4**. Third-party notices are included in `licenses/` and **Settings → About**.
+Built with **.NET / WPF**, **CommunityToolkit.Mvvm**, **K4os.Compression.LZ4**, **Magick.NET**, and **LZ4**. Third-party notices are included in `licenses/` and **Help → About**.
 
 ## Support
 

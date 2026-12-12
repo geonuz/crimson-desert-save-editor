@@ -1,5 +1,23 @@
 # Änderungsprotokoll
 
+## [1.12.0]
+
+Aktualisiert für Crimson Desert 2.07.01, einschließlich des freien Bauens.
+
+### Neu
+
+- **Hauptquests und Fraktionsquests** zeigen den Fortschritt nach Kapitel, Region und Fraktion. Wenn eine Quest feststeckt, kannst du eine Etappe zurücksetzen oder abschließen. Erstelle vorher ein Backup und prüfe die Änderungen. Nur das Tagebuch ändert sich. Übersprungene Ereignisse und Belohnungen werden nicht automatisch nachgeholt.
+- Unter **Einstellungen → Bearbeitung & Limits** kannst du die Questwiederherstellung einschalten und Limits für Häuser, Taschen, Gastarbeiter, einzigartige Haustiere und Reittiere, Teich und Insektenkäfig einzeln aufheben. Alle Optionen sind standardmäßig aus.
+- In den **Einstellungen** kannst du die Startansicht sowie Zeitpunkt und Anzahl der Backups wählen. Übernimm das Windows-Design, sieh dir eigene Farben in der Vorschau an oder zeige mit 80 % oder 90 % Skalierung mehr Inhalte an.
+
+### Behoben
+
+- Die **Spielstandauswahl** aktualisiert die Spielversion, wenn ein Spielstand ersetzt wird. Ändert sich die Datei während der Bestätigung, wirst du gebeten, sie erneut zu öffnen.
+
+### Sonstiges
+
+- Sprachwechsel, Öffnen des Farbimportfensters und Import von Ladeneinrichtungen sind schneller.
+
 ## [1.11.3]
 
 An Crimson Desert 2.07.00 angepasst. Gegenstände, Möbel, Herausforderungen und Sammlungseinträge entsprechen nun dem Spielstand des Updates (entfernte Einträge sind weg, 24 DLC-Zäune sind im Möbelkatalog neu dabei), und die Synchronisierung der Spieldaten liest Begleiterbilder aus einer 2.07.00-Installation.
