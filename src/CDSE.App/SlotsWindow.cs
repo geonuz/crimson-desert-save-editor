@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.IO;
 using System.Windows;
@@ -57,8 +56,7 @@ public sealed class SlotsWindow : Window
     private readonly TextBlock path = new() { TextWrapping = TextWrapping.Wrap, Margin = new(0, 8, 0, 12) };
     private readonly TextBlock heading = Ui.Text("ui.slots");
     public NoticeBox Notice { get; } = new() { Margin = new(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Right };
-    // Reading a version decodes the whole save, so a file is read again only once it changes.
-    private static readonly ConcurrentDictionary<string, (DateTime Modified, long Length, uint Version)> versions = new(StringComparer.OrdinalIgnoreCase);
+    private readonly SaveVersionCache versions = new();
     private int reading;
     // Opening reads the file's version first, so a double click or a held Enter could start it twice; and the window can be
     // closed while a save loads, after which it takes no answer.
@@ -134,7 +132,7 @@ public sealed class SlotsWindow : Window
     {
         foreach (var row in rows)
         {
-            uint? version = await Task.Run(() => VersionOf(row.Path)).ConfigureAwait(false);
+            uint? version = await Task.Run(() => versions.Read(row.Path)).ConfigureAwait(false);
             // The window may be built before a synchronization context exists, so the rows change on its own thread.
             if (Dispatcher.HasShutdownStarted) return;
             var update = Dispatcher.InvokeAsync(() =>
@@ -147,23 +145,6 @@ public sealed class SlotsWindow : Window
             try { if (!await update) return; }
             catch (OperationCanceledException) when (Dispatcher.HasShutdownStarted) { return; }
         }
-    }
-    private static uint? VersionOf(string file)
-    {
-        try
-        {
-            var info = new FileInfo(file);
-            if (!info.Exists) return null;
-            var modified = info.LastWriteTimeUtc;
-            long length = info.Length;
-            if (versions.TryGetValue(info.FullName, out var cached) && cached.Modified == modified && cached.Length == length)
-                return cached.Version;
-            // A lock may go away without changing the timestamp. Zero is a valid, unversioned save.
-            if (SaveDocument.ReadGameVersion(file) is not uint version) return null;
-            versions[info.FullName] = (modified, length, version);
-            return version;
-        }
-        catch (Exception error) when (error.IsFileError()) { return null; }
     }
     private void SelectionChanged()
     {
@@ -191,12 +172,28 @@ public sealed class SlotsWindow : Window
         opening = true;
         try
         {
-            // A replacement may have the same size and timestamp. Confirm against the file, not the list cache.
-            uint? version = await Task.Run(() => SaveDocument.ReadGameVersion(file));
-            // Saving first, if the user chooses to, also waits; the window may be closed by then.
-            if (closed || !ConfirmVersion(version) || !await model.ConfirmLeaveAsync() || closed) return;
+            SaveDocument.Preview preview;
+            try
+            {
+                preview = await Task.Run(() => new SaveDocument.Preview(file));
+                if (closed || !ConfirmVersion(preview.Version)) return;
+                bool savingHere = model.HasUnsavedChanges && string.Equals(model.LoadedPath, Path.GetFullPath(file), StringComparison.OrdinalIgnoreCase);
+                if (!await model.ConfirmLeaveAsync() || closed) return;
+                // Saving the current slot before reopening it intentionally replaces the previewed bytes.
+                if (savingHere && !model.HasUnsavedChanges)
+                {
+                    uint previous = preview.Version;
+                    preview = await Task.Run(() => new SaveDocument.Preview(file));
+                    if (closed || (preview.Version != previous && !ConfirmVersion(preview.Version))) return;
+                }
+            }
+            catch (Exception error) when (error is not OutOfMemoryException)
+            {
+                if (!closed) ThemedMessageBox.Show(this, ErrorCodes.Describe(error), "CDSE", MessageBoxButton.OK, MessageBoxImage.Error);
+                return;
+            }
             IsEnabled = false;
-            if (await model.TryLoadFileAsync(file))
+            if (await model.TryLoadFileAsync(preview))
             {
                 try { SettingsStore.Remember(file); }
                 catch (Exception error) when (error.IsFileError())

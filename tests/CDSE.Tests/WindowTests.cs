@@ -101,6 +101,15 @@ public sealed class WindowTests
                     Assert.AreEqual(0u, Row().GameVersion);
                 }
                 var timestamp = File.GetLastWriteTimeUtc(file);
+                var preview = new SaveDocument.Preview(file);
+                byte[] replaced = File.ReadAllBytes(file);
+                replaced[128] ^= 1;
+                File.WriteAllBytes(file, replaced);
+                File.SetLastWriteTimeUtc(file, timestamp);
+                slots.Refresh();
+                TestUi.Pump(() => slots.VersionsRead);
+                Assert.AreEqual(VersionFit.Unreadable, Row().Fit, "Same size and timestamp do not prove the content is unchanged.");
+                Assert.ThrowsExactly<IOException>(() => preview.Open());
                 File.WriteAllBytes(file, new byte[256]);
                 File.SetLastWriteTimeUtc(file, timestamp);
                 slots.Refresh();

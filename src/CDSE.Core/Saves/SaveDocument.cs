@@ -93,14 +93,45 @@ public sealed partial class SaveDocument
         return numbers[0] << 16 | numbers[1] << 8 | numbers[2];
     }
 
-    /// <summary>The game version that last saved the file (0 when the save does not record it), or null when it cannot be read.</summary>
+    /// <summary>One decoded snapshot for both the version prompt and the document the user accepts.</summary>
+    public sealed class Preview
+    {
+        public string SourcePath { get; }
+        private readonly byte[] file, raw;
+        private readonly ParcLayout layout;
+        public uint Version { get; }
+
+        public Preview(string path) : this(Path.GetFullPath(path), SaveContainer.ReadFile(path)) { }
+        internal Preview(string path, byte[] file)
+        {
+            SourcePath = path;
+            this.file = file;
+            raw = SaveContainer.Decode(file).Blob;
+            layout = ParcLayout.Parse(raw);
+            Version = SavedGameVersion(raw, layout);
+        }
+
+        public SaveDocument Open()
+        {
+            // The game may have replaced the slot while the prompt was visible.
+            using var stream = File.OpenRead(SourcePath);
+            const string changed = "The save changed on disk. Open it again.";
+            if (stream.Length != file.Length) throw new IOException(changed);
+            Span<byte> buffer = stackalloc byte[8192];
+            for (int offset = 0; offset < file.Length; offset += buffer.Length)
+            {
+                var part = buffer[..Math.Min(buffer.Length, file.Length - offset)];
+                stream.ReadExactly(part);
+                if (!part.SequenceEqual(file.AsSpan(offset, part.Length))) throw new IOException(changed);
+            }
+            return new(SourcePath, file, raw, layout, null);
+        }
+    }
+
+    /// <summary>The game version that last saved the file (0 when absent), or null when unreadable.</summary>
     public static uint? ReadGameVersion(string path)
     {
-        try
-        {
-            byte[] raw = SaveContainer.Decode(SaveContainer.ReadFile(path)).Blob;
-            return SavedGameVersion(raw, ParcLayout.Parse(raw));
-        }
+        try { return new Preview(path).Version; }
         catch (Exception error) when (error is not OutOfMemoryException) { return null; }
     }
 

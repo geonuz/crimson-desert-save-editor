@@ -388,14 +388,15 @@ public partial class MainViewModel : ObservableObject
     }
     private bool CanRevert() => HasUnsavedChanges;
     public Task<bool> TryLoadFileAsync(string path) => LoadAsync(path, true);
+    internal Task<bool> TryLoadFileAsync(SaveDocument.Preview preview) => LoadAsync(preview.SourcePath, true, preview);
     public Task LoadFileAsync(string path, bool createPristine = false) => LoadAsync(path, createPristine);
 
-    private async Task<bool> LoadAsync(string path, bool createPristine)
+    private async Task<bool> LoadAsync(string path, bool createPristine, SaveDocument.Preview? preview = null)
     {
         bool succeeded = false;
         await RunAsync(Tr.Text("Validating the save and reading inventory…"), async () =>
         {
-            var loaded = await Task.Run(() => SaveDocument.Open(path));
+            var loaded = await Task.Run(() => preview?.Open() ?? SaveDocument.Open(path));
             document = loaded;
             savedInSession = false; succeeded = true;
             Search = "";

@@ -55,10 +55,11 @@ public partial class App : Application
             case StartupAction.OpenLastSave:
                 string? last = SettingsStore.Current.RecentSaveFiles.FirstOrDefault(System.IO.File.Exists);
                 if (last is null) break;
-                uint? version = await Task.Run(() => CDSE.Core.Saves.SaveDocument.ReadGameVersion(last));
-                if (MainWindow?.IsVisible != true) return;
-                if (SlotVersionRow.FitOf(version) is VersionFit.Match or VersionFit.Differs)
-                    await model.TryLoadFileAsync(last);
+                CDSE.Core.Saves.SaveDocument.Preview preview;
+                try { preview = await Task.Run(() => new CDSE.Core.Saves.SaveDocument.Preview(last)); }
+                catch (Exception error) when (error is not OutOfMemoryException) { break; }
+                if (MainWindow?.IsVisible == true && SlotVersionRow.FitOf(preview.Version) is VersionFit.Match or VersionFit.Differs)
+                    await model.TryLoadFileAsync(preview);
                 break;
         }
     }
