@@ -102,6 +102,7 @@ public sealed class SaveDocumentTests
         document.SetQuantity(Row(document, Stone), 20);
         string copy = temp.Named("copy.save");
         document.SaveCopy(copy);
+        string saved = document.BlobSha256;
         Assert.AreEqual(2, document.SavedPosition);
         Assert.IsFalse(document.IsDirty);
         Assert.AreEqual(20UL, Row(SaveDocument.Open(copy), Stone).Quantity);
@@ -116,6 +117,63 @@ public sealed class SaveDocumentTests
         document.SetQuantity(Row(document, Stone), 15);
         Assert.AreEqual((-1, 2), (document.SavedPosition, document.History.Count));
         Assert.IsFalse(document.CanRedo, "A new edit drops the undone ones.");
+        Assert.IsTrue(document.IsDirty);
+        document.SetQuantity(Row(document, Stone), 20);
+        Assert.AreEqual((saved, -1, false), (document.BlobSha256, document.SavedPosition, document.IsDirty));
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void ConsecutiveStructuralEditsShareAndCountTheMiddleSnapshotOnce()
+    {
+        using var temp = new TempFolder();
+        var document = SyntheticSave.Open(temp, (Stone, 120));
+        document.AddItems([Sword], 1);
+        string middle = document.BlobSha256;
+        document.AddItems([Sword], 1);
+        var first = document.History[0];
+        var second = document.History[1];
+        Assert.IsNotNull(first.Before);
+        Assert.IsNotNull(first.After);
+        Assert.IsNotNull(second.After);
+        Assert.AreSame(first.After, second.Before);
+        Assert.AreEqual(first.Before.Packed.LongLength + first.After.Packed.Length + second.After.Packed.Length,
+            document.HistorySize());
+
+        document.Undo();
+        Assert.AreEqual(middle, document.BlobSha256);
+        document.Undo();
+        document.Redo();
+        Assert.AreEqual(middle, document.BlobSha256);
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void FailedMoveToDoesNotCommitAnIntermediateQuantityUndo()
+    {
+        using var temp = new TempFolder();
+        var document = SyntheticSave.Open(temp, (Stone, 120));
+        string opened = document.BlobSha256;
+        document.AddItems([Sword], 1);
+        document.SetQuantity(Row(document, Stone), 10);
+        string edited = document.BlobSha256;
+        Assert.IsNotNull(document.History[1].Patches);
+        var before = document.History[0].Before;
+        Assert.IsNotNull(before);
+
+        // Break only the zlib header reached after undoing the quantity patch.
+        byte header = before.Packed[0];
+        before.Packed[0] = 0;
+        Assert.ThrowsExactly<InvalidDataException>(() => document.MoveTo(0));
+        Assert.AreEqual((edited, 10UL, true), (document.BlobSha256, Row(document, Stone).Quantity, document.IsDirty));
+        Assert.AreEqual((2, 2, 0, true, false),
+            (document.History.Count, document.Position, document.SavedPosition, document.CanUndo, document.CanRedo));
+
+        before.Packed[0] = header;
+        document.MoveTo(0);
+        Assert.AreEqual((opened, false), (document.BlobSha256, document.IsDirty));
+        document.MoveTo(2);
+        Assert.AreEqual(edited, document.BlobSha256);
     }
 
     [TestMethod]
