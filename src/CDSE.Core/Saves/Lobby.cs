@@ -72,19 +72,30 @@ public sealed partial class SaveDocument
     // Writes the lobby beside a slot's save.save before the save itself: a counter ahead of its save only skips numbers.
     // A save from another slot brings its own lobby; one from outside a slot raises the lobby already there. The counter
     // never goes below what the lobby on disk holds, in case the game saved there since this document was read.
-    private byte[]? WriteLobby(string destination, bool backup, int retention = 10)
+    private byte[]? WriteLobby(string path, bool samePath, bool backup, int retention)
     {
-        if (LobbyPath(destination) is not { } path) return lobbyFile;
+        const string changed = "The lobby changed on disk. Reopen the save before saving again.";
         // Opening can tolerate an unreadable lobby. Saving must know its counter before replacing it.
         byte[]? current;
         try { current = SaveContainer.ReadFile(path); }
         catch (FileNotFoundException) { current = null; }
+        if (samePath && lobbyFile is not null && current is null) throw new IOException(changed);
         if ((lobbyFile ?? current) is not { } source) return null;
         var (blob, offset, counter) = LobbyCounter(source);
         ulong next = Math.Max(counter, HighestNumber());
         if (current is not null)
         {
-            ulong onDisk = lobbyFile is null ? counter : LobbyCounter(current).Value;
+            ulong onDisk = counter;
+            if (lobbyFile is not null)
+            {
+                var disk = LobbyCounter(current);
+                // Encryption can change, and our own previous attempt may have advanced only the counter.
+                if (samePath && (disk.Offset != offset ||
+                    !disk.Blob.AsSpan(0, offset).SequenceEqual(blob.AsSpan(0, offset)) ||
+                    !disk.Blob.AsSpan(offset + sizeof(ulong)).SequenceEqual(blob.AsSpan(offset + sizeof(ulong)))))
+                    throw new IOException(changed);
+                onDisk = disk.Value;
+            }
             if (onDisk >= next && (lobbyFile is null || current.AsSpan().SequenceEqual(lobbyFile))) return current;
             next = Math.Max(next, onDisk);
         }

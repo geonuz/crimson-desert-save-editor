@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- Fixed a bug that could overwrite changes to `lobby.save` even when saving failed.
+
 ## [1.12.0]
 
 Updated for Crimson Desert 2.07.01, including free construction in Housing.

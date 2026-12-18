@@ -1,5 +1,11 @@
 # Registro de alterações
 
+## [Unreleased]
+
+### Correções
+
+- Corrigido um problema que podia sobrescrever alterações em `lobby.save` mesmo quando o salvamento falhava.
+
 ## [1.12.0]
 
 Atualizado para Crimson Desert 2.07.01, incluindo a construção livre.

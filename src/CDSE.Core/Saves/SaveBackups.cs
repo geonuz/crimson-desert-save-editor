@@ -137,13 +137,28 @@ public static class SaveBackups
         finally { FileErrors.DeleteQuietly(temporary); }
     }
 
+    private const string DestinationChanged = "The destination changed on disk. Reload it before saving or restoring.";
+
+    // Reject an existing conflict before touching the companion lobby. ReplacePrepared checks again at commit.
+    internal static void CheckDestination(string destination, byte[]? expectedHash)
+    {
+        if (expectedHash is not null)
+        {
+            if (!Hash(destination).AsSpan().SequenceEqual(expectedHash)) throw new IOException(DestinationChanged);
+            return;
+        }
+        try { File.GetAttributes(destination); }
+        catch (FileNotFoundException) { return; }
+        throw new IOException(DestinationChanged);
+    }
+
     internal static string? ReplacePrepared(string temporary, string destination, byte[]? expectedHash, bool backup, int retention = 10)
     {
         if (expectedHash is null) { File.Move(temporary, destination); return null; }
         // Keep ordinary writers out while checking, backing up and replacing the file.
         using var current = new FileStream(destination, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
         if (!SHA256.HashData(current).AsSpan().SequenceEqual(expectedHash))
-            throw new IOException("The destination changed on disk. Reload it before saving or restoring.");
+            throw new IOException(DestinationChanged);
         string? recovery = backup ? Create(destination, retention: retention) : null;
         if (!Hash(destination).AsSpan().SequenceEqual(expectedHash)) throw new IOException("The destination changed during backup.");
         File.Replace(temporary, destination, null);

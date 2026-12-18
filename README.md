@@ -173,6 +173,7 @@ The editor checks the structure of your save before and after editing. Keep a se
 CDSE treats save integrity as a hard constraint rather than an afterthought:
 
 - **Two-pass validation**: Structural edits (adding, removing, or moving records) are verified against the full save schema before applying. On **Save**, data is validated before writing, then read back and re-validated — a file that fails any check is never replaced.
+- **Save conflicts**. CDSE checks the destination before updating a slot's `lobby.save`. When saving back to the same slot, it stops if the lobby it loaded has disappeared or its contents have changed beyond the item and worker number counter. You can save your edits to a separate file before reopening the slot. If a lock blocked the final write and the save is unchanged, release the lock and retry.
 - **Automatic backups & `.PRISTINE.bak`**: By default, the editor asks before backing up a save and keeps the 10 newest backups plus the permanent `.PRISTINE.bak` made on first open. In **Settings → Save & Backup**, choose whether to back up automatically, ask each time or skip backups when saving. You can also change how many copies to keep. A game slot's backups go to `backups/<slot>/` beside the slot folders, because the game empties a slot folder when it saves there; other saves keep a `backups/` folder beside them. By default, each backup is also copied to the editor folder's `backups/<account>/<slot>/`. **Backup/Restore** restores or deletes them.
 
 ### Save Doctor (Experimental)

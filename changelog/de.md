@@ -1,5 +1,11 @@
 # Änderungsprotokoll
 
+## [Unreleased]
+
+### Behoben
+
+- Änderungen an `lobby.save` konnten selbst bei fehlgeschlagenem Speichern überschrieben werden.
+
 ## [1.12.0]
 
 Aktualisiert für Crimson Desert 2.07.01, einschließlich des freien Bauens.

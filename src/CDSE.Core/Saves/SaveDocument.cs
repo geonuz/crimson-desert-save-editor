@@ -352,13 +352,18 @@ public sealed partial class SaveDocument
     {
         destination = Path.GetFullPath(destination);
         LobbyBackup = null;
-        if (destination.Equals(SourcePath, StringComparison.OrdinalIgnoreCase))
-            expectedDestinationHash = SourceFileHash();
+        bool samePath = destination.Equals(SourcePath, StringComparison.OrdinalIgnoreCase);
+        if (samePath) expectedDestinationHash = SourceFileHash();
         string prepared = Path.Combine(Path.GetDirectoryName(destination)!, $".prepared-{Guid.NewGuid():N}.save");
         try
         {
             byte[] written = SaveContainer.Write(originalFile, blob, prepared);
-            byte[]? lobby = WriteLobby(destination, backup, retention);
+            byte[]? lobby = lobbyFile;
+            if (LobbyPath(destination) is { } path)
+            {
+                SaveBackups.CheckDestination(destination, expectedDestinationHash);
+                lobby = WriteLobby(path, samePath, backup, retention);
+            }
             string? recovery = SaveBackups.ReplacePrepared(prepared, destination, expectedDestinationHash, backup, retention);
             originalFile = written;
             lobbyFile = lobby;
