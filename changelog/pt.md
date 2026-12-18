@@ -1,5 +1,11 @@
 # Registro de alterações
 
+## [Unreleased]
+
+### Outros
+
+- Adicionamos testes para verificar a disponibilidade do botão **Limpar cache de sincronização** antes, durante e depois de uma tarefa, com e sem dados em cache.
+
 ## [1.12.1]
 
 Atualizado para Crimson Desert 2.07.03. Itens, móveis, conhecimentos e nomes acompanham o jogo, incluindo os móveis do Festival de Inverno, o Baú de Carga à Deriva e as Lojas do Beco dos contrabandistas, e os companheiros mostram as habilidades de trabalho adicionadas pela atualização.

@@ -283,8 +283,31 @@ public sealed class SettingsTests
     [TestCategory("UI")]
     [DoNotParallelize]
     public void SettingsActionsFollowOwnerBusyWithoutLosingPendingChanges()
+        => CheckSettingsActions(synced: false);
+
+    [STATestMethod]
+    [TestCategory("UI")]
+    [DoNotParallelize]
+    public void ClearCacheIsAvailableBeforeAndAfterOwnerWorkWithSyncedData()
+    {
+        string cache = CatalogFiles.Cache;
+        Assert.IsFalse(Directory.Exists(cache), "The test output folder holds no synced data.");
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(cache, "data"));
+            File.WriteAllText(Path.Combine(cache, "data/item_names.json"), """{"items":[]}""");
+            File.WriteAllText(Path.Combine(cache, "data/max_enchant_map.json"), "{}");
+            File.WriteAllText(Path.Combine(cache, "manifest.json"), "{}");
+            CatalogFiles.Reload();
+            CheckSettingsActions(synced: true);
+        }
+        finally { CatalogFiles.ClearCache(); }
+    }
+
+    private static void CheckSettingsActions(bool synced)
     {
         using var session = new UiSession();
+        Assert.AreEqual(synced, CatalogFiles.Synced);
         var model = session.Model;
         var open = (Button)session.Window.FindName("SettingsButton");
         var window = TestUi.Hidden(new SettingsWindow(page: "data") { Owner = session.Window });
@@ -298,7 +321,7 @@ public sealed class SettingsTests
             var sync = Button("Sync Items Local");
             var clear = Button("settings.clear_cache");
             var cancel = Button("Cancel");
-            bool cached = clear.IsEnabled;
+            Assert.AreEqual(synced, clear.IsEnabled);
             Assert.IsFalse(apply.IsEnabled);
             var auto = TestUi.Find<CheckBox>(window).Single(c => Equals(c.Content, Tr.Text("settings.auto_sync_game_data")));
             auto.IsChecked = !auto.IsChecked;
@@ -310,7 +333,7 @@ public sealed class SettingsTests
                 (open.IsEnabled, apply.IsEnabled, ok.IsEnabled, sync.IsEnabled, clear.IsEnabled));
             Assert.IsTrue(cancel.IsEnabled, "An owner task still allows dismissing the settings draft.");
             model.Busy = false;
-            Assert.AreEqual((true, true, true, true, cached),
+            Assert.AreEqual((true, true, true, true, synced),
                 (open.IsEnabled, apply.IsEnabled, ok.IsEnabled, sync.IsEnabled, clear.IsEnabled));
         }
         finally { model.Busy = false; window.Close(); }

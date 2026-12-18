@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## [Unreleased]
+
+### Otros
+
+- Se añadieron pruebas para comprobar la disponibilidad de **Restablecer caché de sincronización** antes, durante y después de una tarea, con y sin datos en caché.
+
 ## [1.12.1]
 
 Actualizado para Crimson Desert 2.07.03. Los objetos, muebles, conocimientos y nombres coinciden con el juego, incluidos los muebles del festival de invierno, la Caja de carga a la deriva y las Tiendas del callejón trasero de los contrabandistas, y los compañeros muestran las habilidades de trabajo que añadió la actualización.

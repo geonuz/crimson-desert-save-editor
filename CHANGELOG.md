@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Other
+
+- Added tests to check when **Reset Sync Cache** is available before, during and after a task, with and without cached data.
+
 ## [1.12.1]
 
 Updated for Crimson Desert 2.07.03. Items, furniture, knowledge and names match the game, including the Winter Festival furniture, the Drifting Cargo Box and the smugglers' Back Alley Shops, and companions show the work skills the update added.

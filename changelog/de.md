@@ -1,5 +1,11 @@
 # Änderungsprotokoll
 
+## [Unreleased]
+
+### Sonstiges
+
+- Neue Tests prüfen mit und ohne Cache-Daten, wann **Sync-Cache zurücksetzen** vor, während und nach einem Vorgang verfügbar ist.
+
 ## [1.12.1]
 
 An Crimson Desert 2.07.03 angepasst. Gegenstände, Möbel, Wissen und Namen entsprechen dem Spiel, darunter die Winterfest-Möbel, die Treibgutkiste und die Hinterhofläden der Schmuggler, und Begleiter zeigen die Arbeitsfähigkeiten, die das Update hinzugefügt hat.

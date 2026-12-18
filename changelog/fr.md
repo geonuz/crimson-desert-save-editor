@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## [Unreleased]
+
+### Divers
+
+- De nouveaux tests vérifient la disponibilité du bouton **Réinitialiser le cache** avant, pendant et après une tâche, avec ou sans données en cache.
+
 ## [1.12.1]
 
 Mis à jour pour Crimson Desert 2.07.03. Les objets, meubles, connaissances et noms suivent le jeu, dont les meubles du festival d'hiver, la Boîte de marchandises à la dérive et les Boutiques de ruelle des contrebandiers, et les compagnons affichent les compétences de travail ajoutées par la mise à jour.
