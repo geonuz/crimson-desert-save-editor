@@ -103,8 +103,10 @@ headings, `- ` bullets (a wrapped line continues its bullet), `**bold**` and
 A push to `main` runs `.github/workflows/release.yml`, which tests, builds and
 publishes a GitHub release tagged `v<version>-<commit>` with two packages:
 `CDSE-<version>-windows-x64.zip` (updates itself from GitHub) and
-`CDSE-<version>-windows-x64-noupdate.zip` (no online updates).
-Keep the tag and asset names stable. The updater checks the package name and hash
+`CDSE-<version>-windows-x64_manual-update.zip` (no online updates; named
+`CDSE-<version>-windows-x64-noupdate.zip` up to 1.12.0, renamed in 1.12.1 so GitHub,
+which sorts assets by name, lists the standard package first).
+Keep the tag and the standard package name stable. The updater checks the package name and hash
 and offers only higher versions. CDSE 1.10.0 and later use the repository ID.
 Starting with 1.12.0, users of SaveUltimate 1.9.0 or earlier must install CDSE
 manually once. Keep the old repository name available for GitHub redirects.

@@ -187,6 +187,11 @@
         1006984,
         1006985,
         1006986,
+        1007031,
+        1007032,
+        1007033,
+        1007034,
+        1007035,
         2147483043,
         2147483045,
         2147483046,
@@ -934,6 +939,7 @@
         1005965,
         1005966,
         1006423,
+        1007033,
         2147483045,
         2147483046,
         2147483051,
@@ -1306,12 +1312,14 @@
         2147483465,
         2147483464,
         1002671,
+        1007033,
         2147483458,
         2147483396,
         2147483394
       ],
       "members": [
         1002671,
+        1007033,
         2147483394,
         2147483396,
         2147483458,
@@ -1699,6 +1707,7 @@
         1002653,
         1005968,
         1006421,
+        1007031,
         2147483049,
         2147483050,
         2147483054,
@@ -1945,12 +1954,14 @@
         2147483475,
         2147483469,
         2147483462,
+        1007031,
         2147483456,
         2147483455,
         2147483397,
         2147483393
       ],
       "members": [
+        1007031,
         2147483393,
         2147483397,
         2147483455,
@@ -2061,6 +2072,7 @@
         1005969,
         1006422,
         1006766,
+        1007032,
         2147483043,
         2147483047,
         2147483048,
@@ -2277,10 +2289,12 @@
       "visible": true,
       "keys": [
         1002663,
-        2147483461
+        2147483461,
+        1007032
       ],
       "members": [
         1002663,
+        1007032,
         2147483461
       ]
     },
@@ -2732,7 +2746,8 @@
         219,
         2180,
         2181,
-        2182
+        2182,
+        2183
       ],
       "visible": true,
       "keys": [],
@@ -2752,7 +2767,9 @@
         1006983,
         1006984,
         1006985,
-        1006986
+        1006986,
+        1007034,
+        1007035
       ]
     },
     {
@@ -2837,6 +2854,23 @@
         1006984,
         1006985,
         1006986
+      ]
+    },
+    {
+      "key": 2183,
+      "internalName": "KnowledgeGroup_Character_Ocean_BlackMarket",
+      "name": "Back Alley Vendors",
+      "nameKo": "뒷골목 상인",
+      "parent": 218,
+      "children": [],
+      "visible": true,
+      "keys": [
+        1007034,
+        1007035
+      ],
+      "members": [
+        1007034,
+        1007035
       ]
     },
     {
@@ -27294,6 +27328,11 @@
       202,
       1714
     ],
+    "1007033": [
+      2,
+      202,
+      1714
+    ],
     "2147483458": [
       2,
       202,
@@ -27964,6 +28003,11 @@
       204,
       2044
     ],
+    "1007031": [
+      2,
+      204,
+      2044
+    ],
     "2147483456": [
       2,
       204,
@@ -28345,6 +28389,11 @@
       2064
     ],
     "2147483461": [
+      2,
+      206,
+      2064
+    ],
+    "1007032": [
       2,
       206,
       2064
@@ -28898,6 +28947,16 @@
       2,
       218,
       2182
+    ],
+    "1007034": [
+      2,
+      218,
+      2183
+    ],
+    "1007035": [
+      2,
+      218,
+      2183
     ],
     "1000749": [
       8,
@@ -56948,6 +57007,11 @@
     "1006648": 1,
     "1006649": 1,
     "1006893": 1,
+    "1007031": 1,
+    "1007032": 1,
+    "1007033": 1,
+    "1007034": 1,
+    "1007035": 1,
     "1006444": 1,
     "1006445": 1,
     "1006446": 1,
@@ -61037,6 +61101,11 @@
     "1004922": 1000758,
     "1004923": 1006965,
     "1004924": 1006651,
+    "1004925": 1007031,
+    "1004926": 1007032,
+    "1004927": 1007033,
+    "1004928": 1007034,
+    "1004929": 1007035,
     "52235324": 1000832,
     "52333251": 1000832,
     "58446167": 1001901,
@@ -61211,23 +61280,23 @@
     "4266224286": 1000780,
     "4271035423": 1000800
   },
-  "clientKnowledgeCount": 7634,
+  "clientKnowledgeCount": 7639,
   "sourceSha256": {
-    "eng_knowledge.paloc": "2ab597ec6a7b33b8b6bb5b1b4160b09ff37dd9e81d72a40098bd38ea19762cbb",
-    "fre_knowledge.paloc": "3263b54dee87b16efa675213f1902020cbdcf10fe40588cd8a367fbaaf85803a",
-    "ger_knowledge.paloc": "024077c26ce467df289e05b7b21447d52f8c160bedc719ccc0ce41e5f529e6e8",
-    "jpn_knowledge.paloc": "6bcc94b68ff683adda4c97b360410c245c584a01bb8de78600e3df601e41c990",
-    "knowledgegroupinfo.dlc_01.staticinfobody": "dbd68cd73aad566f07d9d3fffb0126568967f152dda646f9300f05310e8b0d8b",
-    "knowledgegroupinfo.dlc_01.staticinfoheader": "c460346fc6cf0bbb22a9b73fcaf557f48cfced7d2b683ee7d1cf0d3ea6784637",
+    "eng_knowledge.paloc": "004fe1066086aeda6472cebcee255516278a3ac8195b94b150bf6150ea24fc19",
+    "fre_knowledge.paloc": "79c9954dfae6bd61930e2b072c73ae77e1b2a714cba098466d0a460076770099",
+    "ger_knowledge.paloc": "8ca3f48e345f0dc518464ed3e95196278b024d7448801bd13e252503ca3792fa",
+    "jpn_knowledge.paloc": "1d3a3158596b19cea212c24318ca642e7ead9ee5c85e9be9c062402ab1c16d68",
+    "knowledgegroupinfo.dlc_01.staticinfobody": "c8ba9de6bd47cd75a797a703bc8915c17bbdde88dee439ab7a34b523b0c01bcc",
+    "knowledgegroupinfo.dlc_01.staticinfoheader": "1025b0a0e6cc584416484753c577474f546222eabf9c9da575cee772181fe9a3",
     "knowledgegroupinfo.staticinfobody": "9e082ff88687992d7250b8df3f0a9b92864b4d252b864a0a3a7bb8115eedbcad",
     "knowledgegroupinfo.staticinfoheader": "9333d4069f16d807ea6c3db92b180d153fa849c1e16b529feec20baf8fdb48c2",
-    "knowledgeinfo.dlc_01.staticinfobody": "6323b2835c200486edd08e8648c8085b45ee7175df0a1c7a0d886aaaeab9c56f",
-    "knowledgeinfo.dlc_01.staticinfoheader": "0a05697cca39504accaf844615b93a45141ea5de26465abce451bd7f08d3b847",
+    "knowledgeinfo.dlc_01.staticinfobody": "d8e76a6712495195e21291f0d2999570ba870505293eb39eea0690ee48ce0848",
+    "knowledgeinfo.dlc_01.staticinfoheader": "69bb973d953ec60463a9d972b23dbc6e679fd91a00c56a232445ee969b84c458",
     "knowledgeinfo.staticinfobody": "59a4b81f73f28ff283c01cd12cbf7bc1cd6afca117f2d1629e0cb6622a669a06",
     "knowledgeinfo.staticinfoheader": "d9dc13e743b2ef1810f07db94aa90170ab666a281b434522406aa00ca22ca76b",
-    "kor_knowledge.paloc": "5a1201f97e80317d5cff636b8cd0d4791eb62bb04cca8ebd5352911e3ba06da7",
-    "por-br_knowledge.paloc": "8fc18438a5ad81c1483172c5b6d077715292281b59c6d9efd85ce643ce7c1d61",
-    "rus_knowledge.paloc": "ceccdcab2d0e7e023ca385462feb4df1b077ed9b5d71d1f788506df8a4842891",
-    "spa-es_knowledge.paloc": "83a5e40a71cf81b84f2ec674bfa20dba7f886ab48f3c08650e220819102483ce"
+    "kor_knowledge.paloc": "05755fdc8477d09e9aa71e9e389d92c39b8b1340bb19e4216c8c7d2d65085914",
+    "por-br_knowledge.paloc": "36ba46caf2931d6da0e3e6db68706d65212899aa3f1f5a86aee2fc3657a511c3",
+    "rus_knowledge.paloc": "3d2c77270afa526f57af68c7c7039ce5823777fb30505f451076752d67448b08",
+    "spa-es_knowledge.paloc": "1f7e863b4335f8d726c783813cc090315d95fefec92fce5f837380cadaf74917"
   }
 }

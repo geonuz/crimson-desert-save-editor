@@ -116,7 +116,7 @@ public sealed partial class SaveDocument
         => new(name, fields.Select((f, i) => new ParcField(f.Name, f.Type, f.Kind, f.Size, f.Auxiliary, i)).ToArray());
 
     // A save holds only the types it has used, so one that never had a stair has no stair type. CustomHouseSaveData,
-    // CustomHouseElementSaveData, HousingObjectSaveData and CustomHouseRoomSaveData match 2.07.01 (the remaining five were
+    // CustomHouseElementSaveData, HousingObjectSaveData and CustomHouseRoomSaveData match 2.07.01–2.07.03 (the remaining five were
     // last checked in 2.05.01); an import appends the ones the save lacks. The game reads a save's schema by type name.
     internal static readonly ParcType[] KnownHouseTypes =
     [

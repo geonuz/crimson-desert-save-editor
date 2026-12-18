@@ -36659,6 +36659,31 @@
     "internalName": "NHM_Unique_EdwordThorel_2",
     "stringKey": "4314664016019504"
   },
+  "1004925": {
+    "name": "Krix",
+    "internalName": "NGM_Unique_DemPort_Smuggler",
+    "stringKey": "4316120009932848"
+  },
+  "1004926": {
+    "name": "Draque",
+    "internalName": "NGM_Unique_StonewardPort_Smuggler",
+    "stringKey": "4316124304900144"
+  },
+  "1004927": {
+    "name": "Torque",
+    "internalName": "NGM_Unique_VelluaPort_Smuggler",
+    "stringKey": "4316128599867440"
+  },
+  "1004928": {
+    "name": "Morque",
+    "internalName": "NGM_Unique_Satyros_Smuggler",
+    "stringKey": "4316132894834736"
+  },
+  "1004929": {
+    "name": "Rix",
+    "internalName": "NGM_Unique_Samora_Smuggler",
+    "stringKey": "4316137189802032"
+  },
   "1004587": {
     "name": "Greymane Cook",
     "internalName": "NHM_Unique_GreyMane_Cook",

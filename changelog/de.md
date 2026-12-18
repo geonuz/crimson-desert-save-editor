@@ -1,10 +1,16 @@
 # Änderungsprotokoll
 
-## [Unreleased]
+## [1.12.1]
+
+An Crimson Desert 2.07.03 angepasst. Gegenstände, Möbel, Wissen und Namen entsprechen dem Spiel, darunter die Winterfest-Möbel, die Treibgutkiste und die Hinterhofläden der Schmuggler, und Begleiter zeigen die Arbeitsfähigkeiten, die das Update hinzugefügt hat.
 
 ### Behoben
 
 - Änderungen an `lobby.save` konnten selbst bei fehlgeschlagenem Speichern überschrieben werden.
+
+### Sonstiges
+
+- Das Paket ohne Online-Updates heißt jetzt `CDSE-<Version>-windows-x64_manual-update.zip` (bisher `-noupdate`), damit auf GitHub das Standardpaket zuerst steht.
 
 ## [1.12.0]
 

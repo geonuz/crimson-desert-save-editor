@@ -1,21 +1,21 @@
 {
   "sourceSha256": {
-    "eng_knowledge.paloc": "2ab597ec6a7b33b8b6bb5b1b4160b09ff37dd9e81d72a40098bd38ea19762cbb",
-    "fre_knowledge.paloc": "3263b54dee87b16efa675213f1902020cbdcf10fe40588cd8a367fbaaf85803a",
-    "ger_knowledge.paloc": "024077c26ce467df289e05b7b21447d52f8c160bedc719ccc0ce41e5f529e6e8",
-    "jpn_knowledge.paloc": "6bcc94b68ff683adda4c97b360410c245c584a01bb8de78600e3df601e41c990",
-    "knowledgegroupinfo.dlc_01.staticinfobody": "dbd68cd73aad566f07d9d3fffb0126568967f152dda646f9300f05310e8b0d8b",
-    "knowledgegroupinfo.dlc_01.staticinfoheader": "c460346fc6cf0bbb22a9b73fcaf557f48cfced7d2b683ee7d1cf0d3ea6784637",
+    "eng_knowledge.paloc": "004fe1066086aeda6472cebcee255516278a3ac8195b94b150bf6150ea24fc19",
+    "fre_knowledge.paloc": "79c9954dfae6bd61930e2b072c73ae77e1b2a714cba098466d0a460076770099",
+    "ger_knowledge.paloc": "8ca3f48e345f0dc518464ed3e95196278b024d7448801bd13e252503ca3792fa",
+    "jpn_knowledge.paloc": "1d3a3158596b19cea212c24318ca642e7ead9ee5c85e9be9c062402ab1c16d68",
+    "knowledgegroupinfo.dlc_01.staticinfobody": "c8ba9de6bd47cd75a797a703bc8915c17bbdde88dee439ab7a34b523b0c01bcc",
+    "knowledgegroupinfo.dlc_01.staticinfoheader": "1025b0a0e6cc584416484753c577474f546222eabf9c9da575cee772181fe9a3",
     "knowledgegroupinfo.staticinfobody": "9e082ff88687992d7250b8df3f0a9b92864b4d252b864a0a3a7bb8115eedbcad",
     "knowledgegroupinfo.staticinfoheader": "9333d4069f16d807ea6c3db92b180d153fa849c1e16b529feec20baf8fdb48c2",
-    "knowledgeinfo.dlc_01.staticinfobody": "6323b2835c200486edd08e8648c8085b45ee7175df0a1c7a0d886aaaeab9c56f",
-    "knowledgeinfo.dlc_01.staticinfoheader": "0a05697cca39504accaf844615b93a45141ea5de26465abce451bd7f08d3b847",
+    "knowledgeinfo.dlc_01.staticinfobody": "d8e76a6712495195e21291f0d2999570ba870505293eb39eea0690ee48ce0848",
+    "knowledgeinfo.dlc_01.staticinfoheader": "69bb973d953ec60463a9d972b23dbc6e679fd91a00c56a232445ee969b84c458",
     "knowledgeinfo.staticinfobody": "59a4b81f73f28ff283c01cd12cbf7bc1cd6afca117f2d1629e0cb6622a669a06",
     "knowledgeinfo.staticinfoheader": "d9dc13e743b2ef1810f07db94aa90170ab666a281b434522406aa00ca22ca76b",
-    "kor_knowledge.paloc": "5a1201f97e80317d5cff636b8cd0d4791eb62bb04cca8ebd5352911e3ba06da7",
-    "por-br_knowledge.paloc": "8fc18438a5ad81c1483172c5b6d077715292281b59c6d9efd85ce643ce7c1d61",
-    "rus_knowledge.paloc": "ceccdcab2d0e7e023ca385462feb4df1b077ed9b5d71d1f788506df8a4842891",
-    "spa-es_knowledge.paloc": "83a5e40a71cf81b84f2ec674bfa20dba7f886ab48f3c08650e220819102483ce"
+    "kor_knowledge.paloc": "05755fdc8477d09e9aa71e9e389d92c39b8b1340bb19e4216c8c7d2d65085914",
+    "por-br_knowledge.paloc": "36ba46caf2931d6da0e3e6db68706d65212899aa3f1f5a86aee2fc3657a511c3",
+    "rus_knowledge.paloc": "3d2c77270afa526f57af68c7c7039ce5823777fb30505f451076752d67448b08",
+    "spa-es_knowledge.paloc": "1f7e863b4335f8d726c783813cc090315d95fefec92fce5f837380cadaf74917"
   },
   "items": {
     "1000424": {
@@ -16920,7 +16920,7 @@
     },
     "1005385": {
       "description": "If the frontier strongholds fall under enemy threat, head to the territory's Contribution assessor to prove the results of your past service and petition for stronghold protection. Once protective measures are enacted through the authorities' approval, the invading forces will lose their momentum, buying your allies vital time to regroup.",
-      "descriptionKo": "변경의 거점들이 적들의 위협에 노출되어 있다면, 영지의 공헌 관리관을 방문하여 그간 헌신한 결과를 증명하고 거점 보호를 청원할 수 있습니다.<br/><br/>당국의 승인을 통해 보호 조치가 내려지면 거점을 호시탐탐 노리던 적들의 침략 기세가 한풀 꺾이게 되며, 아군은 전열을 가다듬을 소중한 시간을 벌게 될 것입니다. "
+      "descriptionKo": "변경의 거점들이 적들의 위협에 노출되어 있다면, 영지의 공헌 관리관을 방문하여 그간 헌신한 결과를 증명하고 거점 보호를 청원할 수 있습니다.<br/><br/>당국의 승인을 통해 보호 조치가 내려지면 거점을 호시탐탐 노리던 적들의 침략 기세가 한풀 꺾이게 되며, 아군은 전열을 가다듬을 소중한 시간을 벌게 될 것입니다.\t"
     },
     "1001217": {
       "description": "Krog's Poster",
@@ -24388,11 +24388,11 @@
     },
     "1005196": {
       "description": "",
-      "descriptionKo": ""
+      "descriptionKo": " "
     },
     "1005197": {
       "description": "",
-      "descriptionKo": ""
+      "descriptionKo": " "
     },
     "1004665": {
       "description": "A sanctuary that cares for life, and at times a space where cruelty shows itself. Its appearance varies greatly with the region and its purpose.<br/><br/>Revival effect is removed if this facility is destroyed.",
@@ -24816,7 +24816,7 @@
     },
     "1000328": {
       "description": "",
-      "descriptionKo": ""
+      "descriptionKo": " "
     },
     "1000220": {
       "description": "Abyss Gate",
@@ -30453,6 +30453,26 @@
     "1006893": {
       "description": "Marker Stone Corrupted by a Dark Stake",
       "descriptionKo": "검은 말뚝에 의해 오염된 표지석"
+    },
+    "1007031": {
+      "description": "A back alley merchant at Demeniss Port. When a ship docks, Krix slips in among the dockworkers and hauls boxes. Ask which ship a box came off of, and he'll answer right away. However, if you ask why a box never goes into the storage, he'll pretend to not hear you.",
+      "descriptionKo": "데메니스 항구의 뒷골목 상인.<br/>크릭스는 배가 들어오면 하역꾼들 틈에 섞여 상자를 나른다. 어느 배에서 내린 상자냐고 물으면 군말 없이 대답하지만, 왜 그 상자만 창고에 들이지 않느냐고 물으면 못 들은 척한다."
+    },
+    "1007032": {
+      "description": "A back-alley merchant of Stoneward Harbor. Draque does business out of a run-down storage shed. He rarely says a word to customers who try and haggle, but for those who pay his asking price without complaint, he'll even show the goods he keeps stashed under the boxes. In his view, that's enough to tell they will be a returning customer.",
+      "descriptionKo": "스톤워드 항구의 뒷골목 상인.<br/>드라크는 낡은 창고에서 장사한다. 값을 깎으려는 손님에게는 좀처럼 입을 열지 않지만, 부른 값을 군말 없이 치른 손님에게는 상자 밑에 따로 넣어 둔 물건도 보여 준다. 다음에 또 찾아올 손님인지는 그걸로 충분히 알 수 있다고 생각한다."
+    },
+    "1007033": {
+      "description": "A back-alley merchant of Vellua Dock. When a ship comes in, he checks up on the crew before looking at the cargo. He remembers the name of every sailor who was injured on the last voyage and always speaks to them first. Thanks to that, whenever crew members have goods to sell at port, they look for Torque before heading into the market.",
+      "descriptionKo": "벨루아 항구의 뒷골목 상인.<br/>배가 들어오면 토르크는 짐보다 선원들의 안부부터 챙긴다. 지난 항해에서 다친 선원의 이름까지 기억해 두었다가 먼저 말을 건넨다. 덕분에 선원들은 항구에 내다 팔 물건이 생기면 시장에 가기 전에 토르크부터 찾는다."
+    },
+    "1007034": {
+      "description": "A back-alley merchant of Satyros Island. Not long after the sea route to Satyros Island opened, Morque arrived on the island aboard a cargo boat. The first thing he ever appraised was a box the crew members couldn't place on the cargo list. Now, whenever the crew has goods that aren't common on the market, Morque gets first dibs. He inspects every item, one by one, but he never asks where it came from.",
+      "descriptionKo": "사티로스 섬의 뒷골목 상인.<br/>사티로스 섬으로 향하는 항로가 열린 지 얼마 지나지 않아, 모르크는 짐배를 타고 섬에 들어왔다. 그가 처음 값을 매긴 건 선원들이 짐 목록에도 올리지 못한 상자였다. 이제 선원들은 장터에 내놓기 곤란한 짐이 있으면 모르크부터 찾는다. 그는 상자 속 물건은 하나하나 살피지만, 그게 원래 누구 것이었는지는 묻지 않는다."
+    },
+    "1007035": {
+      "description": "A back-alley merchant of Samora Island. When news arrived that a new sea route to Samora Island had opened, Rix gathered up goods from the mainland and boarded a ship. Some of what he brought wasn't the kind of thing you could openly put out at the market, but those were the first to sell. Now, whenever his regulars find something not for the market, they quietly drop by Rix and let him know.",
+      "descriptionKo": "사모라 섬의 뒷골목 상인.<br/>사모라 섬으로 가는 새 항로가 열렸다는 소식에, 릭스는 뭍에서 챙긴 물건을 들고 배에 올랐다. 그가 가져온 물건 중에는 장터에 버젓이 내놓기 곤란한 것도 있었지만, 그런 것부터 먼저 팔렸다. 이제 단골들은 장터에서 대놓고 찾기 어려운 물건이 있으면 릭스에게 이름만 슬쩍 일러 둔다."
     },
     "1006444": {
       "description": "The cook of the Greymanes. Assigned to Greymane Castle, he provides meals.",

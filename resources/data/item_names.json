@@ -1,5 +1,5 @@
 {
-  "version": 18,
+  "version": 19,
   "items": [
     {
       "itemKey": 1,
@@ -108406,7 +108406,7 @@
     },
     {
       "itemKey": 1002932,
-      "name": "Ledgermain I",
+      "name": "Legerdemain I",
       "internalName": "Item_Skill_AbyssGear_AdditionalThief_LV1",
       "category": "Misc",
       "maxStack": 50,
@@ -108430,7 +108430,7 @@
     },
     {
       "itemKey": 1002933,
-      "name": "Ledgermain II",
+      "name": "Legerdemain II",
       "internalName": "Item_Skill_AbyssGear_AdditionalThief_LV2",
       "category": "Misc",
       "maxStack": 50,
@@ -108454,7 +108454,7 @@
     },
     {
       "itemKey": 1002934,
-      "name": "Ledgermain III",
+      "name": "Legerdemain III",
       "internalName": "Item_Skill_AbyssGear_AdditionalThief_LV3",
       "category": "Misc",
       "maxStack": 50,
@@ -126515,7 +126515,7 @@
     },
     {
       "itemKey": 1003736,
-      "name": "Gear Blueprint: Ledgermain",
+      "name": "Gear Blueprint: Legerdemain",
       "internalName": "Recipe_Item_Skill_AbyssGear_AdditionalThief_LV1",
       "category": "Misc",
       "maxStack": 5,
@@ -182364,6 +182364,143 @@
         "detail": "Tool",
         "detailKo": "도구"
       }
+    },
+    {
+      "itemKey": 1007081,
+      "name": "Drifting Cargo Box",
+      "internalName": "Item_BlackMarket_Ocean_SmuggleBox",
+      "category": "Misc",
+      "maxStack": 10,
+      "socketLimit": 0,
+      "gameClassification": {
+        "categoryKey": 3001,
+        "indices": [
+          8,
+          0,
+          0
+        ],
+        "groupKey": 18328,
+        "name": "Provision",
+        "nameKo": "잡화",
+        "detailKey": 18328,
+        "detail": "Provision",
+        "detailKo": "잡화"
+      }
+    },
+    {
+      "itemKey": 1007082,
+      "name": "Cozy Winter Festival Tree",
+      "internalName": "item_mo_00_prp_christmastree_000_0001",
+      "category": "Misc",
+      "maxStack": 50,
+      "socketLimit": 0,
+      "gameClassification": {
+        "categoryKey": 5001,
+        "indices": [
+          10,
+          0,
+          0
+        ],
+        "groupKey": 17409,
+        "name": "Furniture",
+        "nameKo": "가구",
+        "detailKey": 17409,
+        "detail": "Furniture",
+        "detailKo": "가구"
+      },
+      "addable": true
+    },
+    {
+      "itemKey": 1007083,
+      "name": "Dazzling Winter Festival Tree",
+      "internalName": "item_mo_00_prp_christmastree_001_0001",
+      "category": "Misc",
+      "maxStack": 50,
+      "socketLimit": 0,
+      "gameClassification": {
+        "categoryKey": 5001,
+        "indices": [
+          10,
+          0,
+          0
+        ],
+        "groupKey": 17409,
+        "name": "Furniture",
+        "nameKo": "가구",
+        "detailKey": 17409,
+        "detail": "Furniture",
+        "detailKo": "가구"
+      },
+      "addable": true
+    },
+    {
+      "itemKey": 1007084,
+      "name": "Cozy Winter Festival Gift",
+      "internalName": "item_mo_00_prp_giftbox_set_000_0001",
+      "category": "Misc",
+      "maxStack": 50,
+      "socketLimit": 0,
+      "gameClassification": {
+        "categoryKey": 5001,
+        "indices": [
+          10,
+          0,
+          0
+        ],
+        "groupKey": 17409,
+        "name": "Furniture",
+        "nameKo": "가구",
+        "detailKey": 17409,
+        "detail": "Furniture",
+        "detailKo": "가구"
+      },
+      "addable": true
+    },
+    {
+      "itemKey": 1007085,
+      "name": "Generous Winter Festival Gifts",
+      "internalName": "item_mo_00_prp_giftbox_set_000_0002",
+      "category": "Misc",
+      "maxStack": 50,
+      "socketLimit": 0,
+      "gameClassification": {
+        "categoryKey": 5001,
+        "indices": [
+          10,
+          0,
+          0
+        ],
+        "groupKey": 17409,
+        "name": "Furniture",
+        "nameKo": "가구",
+        "detailKey": 17409,
+        "detail": "Furniture",
+        "detailKo": "가구"
+      },
+      "addable": true
+    },
+    {
+      "itemKey": 1007086,
+      "name": "Lavish Winter Festival Gifts",
+      "internalName": "item_mo_00_prp_giftbox_set_000_0003",
+      "category": "Misc",
+      "maxStack": 50,
+      "socketLimit": 0,
+      "gameClassification": {
+        "categoryKey": 5001,
+        "indices": [
+          10,
+          0,
+          0
+        ],
+        "groupKey": 17409,
+        "name": "Furniture",
+        "nameKo": "가구",
+        "detailKey": 17409,
+        "detail": "Furniture",
+        "detailKo": "가구"
+      },
+      "addable": true
     },
     {
       "itemKey": 1163002,

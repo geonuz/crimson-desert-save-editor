@@ -1,10 +1,16 @@
 # Changelog
 
-## [Unreleased]
+## [1.12.1]
+
+Updated for Crimson Desert 2.07.03. Items, furniture, knowledge and names match the game, including the Winter Festival furniture, the Drifting Cargo Box and the smugglers' Back Alley Shops, and companions show the work skills the update added.
 
 ### Fixed
 
 - Fixed a bug that could overwrite changes to `lobby.save` even when saving failed.
+
+### Other
+
+- The package without online updates is now named `CDSE-<version>-windows-x64_manual-update.zip` (formerly `-noupdate`), so the standard package is listed first on GitHub.
 
 ## [1.12.0]
 

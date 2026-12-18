@@ -4,7 +4,7 @@ namespace CDSE.Core.Saves;
 
 public sealed partial class SaveDocument
 {
-    internal const int LastHousingObject = 18378;
+    internal const int LastHousingObject = 18383;
     internal static readonly HashSet<int> Walls = [16960, 16961, 16967, 16968, 16969, 16970, 16971, 16972, 16973, 16974, 16975, 16976, 17957, 18118, 18119, 18120, 18121, 18322];
     internal static readonly HashSet<int> Pillars = [17898, 17899, 17900, 17901, 17902, 17903, 18091, 18092];
     internal static bool Hangs(int key) => key is >= 17084 and <= 17086 or 17093 or 17094 or >= 17096 and <= 17101 or >= 17105 and <= 17107 or 17171

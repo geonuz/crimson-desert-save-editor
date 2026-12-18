@@ -38,7 +38,7 @@
 
 | Game version | Status |
 | --- | --- |
-| **2.07.01** (with or without DLC 1) | Verified with this release (green in **Select save file**) |
+| **2.07.03** (with or without DLC 1) | Verified with this release (green in **Select save file**) |
 | **Earlier 2.x** | Opens and edits, not tested with this release (yellow; asks before opening) |
 | **1.x** | Not supported (red; cannot be opened, `[CDSE-301]`) |
 
@@ -188,7 +188,7 @@ Accessible from **Other > Save Doctor** or **File > Save Doctor** without openin
 ## Updates
 
 - **Standard build** by default asks GitHub for the latest release on startup (sending nothing about you or your saves; editing works offline) and shows an **Update** button above Settings when one is available (also via **Help → Check for Updates**). Downloads are checked against the hash GitHub publishes, settings/backups/`game_data/` are kept, and if the new version does not open its window within two minutes, the previous version is put back.
-- **Offline build** (`CDSE-<version>-windows-x64-noupdate.zip`) never connects to the internet and has no update UI. Update manually by extracting over your existing folder; settings, backups, and `game_data/` stay.
+- **Manual-update build** (`CDSE-<version>-windows-x64_manual-update.zip`, named `-noupdate` up to 1.12.0) never connects to the internet and has no update UI. Update manually by extracting over your existing folder; settings, backups, and `game_data/` stay.
 - **Auto re-sync**: Each start compares the synced data with the installed game and this release, and re-syncs automatically if either changed, reusing unchanged images. If that sync fails, the status bar says so and the existing data stays.
 
 > [!NOTE]

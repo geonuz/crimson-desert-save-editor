@@ -39134,23 +39134,23 @@
     "1005333": 1001248
   },
   "sourceSha256": {
-    "eng_quest.paloc": "5fa0cd2cee601f3f50215e139e198a07836ceadac55a42c810c7b9af92d3964e",
-    "kor_quest.paloc": "54303085dc53da203d8a283665b96e7fcfb9bbb33656afabb7756998b11c4e91",
-    "missioninfo.dlc_01.staticinfobody": "bcb92b4b2a0876e81e4137a7976ecead5616c005e7d3d28e8c01d6d639e7093b",
-    "missioninfo.dlc_01.staticinfoheader": "69a2f5332e24351fb5f6b0b24765c44877fe9684630c1c10ed69e7eb591ead76",
+    "eng_quest.paloc": "382af2dd132de19a650fed897ee0073b5362dad70bd9b6a311cc80304993cee1",
+    "kor_quest.paloc": "f06d61b3d54b17be6b0a3ed7d5ff99a56e6c02cd6e712a44ba65e51dd86dc9b2",
+    "missioninfo.dlc_01.staticinfobody": "b41d342cd203c28727bf990309d4a3a1d0625edfcc4f313d32269d42674f31a7",
+    "missioninfo.dlc_01.staticinfoheader": "a79086f295e3588dbd970e4769cc9a4c6befd32f4ed925511e37fbd0c0e605bc",
     "missioninfo.staticinfobody": "0a6ec04a4b6c63ec798be5afb2246129b5bd4dd8bf56a80d23f053399ccb4104",
     "missioninfo.staticinfoheader": "a70cffa0a1ab8e78af47b70726d892434dc81bc126f70bd2b2228310ae9236c4",
     "questgroupinfo.dlc_01.staticinfobody": "1b2f537b6a7d65b874e4fe6f71ec85f7baec5ebf65283154813cc017b3247533",
     "questgroupinfo.dlc_01.staticinfoheader": "122de8dcc7b4167bd912a645a67a179fbddde5a05bcaf012228954a3044b0ab2",
     "questgroupinfo.staticinfobody": "b0d9853077a93e3cd57a6f3910daa444065fb896c0984210f0ec420897f3e5d3",
     "questgroupinfo.staticinfoheader": "44b40e3c67b6420c7f0396e0c05c6cd3fafdabc4eadc5216f564de3c5b7bf72a",
-    "questinfo.dlc_01.staticinfobody": "e0dbccccb3ab376ed703f950e67aa71b8a900328cd8c5296b70b497dc521ffbf",
-    "questinfo.dlc_01.staticinfoheader": "84836ad06778f6405baa3209aa58b60d1474b54efc53fffb2f28d749555d4533",
-    "questinfo.staticinfobody": "6cbc9cf12815157329cba5e16cf3ea0c2b0674d2849cde7228baeb941def7cfe",
-    "questinfo.staticinfoheader": "bcffb5248b9118295a9618e84c29dc1adba38a96ce48b62921439a12a6fdf290",
-    "stringinfo.dlc_01.staticinfobody": "5df13e58188b1c3c6cb64f48231f6be81ef946a9da11a66f9b4a3c98f0508735",
-    "stringinfo.dlc_01.staticinfoheader": "150fcd28f8e3b0a68bc7a173d648d5d8097235e74d01a1a821a1ba31a0962e71",
-    "stringinfo.staticinfobody": "5dbb1fa2b541de012a8c1b5f88891083e4b052fc10f80ed2ed0e99157b12a91d",
-    "stringinfo.staticinfoheader": "26a261ba783d9723071aa60aede61144915b37accb7ab82d93335c17558fecc8"
+    "questinfo.dlc_01.staticinfobody": "078f3a20304ebb4ad1c43ce3405f3b322684165053609e903526ab0c85aa84f4",
+    "questinfo.dlc_01.staticinfoheader": "47f4b8a3763580e19a375f9e464c7a59fda87faa88bf5a82ddb0d3c885a4b412",
+    "questinfo.staticinfobody": "4642a93e38b7d6339f3d5bbaf15e1a597601a75fa53c0ae2002460c366c82ebf",
+    "questinfo.staticinfoheader": "51d6ba56ce42308d0a13bf6d463d7acea74c362d7a6518a5d800c915d60d073e",
+    "stringinfo.dlc_01.staticinfobody": "453a79674a1765be99f3f039240026e0403c882107fefdffe0c8e849a87f6f1f",
+    "stringinfo.dlc_01.staticinfoheader": "d4a2cbcbf2f5dd857a16c6feab02a91f575b837685d052bede7e21d967759cac",
+    "stringinfo.staticinfobody": "b4a6482c5207e6077f35ead5d3d1299f69f0f85e7887b8f2ab8b4c2bfb920428",
+    "stringinfo.staticinfoheader": "a2e58929ed187af28f0bc338bdeddae9d2c9a15777c39bbec5478d3cfd52ba82"
   }
 }

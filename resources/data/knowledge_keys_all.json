@@ -14397,7 +14397,7 @@
   {
     "key": 1003878,
     "name": "Knowledge_Recipe_Item_Skill_AbyssGear_AdditionalThief_LV1",
-    "display_name": "Ledgermain"
+    "display_name": "Legerdemain"
   },
   {
     "key": 1003879,
@@ -38203,5 +38203,30 @@
     "key": 1007030,
     "name": "Knowledge_NatureCreature_BranchBird",
     "display_name": "Branch Bird"
+  },
+  {
+    "key": 1007031,
+    "name": "Knowledge_Krix",
+    "display_name": "Krix"
+  },
+  {
+    "key": 1007032,
+    "name": "Knowledge_Drak",
+    "display_name": "Draque"
+  },
+  {
+    "key": 1007033,
+    "name": "Knowledge_Tork",
+    "display_name": "Torque"
+  },
+  {
+    "key": 1007034,
+    "name": "Knowledge_Mork",
+    "display_name": "Morque"
+  },
+  {
+    "key": 1007035,
+    "name": "Knowledge_Rix",
+    "display_name": "Rix"
   }
 ]

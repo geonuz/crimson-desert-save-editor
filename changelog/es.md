@@ -1,10 +1,16 @@
 # Registro de cambios
 
-## [Unreleased]
+## [1.12.1]
+
+Actualizado para Crimson Desert 2.07.03. Los objetos, muebles, conocimientos y nombres coinciden con el juego, incluidos los muebles del festival de invierno, la Caja de carga a la deriva y las Tiendas del callejón trasero de los contrabandistas, y los compañeros muestran las habilidades de trabajo que añadió la actualización.
 
 ### Correcciones
 
 - Se corrigió un error que podía sobrescribir cambios en `lobby.save` incluso si fallaba el guardado.
+
+### Otros
+
+- El paquete sin actualizaciones en línea ahora se llama `CDSE-<versión>-windows-x64_manual-update.zip` (antes `-noupdate`), para que el paquete estándar aparezca primero en GitHub.
 
 ## [1.12.0]
 
