@@ -28,7 +28,7 @@
      <MenuItem Header="{local:Tr menu.open_save_folder}" Click="OnOpenSaveFolder"/>
      <MenuItem Header="{local:Tr 'Open Backup Folder'}" Command="{Binding OpenBackupFolderCommand}"/>
      <Separator/>
-     <MenuItem Header="{local:Tr Settings}" Click="OnSettings" InputGestureText="Ctrl+,"/>
+     <MenuItem Header="{local:Tr Settings}" IsEnabled="{Binding CanEditSelection}" Click="OnSettings" InputGestureText="Ctrl+,"/>
      <MenuItem Header="{local:Tr Exit}" Click="OnExit" InputGestureText="Alt+F4"/>
     </MenuItem>
     <MenuItem x:Name="ViewMenu" Header="{local:Tr View}" SubmenuOpened="OnViewMenuOpened">
@@ -39,7 +39,7 @@
      <MenuItem x:Name="ShowIconsMenuItem" Header="{local:Tr 'Show Local Icons'}" IsCheckable="True" Click="OnToggleIcons"/>
      <MenuItem x:Name="CompactModeMenuItem" Header="{local:Tr 'Compact Mode'}" IsCheckable="True" Click="OnToggleCompact"/>
      <Separator/>
-     <MenuItem Header="{local:Tr settings.nav_appearance}" Click="OnThemeSettings"/>
+     <MenuItem Header="{local:Tr settings.nav_appearance}" IsEnabled="{Binding CanEditSelection}" Click="OnThemeSettings"/>
      <MenuItem Header="{local:Tr settings.reset_layout}" Click="OnResetWindowLayout"/>
     </MenuItem>
     <MenuItem x:Name="HelpMenu" Header="{local:Tr ui.help}">
@@ -66,7 +66,7 @@
  <Border DockPanel.Dock="Top" Height="1" Background="{StaticResource BrandRule}"/>
  <Border DockPanel.Dock="Bottom" Background="{DynamicResource header}" BorderBrush="{DynamicResource border}" BorderThickness="0,1,0,0" Padding="12,4">
   <DockPanel>
-   <Button x:Name="LimitsBadge" DockPanel.Dock="Right" Click="OnLimitsSettings" Visibility="Collapsed" Margin="12,0,0,0" Padding="8,2" MinHeight="24" BorderBrush="{DynamicResource warning}" Foreground="{DynamicResource warning}" Background="Transparent" AutomationProperties.Name="{local:Tr settings.limits_unlocked_badge}">
+   <Button x:Name="LimitsBadge" DockPanel.Dock="Right" IsEnabled="{Binding CanEditSelection}" Click="OnLimitsSettings" Visibility="Collapsed" Margin="12,0,0,0" Padding="8,2" MinHeight="24" BorderBrush="{DynamicResource warning}" Foreground="{DynamicResource warning}" Background="Transparent" AutomationProperties.Name="{local:Tr settings.limits_unlocked_badge}">
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
      <local:ActionGlyph Kind="status_suspect" Width="13" Height="13" Margin="0,0,5,0" Foreground="{DynamicResource warning}"/>
      <TextBlock Text="{local:Tr settings.limits_unlocked_badge}" FontSize="{DynamicResource SmallSize}" FontWeight="SemiBold"/>
@@ -106,7 +106,7 @@
   <DockPanel>
    <!-- Updates/MainWindow.Updates.cs adds the Update button above Settings. -->
    <StackPanel x:Name="NavigationFooter" DockPanel.Dock="Bottom">
-    <Button x:Name="SettingsButton" Content="{local:Tr Settings}" Click="OnSettings" Margin="0,0,0,12"/>
+    <Button x:Name="SettingsButton" Content="{local:Tr Settings}" IsEnabled="{Binding CanEditSelection}" Click="OnSettings" Margin="0,0,0,12"/>
     <StackPanel x:Name="VersionText" Orientation="Horizontal">
      <TextBlock x:Name="AppVersion" Style="{StaticResource SecondaryText}" VerticalAlignment="Center"/>
      <Border Margin="8,0,0,0" Padding="7,1,7,2" CornerRadius="9" BorderThickness="1" BorderBrush="{DynamicResource border}" Background="{DynamicResource header}" VerticalAlignment="Center">

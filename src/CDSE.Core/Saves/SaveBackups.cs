@@ -1,3 +1,4 @@
+using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -140,11 +141,17 @@ public static class SaveBackups
     private const string DestinationChanged = "The destination changed on disk. Reload it before saving or restoring.";
 
     // Reject an existing conflict before touching the companion lobby. ReplacePrepared checks again at commit.
-    internal static void CheckDestination(string destination, byte[]? expectedHash)
+    internal static void CheckDestination(string destination, byte[]? expectedHash, bool transferringLobby)
     {
         if (expectedHash is not null)
         {
-            if (!Hash(destination).AsSpan().SequenceEqual(expectedHash)) throw new IOException(DestinationChanged);
+            // A reader can allow hashing but deny the delete access needed by File.Replace.
+            // Probe that access before copying a different slot's lobby, without modifying the save.
+            using var current = transferringLobby
+                ? new FileInfo(destination).Create(FileMode.Open, FileSystemRights.Read | FileSystemRights.Delete,
+                    FileShare.Read | FileShare.Delete, 4096, FileOptions.None, null)
+                : File.OpenRead(destination);
+            if (!SHA256.HashData(current).AsSpan().SequenceEqual(expectedHash)) throw new IOException(DestinationChanged);
             return;
         }
         try { File.GetAttributes(destination); }

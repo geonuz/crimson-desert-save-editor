@@ -361,7 +361,7 @@ public sealed partial class SaveDocument
             byte[]? lobby = lobbyFile;
             if (LobbyPath(destination) is { } path)
             {
-                SaveBackups.CheckDestination(destination, expectedDestinationHash);
+                SaveBackups.CheckDestination(destination, expectedDestinationHash, transferringLobby: !samePath && lobbyFile is not null);
                 lobby = WriteLobby(path, samePath, backup, retention);
             }
             string? recovery = SaveBackups.ReplacePrepared(prepared, destination, expectedDestinationHash, backup, retention);

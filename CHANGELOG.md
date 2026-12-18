@@ -6,7 +6,8 @@ Updated for Crimson Desert 2.07.03. Items, furniture, knowledge and names match 
 
 ### Fixed
 
-- Fixed a bug that could overwrite changes to `lobby.save` even when saving failed.
+- CDSE checks the destination save for changes before writing `lobby.save`. When saving to the same slot, it stops if the loaded lobby file is missing or data other than its number counter has changed.
+- Settings buttons that could appear active but ignore clicks during synchronization or update checks are now disabled while unavailable.
 
 ### Other
 

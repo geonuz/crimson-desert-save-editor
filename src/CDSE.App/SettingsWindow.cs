@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Media;
 using Microsoft.Win32;
 using CDSE.Core.Catalogs;
@@ -99,11 +100,13 @@ public sealed partial class SettingsWindow : Window
         var cancel = Ui.Button("Cancel", (_, _) => DialogResult = Result is not null);
         cancel.IsCancel = true;
         rightFooter.Children.Add(cancel);
+        var applyActions = new StackPanel { Orientation = Orientation.Horizontal };
+        rightFooter.Children.Add(applyActions);
         applyButton = Ui.Button("settings.apply", (_, _) => TryApply(close: false));
-        rightFooter.Children.Add(applyButton);
+        applyActions.Children.Add(applyButton);
         var ok = Ui.Button("OK", (_, _) => TryApply(close: true), "AccentButton");
         ok.Margin = default;
-        rightFooter.Children.Add(ok);
+        applyActions.Children.Add(ok);
         footer.Children.Add(rightFooter);
 
         var navRail = new Border { Width = 220, BorderThickness = new(0, 0, 1, 0), Padding = new(12, 16, 12, 16) };
@@ -339,6 +342,14 @@ public sealed partial class SettingsWindow : Window
         Hint(diagCard, "settings.diagnostics_hint", indent: false);
         diagCard.Children.Add(WrapLeft(Ui.Button("settings.open_app_folder", (_, _) => OpenFolder(AppContext.BaseDirectory))));
 
+        // Gate the groups so each button keeps its own draft or cache state when the owner finishes.
+        Loaded += (_, _) =>
+        {
+            if (Owner?.DataContext is not MainViewModel model) return;
+            var available = new Binding(nameof(MainViewModel.CanEditSelection)) { Source = model };
+            applyActions.SetBinding(IsEnabledProperty, available);
+            syncActions.SetBinding(IsEnabledProperty, available);
+        };
         Closing += (_, e) => e.Cancel = synchronizing;
         // Cancel, the close button and OK without changes all end here: a preview never outlives the window unapplied.
         Closed += (_, _) => { if (previewed) Appearance.Apply(Baseline); };

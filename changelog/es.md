@@ -6,7 +6,8 @@ Actualizado para Crimson Desert 2.07.03. Los objetos, muebles, conocimientos y n
 
 ### Correcciones
 
-- Se corrigió un error que podía sobrescribir cambios en `lobby.save` incluso si fallaba el guardado.
+- CDSE comprueba si la partida de destino ha cambiado antes de escribir en `lobby.save`. Al guardar en la misma ranura, se detiene si falta el archivo de sala cargado o si han cambiado datos distintos del contador de números.
+- Durante la sincronización o la búsqueda de actualizaciones, ahora se desactivan los botones de configuración que antes no respondían a los clics.
 
 ### Otros
 

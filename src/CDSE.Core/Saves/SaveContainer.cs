@@ -75,7 +75,7 @@ public sealed record SaveContainer(ushort Version, byte[] Header, byte[] Blob)
         return save;
     }
 
-    internal static byte[] Encode(ReadOnlySpan<byte> source, byte[] blob)
+    internal static byte[] Encode(ReadOnlySpan<byte> source, byte[] blob, ReadOnlySpan<byte> trailer = default)
     {
         // Only version 2 was ever checked in game; the first bytes after the magic stay as the game wrote them.
         if (source.Length < 0x12) throw new InvalidDataException("Not a complete SAVE container.");
@@ -85,7 +85,8 @@ public sealed record SaveContainer(ushort Version, byte[] Header, byte[] Blob)
         byte[] packed = new byte[LZ4Codec.MaximumOutputSize(blob.Length)];
         int size = LZ4Codec.Encode(blob, packed, LZ4Level.L09_HC);
         if (size <= 0) throw new InvalidDataException("LZ4 compression failed.");
-        byte[] file = new byte[128 + size];
+        if (trailer.Length > MaxFileSize - 128 - size) throw new InvalidDataException("Invalid SAVE payload length.");
+        byte[] file = new byte[128 + size + trailer.Length];
         source[..0x12].CopyTo(file);
         BinaryPrimitives.WriteUInt16LittleEndian(file.AsSpan(6), 0x80);
         BinaryPrimitives.WriteInt32LittleEndian(file.AsSpan(0x12), blob.Length);
@@ -94,11 +95,12 @@ public sealed record SaveContainer(ushort Version, byte[] Header, byte[] Blob)
         RandomNumberGenerator.Fill(nonce);
         HMACSHA256.HashData(key, packed.AsSpan(0, size), file.AsSpan(0x2a, 32));
         GameChaCha.Transform(packed.AsSpan(0, size), key, nonce).CopyTo(file, 128);
+        trailer.CopyTo(file.AsSpan(128 + size));
         return file;
     }
 
     // Refuses to create the file unless what reached the disk reads back as exactly these records. Existing files are never replaced.
-    internal static byte[] Write(ReadOnlySpan<byte> source, byte[] blob, string destination)
+    internal static byte[] Write(ReadOnlySpan<byte> source, byte[] blob, string destination, bool preserveTrailer = false)
     {
         var original = Decode(source);
         var layout = ParcLayout.Parse(blob);
@@ -106,7 +108,8 @@ public sealed record SaveContainer(ushort Version, byte[] Header, byte[] Blob)
         // Edits keep the loaded schema; a house import may append the types its parts need.
         if (!ParcLayout.Extends(blob, layout, original.Blob, ParcLayout.Parse(original.Blob)))
             throw new InvalidDataException("Edited save schema differs from the loaded source schema.");
-        return Store(Encode(source, blob), blob, destination);
+        var trailer = preserveTrailer ? source[(128 + CheckHeader(source, source.Length).Packed)..] : default;
+        return Store(Encode(source, blob, trailer), blob, destination);
     }
 
     // Signs a file again as it is, once every record in it reads. Writes a new file, like Write.

@@ -6,7 +6,8 @@ An Crimson Desert 2.07.03 angepasst. Gegenstände, Möbel, Wissen und Namen ents
 
 ### Behoben
 
-- Änderungen an `lobby.save` konnten selbst bei fehlgeschlagenem Speichern überschrieben werden.
+- CDSE prüft vor dem Schreiben von `lobby.save`, ob sich der Zielspielstand geändert hat. Fehlt im selben Slot die geladene Lobbydatei oder haben sich andere Daten als der Nummernzähler geändert, bricht CDSE das Speichern ab.
+- Während der Synchronisierung oder der Suche nach Updates sind Schaltflächen für Einstellungen, die bisher nicht auf Klicks reagierten, jetzt deaktiviert.
 
 ### Sonstiges
 

@@ -6,7 +6,8 @@ Mis à jour pour Crimson Desert 2.07.03. Les objets, meubles, connaissances et n
 
 ### Corrections
 
-- Correction d’un problème qui pouvait écraser les modifications de `lobby.save` même en cas d’échec de la sauvegarde.
+- CDSE vérifie si la sauvegarde de destination a changé avant d’écrire dans `lobby.save`. Dans le même emplacement, l’enregistrement s’arrête si le fichier de salon chargé a disparu ou si des données autres que le compteur de numéros ont changé.
+- Pendant la synchronisation ou la recherche de mises à jour, les boutons de paramètres qui ne réagissaient pas aux clics sont désormais désactivés.
 
 ### Divers
 

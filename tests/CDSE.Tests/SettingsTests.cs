@@ -282,6 +282,43 @@ public sealed class SettingsTests
     [STATestMethod]
     [TestCategory("UI")]
     [DoNotParallelize]
+    public void SettingsActionsFollowOwnerBusyWithoutLosingPendingChanges()
+    {
+        using var session = new UiSession();
+        var model = session.Model;
+        var open = (Button)session.Window.FindName("SettingsButton");
+        var window = TestUi.Hidden(new SettingsWindow(page: "data") { Owner = session.Window });
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            Button Button(string key) => TestUi.Find<Button>(window).Single(b => b.IsVisible && Equals(b.Content, Tr.Text(key)));
+            var apply = Button("settings.apply");
+            var ok = Button("OK");
+            var sync = Button("Sync Items Local");
+            var clear = Button("settings.clear_cache");
+            var cancel = Button("Cancel");
+            bool cached = clear.IsEnabled;
+            Assert.IsFalse(apply.IsEnabled);
+            var auto = TestUi.Find<CheckBox>(window).Single(c => Equals(c.Content, Tr.Text("settings.auto_sync_game_data")));
+            auto.IsChecked = !auto.IsChecked;
+            auto.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            Assert.IsTrue(apply.IsEnabled);
+
+            model.Busy = true;
+            Assert.AreEqual((false, false, false, false, false),
+                (open.IsEnabled, apply.IsEnabled, ok.IsEnabled, sync.IsEnabled, clear.IsEnabled));
+            Assert.IsTrue(cancel.IsEnabled, "An owner task still allows dismissing the settings draft.");
+            model.Busy = false;
+            Assert.AreEqual((true, true, true, true, cached),
+                (open.IsEnabled, apply.IsEnabled, ok.IsEnabled, sync.IsEnabled, clear.IsEnabled));
+        }
+        finally { model.Busy = false; window.Close(); }
+    }
+
+    [STATestMethod]
+    [TestCategory("UI")]
+    [DoNotParallelize]
     public void SettingsWindowGeneralBackupsAndDataPagesShowAndApplyTheirSettings()
     {
         TestUi.EnsureApp();

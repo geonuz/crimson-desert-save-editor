@@ -96,14 +96,15 @@ public sealed partial class SaveDocument
                     throw new IOException(changed);
                 onDisk = disk.Value;
             }
-            if (onDisk >= next && (lobbyFile is null || current.AsSpan().SequenceEqual(lobbyFile))) return current;
+            if (onDisk >= next && (samePath || lobbyFile is null || current.AsSpan().SequenceEqual(lobbyFile))) return current;
+            if (samePath) source = current;
             next = Math.Max(next, onDisk);
         }
         BinaryPrimitives.WriteUInt64LittleEndian(blob.AsSpan(offset), next);
         string prepared = Path.Combine(Path.GetDirectoryName(path)!, $".prepared-{Guid.NewGuid():N}.lobby");
         try
         {
-            byte[] written = SaveContainer.Write(source, blob, prepared);
+            byte[] written = SaveContainer.Write(source, blob, prepared, preserveTrailer: true);
             byte[]? expected = current is null ? null : SHA256.HashData(current);
             if (SaveBackups.ReplacePrepared(prepared, path, expected, backup, retention) is { } copy)
                 LobbyBackup = (path, copy);

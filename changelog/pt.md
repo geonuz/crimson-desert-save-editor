@@ -6,7 +6,8 @@ Atualizado para Crimson Desert 2.07.03. Itens, móveis, conhecimentos e nomes ac
 
 ### Correções
 
-- Corrigido um problema que podia sobrescrever alterações em `lobby.save` mesmo quando o salvamento falhava.
+- O CDSE verifica se o jogo salvo no destino mudou antes de gravar `lobby.save`. Ao salvar no mesmo espaço, interrompe a gravação se o arquivo de lobby carregado tiver desaparecido ou se outros dados além do contador de números tiverem mudado.
+- Durante a sincronização ou a busca por atualizações, os botões de configurações que não respondiam aos cliques agora ficam desativados.
 
 ### Outros
 

@@ -354,7 +354,8 @@ public sealed class BoundaryTests
         File.WriteAllBytes(lobby, newer);
         doc.SaveTo(save);
         Assert.AreEqual(7000UL, SaveDocument.Open(save).GeneratedNumber());
-        CollectionAssert.AreEqual(newer, File.ReadAllBytes(doc.LobbyBackup!.Value.Backup));
+        CollectionAssert.AreEqual(newer, File.ReadAllBytes(lobby));
+        Assert.IsNull(doc.LobbyBackup);
     }
 
     [TestMethod]
@@ -393,6 +394,48 @@ public sealed class BoundaryTests
 
     [TestMethod]
     [TestCategory("Unit")]
+    public void LockedDestinationCannotReceiveAnotherSlotsLobby()
+    {
+        using var from = new TempFolder();
+        using var to = new TempFolder();
+        string source = SyntheticSave.Write(from, "save.save"), target = SyntheticSave.Write(to, "save.save");
+        string lobby = to.Named("lobby.save");
+        File.WriteAllBytes(from.Named("lobby.save"), Lobby(6000, 11));
+        byte[] original = Lobby(7000, 22);
+        File.WriteAllBytes(lobby, original);
+        var doc = SaveDocument.Open(source);
+        byte[] expected = SaveBackups.Hash(target);
+        using (File.Open(target, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            var error = Assert.Throws<IOException>(() => doc.SaveTo(target, false, expected));
+            Assert.AreEqual(32, error.HResult & 0xffff, error.ToString());
+        }
+        CollectionAssert.AreEqual(original, File.ReadAllBytes(lobby));
+        CollectionAssert.AreEqual(expected, SaveBackups.Hash(target));
+        Assert.AreEqual(source, doc.SourcePath);
+        doc.SaveTo(target, expectedDestinationHash: expected);
+        CollectionAssert.AreEqual(original, File.ReadAllBytes(doc.LobbyBackup!.Value.Backup));
+        CollectionAssert.AreEqual(SaveContainer.Decode(Lobby(7000, 11)).Blob, SaveContainer.Check(lobby).Blob);
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void SavingPreservesLobbyTrailerEvenWhenTheCounterMustAdvance()
+    {
+        using var temp = new TempFolder();
+        string save = SyntheticSave.Write(temp, "save.save", (SyntheticSave.Stone, 30)), lobby = temp.Named("lobby.save");
+        File.WriteAllBytes(lobby, Lobby(100));
+        var doc = SaveDocument.Open(save);
+        byte[] disk = [.. Lobby(100), 10, 20, 30];
+        File.WriteAllBytes(lobby, disk);
+        doc.SaveTo(save);
+        CollectionAssert.AreEqual(disk, File.ReadAllBytes(doc.LobbyBackup!.Value.Backup));
+        CollectionAssert.AreEqual(disk[^3..], File.ReadAllBytes(lobby)[^3..]);
+        CollectionAssert.AreEqual(SaveContainer.Decode(Lobby(SyntheticSave.FirstNumber)).Blob, SaveContainer.Check(lobby).Blob);
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
     public void ExternalChangesPreserveBothFilesAndPendingEdits()
     {
         using var temp = new TempFolder();
@@ -423,8 +466,11 @@ public sealed class BoundaryTests
         Assert.AreEqual((save, edited, true, 1, 0, true, true),
             (doc.SourcePath, doc.BlobSha256, doc.IsDirty, doc.Position, doc.SavedPosition, doc.CanUndo, doc.CanRedo));
 
-        File.WriteAllBytes(lobby, Lobby(6000, 11)); // Same contents, fresh encryption.
+        byte[] reencoded = [.. Lobby(6000, 11), 10, 20, 30];
+        File.WriteAllBytes(lobby, reencoded);
         doc.SaveTo(save);
+        CollectionAssert.AreEqual(reencoded, File.ReadAllBytes(lobby));
+        Assert.IsNull(doc.LobbyBackup);
         Assert.AreEqual(edited, SaveDocument.Open(save).BlobSha256);
     }
 
