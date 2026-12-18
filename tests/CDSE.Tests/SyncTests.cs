@@ -139,6 +139,24 @@ public sealed class SyncTests
 
     [TestMethod]
     [TestCategory("Unit")]
+    public void SyncRequiresExclusiveLockBeforeReadingInputs()
+    {
+        using var temp = new TempFolder();
+        string destination = temp.Named("cache");
+        // Missing inputs make it observable whether Run reached the game files.
+        void Run() => GameDataSync.Run(temp.Named("game"), temp.Named("resources"), destination);
+
+        using (File.Open(destination + ".lock", FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
+        {
+            var conflict = Assert.ThrowsExactly<IOException>(Run);
+            Assert.AreEqual(unchecked((int)0x80070020), conflict.HResult, conflict.Message);
+            Assert.IsEmpty(Directory.GetDirectories(temp.Root));
+        }
+        Assert.ThrowsExactly<DirectoryNotFoundException>(Run);
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
     public void PublishingNewCacheMovesCompleteDirectory()
     {
         using var temp = new TempFolder();
@@ -154,7 +172,7 @@ public sealed class SyncTests
 
     [TestMethod]
     [TestCategory("Unit")]
-    public void PublishingFailureRestoresPreviouslyReplacedFiles()
+    public void LockedManifestRestoresReplacedFilesAndRemovesNewFiles()
     {
         using var temp = new TempFolder();
         string stage = temp.Named("stage"), destination = temp.Named("cache");
@@ -162,11 +180,19 @@ public sealed class SyncTests
         File.WriteAllText(Path.Combine(destination, "data.json"), "original");
         File.WriteAllText(Path.Combine(destination, "manifest.json"), "original manifest");
         File.WriteAllText(Path.Combine(stage, "data.json"), "replacement");
+        File.WriteAllText(Path.Combine(stage, "new.json"), "new");
         File.WriteAllText(Path.Combine(stage, "manifest.json"), "replacement manifest");
-        using (var locked = File.Open(Path.Combine(destination, "manifest.json"), FileMode.Open, FileAccess.Read, FileShare.None))
-            Assert.Throws<IOException>(() => GameDataSync.Publish(stage, destination));
+        using (File.Open(Path.Combine(destination, "manifest.json"), FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            var conflict = Assert.ThrowsExactly<IOException>(() => GameDataSync.Publish(stage, destination));
+            Assert.AreEqual(unchecked((int)0x80070020), conflict.HResult, conflict.Message);
+        }
+        // Both moves must have happened before the manifest failed.
+        CollectionAssert.AreEqual(new[] { Path.Combine(stage, "manifest.json") }, Directory.GetFiles(stage));
         Assert.AreEqual("original", File.ReadAllText(Path.Combine(destination, "data.json")));
+        Assert.IsFalse(File.Exists(Path.Combine(destination, "new.json")));
         Assert.AreEqual("original manifest", File.ReadAllText(Path.Combine(destination, "manifest.json")));
+        Assert.IsFalse(Directory.Exists(stage + "-recovery"));
     }
 
     [TestMethod]
