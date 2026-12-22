@@ -43,6 +43,7 @@ public sealed record MapState(MapFog Fog, IReadOnlyDictionary<string, MapDiscove
 
 public sealed partial class SaveDocument
 {
+    private const int FogTileCells = 128, BaseFogCells = 64 * 64 * FogTileCells, DlcFogCells = 109 * 109 * FogTileCells;
     private static MapFog ReadFog(byte[] raw, ParcLayout layout)
     {
         var parent = SaveRecords.Read(raw, layout, "FogSaveData").Fields.Named("_fogRLESaveData");
@@ -67,8 +68,7 @@ public sealed partial class SaveDocument
         // As long: a damaged list's runs could wrap to a size that looks right.
         var expected = new List<long>(); long expanded = 0;
         for (int i = 0; i < lengths.Bytes.Length; i++) { expanded += lengths.Bytes[i]; if ((i + 1) % stride == 0 && expected.Count < slots) expected.Add(expanded); }
-        // 2.04 (dlc_01) extended the grid from 64x64 to 109x109 tiles.
-        if (expanded is not (524288 or 1520768)) throw new InvalidDataException("Unsupported fog dimensions.");
+        if (expanded is not (BaseFogCells or DlcFogCells)) throw new InvalidDataException("Unsupported fog dimensions.");
         expected[^1] = expanded;
         if (expected.Where((v, i) => v != BinaryPrimitives.ReadUInt32LittleEndian(jumps.Bytes.AsSpan(i * 4))).Any())
             throw new InvalidDataException("Invalid fog jump table.");

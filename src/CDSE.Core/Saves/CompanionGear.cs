@@ -80,8 +80,10 @@ public sealed partial class SaveDocument
         return CommitGear(RosterRegions([], companion), CompanionRow(companion).ChildFields.Named("_equipItemList").Elements("ItemSaveData"), before.Where(c => c.Number != companion.Number).ToArray());
     }
 
+    private const uint HorseSlots = 201, DragonSlots = 203;
+    private const int Saddle = 2, DragonArmor = 0;
     // Slots no save has empty on a mount that wears anything.
-    private static bool Required(uint character, int slot) => GearCatalog.Shared.Mounts.TryGetValue(character, out var mount) && mount.Length > 1 && (mount[1], slot) is (201, 2) or (203, 0) ||
+    private static bool Required(uint character, int slot) => GearCatalog.Shared.Mounts.TryGetValue(character, out var mount) && mount.Length > 1 && (mount[1], slot) is (HorseSlots, Saddle) or (DragonSlots, DragonArmor) ||
         GearCatalog.Shared.Comes.GetValueOrDefault(character, []).Any(k => GearCatalog.Shared.CanWear(character, slot, k));
 
     public GearSlot[] GearOf(Companion companion)

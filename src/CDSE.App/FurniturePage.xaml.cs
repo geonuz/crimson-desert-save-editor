@@ -100,7 +100,7 @@ public partial class FurniturePage : UserControl
             string header = FurnitureText.StatName(FurnitureCatalog.Shared.Stats[i]);
             var measure = new TextBlock { Text = header, FontFamily = Rows.FontFamily, FontSize = Rows.FontSize };
             measure.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-            statColumns[i].MinWidth = Math.Max(48, Math.Ceiling(measure.DesiredSize.Width) + 30);
+            statColumns[i].MinWidth = Math.Max(48, Math.Ceiling(measure.DesiredSize.Width) + Appearance.HeaderPadding + Appearance.SortArrow + 1);
             statColumns[i].Header = header;
         }
     }

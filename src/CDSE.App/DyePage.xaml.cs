@@ -63,11 +63,12 @@ public sealed class DyeRow(DyedItem dyed)
     public Brush[] Swatches => DyeText.Swatches(Dyed.Parts);
     public ImageSource? Icon => ItemImages.Get(Dyed.Item.Key, 64);
     public DyeEntry Entry => new(Dyed.Item.Key, Name, Dyed.Parts);
+    public const int Kliff = 1, Oongka = 2, Damiane = 3, Companions = 4, Bags = 5;
     public int Owner => Dyed.Item.Source switch
     {
-        ItemSource.Equipment => 1, ItemSource.Inventory => 5,
+        ItemSource.Equipment => Kliff, ItemSource.Inventory => Bags,
         _ when Dyed.Item.OwnerSlot != "equipped" => 0,
-        _ => Dyed.Item.OwnerCharacter switch { 6 => 2, 4 => 3, _ => 4 }
+        _ => Dyed.Item.OwnerCharacter switch { Playable.Oongka => Oongka, Playable.Damiane => Damiane, _ => Companions }
     };
 }
 
@@ -84,7 +85,7 @@ public partial class DyePage : UserControl
         Ui.Follow(this, nameof(MainViewModel.ItemsView), Refresh);
         Appearance.BindIconColumn(PictureColumn);
         // One popup for every character and both actions: a submenu would open over the list.
-        foreach (int owner in new[] { 1, 2, 3 })
+        foreach (int owner in new[] { DyeRow.Kliff, DyeRow.Oongka, DyeRow.Damiane })
         {
             if (owner > 1) ExportSet.ContextMenu.Items.Add(new Separator());
             var group = new MenuItem { Tag = owner, Style = (Style)FindResource("MenuGroup") };
@@ -117,7 +118,7 @@ public partial class DyePage : UserControl
         rows = Model.ReadDyes().OrderBy(d => d.Item.Source == ItemSource.Inventory).DistinctBy(d => (d.Item.Number, d.Item.Key)).Select(d => new DyeRow(d)).ToArray();
         foreach (var row in rows) row.Checked = marked.Contains(row.Key);
         Import.IsEnabled = Model.HasDocument && Model.CanDye;
-        ExportSet.IsEnabled = rows.Any(r => r.Owner is 1 or 2 or 3);
+        ExportSet.IsEnabled = rows.Any(r => r.Owner is DyeRow.Kliff or DyeRow.Oongka or DyeRow.Damiane);
         foreach (var item in ExportSet.ContextMenu.Items.OfType<MenuItem>()) item.IsEnabled = rows.Any(r => r.Owner == (int)item.Tag);
         Header.Notice.Show(!Model.HasDocument || Model.CanDye ? "" : Tr.Text("dye.first"));
         Import.ToolTip = Header.Notice.Text.Length == 0 ? Tr.Text("dye.import_hint") : Header.Notice.Text;

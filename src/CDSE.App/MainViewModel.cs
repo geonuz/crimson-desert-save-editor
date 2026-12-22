@@ -190,7 +190,7 @@ public partial class MainViewModel : ObservableObject
         new("Special Items", 4), new("Collectibles Storage", 18), new("Gathering Storage", 19), new("Food Storage", 16),
         new("Bank", 10), new("Money", 1, Currency: true), new("Mercenary", Source: ItemSource.Mercenary), new("Other", Other: true)];
     public IReadOnlyList<StorageFilter> OwnerFilters { get; } = [new("map.all"), new("skills.character.0", Source: ItemSource.Equipment),
-        new("skills.character.1", Source: ItemSource.Mercenary, Owner: 6), new("skills.character.2", Source: ItemSource.Mercenary, Owner: 4),
+        new("skills.character.1", Source: ItemSource.Mercenary, Owner: Playable.Oongka), new("skills.character.2", Source: ItemSource.Mercenary, Owner: Playable.Damiane),
         new("equipment.inventory_storage", Source: ItemSource.Inventory)];
     [ObservableProperty] private StorageFilter owner;
     [ObservableProperty] private StorageFilter storage;

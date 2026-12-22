@@ -11,6 +11,7 @@ namespace CDSE.Tools;
 public static partial class MapCatalogBuilder
 {
     private static readonly uint[] Travel = [1000000, 1000001, 1000004, 1000008, 1000103, 1000114];
+    private static readonly uint[] AbyssNexusVariants = [1000008, 1000114];
     private static readonly uint[] PlaceGroups = [114, 115, 116, 662, 663, 664, 665, 661];
     private static readonly (string Group, uint[] Keys)[] IconGroups =
     [
@@ -164,7 +165,7 @@ public static partial class MapCatalogBuilder
             {
                 var info = types.First(t => t.Knowledge == key);
                 var owners = types.Where(t => t.Knowledge == key).Select(t => t.Key).ToHashSet();
-                if (key == AbyssNexus) owners.UnionWith([1000008, 1000114]);
+                if (key == AbyssNexus) owners.UnionWith(AbyssNexusVariants);
                 string[] placed = scenes.Where(s => owners.Contains(s.Key)).Select(s => s.Id).ToArray();
                 JsonObject? action;
                 if (key == AbyssNexus) action = Add(group, info.Names, load("data/abyss_nexus_knowledge.json")["keys"]!.AsArray().Select(k => k!.GetValue<uint>())

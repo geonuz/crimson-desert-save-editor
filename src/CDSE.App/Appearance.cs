@@ -170,12 +170,14 @@ public static class Appearance
         }
     }
     private static IEnumerable<Setter> Setters(Style? style) => style is null ? [] : style.Setters.OfType<Setter>().Concat(Setters(style.BasedOn));
+    internal const double HeaderPadding = 16, SortArrow = 13;
+    private const double BorderAndGrip = 4;
     private static void FitHeader(DataGrid grid, DataGridColumn column)
     {
         double minimum = (double)designMinimum.GetValue(column, _ => 0d);
         if (column.Header is string { Length: > 0 } header)
             minimum = Math.Max(minimum, Math.Ceiling(new FormattedText(header, System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
-                new Typeface(grid.FontFamily, grid.FontStyle, FontWeights.Normal, grid.FontStretch), grid.FontSize, Brushes.Black, VisualTreeHelper.GetDpi(grid).PixelsPerDip).WidthIncludingTrailingWhitespace) + 33);
+                new Typeface(grid.FontFamily, grid.FontStyle, FontWeights.Normal, grid.FontStretch), grid.FontSize, Brushes.Black, VisualTreeHelper.GetDpi(grid).PixelsPerDip).WidthIncludingTrailingWhitespace) + HeaderPadding + SortArrow + BorderAndGrip);
         column.MinWidth = minimum;
         // Raising only MinWidth leaves an already measured fixed header at its old width.
         if (column.Width.IsAbsolute && column.Width.Value < minimum) column.Width = minimum;

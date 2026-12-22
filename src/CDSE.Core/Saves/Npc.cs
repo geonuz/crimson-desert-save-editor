@@ -11,10 +11,14 @@ public abstract record NpcGauge(FriendshipValue Global, FriendshipValue[] Fields
 public sealed record NpcAffinity(uint Playable, byte? MaritalState, FriendshipValue Global, FriendshipValue[] Fields) : NpcGauge(Global, Fields);
 public sealed record NpcFriendship(uint Key, FriendshipValue Global, FriendshipValue[] Fields, NpcAffinity[] Affinity) : NpcGauge(Global, Fields);
 
+public static class Playable
+{
+    public const uint Kliff = 1, Damiane = 4, Oongka = 6;
+}
 public sealed partial class SaveDocument
 {
     // Affinity lists are positional, one entry per playable in this order.
-    private static readonly uint[] Playables = [1, 6, 4];
+    private static readonly uint[] Playables = [Playable.Kliff, Playable.Oongka, Playable.Damiane];
     // Love-story missions are left alone: the game completes a stage from the bond itself on the next talk.
 
     private static NpcFriendship[] ReadFriendship(byte[] raw, ParcLayout layout)

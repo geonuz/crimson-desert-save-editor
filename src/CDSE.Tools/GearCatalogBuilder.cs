@@ -74,7 +74,7 @@ public static partial class GearCatalogBuilder
             usedSets.Add(set);
         }
         var outfits = new JsonObject();
-        foreach (uint key in CompanionTypes.Shared.Characters.Where(p => p.Value is 70 or 71).Select(p => p.Key).Order())
+        foreach (uint key in CompanionTypes.Shared.Characters.Where(p => p.Value is CompanionTypes.MeleeMercenary or CompanionTypes.RangedMercenary).Select(p => p.Key).Order())
         {
             if (!characters.TryGetValue(key, out var record)) continue;
             if (ClientTables.ItemU32(record, CharacterSlots) != OutfitSet) throw new InvalidDataException($"Mercenary {key} wears another slot set.");

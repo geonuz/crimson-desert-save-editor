@@ -13,6 +13,7 @@ public sealed partial class ItemCatalog
 
     // Built on first use: startup resets it several times before anything reads it.
     private static ItemCatalog? shared;
+    private const uint AbyssGearGroup = 18317, CurrencyGroup = 18312;
     private static Source? source;
     public static bool Loaded => shared is not null;
     public static ItemCatalog Shared => shared ??= new(source ??= new());
@@ -42,7 +43,7 @@ public sealed partial class ItemCatalog
         var categories = data.Gems.ToDictionary(p => p.Key, p => Text(p.Value, "category"));
         // shortcut: a gear missing from socket_gems.json counts as Special Effects with no effect text; rerun catalog-gems
         // after a game update.
-        var gears = categories.Keys.Concat(data.Items.Keys.Where(k => InGroup(k, 18317)).Except(categories.Keys).Order()).Where(k => data.Items.ContainsKey(k) && Shown(k));
+        var gears = categories.Keys.Concat(data.Items.Keys.Where(k => InGroup(k, AbyssGearGroup)).Except(categories.Keys).Order()).Where(k => data.Items.ContainsKey(k) && Shown(k));
         Gems = new[] { new GemChoice(0, Tr.Text("Clear")) }.Concat(gears.Select(key =>
         {
             string category = categories.GetValueOrDefault(key, "Special Effects");
@@ -96,7 +97,7 @@ public sealed partial class ItemCatalog
     }
     private bool InGroup(uint key, uint itemGroup) => data.Items.TryGetValue(key, out var row) && row.TryGetProperty("gameClassification", out var group) &&
         group.TryGetProperty("groupKey", out var groupKey) && groupKey.GetUInt32() == itemGroup;
-    public bool IsCurrency(uint key) => InGroup(key, 18312);
+    public bool IsCurrency(uint key) => InGroup(key, CurrencyGroup);
     public string CategoryHint(uint key)
     {
         if (!data.Items.TryGetValue(key, out var row) || !row.TryGetProperty("gameClassification", out var group)) return Tr.Text("No verified game classification");

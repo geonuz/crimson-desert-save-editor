@@ -22,7 +22,7 @@ public sealed partial class BondEditor(NpcAffinity gauge) : ObservableObject
 {
     public NpcAffinity Gauge { get; } = gauge;
     public int[] Choices => NpcPage.Choices(Gauge.Value, raiseOnly: true);
-    internal static string PlayableName(uint key) => Tr.Text(key switch { 1 => "skills.character.0", 4 => "skills.character.2", _ => "skills.character.1" });
+    internal static string PlayableName(uint key) => Tr.Text(key switch { Playable.Kliff => "skills.character.0", Playable.Damiane => "skills.character.2", _ => "skills.character.1" });
     public string Character => PlayableName(Gauge.Playable);
     public string Partner => Tr.Format("npc.partner", ("name", PlayableName(Gauge.Playable))) +
         (Gauge.MaritalState == 1 ? " · " + Tr.Text("npc.dating") : "");

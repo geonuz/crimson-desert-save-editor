@@ -8,6 +8,7 @@ namespace CDSE.Tools;
 
 public static partial class SkillCatalogBuilder
 {
+    private const uint DoubleJump = 1001116, ItemFishing = 1001051;
     private static readonly uint[] Conditions = [1008767, 1008768, 1008769, 1008770];
     private static readonly (int Owner, uint Key)[] Trees = [(0, 50), (1, 51), (2, 52)];
 
@@ -258,9 +259,9 @@ public static partial class SkillCatalogBuilder
                 definitions[key] = child; pending.Add(child);
             }
         // Saves show it watched in a region, but its data has only a default route.
-        definitions[1001116]["observe"] ??= Observed(true);
+        definitions[DoubleJump]["observe"] ??= Observed(true);
         // It has a watching route in its data but does not appear to be in the game yet.
-        definitions[1001051].Remove("observe");
+        definitions[ItemFishing].Remove("observe");
         foreach (var (key, definition) in definitions)
         {
             string description = definition["description"]!.GetValue<string>();

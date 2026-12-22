@@ -63,12 +63,13 @@ public static partial class GearEffectsBuilder
         throw new InvalidDataException($"No effect found in {record.Name}.");
     }
 
+    private const double RateUnitsPerPercent = 10_000_000, PlainUnitsPerPercent = 10_000, UnitsPerPoint = 1000;
     private static (double Value, bool Percent) StatusValue(ClientRecord status, long value)
     {
         if ((uint)status.Prefix > status.Bytes.Length || status.Bytes.Length - status.Prefix < 10)
             throw new InvalidDataException($"Truncated status {status.Name}.");
         bool rate = status.Bytes.Span[status.Prefix + 9] == 1;
-        return (Math.Round(value / (rate ? 10_000_000.0 : 1000.0), 3), rate);
+        return (Math.Round(value / (rate ? RateUnitsPerPercent : UnitsPerPoint), 3), rate);
     }
 
     private static (string, JsonNode)[] Amount(ClientRecord status, long value)
@@ -194,9 +195,9 @@ public static partial class GearEffectsBuilder
                 amount = leveled ? span[m + 4] : StatusValue(status,
                     targeted ?? throw new InvalidDataException($"Truncated status value in {buff.Name}.")).Value;
             else if (span[m] < 0x20 && (percent ? tagged is > 0 and < uint.MaxValue : BinaryPrimitives.ReadUInt32LittleEndian(span[(m + 1)..]) is > 0 and < 1000))
-                amount = percent ? tagged / 10_000.0 : BinaryPrimitives.ReadUInt32LittleEndian(span[(m + 1)..]);
+                amount = percent ? tagged / PlainUnitsPerPercent : BinaryPrimitives.ReadUInt32LittleEndian(span[(m + 1)..]);
             else if (leveled && span[m + 4] > 0) amount = span[m + 4];
-            else if (targeted is > 0 and < uint.MaxValue and long target) amount = percent ? target / 10_000.0 : target;
+            else if (targeted is > 0 and < uint.MaxValue and long target) amount = percent ? target / PlainUnitsPerPercent : target;
             else throw new InvalidDataException($"No value of {buff.Name} level {level}.");
             value = Math.Round(amount, 3).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
         }

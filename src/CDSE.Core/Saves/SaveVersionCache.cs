@@ -23,7 +23,7 @@ public sealed class SaveVersionCache
                         return cached.Version;
                 }
                 // The cached value is only displayed, never used to open the slot.
-                catch (IOException e) when ((e.HResult & 0xffff) is 32 or 33 && cached.Modified == info.LastWriteTimeUtc)
+                catch (IOException e) when (e.IsLocked() && cached.Modified == info.LastWriteTimeUtc)
                 { return cached.Version; }
             }
             entries.TryRemove(info.FullName, out _);

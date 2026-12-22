@@ -5,6 +5,7 @@ namespace CDSE.Core.Saves;
 
 public sealed record CompanionTypes(Dictionary<uint, uint> Characters, Dictionary<uint, string> Types)
 {
+    internal const uint MeleeMercenary = 70, RangedMercenary = 71, GuestWorker = 73, ShopWorker = 74;
     public static CompanionTypes Shared { get; } = Embedded.Load<CompanionTypes>("CompanionTypes.json");
     public Dictionary<uint, uint[]> Skills { get; init; } = [];
     /// <summary>Jellyfish are left out: the game breaks on one put in the pond.</summary>
@@ -12,12 +13,12 @@ public sealed record CompanionTypes(Dictionary<uint, uint> Characters, Dictionar
     /// <summary>The characters the game has one of (CharacterInfo byte 21 is 0).</summary>
     public HashSet<uint> Single { get; init; } = [];
     public bool Repeats(uint key, IReadOnlySet<uint> present) => !Single.Contains(key) || !present.Contains(key);
-    public bool ShopStaff(uint key) => Characters.GetValueOrDefault(key) == 74;
+    public bool ShopStaff(uint key) => Characters.GetValueOrDefault(key) == ShopWorker;
     public static string[] Orderable { get; } = ["pet", "special", "ship"];
     public string Group(uint key) => Characters.GetValueOrDefault(key) switch
     {
         64 => "playable", 78 => "horse", 67 => "pet", 81 => "special", 79 or 80 or 82 => "dedicated",
-        70 or 71 or 72 or 73 or 74 => "mercenary", 68 => "domestic", 69 => "fish", 84 => "insect", 66 => "wagon", 85 => "ship", 83 => "internal", _ => "unknown"
+        MeleeMercenary or RangedMercenary or 72 or GuestWorker or ShopWorker => "mercenary", 68 => "domestic", 69 => "fish", 84 => "insect", 66 => "wagon", 85 => "ship", 83 => "internal", _ => "unknown"
     };
 }
 public sealed record ResidentKind(uint Item, bool Unique);
@@ -135,7 +136,7 @@ public sealed partial class SaveDocument
     private const uint QuestGuestWorker = 50901;
     /// <summary>The game stops offering festival recruits at 100; Grey-0 does not count.</summary>
     public const int GuestWorkerLimit = 100;
-    public static bool IsGuestWorker(uint key) => key != QuestGuestWorker && CompanionTypes.Shared.Characters.GetValueOrDefault(key) == 73;
+    public static bool IsGuestWorker(uint key) => key != QuestGuestWorker && CompanionTypes.Shared.Characters.GetValueOrDefault(key) == CompanionTypes.GuestWorker;
     public static bool IsWorker(uint key) => key == RobotWorker || IsGuestWorker(key);
     public static int GuestWorkerCount(IEnumerable<Companion> roster) => roster.Count(c => IsGuestWorker(c.Key));
     public static uint[] WorkerChoices(IEnumerable<Companion> roster, bool allowOverLimit = false)
