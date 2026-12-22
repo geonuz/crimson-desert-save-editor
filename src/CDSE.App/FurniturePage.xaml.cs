@@ -158,7 +158,7 @@ public partial class FurniturePage : UserControl
         Description.Visibility = Description.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         // A save from before 2.06 has no housing book, which holds back the whole tab.
         Header.Notice.Show(Model.Furniture is not null && !Model.HasFurnitureBook ? Tr.Text("furniture.no_book") : "");
-        Hint.Show(Model.HasFurnitureBook && row is { Done: true } ? Tr.Text("furniture.already") : "", info: true);
+        Hint.Show(Model.HasFurnitureBook && row is { Done: true } ? Tr.Text("furniture.already") : "", info: true);
     }
     private void CountChecked()
     {
