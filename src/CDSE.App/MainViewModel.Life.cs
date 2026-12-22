@@ -5,7 +5,6 @@ using CDSE.Core.Saves;
 
 namespace CDSE.App;
 
-// The Housing section (houses, shop renown and decorations, the housing book, the camp pond and insect storage) and the Misc section (world clock, Save Doctor).
 public partial class MainViewModel
 {
     public bool IsManagement => CurrentPage == AppPage.Management;
@@ -37,7 +36,6 @@ public partial class MainViewModel
         });
     }
 
-    /// <summary>Writes the shop's decorations to a .cdse file. The save is not changed.</summary>
     public async Task ExportShopAsync(ushort shop, string path)
     {
         if (!CanSave()) return;
@@ -48,8 +46,6 @@ public partial class MainViewModel
         });
     }
 
-    // Reads a .cdse file, which may come from someone else: null with the reason when it cannot be read. A damaged file says what
-    // is wrong; a file system error gets its code and goes to error.log.
     private static T? ReadFile<T>(Func<string, T> read, string path, string unreadable, out string problem) where T : class
     {
         problem = "";
@@ -61,7 +57,6 @@ public partial class MainViewModel
         }
     }
 
-    /// <summary>Reads a shop file for a preview; null with the reason shown when it cannot be read.</summary>
     public static ShopLayout? ReadShopFile(string path, out string problem) => ReadFile(ShopFiles.Read, path, "management.unreadable", out problem);
 
     public async Task ImportShopAsync(ushort shop, ShopLayout layout)
@@ -75,7 +70,6 @@ public partial class MainViewModel
         });
     }
 
-    /// <summary>Writes the plot's house to a .cdse file. The save is not changed.</summary>
     public async Task ExportHouseAsync(uint plot, string path)
     {
         if (!CanSave()) return;
@@ -86,7 +80,6 @@ public partial class MainViewModel
         });
     }
 
-    /// <summary>Reads a house file for a preview; null with the reason shown when it cannot go into this save.</summary>
     public HouseLayout? ReadHouseFile(string path, out string problem)
     {
         var layout = ReadFile(HouseFiles.Read, path, "housing.unreadable", out problem);
@@ -124,7 +117,6 @@ public partial class MainViewModel
         await EditAsync("housing.activate", info is null ? null : () => Some([HousingText.PlotName(info)], plots.Length), async () =>
         {
             Housing = await Task.Run(() => document!.ActivatePlots(plots));
-            // Activation teaches each plot's knowledge.
             UpdateKnowledgeViews(document!.ReadKnowledge());
             Refresh(); Status = Tr.Format("housing.activated", ("count", plots.Length.ToString("N0")));
         });

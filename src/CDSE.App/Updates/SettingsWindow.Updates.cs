@@ -3,7 +3,6 @@ using System.Windows.Controls;
 
 namespace CDSE.App;
 
-// Left out of builds with OnlineUpdate=false (see CDSE.App.csproj).
 public sealed partial class SettingsWindow
 {
     private CheckBox? autoUpdates;

@@ -5,7 +5,7 @@ namespace CDSE.Core.Saves;
 internal sealed class SaveField
 {
     private static readonly ParcField NoDefinition = new("", "", 0, 0, 0, 0);
-    // List rows have no definition. The schema's values are not copied here: one block can hold hundreds of thousands of these.
+    // List rows have none. A block can hold hundreds of thousands, so the values are not copied here.
     public ParcField Definition { get; init; } = NoDefinition;
     public string Name => Definition.Name;
     public string TypeName => Definition.TypeName;
@@ -100,7 +100,6 @@ internal static class SaveRecords
     internal static SaveObject[] ReadObjects(byte[] raw, ParcLayout layout, string name)
         => Array.ConvertAll(Blocks(layout, name), b => ParcReader.Read(raw, layout, b));
 
-    // Every item record of a block, wherever it keeps one, by item number and key.
     internal static ILookup<(ulong Number, uint Key), SaveField> ItemReferences(byte[] raw, ParcLayout layout, string name)
     {
         var found = new List<((ulong, uint) Item, SaveField Record)>();

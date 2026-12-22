@@ -48,7 +48,6 @@ public partial class StorageFilter(string name, ushort? Bag = null, bool Other =
 public enum AppPage { Inventory, Repurchase, Equipment, Backups, Skills, Knowledge, Challenges, Fishing, Map, Companions, Friendship, Database, Pets, Management, FieldTime, Collection, MapFragments, MapEnvironment, Doctor, Housing, Dyes, Furniture, Pond, Insects, MainQuests, FactionQuests }
 public static class AppPages
 {
-    /// <summary>Every page in View menu order: its title key, which is also its help topic, and the name of its help text.</summary>
     public static readonly (AppPage Page, string Title, string Help)[] All =
     [
         (AppPage.Inventory, "tab.inventory", "inventory"), (AppPage.Repurchase, "tab.repurchase", "repurchase"), (AppPage.Collection, "collection.title", "collection"), (AppPage.Database, "tab.database", "items_db"),
@@ -68,12 +67,11 @@ public partial class MainViewModel : ObservableObject
     public event Action? ViewChanging;
     public event Action? ViewChanged;
     public event Action? ViewReset;
-    // After the pages took the new language; a page that builds its own text once listens for this.
     public event Action? LanguageChanged;
     private SaveDocument? document;
     private bool savedInSession, collectionStale;
     private string gameFolder = DetectDlc(SaveLocations.GameFolder(SettingsStore.Current));
-    // Steam installs the DLC folder only for owners; without a known install folder every catalog entry stays visible.
+    // Steam installs the DLC folder only for owners.
     private static string DetectDlc(string folder)
     {
         bool hidden = folder.Length > 0 && Directory.Exists(folder) && !Directory.Exists(Path.Combine(folder, "dlc", "dlc_01"));
@@ -101,7 +99,6 @@ public partial class MainViewModel : ObservableObject
     partial void OnSocketRowsChanged(SocketRow[] value) { OnPropertyChanged(nameof(SocketOptions)); OnPropertyChanged(nameof(SocketPreview)); OnPropertyChanged(nameof(HasSocketEditor)); }
     partial void OnSocketCountsChanged(int[] value) => OnPropertyChanged(nameof(SocketOptions));
     [ObservableProperty] private AppPage currentPage;
-    // The first tab is the navigation entry. Each window remembers its own selection.
     private sealed class Section(string property, params AppPage[] pages)
     {
         public string Property => property;
@@ -148,7 +145,6 @@ public partial class MainViewModel : ObservableObject
         return section is null ? page : section.Pages[section.Index];
     }
 
-    // What a page switch changes: every IsX page test, so a new page needs no entry here, and the captions that follow the page.
     private static readonly string[] PageProperties = typeof(MainViewModel).GetProperties()
         .Where(p => p.PropertyType == typeof(bool) && p.Name.StartsWith("Is", StringComparison.Ordinal)).Select(p => p.Name)
         .Concat([nameof(HasQuantityEditor), nameof(CountText), nameof(Detail)]).ToArray();
@@ -181,7 +177,6 @@ public partial class MainViewModel : ObservableObject
         RefreshItems();
         foreach (string property in PageProperties) OnPropertyChanged(property);
         RefreshCommands();
-        // Listing backups is a quick directory read; keep the progress window and status for the explicit refresh button.
         if (IsBackups) ReadBackups();
         ViewChanged?.Invoke();
         changingView = false;
@@ -194,7 +189,6 @@ public partial class MainViewModel : ObservableObject
         new("map.all"), new("Equipment Window", Source: ItemSource.Equipment), new("tab.inventory", 2), new("quest.type_quest", 5), new("Personal Storage", 8), new("Wardrobe", 15),
         new("Special Items", 4), new("Collectibles Storage", 18), new("Gathering Storage", 19), new("Food Storage", 16),
         new("Bank", 10), new("Money", 1, Currency: true), new("Mercenary", Source: ItemSource.Mercenary), new("Other", Other: true)];
-    // Damiane and Oongka carry their gear as mercenaries 4 and 6.
     public IReadOnlyList<StorageFilter> OwnerFilters { get; } = [new("map.all"), new("skills.character.0", Source: ItemSource.Equipment),
         new("skills.character.1", Source: ItemSource.Mercenary, Owner: 6), new("skills.character.2", Source: ItemSource.Mercenary, Owner: 4),
         new("equipment.inventory_storage", Source: ItemSource.Inventory)];
@@ -207,7 +201,6 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(QuantityHint))] private string quantityText = "1";
     partial void OnQuantityTextChanged(string value) => ApplyCommand.NotifyCanExecuteChanged();
     internal static ulong? Quantity(string text) => ulong.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out ulong value) && value is > 0 and <= SaveDocument.MaxQuantity ? value : null;
-    /// <summary>What the quantity typed does in the game, or why it cannot be set.</summary>
     public string QuantityHint
     {
         get
@@ -227,10 +220,8 @@ public partial class MainViewModel : ObservableObject
                 : stack > 1 ? Tr.Format("quantity.stack", ("max", stack.ToString("N0")), ("slots", SaveDocument.SlotsFor(item.Key, value).ToString("N0"))) : "";
         }
     }
-    /// <summary>The bag's free slots and what an edit takes; past the game's slots it says whether Limit Unlock lets it through.</summary>
     internal static string SpaceText((decimal Used, int Total) space, decimal more, bool allowOverLimit = false) => Tr.Format("quantity.space", ("free", Math.Max(0, space.Total - space.Used).ToString("N0")), ("more", more.ToString("N0")))
         + (space.Used + more > space.Total ? " " + Tr.Text(allowOverLimit && space.Used + more <= ushort.MaxValue ? "quantity.over_space" : "quantity.no_space") : "");
-    // What the quantity can be set on. Copies that do not fit their bag hold back the whole edit, so the button stays off.
     private InventoryItem[] QuantityTargets()
     {
         if (document is null || Quantity(QuantityText) is not ulong value) return [];
@@ -238,7 +229,6 @@ public partial class MainViewModel : ObservableObject
         return targets.Where(i => SaveDocument.EffectOf(i, value) == QuantityEffect.Split).GroupBy(SaveDocument.CopyBag)
             .All(g => document.BagSpace(g.Key) is var space && space.Used + (decimal)g.Count() * (value - 1) <= (BagLimitsUnlocked ? ushort.MaxValue : space.Total)) ? targets : [];
     }
-    /// <summary>Limit Unlock and its switch for each limit are both on; Settings raises these when applied.</summary>
     public bool WorkerLimitUnlocked => SettingsStore.Current.WorkerLimitUnlocked;
     public bool UniqueCompanionsUnlocked => SettingsStore.Current.UniqueCompanionsUnlocked;
     public bool ResidentLimitsUnlocked => SettingsStore.Current.ResidentLimitsUnlocked;
@@ -261,7 +251,6 @@ public partial class MainViewModel : ObservableObject
         }
     }
     public string SelectionTitle => selection.Length == 1 ? selection[0].Name : selection.Length == 0 ? Tr.Text("ui.select_item") : SelectionText;
-    // Shown only while some of the selection has no stored enchant value, which the editor cannot set.
     public string EnchantHint => selection.Count(r => r.Item.EnchantLevel.HasValue) is var eligible && eligible == selection.Length ? ""
         : Tr.Format("equipment.enchant_hint", ("eligible", eligible), ("total", selection.Length));
     public string SelectionText => Tr.Format("port.selected", ("count", selection.Length.ToString("N0"))) + (selection.Any(r => !r.Item.CanEditQuantity)
@@ -286,14 +275,13 @@ public partial class MainViewModel : ObservableObject
     private bool CanSockets() => !Busy && IsEquipment && socketTarget is not null && SocketRows.Any(r => r.IsEditable);
     private bool CanSwap() => !Busy && IsRepurchase && SelectedItems() is { Length: > 0 } items && items.All(i => i.Source == ItemSource.Vendor);
     private bool CanDelete() => !Busy && IsInventory && SelectedItems().Any(i => i.CanEditQuantity);
-    // Collection documents stuck in the quest bag as important items (see SaveDocument.ReleaseQuestItems).
-    // Read when a quest-bag item is first selected after an edit, not on every edit: it parses the whole inventory block.
+    // Read on the first selection after an edit, not on every edit: it parses the whole inventory block.
     private IReadOnlySet<uint>? releasable;
     private InventoryItem[] Releasable()
     {
         var quest = SelectedItems().Where(SaveDocument.InQuestBag).ToArray();
         if (quest.Length == 0) return [];
-        // CanExecute must not throw; an unreadable list only disables the button, and ReleaseQuestItems checks again.
+        // CanExecute must not throw. ReleaseQuestItems checks again.
         try { releasable ??= document?.ReleasableKeys() ?? new HashSet<uint>(); }
         catch (InvalidDataException) { releasable = new HashSet<uint>(); }
         return quest.Where(i => releasable.Contains(i.Key)).DistinctBy(i => i.Key).ToArray();
@@ -318,7 +306,6 @@ public partial class MainViewModel : ObservableObject
     partial void OnOwnerChanged(StorageFilter value) => RefreshFilter();
     private void RefreshFilter()
     {
-        // A page switch refreshes the table once the page is set.
         bool switching = changingView;
         bool preserve = IsEquipment && !changingView;
         if (preserve) { changingView = true; ViewChanging?.Invoke(); }
@@ -327,8 +314,6 @@ public partial class MainViewModel : ObservableObject
         if (preserve) { ViewChanged?.Invoke(); changingView = false; RefreshSockets(); }
         OnPropertyChanged(nameof(CountText));
     }
-    // Only the item pages show the table. WPF lays out a hidden table again with its last size, so a refresh there would rebuild
-    // its rows on every page switch; the other pages leave it until an item page shows it.
     private void RefreshItems() { if (IsItemEditor) ItemsView.Refresh(); }
     public void SetSelection(IEnumerable<ItemRow> rows)
     {
@@ -413,14 +398,12 @@ public partial class MainViewModel : ObservableObject
                 catch (Exception error) when (error.IsFileError()) { Status += Tr.Text(" PRISTINE backup failed: ") + ErrorCodes.Describe(error); }
             }
             ReadBackups();
-            // A damaged slot can crash the game at the title screen even if it is never selected.
             if (loaded.DamagedRows > 0) ThemedMessageBox.Show(Tr.Format("ui.doctor_loaded", ("count", loaded.DamagedRows.ToString("N0"))), Tr.Text("ui.doctor"), MessageBoxButton.OK);
         });
         return succeeded;
     }
 
-    /// <summary>Reads every page of a newly opened or restored save, so no page is left showing "not loaded" next to ones
-    /// that are. Like the original prepare_pages, one unreadable section does not block the rest; the result lists failures.</summary>
+    /// <summary>One unreadable section does not block the rest; the result lists the failures.</summary>
     private async Task<string> ReadPagesAsync(SaveDocument loaded)
     {
         var failed = new List<string>();
@@ -468,10 +451,8 @@ public partial class MainViewModel : ObservableObject
 
     private InventoryItem[] SelectedItems() => selection.Length == 0 ? Selected is null ? [] : [Selected.Item] : selection.Select(row => row.Item).ToArray();
 
-    /// <summary>How many of each item the player holds or wears.</summary>
     public Dictionary<uint, ulong> OwnedCounts() => (document?.Items ?? []).Where(i => i.Source is ItemSource.Inventory or ItemSource.Equipment)
         .GroupBy(i => i.Key).ToDictionary(g => g.Key, g => g.Aggregate(0UL, (sum, i) => sum + i.Quantity));
-    /// <summary>The inventory's slots and how many this addition takes; null without a save.</summary>
     public ((decimal Used, int Total) Space, decimal More)? SpaceToAdd(uint[] keys, ulong quantity) => document is null ? null : (document.BagSpace(), document.SlotsToAdd(keys, quantity));
     public async Task AddItemsAsync(uint[] keys, ulong quantity)
     {
@@ -607,19 +588,17 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanSyncGameData))]
     private Task SyncGameDataAsync() => SyncAsync(showFailure: true);
     private Task SyncAsync(bool showFailure) => RunAsync(Tr.Text("sync.metadata"), () => Sync(gameFolder, text => Status = text, this), showFailure);
-    // Runs at startup because a new release or game patch can leave the synced data out of date.
     public async Task CheckGameDataAsync()
     {
         if (!CatalogFiles.Synced || !CanSyncGameData()) return;
         string game = gameFolder;
         bool current;
         try { current = await Task.Run(() => GameDataSync.IsCurrent(game, CatalogFiles.Resources, CatalogFiles.Cache)); }
-        // A moved or uninstalled game keeps the data already synced.
         catch (Exception error) when (error is not OutOfMemoryException) { return; }
         // A game patch this release cannot read would otherwise stop every start with the same error.
         if (!current) await SyncAsync(showFailure: false);
     }
-    // The Settings window syncs the folder typed there and reports in its own line, so the work itself is shared. Call on the UI thread.
+    // Call on the UI thread.
     internal static async Task Sync(string folder, Action<string> report, MainViewModel? model)
     {
         var progress = new Progress<SyncProgress>(p => report(Tr.Format(p.Stage, ("current", p.Completed.ToString("N0")), ("total", p.Total.ToString("N0")))));
@@ -671,7 +650,6 @@ public partial class MainViewModel : ObservableObject
         if (resetSelection) collectionStale = false;
         else if (collectionChanged && Collection is not null && document is not null)
         {
-            // Every item or knowledge edit and Undo can change what the box holds; defer reading while another page is shown.
             if (IsCollection) { Collection = document.ReadCollection(); collectionStale = false; }
             else collectionStale = true;
         }
@@ -728,7 +706,6 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(BackupCount));
         Refresh(collectionChanged: false);
         if (!Busy) Status = FileState;
-        // Pages compose their counts and summaries in code, so each one rebuilds from its data in the new language.
         foreach (string property in new[] { nameof(Knowledge), nameof(Challenges), nameof(QuestJournal), nameof(Fishing), nameof(Collection), nameof(Map), nameof(Companions), nameof(Friendship), nameof(Skills), nameof(Management), nameof(Housing), nameof(Clock), nameof(Furniture) }) OnPropertyChanged(property);
         LanguageChanged?.Invoke();
     }
@@ -743,7 +720,6 @@ public partial class MainViewModel : ObservableObject
     private bool MatchesStorage(InventoryItem item) => MatchesStorage(item, Storage);
     private bool MatchesStorage(InventoryItem item, StorageFilter filter, ItemCatalog? catalog = null) => filter.Source is not null ? filter.Source == item.Source && (filter.Owner is null || filter.Owner == item.OwnerCharacter)
         : filter.Other ? item.Source == ItemSource.Vendor || item.Source == ItemSource.Inventory && !knownBags.Contains(item.Bag)
-        // Money also lists currencies the game keeps in the inventory, such as copper and the DLC's Ancient Relics.
         : filter.Bag is null || item.Source == ItemSource.Inventory && (filter.Bag == item.Bag || filter.Currency && (catalog ?? ItemCatalog.Shared).IsCurrency(item.Key));
 }
 

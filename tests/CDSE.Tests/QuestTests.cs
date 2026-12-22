@@ -24,7 +24,6 @@ public sealed class QuestTests
         CollectionAssert.AreEquivalent(Catalog.Quests.Values.Where(q => !q.IsMain).Select(q => q.Key).ToArray(), faction);
         Assert.IsTrue(sections.All(s => s.Section.Quests.All(q => Catalog.Quests[q] is var quest &&
             quest.Region == s.Region && quest.Faction == s.Section.Faction && quest.Section == s.Section.Index)));
-        // A faction with journal cards lists one section per card, in the game's order.
         var cards = sections.Where(s => s.Section.Kind == "card").GroupBy(s => s.Section.Faction).ToDictionary(g => g.Key, g => g.Select(s => s.Section.Quests.Length).ToArray());
         CollectionAssert.AreEqual(new[] { 14, 7, 1, 5 }, cards[1000000]);
         Assert.AreEqual(27, cards[1000000].Sum());
@@ -93,7 +92,6 @@ public sealed class QuestTests
         CollectionAssert.DoesNotContain(skip.StartedMissions, mission);
         Assert.IsFalse(skip.StartsQuest || skip.StartsUnstarted, "A checkpoint in progress completes without starting anything new.");
 
-        // Complete also takes a quest the game has not started, and says it starts the quest and skips its start.
         foreach (byte? state in new byte?[] { null, 1, 3 })
         {
             var (unstarted, unstartedBlock) = QuestRecovery.Plan(Journal(quest.Key, state, mission, null), CheckpointAction.Skip, quest.Key, mission);
@@ -105,7 +103,6 @@ public sealed class QuestTests
         Assert.IsFalse(pending!.StartsQuest);
         Assert.IsTrue(pending.StartsUnstarted, "A checkpoint not reached yet is skipped past its start.");
 
-        // Reset Progress rolls back what has moved on, and restarts a checkpoint nothing follows yet.
         var (reset, resetBlock) = QuestRecovery.ResolveReset(Journal(quest.Key, 5, mission, 5), quest.Key, mission);
         Assert.AreEqual(RecoveryBlock.None, resetBlock);
         Assert.AreEqual(CheckpointAction.Rollback, reset!.Action);

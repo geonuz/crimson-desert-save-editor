@@ -26,7 +26,6 @@ public sealed class ErrorCodeTests
         var save = Thrown(() => SaveContainer.Decode(new byte[200]));
         Assert.AreEqual("CDSE-301", ErrorCodes.Classify(save).Code);
         StringAssert.Contains(ErrorCodes.Classify(save).Message, save.Message);
-        // Tests run in Korean; an English Core message with a locale entry is shown translated.
         Assert.AreEqual("ko", Tr.Language);
         StringAssert.Contains(ErrorCodes.Classify(new InvalidOperationException("This save has no free number for a new record.")).Message, "이 세이브에는 새 레코드에 쓸 빈 번호가 없습니다.");
     }

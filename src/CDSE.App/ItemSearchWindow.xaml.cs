@@ -8,11 +8,9 @@ namespace CDSE.App;
 
 public partial class ItemSearchWindow : Window
 {
-    /// <summary>One row; <paramref name="Picture"/> draws a larger picture instead of the item icon.</summary>
     public sealed record Choice(uint Key, string Name, string Category, string InternalName, Func<uint, ImageSource?>? Picture = null)
     {
         public ImageSource? Icon => Picture is null ? ItemImages.Get(Key, 32) : Picture(Key);
-        /// <summary>What an Abyss Gear does; the effect column shows only when a choice has one.</summary>
         public string Effect { get; init; } = "";
         public string? Detail { get; init; }
     }
@@ -34,10 +32,6 @@ public partial class ItemSearchWindow : Window
         Filter();
     }
 
-    /// <summary>
-    /// A short list of characters or gear, such as the mercenaries a roster can add: every choice on one page, laid out like the
-    /// mercenary table (large picture, name, <paramref name="category"/>, key).
-    /// </summary>
     public ItemSearchWindow(Choice[] choices, string title, string hint, string category, string keyHeader = "companion.key") : this(choices)
     {
         PictureSize = (double)FindResource("PictureSize"); Results.SetResourceReference(DataGrid.RowHeightProperty, "PictureRowHeight");

@@ -27,7 +27,6 @@ public sealed class LearnPathTests
     public void UnobservedKnowledgeTakesTheClientsFixedPriority()
     {
         var paths = LearnPathCatalog.Shared;
-        // Each kind of client event gives the record players hold most for the knowledge it is the first source of.
         foreach (var (source, path) in LearnPathCatalog.Priority)
         {
             var held = new Dictionary<string, int>();

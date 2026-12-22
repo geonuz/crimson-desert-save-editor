@@ -22,7 +22,6 @@ public sealed class HousingTests
                     Assert.IsTrue(ManagementCatalog.Shared.Regions[plot.Region].ContainsKey(language), $"{plot.Key} {language}");
             else Assert.IsTrue(plot.Name.Length > 0, plot.Key.ToString());
         Assert.AreEqual(2, plots.Count(p => p.Kliff));
-        // The 15 DLC plots each turn on their own House_Construction variable and learn their own plot knowledge, which is DLC content.
         var sites = plots.Where(p => p.Variable != 0).ToArray();
         CollectionAssert.AreEqual(Enumerable.Range(1000095, 15).Select(v => (uint)v).ToArray(), sites.Select(p => p.Variable).ToArray());
         CollectionAssert.AreEquivalent(Enumerable.Range(1006843, 15).Select(v => (uint)v).ToArray(), sites.Select(p => p.Knowledge).ToArray());
@@ -122,9 +121,7 @@ public sealed class HousingTests
     public void HouseFilesHoldOnlyHouseParts()
     {
         static byte[] File(string house, string types = "null") => Encoding.UTF8.GetBytes("""{"format":"CDSE.House","version":1,"types":""" + types + ""","house":""" + house + "}");
-        // A house part reads; other game records, a type of the file's own outside the part names, or a list the row has not do not.
         Assert.AreEqual(1, HouseFiles.Read(File("""{"_housingObjectSaveDataList":[{"$type":"HousingObjectSaveData","_housingObjectKey":16967}]}""")).Counts.Parts);
-        // The old SaveUltimate name is no longer read, and a shop file says what it holds.
         Assert.ThrowsExactly<InvalidDataException>(() => HouseFiles.Read(Encoding.UTF8.GetBytes("""{"format":"SaveUltimate.House","version":1,"house":{}}""")));
         Assert.AreEqual("This file holds shop decorations.", Assert.ThrowsExactly<InvalidDataException>(() => HouseFiles.Read(Encoding.UTF8.GetBytes("""{"format":"CDSE.Shop","version":1}"""))).Message);
         foreach (var (house, types) in new[]
@@ -142,7 +139,6 @@ public sealed class HousingTests
         // The 2.07.01 house schema added _navigationHintSplineList on CustomHouseElementSaveData and _dyeDataList on HousingObjectSaveData.
         Assert.AreEqual(0, HouseFiles.Read(File("""{"_navigationHintSplineList":[]}""")).Counts.Total);
         Assert.IsTrue(SaveDocument.KnownHouseTypes.Single(t => t.Name == "HousingObjectSaveData").Fields.Any(f => f.Name == "_dyeDataList"));
-        // Too many rows fail as damage instead of stopping the editor.
         string many = string.Join(",", Enumerable.Repeat("""{"$type":"HousingObjectSaveData"}""", HouseFiles.MaxRows + 1));
         Assert.ThrowsExactly<InvalidDataException>(() => HouseFiles.Read(File("""{"_housingObjectSaveDataList":[""" + many + "]}")));
     }
@@ -196,7 +192,6 @@ public sealed class HousingTests
         Assert.AreEqual("에르난드", catalog.RegionName("Her", "ko"));
     }
 
-    // The furniture catalog's five top tabs hold every sub tab, and every part is in a sub tab, costs camp currencies and brings stats.
     [TestMethod]
     [TestCategory("Unit")]
     public void FurnitureCatalogNamesEveryTabAndStatInEveryLanguage()
@@ -250,12 +245,10 @@ public sealed class HousingTests
     {
         const string valid = """{"format":"CDSE.Shop","version":1,"shop":1,"trigger":2,"field":3,"types":{},"rows":[]}""";
         Assert.AreEqual(0, ShopFiles.Read(Encoding.UTF8.GetBytes(valid)).Rows.Count);
-        // Cross-format files report what they hold; old SaveUltimate name and newer version are refused.
         Assert.AreEqual("This file holds a house.", Assert.ThrowsExactly<InvalidDataException>(() => ShopFiles.Read(Encoding.UTF8.GetBytes("""{"format":"CDSE.House","version":1}"""))).Message);
         Assert.AreEqual("This file holds dyes.", Assert.ThrowsExactly<InvalidDataException>(() => ShopFiles.Read(Encoding.UTF8.GetBytes("""{"format":"CDSE.Dye","version":1}"""))).Message);
         Assert.ThrowsExactly<InvalidDataException>(() => ShopFiles.Read(Encoding.UTF8.GetBytes(valid.Replace("CDSE.Shop", "SaveUltimate.Shop"))));
         Assert.ThrowsExactly<InvalidDataException>(() => ShopFiles.Read(Encoding.UTF8.GetBytes(valid.Replace("\"version\":1", "\"version\":2"))));
-        // A key given twice, a number out of range, a missing value, a short field, a type not named as the game names them, not JSON.
         foreach (string damaged in new[]
         {
             valid.Replace("\"rows\":[]", "\"rows\":[],\"rows\":[]"), valid.Replace("\"shop\":1", "\"shop\":-1"), valid.Replace("\"shop\":1,", ""),

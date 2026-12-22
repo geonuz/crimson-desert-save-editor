@@ -5,8 +5,7 @@ namespace CDSE.Core.Binary;
 
 public static class GameChaCha
 {
-    // ChaCha20 whose 16-byte counter/nonce starts where the game's does, and whose counter carries into the next word,
-    // which is why System.Security.Cryptography's fixed layout does not fit.
+    // The counter carries into the next word, which System.Security.Cryptography's ChaCha20 layout does not allow.
     public static byte[] Transform(ReadOnlySpan<byte> input, ReadOnlySpan<byte> key, ReadOnlySpan<byte> counterNonce)
     {
         if (key.Length != 32 || counterNonce.Length != 16)

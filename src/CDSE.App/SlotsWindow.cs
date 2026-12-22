@@ -8,10 +8,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CDSE.App;
 
-/// <summary>How a save's game version compares with the one this release was checked against.</summary>
 public enum VersionFit { Reading, Unreadable, Match, Differs, Unsupported }
 
-/// <summary>A save in the open window, with the game version read from the file after the list shows.</summary>
 public sealed partial class SlotVersionRow(SaveSlot slot) : ObservableObject
 {
     public SaveSlot Slot => slot;
@@ -26,7 +24,7 @@ public sealed partial class SlotVersionRow(SaveSlot slot) : ObservableObject
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Fit), nameof(Version), nameof(Glyph), nameof(Tone), nameof(Notice))] private bool read;
     public void Show(uint? version) { GameVersion = version; Read = true; }
     public VersionFit Fit => !Read ? VersionFit.Reading : FitOf(GameVersion);
-    /// <summary>0 (a save that does not record its version) cannot be told apart from another version, so it is a warning too.</summary>
+    /// <summary>0 (a save that records no version) cannot be told apart from another version.</summary>
     public static VersionFit FitOf(uint? version) => version switch
     {
         null => VersionFit.Unreadable,
@@ -36,7 +34,6 @@ public sealed partial class SlotVersionRow(SaveSlot slot) : ObservableObject
     public string Version => Fit is VersionFit.Reading or VersionFit.Unreadable ? "" : GameVersion == 0 ? Tr.Text("ui.slot_version_unknown") : SaveDocument.FormatGameVersion(GameVersion!.Value);
     public string Glyph => Fit switch { VersionFit.Match => "status_ok", VersionFit.Differs => "status_suspect", VersionFit.Unsupported => "status_error", _ => "" };
     public string Tone => Fit switch { VersionFit.Match => "success", VersionFit.Differs => "warning", VersionFit.Unsupported => "error", _ => "" };
-    /// <summary>What the version means for opening the save; also the warning asked before opening one that differs.</summary>
     public string Notice => Read ? NoticeOf(GameVersion) : "";
     public static string NoticeOf(uint? version) => FitOf(version) switch
     {
@@ -57,8 +54,7 @@ public sealed class SlotsWindow : Window
     public NoticeBox Notice { get; } = new() { Margin = new(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Right };
     private readonly SaveVersionCache versions = new();
     private int reading;
-    // Opening reads the file's version first, so a double click or a held Enter could start it twice; and the window can be
-    // closed while a save loads, after which it takes no answer.
+    // A held Enter could start opening twice, and the window can be closed while a save loads.
     private bool opening, closed;
     public Button OpenButton { get; }
     public Button RemoveButton { get; }
@@ -100,10 +96,8 @@ public sealed class SlotsWindow : Window
         });
         Action("ui.copy_file_path", (_, _) => { if (Rows.SelectedItem is SlotVersionRow slot) Ui.Copy(slot.Path); });
         Rows.ContextMenu = menu; root.Children.Add(Rows); Refresh();
-        // A closed window stops reading versions, as a newer Refresh does.
         Closed += (_, _) => { closed = true; reading++; };
     }
-    // A status icon and the game version: green for the version this release was checked against, yellow for another, red for 1.x.
     private static DataGridTemplateColumn VersionColumn()
     {
         var cell = new FrameworkElementFactory(typeof(StackPanel)); cell.SetValue(StackPanel.OrientationProperty, Orientation.Horizontal);
@@ -124,9 +118,7 @@ public sealed class SlotsWindow : Window
         heading.Text = Tr.Text(rows.Length == 0 ? "ui.no_slots" : "ui.slots"); SelectionChanged();
         VersionsRead = ReadVersions(++reading, rows);
     }
-    /// <summary>Done once every row of the last <see cref="Refresh"/> shows its game version.</summary>
     public Task VersionsRead { get; private set; } = Task.CompletedTask;
-    // One file at a time off the UI thread; a newer Refresh stops the older pass.
     private async Task ReadVersions(int run, SlotVersionRow[] rows)
     {
         foreach (var row in rows)
@@ -178,7 +170,7 @@ public sealed class SlotsWindow : Window
                 if (closed || !ConfirmVersion(preview.Version)) return;
                 bool savingHere = model.HasUnsavedChanges && string.Equals(model.LoadedPath, Path.GetFullPath(file), StringComparison.OrdinalIgnoreCase);
                 if (!await model.ConfirmLeaveAsync() || closed) return;
-                // Saving the current slot before reopening it intentionally replaces the previewed bytes.
+                // Saving the current slot before reopening it replaces the previewed bytes on purpose.
                 if (savingHere && !model.HasUnsavedChanges)
                 {
                     uint previous = preview.Version;
@@ -202,7 +194,6 @@ public sealed class SlotsWindow : Window
         }
         finally { opening = false; IsEnabled = true; }
     }
-    // A 1.x save is refused here as the loader would; another version opens only once the user agrees.
     private bool ConfirmVersion(uint? version)
     {
         string title = Tr.Text("ui.doctor_check_game_version");

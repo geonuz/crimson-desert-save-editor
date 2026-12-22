@@ -13,7 +13,6 @@
  </Window.InputBindings>
  <WindowChrome.WindowChrome><WindowChrome x:Name="Chrome" CaptionHeight="38" GlassFrameThickness="0,0,0,1" CornerRadius="0" ResizeBorderThickness="6" UseAeroCaptionButtons="False"/></WindowChrome.WindowChrome>
  <DockPanel x:Name="AppShell" LayoutTransform="{DynamicResource UiTransform}">
- <!-- The window's own title bar: brand + menus on the left, document title centered, window controls on the right. -->
  <Grid x:Name="TitleBar" DockPanel.Dock="Top" Height="38" Background="{DynamicResource header}">
   <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
   <StackPanel Grid.Column="0" Orientation="Horizontal">
@@ -78,7 +77,6 @@
  <Border x:Name="HelpPanel" DockPanel.Dock="Right" Width="340" Background="{DynamicResource panel}" BorderBrush="{DynamicResource border}" BorderThickness="1,0,0,0" Visibility="Collapsed">
   <DockPanel><DockPanel DockPanel.Dock="Top" Background="{DynamicResource header}"><Button Content="×" Click="OnCloseHelp" DockPanel.Dock="Right" Padding="8,0" AutomationProperties.Name="{local:Tr 'Close help'}"/><TextBlock x:Name="HelpTitle" Margin="12"/></DockPanel><ScrollViewer x:Name="HelpScroll" VerticalScrollBarVisibility="Auto"/></DockPanel>
  </Border>
- <!-- Every edit, newest first. A click goes to that state, so the list needs no buttons of its own. -->
  <Border x:Name="HistoryPanel" DockPanel.Dock="Right" Width="340" Background="{DynamicResource panel}" BorderBrush="{DynamicResource border}" BorderThickness="1,0,0,0" Visibility="Collapsed">
   <DockPanel>
    <DockPanel DockPanel.Dock="Top" Background="{DynamicResource header}"><Button Content="×" Click="OnCloseHistory" DockPanel.Dock="Right" Padding="8,0" AutomationProperties.Name="{local:Tr history.close}"/><TextBlock Text="{local:Tr history.title}" Margin="12"/></DockPanel>
@@ -114,7 +112,6 @@
      </Border>
     </StackPanel>
    </StackPanel>
-   <!-- The compact lockup of the brand kit: emblem, CDSE logotype, the full name and the gradient rule. -->
    <DockPanel DockPanel.Dock="Top"><Button x:Name="NavigationToggle" DockPanel.Dock="Right" Content="‹" Click="OnNavigationToggle" Width="32" Padding="0" VerticalAlignment="Center"/>
     <StackPanel x:Name="NavigationBrand" Orientation="Horizontal" VerticalAlignment="Center" AutomationProperties.Name="CDSE — Crimson Desert Save Editor">
      <Image Source="{StaticResource BrandMark}" Width="40" Height="40" Margin="0,0,10,0"/>
@@ -155,7 +152,6 @@
     </StackPanel>
    </DockPanel>
     <DockPanel>
-     <!-- Enabled only once a game installation is detected or set in Settings. -->
      <Button x:Name="SyncButton" DockPanel.Dock="Right" VerticalAlignment="Bottom" Content="{local:Tr 'Sync Items Local'}" Command="{Binding SyncGameDataCommand}"
       ToolTip="{local:Tr ui.game_hint}" ToolTipService.ShowOnDisabled="True" Margin="12,0,0,0"/>
      <StackPanel>
@@ -268,7 +264,6 @@
     <TextBlock x:Name="QuantityHint" Text="{Binding QuantityHint}" Style="{StaticResource SecondaryText}" TextWrapping="Wrap" Margin="0,8,0,0"/>
     <Button Style="{StaticResource AccentButton}" Margin="0,8,0,0" Content="{local:Tr 'Set Stack'}" Command="{Binding ApplyCommand}"/>
     <Button Visibility="{Binding IsInventory, Converter={StaticResource BooleanVisibility}}" Style="{StaticResource DangerButton}" Content="{local:Tr 'Delete Item'}" Command="{Binding DeleteCommand}" Margin="0,10,0,0"/>
-    <!-- For collection documents stuck in the quest bag: moves them to the inventory as reading them in the game would. -->
     <Button x:Name="ReleaseButton" Visibility="{Binding IsInventory, Converter={StaticResource BooleanVisibility}}" Content="{local:Tr port.release}" Command="{Binding ReleaseCommand}" Margin="0,10,0,0" ToolTip="{local:Tr port.release_hint}" ToolTipService.ShowOnDisabled="True"/>
     <StackPanel Visibility="{Binding IsRepurchase, Converter={StaticResource BooleanVisibility}}">
      <Button x:Name="VendorSwap" Style="{StaticResource AccentButton}" Content="{local:Tr 'Swap Selected Item'}" Command="{Binding SwapCommand}" Margin="0,10,0,0"/>
@@ -293,7 +288,6 @@
     <TextBlock Text="{Binding SocketPreview}" Margin="0,6,0,0"/>
     <Button Style="{StaticResource AccentButton}" Content="{local:Tr 'Apply unlocked count'}" Command="{Binding UnlockSocketsCommand}" Margin="0,8,0,12"/>
     <ItemsControl ItemsSource="{Binding SocketRows}">
-     <!-- Laid out like the gear of pets and ships on the companion tab. -->
      <ItemsControl.ItemTemplate><DataTemplate><DockPanel Margin="0,0,0,8">
       <Button DockPanel.Dock="Right" Style="{StaticResource IconAccent}" Click="OnSocketClear" IsEnabled="{Binding CanClear}" Margin="6,0,0,0" ToolTip="{local:Tr socket.clear}" AutomationProperties.Name="{Binding ClearLabel}"><local:ActionGlyph Kind="window_close" Width="16" Height="16"/></Button>
       <Button DockPanel.Dock="Right" Style="{StaticResource IconAccent}" Click="OnSocketPick" IsEnabled="{Binding IsEditable}" Margin="8,0,0,0" ToolTip="{local:Tr socket.change}" AutomationProperties.Name="{Binding ChangeLabel}"><local:ActionGlyph Kind="swap" Width="16" Height="16"/></Button>

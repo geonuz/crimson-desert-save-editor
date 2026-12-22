@@ -20,12 +20,10 @@ public sealed class ItemTests
         try { Assert.IsFalse(ItemCatalog.Shared.Gems.Any(g => DlcContent.Shared.Items.Contains(g.Key)), "Hidden DLC hides its gears."); }
         finally { DlcContent.Hidden = false; ItemCatalog.Reset(); }
         catalog = ItemCatalog.Shared;
-        // A socket's picker lists what fits the equipment, and the gear already in the socket whatever it is.
         var unknown = new SocketRow(0, 1, uint.MaxValue, false, true);
         Assert.IsFalse(unknown.IsEditable || unknown.CanClear);
         Assert.IsTrue(unknown.Label.Contains("잠김"));
         Assert.IsTrue(unknown.Choices().Any(g => g.Key == uint.MaxValue));
-        // Every gear and every socketed equipment has its tags, and each equipment takes some gears and refuses others.
         uint[] gears = catalog.Gems.Where(g => g.Key != 0).Select(g => g.Key).ToArray();
         foreach (uint equipment in catalog.Choices.Select(c => c.Key).Where(k => ItemRules.Sockets(k) > 0))
             Assert.IsTrue(gears.Count(g => ItemRules.Fits(equipment, g)) is > 0 and < 209, equipment.ToString());
@@ -33,7 +31,6 @@ public sealed class ItemTests
         var fitting = new SocketRow(first, 0, 0, true, false);
         CollectionAssert.AreEquivalent(gears.Where(g => ItemRules.Fits(first, g)).ToArray(), fitting.Choices().Select(c => c.Key).ToArray());
         Assert.IsTrue(fitting.Choices().All(c => c.Category.Length > 0), "The picker shows each gear's category.");
-        // And what each gear does: the amount of a stat gear, the level of a resistance, the effect a skill gear's knowledge names.
         Assert.IsTrue(catalog.Gems.Where(g => g.Key != 0).All(g => g.Effect.Length > 0 && g.Detail.Length > 0), "Every gear says what it does.");
         Assert.AreEqual(Tr.Text("Damage") + " +2", catalog.GemEffect(1002786), "Destruction II");
         Assert.AreEqual(Tr.Text("Crit Rate") + " +" + 2.9.ToString(System.Globalization.CultureInfo.CurrentCulture) + "%", catalog.GemEffect(1002791), "Insight I");
@@ -48,7 +45,6 @@ public sealed class ItemTests
         Assert.IsFalse(fitting.CanClear, "An empty socket has nothing to take out.");
         fitting.SelectedKey = gears.First(g => ItemRules.Fits(first, g));
         Assert.IsTrue(fitting.CanClear && fitting.Name == catalog.Name(fitting.SelectedKey));
-        // What can be added: named inventory items only, never what the collection box holds.
         Assert.IsTrue(catalog.Choices.Count(c => ItemRules.CanAdd(c.Key)) > 3000);
         Assert.IsFalse(CollectionCatalog.Shared.Items.Any(i => ItemRules.CanAdd(i.Key)));
         Assert.IsTrue(catalog.Choices.Where(c => ItemRules.CanAdd(c.Key)).All(c => c.Name.Length > 0 && ItemRules.Stack(c.Key) > 0));
@@ -66,7 +62,6 @@ public sealed class ItemTests
         Assert.AreEqual("65535", catalog.Store(65535));
     }
 
-    // Direct pixel decoding produces a frozen BitmapSource, and trimming a fully transparent image never throws.
     // The icon cache is process-wide and not thread-safe, so this test runs alone and leaves no temporary icon in it.
     [TestMethod]
     [TestCategory("Unit")]

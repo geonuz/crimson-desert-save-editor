@@ -12,21 +12,16 @@ public sealed record MapAction(string Group, Dictionary<string, string> Names, u
 {
     [JsonPropertyName("label_ref")]
     public System.Text.Json.JsonElement[]? LabelRef { get; init; }
-    // Abyss Cresset scene id -> the challenge mission it completes.
     [JsonPropertyName("scene_roots")]
     public Dictionary<string, uint>? SceneRoots { get; init; }
-    // Bell scene id -> localized name by UI language.
     [JsonPropertyName("scene_names")]
     public Dictionary<string, Dictionary<string, string>>? SceneNames { get; init; }
-    // A found cave, region, hidden space or shrine stands at its last level in natural saves, and the game checks it off only then.
-    // Nodes keep level 1: their later levels vary between natural saves and their meaning is unknown. Spires, shadow sanctums,
-    // witch hideouts and the Abyss also keep level 1: quests raise their later levels.
+    // Quests raise the later levels of these, so the editor leaves them at level 1.
     private static readonly HashSet<string> FirstLevelOnly = ["Spires", "Shadow Sanctums", "Witch Hideouts", "The Abyss"];
     public bool FullLevel => Mode == "locations" && LabelKey != "map.node" && !FirstLevelOnly.Contains(Names["en"]);
     public uint TargetLevel(uint key) => FullLevel ? KnowledgeCatalog.Shared.LevelCounts.GetValueOrDefault(key, 1u) : 1;
     private static readonly MapAction[] shipped = Embedded.Load<MapAction[]>("MapActions.json");
     private static MapAction[]? baseGame;
-    // Same actions in the same order either way, so an index means the same action.
     public static MapAction[] All => DlcContent.Hidden ? baseGame ??= shipped.Select(a => a.WithoutDlc(DlcContent.Shared)).ToArray() : shipped;
     private MapAction WithoutDlc(DlcContent dlc) => this with
     {
@@ -36,7 +31,6 @@ public sealed record MapAction(string Group, Dictionary<string, string> Names, u
         SceneNames = SceneNames?.Where(p => !dlc.Scenes.Contains(p.Key)).ToDictionary(), ChallengeRoots = ChallengeRoots?.Where(r => !dlc.Missions.Contains(r)).ToArray()
     };
 }
-/// <summary>One map row to activate: a knowledge key, a scene, or (neither) the group's remaining challenges.</summary>
 public sealed record MapEntry(int Action, uint? Key = null, string? Scene = null);
 public sealed record MapDiscovery(byte? Completed, byte? Discovered, string? Pivot);
 public sealed record MapFog(int Offset, byte[] Codes)
@@ -67,14 +61,13 @@ public sealed partial class SaveDocument
         var codes = Array("_codeList", "uint8", 1);
         var lengths = Array("_lengthList", "uint8", 1);
         if (codes.Bytes.Length != lengths.Bytes.Length || lengths.Bytes.Contains((byte)0)) throw new InvalidDataException("Invalid fog runs.");
-        // Slot k holds the cells expanded after (k+1)×stride runs, the last slot the total. The game strides 64 runs;
-        // another editor writes 1024 slots, so the stride is derived from the slot count.
+        // Slot k holds the cells expanded after (k+1) x stride runs. The game strides 64; another editor writes 1024 slots.
         int slots = jumps.Bytes.Length / 4, stride = slots <= lengths.Bytes.Length ? lengths.Bytes.Length / slots : 0;
         if (stride == 0) throw new InvalidDataException("Invalid fog jump table.");
-        // In long: a uint sum of a damaged list's runs could wrap round to a size that looks right.
+        // As long: a damaged list's runs could wrap to a size that looks right.
         var expected = new List<long>(); long expanded = 0;
         for (int i = 0; i < lengths.Bytes.Length; i++) { expanded += lengths.Bytes[i]; if ((i + 1) % stride == 0 && expected.Count < slots) expected.Add(expanded); }
-        // 64×64 tiles of 128 cells until 2.03; 2.04 (dlc_01) extends the grid to 109×109 tiles.
+        // 2.04 (dlc_01) extended the grid from 64x64 to 109x109 tiles.
         if (expanded is not (524288 or 1520768)) throw new InvalidDataException("Unsupported fog dimensions.");
         expected[^1] = expanded;
         if (expected.Where((v, i) => v != BinaryPrimitives.ReadUInt32LittleEndian(jumps.Bytes.AsSpan(i * 4))).Any())
@@ -198,13 +191,6 @@ public sealed partial class SaveDocument
         return ActivateMapEntries(action.Scenes.Select(s => new MapEntry(actionIndex, Scene: s)).Append(new MapEntry(actionIndex)).ToArray());
     }
 
-    /// <summary>
-    /// Activates chosen map rows in one undo step: knowledge rows (places, memory fragments, Abyss Nexus points) learn
-    /// their key at the group's target level, scene rows (bells, cressets and the other icon groups) add their discovery
-    /// record and, for a cresset, complete its paired challenge. Knowledge the rows share, an icon group's key or the
-    /// memory fragment group key, is learned with any row of the group. An entry with neither key nor scene stands for the
-    /// whole group's remaining challenges (a full activation).
-    /// </summary>
     public (MapState Map, SkillState Skills) ActivateMapEntries(IReadOnlyCollection<MapEntry> entries)
     {
         var all = MapAction.All;
@@ -246,14 +232,12 @@ public sealed partial class SaveDocument
             foreach (var p in paths) expectedPaths[p.Key] = p.Value;
         }
         var (regions, discoveries) = PlanDiscoveries(blob, Layout, scenes, pivots);
-        // Only the blocks this edit writes are named as changed.
         var changedBlocks = new List<string>();
         if (edits.Count > 0) changedBlocks.Add("KnowledgeSaveData");
         if (regions.Count > 0) changedBlocks.Add("DiscoveredLevelGimmickSceneObjectSaveData");
         ChallengeState? expectedProgress = null;
         if (roots.Count > 0)
         {
-            // Catalog order, as a full activation always used.
             var plan = PlanChallenges(blob, Layout, all.SelectMany(a => a.ChallengeRoots ?? []).Where(roots.Contains).Distinct().ToArray());
             edits.AddRange(plan.Edits); expectedProgress = plan.Expected;
             if (plan.Edits.Count > 0) changedBlocks.Add("QuestSaveData");

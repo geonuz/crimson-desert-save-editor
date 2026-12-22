@@ -15,7 +15,7 @@ internal sealed record CacheFile(string Sha256, long Length, long Modified)
 }
 internal sealed class SyncManifest
 {
-    // 4: lossy WebP pictures, knowledge pictures as .webp. An older cache is rebuilt once.
+    // 4: lossy WebP pictures. A cache of an older format is rebuilt.
     public int Format { get; set; } = 4;
     public string Fingerprint { get; set; } = "";
     public string MetadataFingerprint { get; set; } = "";
@@ -35,7 +35,6 @@ public static partial class GameDataSync
     private static readonly string[] Metadata = ["data/item_names.json", "data/item_details.json", "data/max_enchant_map.json",
         .. ClientMetadata.Translated.Select(c => $"locale/names_{c}.json")];
     private static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
-    // Only the editor reads these files; escaping every non-Latin letter as \uXXXX made the Russian pack 2.5 times larger.
     private static readonly JsonSerializerOptions Readable = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     internal static string Hash(byte[] data) => Convert.ToHexStringLower(SHA256.HashData(data));
     private static string FileHash(string path) { using var stream = File.OpenRead(path); return Convert.ToHexStringLower(SHA256.HashData(stream)); }
@@ -51,7 +50,7 @@ public static partial class GameDataSync
                 foreach (var file in new DirectoryInfo(root).EnumerateFiles("*.paz")) result[prefix + "/" + file.Name] = $"{file.Length}:{file.LastWriteTimeUtc.Ticks}";
             }
         foreach (string path in Metadata.Where(p => p != "data/max_enchant_map.json")) result["resource/" + path] = FileHash(Path.Combine(resources, path));
-        // Any release can change what the builders produce; unchanged images are still reused after a version change.
+        // Any release can change what the builders produce.
         result["schema"] = "csharp-sync-7:" + typeof(GameDataSync).Assembly.GetName().Version;
         return result;
     }
@@ -75,7 +74,6 @@ public static partial class GameDataSync
         for (var info = new DirectoryInfo(path); info is not null; info = info.Parent)
             if (info.Exists && info.Attributes.HasFlag(FileAttributes.ReparsePoint)) throw new IOException("Cache folders must not be links.");
     }
-    // The game or this release changed if the inputs no longer match the last sync.
     public static bool IsCurrent(string game, string resources, string destination) =>
         ReadManifest(Path.Combine(destination, "manifest.json")).Fingerprint == Hash(JsonSerializer.SerializeToUtf8Bytes(Identity(Path.GetFullPath(game), Path.GetFullPath(resources))));
     public static SyncResult Run(string game, string resources, string destination, IProgress<SyncProgress>? progress = null, CancellationToken cancel = default)
@@ -107,7 +105,6 @@ public static partial class GameDataSync
             if (checkedDirectories.Add(directory)) NoLinks(directory);
             var file = new FileInfo(path);
             if (!file.Exists || file.Attributes.HasFlag(FileAttributes.ReparsePoint)) continue;
-            // As in Python, unchanged image size/time avoids rereading thousands of images.
             if ((Metadata.Contains(name) || file.Length != record.Length || file.LastWriteTimeUtc.Ticks != record.Modified) && FileHash(path) != record.Sha256) continue;
             valid.Add(name);
         }
@@ -141,7 +138,6 @@ public static partial class GameDataSync
         }
         finally
         {
-            // A locked leftover only costs space, and must not hide how the synchronization ended.
             try
             {
                 if (Path.GetFullPath(stage).StartsWith(Path.Combine(parent, ".game-sync-"), StringComparison.OrdinalIgnoreCase) && Directory.Exists(stage))
@@ -150,7 +146,7 @@ public static partial class GameDataSync
             catch (Exception error) when (error.IsFileError()) { }
         }
     }
-    // Only remove unchanged pictures tracked by the last trusted manifest.
+    // Only files the last trusted manifest lists, and only while unchanged.
     internal static void RemoveUnlisted(string destination, IReadOnlyDictionary<string, CacheFile> previous,
         IReadOnlyDictionary<string, CacheFile> current)
     {
@@ -165,14 +161,12 @@ public static partial class GameDataSync
                     file.Length == record.Length && FileHash(file.FullName) == record.Sha256)
                     FileErrors.DeleteQuietly(file.FullName);
             }
-            // Cleanup is best effort after publication.
             catch (Exception error) when (error.IsFileError()) { }
         }
     }
 
     internal static void Publish(string stage, string destination)
     {
-        // A new cache can publish the complete sibling staging directory in one move.
         if (!Directory.Exists(destination)) { Directory.Move(stage, destination); return; }
         string recovery = stage + "-recovery"; Directory.CreateDirectory(recovery);
         var committed = new List<(string Target, string Backup, bool Existed)>(); bool keep = false;
@@ -188,7 +182,6 @@ public static partial class GameDataSync
                 if (exists)
                 {
                     if (File.GetAttributes(target).HasFlag(FileAttributes.ReparsePoint)) throw new IOException("Cache files must not be links.");
-                    // Moving the old file aside on the same volume costs no copy; rollback moves it back.
                     Directory.CreateDirectory(Path.GetDirectoryName(backup)!); File.Move(target, backup);
                     committed.Add((target, backup, true));
                 }

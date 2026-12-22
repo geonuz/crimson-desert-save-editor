@@ -24,7 +24,6 @@ public sealed class DyeTests
         foreach (var (group, keys) in catalog.Addable)
             Assert.IsTrue(keys.All(k => CompanionTypes.Shared.Group(k) == group), group);
         Assert.IsFalse(catalog.CanWear(0, 0, catalog.Wearables.Keys.First()));
-        // What a mount comes with goes in one slot each, and every ship an addition offers comes with something.
         foreach (var (character, gear) in catalog.Comes)
             Assert.AreEqual(gear.Length, gear.SelectMany(k => Enumerable.Range(0, catalog.SlotsOf(character).Length).Where(s => catalog.CanWear(character, s, k))).Distinct().Count(), $"{character}");
         Assert.IsTrue(catalog.Addable["ship"].All(catalog.Comes.ContainsKey));
@@ -55,7 +54,6 @@ public sealed class DyeTests
         CollectionAssert.AreEqual(entries[0].Parts, back[0].Parts);
         Assert.AreEqual(0, back[1].Parts.Length);
         string text = File.ReadAllText(path);
-        // A dye code carries the same entries without their names, survives line breaks and refuses anything else.
         string code = DyeFiles.ToCode(entries);
         StringAssert.StartsWith(code, DyeFiles.CodePrefix);
         var pasted = DyeFiles.FromCode(" " + code[..20] + "\r\n" + code[20..] + "\n");
@@ -65,7 +63,6 @@ public sealed class DyeTests
         CollectionAssert.AreEqual(entries[1].Parts, DyeFiles.FromCode(code[DyeFiles.CodePrefix.Length..])[1].Parts);
         foreach (string wrong in new[] { "", "CDSE-DYE:", "hello", "CDSE-DYE:!!!!", DyeFiles.CodePrefix + Convert.ToBase64String(Encoding.UTF8.GetBytes(text)), code[..^8] })
             Assert.ThrowsExactly<InvalidDataException>(() => DyeFiles.FromCode(wrong), wrong);
-        // Another kind of CDSE file says what it holds; the old SaveUltimate name is no longer read.
         Assert.AreEqual("This file holds a house.", Assert.ThrowsExactly<InvalidDataException>(() => DyeFiles.Read(Encoding.UTF8.GetBytes(text.Replace("CDSE.Dye", "CDSE.House")))).Message);
         foreach (string damaged in new[] { "", "[]", "{}", text.Replace("CDSE.Dye", "Other"), text.Replace("CDSE.Dye", "SaveUltimate.Dye"), text.Replace("\"version\": 1", "\"version\": 2"), text.Replace("#0102FF", "#0102F"), text.Replace("\"part\": 11", "\"part\": 12"),
             text.Replace("\"material\": 10", "\"material\": 70000"), text.Replace("\"grime\": 0", "\"grime\": 256"), text[..^20] })

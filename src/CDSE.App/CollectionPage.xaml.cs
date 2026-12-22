@@ -11,12 +11,9 @@ public sealed class CollectionRow(CollectionState state)
     public string Name { get; } = ItemCatalog.Shared.Name(state.Entry.Key);
     public string Category { get; } = ItemCatalog.Shared.Category(state.Entry.Key);
     public string State => Tr.Text(Record.Important ? "collection.state.important" : "collection.state." + Record.Status.ToString().ToLowerInvariant());
-    // Items held in another bag stay grey; collected ones show green.
     public bool Dim => Record.Status == CollectionStatus.Elsewhere;
     public bool Done => Record.Status == CollectionStatus.Collected;
     public string Knowledge => Record.Entry.Knowledge.Length == 0 ? "—" : Tr.Text(Record.Learned ? "collection.learned" : "collection.not_learned");
-    // What filling would change: the row, an important mark it clears, or with the knowledge option its knowledge. Items held
-    // elsewhere are never filled.
     public bool Fillable(bool learn) => Record.Status == CollectionStatus.Missing || Record.Important || learn && Record.Status == CollectionStatus.Collected && !Record.Learned;
 }
 
@@ -36,11 +33,9 @@ public partial class CollectionPage : UserControl
         all = (Model.Collection ?? []).Select(s => new CollectionRow(s)).ToArray();
         Filter();
     }
-    // The state filter's order: all, collected, missing, held elsewhere.
     private static readonly CollectionStatus?[] States = [null, CollectionStatus.Collected, CollectionStatus.Missing, CollectionStatus.Elsewhere];
     private void Filter()
     {
-        // Keep the selection across a fill or a filter change; the rows are rebuilt every time.
         var categories = SelectedCategories.Select(c => c.Name).ToHashSet();
         var keys = Selected.Select(r => r.Key).ToHashSet();
         var state = States[Math.Max(0, StateFilter.SelectedIndex)];

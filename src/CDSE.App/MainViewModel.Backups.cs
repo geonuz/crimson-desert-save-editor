@@ -82,7 +82,7 @@ public partial class MainViewModel
         });
     }
 
-    // The copies in the app folder are a second line of defense: their failure is a warning on the status, not a failed action.
+    // The copies in the app folder are a second line of defense: their failure is a warning, not a failed action.
     internal static string SecondaryBackup(Action mirror)
     {
         try { mirror(); return ""; }
@@ -111,7 +111,6 @@ public partial class MainViewModel
             document = await Task.Run(() => SaveDocument.Open(path));
             savedInSession = false;
             Refresh(resetSelection: true);
-            // Every page reads the restored save at once, as when a save is opened, so no menu keeps the replaced data.
             string failed = await ReadPagesAsync(document!);
             string warning = recovery is null ? "" : await Task.Run(() => MirrorBackups([(path, recovery)]));
             ReadBackups(); Status = Tr.Text("Backup restored and save reloaded.") + failed + warning;

@@ -5,10 +5,7 @@ using System.Windows.Documents;
 
 namespace CDSE.App;
 
-/// <summary>
-/// The CHANGELOG markdown the release notes are written in: headings, "- " bullets and paragraphs, with **bold** and
-/// `code` inside them. A line that starts none of these continues the one before, so wrapped bullets read as one.
-/// </summary>
+/// <summary>A line that starts no heading or bullet continues the one before, so wrapped bullets read as one.</summary>
 public static partial class ReleaseNotes
 {
     [GeneratedRegex(@"^#{1,6}\s+(.*)$")]
@@ -37,7 +34,6 @@ public static partial class ReleaseNotes
         return blocks;
     }
 
-    /// <summary>Splits text into plain, bold (**) and code (`) pieces; an unclosed mark stays as text.</summary>
     public static IEnumerable<(string Text, bool Bold, bool Code)> Spans(string text)
     {
         int at = 0;

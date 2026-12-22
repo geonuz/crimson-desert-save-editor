@@ -49,7 +49,6 @@ public partial class MainViewModel
             Refresh(); Status = Tr.Text("Map activation applied. Save the file to apply.");
         });
     }
-    /// <summary>Activates the chosen rows of the place and Abyss tables as one undo step.</summary>
     public async Task ActivateMapEntriesAsync(IReadOnlyCollection<MapEntry> entries)
     {
         if (!CanSave() || Map is null || entries.Count == 0) return;
@@ -64,7 +63,7 @@ public partial class MainViewModel
     }
     private void UpdateKnowledgeViews(IReadOnlyDictionary<uint, uint> levels)
     {
-        // Edits that teach knowledge also write its learn-from record, so the records are read again with the levels.
+        // Edits that teach knowledge also write its learn-from record.
         if (Knowledge is not null) { LearnRecords = document!.ReadLearnRecords(); Knowledge = levels; }
         if (Fishing is not null) Fishing = Fishing.Select(r => r with { Level = levels.GetValueOrDefault(r.Fish.Key) }).ToArray();
         if (Map is not null) Map = Map with { Knowledge = levels };
@@ -100,8 +99,6 @@ public partial class MainViewModel
     public GearSlot[] OutfitOf(Companion companion) => document?.OutfitOf(companion) ?? [];
     public uint[] OutfitChoices(Companion companion, int slot) => document is null ? [] : SaveDocument.OutfitChoices(companion, slot);
     public ILookup<uint, InventoryItem> OutfitSources() => (document?.OutfitSources() ?? Array.Empty<InventoryItem>().ToLookup(i => i.Key));
-    /// <summary>Puts an item's look on a mercenary, copied from the player's item (source) or in default colors, or takes one off
-    /// (key 0); reset takes them all off.</summary>
     public async Task SetOutfitAsync(Companion companion, int slot, uint key, InventoryItem? source = null, bool reset = false)
     {
         if (!CanSave() || Companions is null) return;
@@ -130,7 +127,6 @@ public partial class MainViewModel
             Refresh(); Status = Tr.Text("companion.removed");
         });
     }
-    /// <summary>Puts an item in a gear slot of a pet or mount, or empties it (key 0).</summary>
     public async Task SetGearAsync(Companion companion, int slot, uint key)
     {
         if (!CanSave() || Companions is null) return;

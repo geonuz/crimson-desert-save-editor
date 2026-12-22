@@ -11,8 +11,7 @@ using CDSE.Core.Saves;
 
 namespace CDSE.Tests;
 
-// Damaged or crafted input (a save header, a game table, a .cdse file, a pasted code) reads as InvalidDataException, which the
-// editor reports as damage; never as a crash, a huge allocation, or a file-system error the user would be told to fix.
+// Damaged or crafted input reads as InvalidDataException, never as a crash, a huge allocation or a file-system error.
 [TestClass]
 public sealed class BoundaryTests
 {
@@ -49,7 +48,6 @@ public sealed class BoundaryTests
         byte[] header = [.. BitConverter.GetBytes((ushort)2), .. Entry(1, 0, 0xFFFFFFF0), .. Entry(2, 0xFFFFFFF0, 0x20)];
         Assert.ThrowsExactly<InvalidDataException>(() => ClientTables.Records(header, new byte[0x10]));
         Assert.ThrowsExactly<InvalidDataException>(() => ClientTables.Records16(header, new byte[0x10]));
-        // A record that ends past the body.
         Assert.ThrowsExactly<InvalidDataException>(() => ClientTables.Records([.. BitConverter.GetBytes((ushort)1), .. Entry(1, 0, 40)], new byte[20]));
 
         // The pickup bag is counted from a record's end, which a record under 24 bytes does not have.
@@ -193,7 +191,6 @@ public sealed class BoundaryTests
         Assert.AreEqual(1, Step(Layout(Stair(step: -1), turns: 2)));
         foreach (string damaged in new[] { Stair(rotation: "[0,0,1]"), Stair(rotation: "[0,0,0,1,0]"), Stair(min: "[0,0]") })
             Assert.ThrowsExactly<InvalidDataException>(() => HouseFiles.Read(Layout(damaged)), damaged);
-        // Rows are counted while the layout is converted, not after.
         string many = string.Join(",", Enumerable.Repeat(Stair(), HouseFiles.MaxRows / 2 + 1));
         StringAssert.Contains(Assert.ThrowsExactly<InvalidDataException>(() => HouseFiles.Read(Layout(many))).Message, "too many");
     }
@@ -254,7 +251,6 @@ public sealed class BoundaryTests
             """{"format":"CDSE.Dye","version":1,"items":[{"item":1,"parts":{}}]}""" })
             Assert.ThrowsExactly<InvalidDataException>(() => DyeFiles.Read(Encoding.UTF8.GetBytes(damaged)), damaged);
         Assert.ThrowsExactly<InvalidDataException>(() => DyeFiles.FromCode(new string(' ', (8 << 20) + 1)), "A paste far beyond any code is refused before it is copied.");
-        // Only what reads back is written.
         using var temp = new TempFolder();
         Assert.ThrowsExactly<ArgumentException>(() => DyeFiles.Write(temp.Named("empty" + CdseFiles.Extension), []));
         Assert.ThrowsExactly<ArgumentException>(() => DyeFiles.ToCode([]));
@@ -287,7 +283,6 @@ public sealed class BoundaryTests
             var list = SaveRecords.Read(raw, layout, "QuestSaveData").Fields.Named("_stageStateData");
             var edit = restartLast ? plan with { StartedStages = [11] } : plan;
             var regions = QuestRecovery.StageRegions(raw, layout, list, edit, 5000);
-            // Only an edited last row needs to be written in full.
             int last = restartLast ? list.ListElements[^1].StartOffset : list.EndOffset - sizeof(uint);
             CollectionAssert.AreEquivalent((existing == 0 ? new[] { (list.StartOffset + 1, list.EndOffset) } : [(list.StartOffset + 1, list.StartOffset + 5), (last, list.EndOffset)]),
                 regions.Select(r => (r.Start, r.End)).ToArray(), existing.ToString());
@@ -305,7 +300,6 @@ public sealed class BoundaryTests
                 fields.Named("_stageStateData").ListElements.Select(r => r.ChildFields.Named("_key").Scalar(candidate, "StageKey", 4)).ToArray());
             Assert.AreEqual(8UL, fields.Named("_after").Scalar(candidate, "uint32", 4));
         }
-        // An action outside the enum is refused before anything is read.
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => QuestRecovery.Plan(null!, (CheckpointAction)99, 1, 1));
     }
 

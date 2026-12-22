@@ -7,8 +7,6 @@ using CDSE.Core.Catalogs;
 
 namespace CDSE.Tools;
 
-// Port of the Python knowledge_catalog, refresh_knowledge_fishing and extract_knowledge_details builders: the visible
-// journal hierarchy, knowledge names and descriptions and the fishing list, including DLC tables.
 public static class KnowledgeCatalogBuilder
 {
     internal sealed record Knowledge(uint Key, string Internal, ClientRecord Record, bool Visible, byte Default, uint Skill, int Levels, int LevelStart);
@@ -70,7 +68,7 @@ public static class KnowledgeCatalogBuilder
         return found ?? throw new InvalidDataException("Missing knowledge level list.");
     }
 
-    // Knowledge lists its characters in the fifth array after the 42-byte fixed block (checked on every reviewed fish).
+    // The fifth array after the 42-byte fixed block.
     internal static uint[] Characters(ClientRecord record)
     {
         var r = new ClientReader(record.Bytes, record.Prefix + 42);
@@ -95,7 +93,7 @@ public static class KnowledgeCatalogBuilder
         return found;
     }
 
-    // Typed localization references ([9][member][owner][length][decimal owner << 32 | member]) in record order.
+    // [9][member][owner][length][decimal owner << 32 | member]
     internal static List<(uint Member, string Key)> References(ClientRecord record)
     {
         var span = record.Bytes.Span; var result = new List<(uint, string)>();
@@ -112,9 +110,6 @@ public static class KnowledgeCatalogBuilder
 
     private static JsonArray Json(IEnumerable<uint> values) => new(values.Select(v => (JsonNode)v).ToArray());
 
-    // Rebuilds the knowledge resources from the client on top of the previous ones (load returns a resource by its
-    // relative path): rows of keys the client no longer has and fishing evidence are carried over, and only existing
-    // name-pack sections are updated.
     public static Dictionary<string, JsonNode> Build(ClientSource source, Func<string, JsonNode> load)
     {
         var groups = Groups(source);
@@ -150,7 +145,6 @@ public static class KnowledgeCatalogBuilder
         var roots = groups.Values.Where(g => g.Visible && g.Parent == 0).ToArray();
         foreach (var root in roots) Visit(root, []);
         var digests = source.Digests();
-        // A character's profile is the knowledge entry that lists it, preferring one shown in the journal, then the lowest key.
         var profiles = new SortedDictionary<uint, uint>();
         foreach (var k in knowledge.Values.OrderBy(k => !paths.ContainsKey(k.Key)).ThenBy(k => k.Key))
         {
@@ -195,7 +189,6 @@ public static class KnowledgeCatalogBuilder
 
         var fishing = load("data/fishing_catalog.json").AsObject();
         var previousFish = fishing["fish"]!.AsArray().ToDictionary(f => f!["key"]!.GetValue<uint>(), f => f!);
-        // Reviewed fish keep their evidence; fish new to the client are checked from their CharacterInfo size range.
         var characters = ClientTables.Records(source.Tables("characterinfo"));
         JsonObject NewFish(uint key, uint group)
         {

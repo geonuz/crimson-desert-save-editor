@@ -15,16 +15,13 @@ public sealed class NpcRow(NpcFriendship record) : ObservableObject
     public string Title => CharacterText.Get(Key).Title;
     public System.Windows.Media.ImageSource? Icon => CharacterText.Picture(Key, 32);
     public object Value => Record.Value is ulong value ? value : "—";
-    // Each playable character keeps a separate bond with the same NPC.
     public string Affinity => Record.Affinity.Length == 0 ? "—" : string.Join(" · ", Record.Affinity.Select(a => $"{BondEditor.PlayableName(a.Playable)} {a.Value}"));
     internal void Update(NpcFriendship r) { Record = r; OnPropertyChanged(""); }
 }
 public sealed partial class BondEditor(NpcAffinity gauge) : ObservableObject
 {
     public NpcAffinity Gauge { get; } = gauge;
-    // Bonds only go up; see SaveDocument.SetGauge.
     public int[] Choices => NpcPage.Choices(Gauge.Value, raiseOnly: true);
-    // Playable keys 1, 6 and 4 are Kliff, Oongka and Damiane.
     internal static string PlayableName(uint key) => Tr.Text(key switch { 1 => "skills.character.0", 4 => "skills.character.2", _ => "skills.character.1" });
     public string Character => PlayableName(Gauge.Playable);
     public string Partner => Tr.Format("npc.partner", ("name", PlayableName(Gauge.Playable))) +
@@ -34,7 +31,6 @@ public sealed partial class BondEditor(NpcAffinity gauge) : ObservableObject
 }
 public partial class NpcPage : UserControl
 {
-    // Steps of 5 plus the stored value, which the game may leave between steps (37).
     public static int[] Choices(ulong? current, bool raiseOnly = false) => Enumerable.Range(0, 21).Select(i => i * 5)
         .Concat(current is <= 100 ? [(int)current.Value] : []).Where(v => !raiseOnly || current is null || (ulong)v >= current).Distinct().Order().ToArray();
     private NpcRow[] entries = [];
@@ -43,13 +39,11 @@ public partial class NpcPage : UserControl
     {
         InitializeComponent();
         TypingDelay.BindFilter(this, Search, Filter);
-        // Character pictures follow the same icon setting as item tables.
         Appearance.BindIconColumn(Rows.Columns[0]);
         Ui.Follow(this, nameof(MainViewModel.Friendship), Refresh);
     }
     private void Refresh()
     {
-        // Pets and mounts (game companion types) keep friendship too; they are left to the companion pages.
         var records = (Model.Friendship ?? []).Where(r => CompanionTypes.Shared.Group(r.Key) is "unknown" or "mercenary" or "playable" or "internal").ToArray();
         if (entries.Select(r => r.Key).SequenceEqual(records.Select(r => r.Key)))
         { for (int i = 0; i < entries.Length; i++) entries[i].Update(records[i]); ShowCount(); Select(); }
@@ -63,7 +57,6 @@ public partial class NpcPage : UserControl
         if (selected is not null && Rows.Items.Contains(selected)) Rows.SelectedItem = selected;
         ShowCount(); Select();
     }
-    // Also after a language switch, which refreshes the rows in place.
     private void ShowCount() => Count.Text = Model.Friendship is null ? Tr.Text("npc.load_prompt") : Tr.Count(entries.Length, Rows.Items.Count);
     private void Select()
     {
@@ -75,11 +68,9 @@ public partial class NpcPage : UserControl
         Value.IsEnabled = row?.Record.Editable == true;
         Value.ItemsSource = Choices(row?.Record.Value);
         Value.SelectedItem = row?.Record is { Editable: true, Value: ulong value } ? (int)value : null;
-        // Rows show no state column: the hint says why a row cannot be edited, or that applying also fixes the second record.
         Hint.Text = row is null ? Tr.Text("npc.select") : row.Record is { Editable: true, NeedsSync: true } ? Tr.Text("npc.sync_needed") : "";
         Block.Text = row is { Record.Editable: false } ? Tr.Text(row.Record.Value is null ? "npc.absent_hint" : "npc.unsupported_hint") : "";
         Hint.Visibility = Hint.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-        // Keep the selected character's tab when the same NPC is refreshed after an edit.
         uint? tab = (Bonds.SelectedItem as BondEditor)?.Gauge.Playable;
         var bonds = row?.Record.Affinity.Select(a => new BondEditor(a)).ToArray() ?? [];
         Bonds.ItemsSource = bonds;

@@ -3,24 +3,14 @@ using CDSE.Core.Catalogs;
 
 namespace CDSE.Core.Saves;
 
-/// <summary>
-/// A mercenary's outfit, as the game's own look change writes it (2.06 slot, three mercenaries dressed in the game): the mercenary's
-/// _useEquipmentOverride is 1 and its _equipItemList holds a copy of each chosen item of the player's, unnumbered (item number FF)
-/// and in the outfit slot, with everything else of the item as it is (enchantment, sockets, dye). The player keeps the item. Other
-/// rows of the list, such as a lantern some mercenaries carry, stay. Only melee and ranged mercenaries take one
-/// (<see cref="GearCatalog.Outfits"/>); the festival's guest workers do not.
-/// The game copies only what the player owns. The editor also puts on any other item the slot takes, as the plain row of a new
-/// item (default colors); the game's copy of a fresh, never-dyed item is that same row.
-/// </summary>
+/// <summary>As the game's own look change: _useEquipmentOverride is 1 and _equipItemList holds an unnumbered (FF) copy of each item.</summary>
 public sealed partial class SaveDocument
 {
     private const string OutfitFlag = "_useEquipmentOverride", OutfitList = "_equipItemList";
     private const ulong Unnumbered = ulong.MaxValue;
 
-    /// <summary>Whether the mercenary can wear the look of the player's armor.</summary>
     public static bool Dresses(Companion companion) => GearCatalog.Shared.Outfits.Characters.ContainsKey(companion.Key);
 
-    /// <summary>A mercenary's outfit slots and the look worn in each; none for one that takes no outfit.</summary>
     public GearSlot[] OutfitOf(Companion companion)
     {
         if (!Dresses(companion)) return [];
@@ -28,24 +18,16 @@ public sealed partial class SaveDocument
         return GearCatalog.Shared.Outfits.Slots.Select(s => new GearSlot(s, GearCatalog.Shared.OutfitTypes(s), worn[s].FirstOrDefault())).ToArray();
     }
 
-    /// <summary>Every item whose look a slot can take, owned or not (DLC items only while the DLC is shown).</summary>
     public static uint[] OutfitChoices(Companion companion, int slot) => !Dresses(companion) ? [] : GearCatalog.Shared.Wearables.Keys
         .Where(k => GearCatalog.Shared.CanDress(companion.Key, slot, k) && !(DlcContent.Hidden && DlcContent.Shared.Items.Contains(k))).Order().ToArray();
 
-    /// <summary>The player's items by kind, whose look with its dye a mercenary can copy: worn first, then the bags.</summary>
     public ILookup<uint, InventoryItem> OutfitSources() => Items
         .Where(i => i.Source is ItemSource.Equipment or ItemSource.Inventory && i.Number != Unnumbered)
         .OrderBy(i => i.Source != ItemSource.Equipment).ToLookup(i => i.Key);
     public InventoryItem[] OutfitSources(uint key) => OutfitSources()[key].ToArray();
 
-    /// <summary>
-    /// Puts an item's look in a mercenary's outfit slot, or takes the look there off (key 0). With a source, the look is a copy of
-    /// that item of the player's, dye and all, which stays the player's; without one, it is a new item's in its default colors.
-    /// A mercenary left with no look loses _useEquipmentOverride, as it was before the game first dressed it.
-    /// </summary>
     public Companion[] SetOutfit(Companion companion, int slot, uint key, InventoryItem? source = null) => ChangeOutfit(companion, [(slot, key, source)]);
 
-    /// <summary>Takes every look off, as the game's Reset Appearance does.</summary>
     public Companion[] ResetOutfit(Companion companion) =>
         ChangeOutfit(companion, OutfitOf(companion).Where(s => s.Item is not null).Select(s => (s.Number, 0u, (InventoryItem?)null)).ToArray());
 
@@ -61,7 +43,6 @@ public sealed partial class SaveDocument
         var row = CompanionRow(companion);
         var flag = row.ChildFields.Named(OutfitFlag);
         var list = row.ChildFields.Named(OutfitList);
-        // The flag and the list are neighbors in the schema, so one region writes both.
         if (flag.MetaKind != 0 || flag.MetaSize != 1 || list.MetaKind != 6 || list.FieldIndex != flag.FieldIndex + 1 || flag.EndOffset != list.StartOffset ||
             BinaryPrimitives.ReadUInt16LittleEndian(blob.AsSpan(row.StartOffset)) != row.ChildMaskByteCount ||
             !list.Present && (list.EndOffset != list.StartOffset + 1 || blob[list.StartOffset] != 1))
@@ -118,11 +99,9 @@ public sealed partial class SaveDocument
         return after;
     }
 
-    // A look the mercenary wears: an unnumbered row of its worn list. Unnumbered rows it carries are not looks.
     private static bool Worn(InventoryItem item, ulong mercenary) =>
         item.Source == ItemSource.Mercenary && item.OwnerNumber == mercenary && item.OwnerSlot == "equipped" && item.Number == Unnumbered;
 
-    // Every item but this mercenary's looks, which an outfit change must leave as it was.
     private static (ItemSource, ulong, uint, ulong, ushort)[] Outside(IEnumerable<InventoryItem> items, ulong mercenary) => items
         .Where(i => !Worn(i, mercenary))
         .Select(i => (i.Source, i.Number, i.Key, i.Quantity, i.Slot)).Order().ToArray();

@@ -4,7 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace CDSE.App;
 
-// Everything in Updates/ is left out of a build with OnlineUpdate=false (see Directory.Build.props).
+// Updates/ is left out of a build with OnlineUpdate=false (Directory.Build.props).
 public partial class MainViewModel
 {
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasUpdate))] [NotifyCanExecuteChangedFor(nameof(InstallUpdateCommand))] private AppRelease? availableUpdate;
@@ -12,7 +12,7 @@ public partial class MainViewModel
     public bool CanUpdate => AppUpdate.CanInstall;
 
     private int updateCheck;
-    // At startup a failure stays silent, since offline use is normal; the menu command reports it.
+    // At startup a failure stays silent, since offline use is normal.
     public async Task FindUpdateAsync()
     {
         if (!CanUpdate) return;
@@ -48,7 +48,6 @@ public partial class MainViewModel
         }
         else if (!AppUpdate.CanInstall)
         {
-            // A source or developer build can see the release but cannot replace itself: it says where to get it.
             AvailableUpdate = null;
             ThemedMessageBox.Show(Tr.Format("ui.update_available_manual", ("version", found.Version), ("current", AppUpdate.Current)), Tr.Text("ui.update_title"),
                 MessageBoxButton.OK, MessageBoxResult.OK, details: ReleaseNotes.View(found.NotesIn(Tr.Language)));

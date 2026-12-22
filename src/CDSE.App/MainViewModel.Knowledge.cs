@@ -8,7 +8,6 @@ public partial class MainViewModel
 {
     public bool IsKnowledge => CurrentPage == AppPage.Knowledge;
     [ObservableProperty] private IReadOnlyDictionary<uint, uint>? knowledge;
-    /// <summary>The learn-from record of each knowledge, read with <see cref="Knowledge"/> and set before it.</summary>
     public IReadOnlyDictionary<uint, uint> LearnRecords { get; private set; } = new Dictionary<uint, uint>();
 
     [RelayCommand(CanExecute = nameof(CanSave))]

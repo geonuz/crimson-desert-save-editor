@@ -4,10 +4,6 @@ using System.Text.Json.Nodes;
 
 namespace CDSE.Core.Saves;
 
-/// <summary>
-/// House files. CDSE writes its own .cdse house file (<see cref="CdseFiles"/>): UTF-8 JSON holding the plot row's lists under the game's field names, in
-/// the plot frame every plot shares. It also reads the SHPACK01 layout format.
-/// </summary>
 public static class HouseFiles
 {
     private const string Format = CdseFiles.House;
@@ -34,12 +30,7 @@ public static class HouseFiles
     private const string TooLarge = "The house file is too large.";
     public static HouseLayout Read(string path) => Read(CdseFiles.ReadFile(path, MaxBytes, TooLarge));
 
-    /// <summary>
-    /// A house file is data from someone else. It is only parsed as JSON: nothing in it is run, opened or named as a path, and
-    /// no .NET type is chosen from it. What reaches the save is held to house rows: every object must be a house part type,
-    /// the row count is bounded and every number fits its field (finite floats), so a crafted file cannot put other game
-    /// records into the save. Any damage reads as InvalidDataException rather than stopping the editor.
-    /// </summary>
+    /// <summary>A file is someone else's data: only known house types, a bounded row count and numbers that fit reach the save.</summary>
     public static HouseLayout Read(byte[] bytes)
     {
         if (bytes.Length > MaxBytes) throw new InvalidDataException(TooLarge);
@@ -47,7 +38,6 @@ public static class HouseFiles
         {
             var layout = bytes.AsSpan().StartsWith("SHPACK01"u8) ? LayoutFile.Read(bytes) : ReadOwn(bytes);
             CheckContent(layout);
-            // What the import dialog shows of a file reads from here on without failing.
             _ = layout.Counts;
             _ = layout.BeyondBox;
             return layout;
@@ -55,12 +45,8 @@ public static class HouseFiles
         catch (Exception e) when (e is not InvalidDataException and not OutOfMemoryException) { throw new InvalidDataException("The house file is damaged.", e); }
     }
 
-    // The most rows a house may hold. The largest house seen holds about 3,500; far above that is no house anyone built.
     internal const int MaxRows = 50_000;
-    // The part types a house row may hold, besides those a file defines for parts the save has not seen (named like the game's own).
     private static readonly HashSet<string> PartTypes = SaveDocument.KnownHouseTypes.Select(t => t.Name).Where(n => n is not "CustomHouseSaveData" and not "CustomHouseElementSaveData").ToHashSet(StringComparer.Ordinal);
-    // The game names part types "…HousingObjectSaveData" (CurvedWallHousingObjectSaveData) or "CustomHouse…SaveData"
-    // (CustomHouseHoleAnchorSaveData); the house block and row types are excluded where this is used.
     private static bool HouseTypeName(string name) => PartTypes.Contains(name) || name.EndsWith("SaveData", StringComparison.Ordinal) &&
         (name.EndsWith("HousingObjectSaveData", StringComparison.Ordinal) || name.StartsWith("CustomHouse", StringComparison.Ordinal));
 
@@ -101,7 +87,6 @@ public static class HouseFiles
         return new((JsonObject)house.DeepClone(), root["sourcePlot"]?.GetValue<uint>(), root["gameVersion"]?.GetValue<string>(), "cdse", Types(root["types"]));
     }
 
-    // The schema of the types the house uses, as the exporting save defined them. Only shapes an import can write are accepted.
     private static ParcType[]? Types(JsonNode? node)
     {
         if (node is null) return null;
@@ -112,8 +97,7 @@ public static class HouseFiles
         foreach (var (name, value) in types)
         {
             var fields = value as JsonArray;
-            // Only house types: a file must not define other game records. An export also defines the house block and row types,
-            // which CheckContent keeps out of the rows.
+            // A file must not define other game records. CheckContent keeps the block and row types out of the rows.
             if (!Name(name) || !HouseTypeName(name) || fields is null || fields.Count is 0 or > 64)
                 throw new InvalidDataException("The house file is damaged.");
             var list = new List<ParcField>();
@@ -132,16 +116,9 @@ public static class HouseFiles
     }
 }
 
-/// <summary>
-/// An SHPACK01 layout: "SHPACK01", u32 JSON length, u32 copy length (four times), the JSON at 0x1C, then four binary copies.
-/// The JSON is the main source. Parts are in the editor's plot frame, which editorToSavedQuarterTurns turns into
-/// the saved frame: each quarter turn maps (x, z) to (z, -x), swaps the x- and z-running placements (1 and 2, 3 and 4), and
-/// adds a 90 degree yaw; a stair's rotation step turns with it. Rooms, stairs and path tiles carry their saved grid already.
-/// Pieces the rooms generate (editorKind other than 0) have no save rows and are left out; path parts are the path tiles again.
-/// Curved walls and floor openings are left out too (HouseLeftOut): no save that holds them has been seen, so their rows are
-/// unknown. Only the material slots come from the first binary copy (NativeMaterials). A room with no ceiling pieces gets the
-/// game's false ceiling flag; other rooms and the fence boundary flag are left out, as the game leaves them.
-/// </summary>
+/// <summary>"SHPACK01", u32 JSON length, u32 copy length (four times), the JSON at 0x1C, then four binary copies.
+/// editorToSavedQuarterTurns turns the parts into the saved frame; each turn maps (x, z) to (z, -x).
+/// Curved walls and floor openings are left out: no save holding them has been seen, so their rows are unknown.</summary>
 internal static class LayoutFile
 {
     internal static HouseLayout Read(byte[] file)
@@ -157,12 +134,9 @@ internal static class LayoutFile
         if (turns is < 0 or > 3) throw new InvalidDataException("Unsupported house file rotation.");
         uint? plot = root.TryGetProperty("plotCandidate", out var candidate) && candidate.ValueKind == JsonValueKind.Number ? candidate.GetUInt32() : null;
         var native = NativeMaterials(file, (int)length, plot);
-        // Floor openings and curved walls come only in the binary section, whose save rows are not known yet: the rest goes in
-        // without them, and the import says so.
         bool holes = root.TryGetProperty("hasNativeHoleData", out var openings) && openings.ValueKind == JsonValueKind.True;
         int curved = 0;
 
-        // Rows are counted as they are made, so a file far beyond any house stops here rather than after all of it is built.
         int made = 0;
         void Made(int rows = 1) { if ((made += rows) > HouseFiles.MaxRows) throw new InvalidDataException("The house file holds too many parts."); }
         var objects = new JsonArray(); var fences = new JsonArray(); var roofs = new JsonArray(); var stairs = new JsonArray();
@@ -213,8 +187,7 @@ internal static class LayoutFile
             PutInts(room, "_localAnchorIndex", r.GetProperty("anchorSavedGrid"));
             Put(room, "_wallScaleY", r.GetProperty("wallScaleY").GetInt32());
             Put(room, "_floorOffsetIndexY", r.GetProperty("nativeFloorOffset").GetInt32());
-            // A room the game writes without this flag gets a ceiling; it writes false for an open one, such as a terrace,
-            // which the file shows as a room with no ceiling pieces.
+            // The game writes false for an open room; a room without the flag gets a ceiling.
             if (r.TryGetProperty("ceilingPartIndices", out var ceiling) && ceiling.ValueKind == JsonValueKind.Array && ceiling.GetArrayLength() == 0)
                 room["_hasCeiling"] = false;
             Put(room, "_floorTextureHousingObjectKey", Slot(r, "floorMaterialKey"));
@@ -235,7 +208,7 @@ internal static class LayoutFile
             rooms.Add(room);
         }
 
-        // One 8 x 8 sub-grid per 8 cells: grid (x, z) is cell (z mod 8) * 8 + (x mod 8) of sub-grid (x div 8, z div 8).
+        // Grid (x, z) is cell (z mod 8) * 8 + (x mod 8) of sub-grid (x div 8, z div 8).
         var grids = new Dictionary<(int X, int Z), int[]>();
         foreach (var t in root.GetProperty("pathTiles").EnumerateArray())
         {
@@ -265,20 +238,18 @@ internal static class LayoutFile
         List("_stairHousingObjectSaveDataList", stairs);
         List("_customHouseRoomSaveDataList", rooms);
         List("_housingPlacedPathSubGridSaveDataList", paths);
-        // Through text, so values read back the way a parsed house file reads.
         return new((JsonObject)JsonNode.Parse(house.ToJsonString())!, plot, null, "layout", null, new(curved, holes));
     }
 
     private static JsonObject Typed(string type) => new() { ["$type"] = type };
-    // The game leaves zero fields out of a row, so a converted row does too.
+    // The game leaves zero fields out of a row.
     private static void Put(JsonObject o, string name, int value) { if (value != 0) o[name] = value; }
     private static void PutInts(JsonObject o, string name, JsonElement values)
     {
         var a = values.EnumerateArray().Select(v => v.GetInt32()).ToArray();
         if (a.Any(v => v != 0)) o[name] = new JsonArray(a.Select(v => (JsonNode)v).ToArray());
     }
-    // A slot naming another part (a material, a stair's railing) may be empty. The file writes null or leaves it out, the binary
-    // section FFFF, and the game's save 0, which as a field it leaves out.
+    // An empty slot is null or missing in the JSON, FFFF in the binary section and 0 in the save.
     private static int Slot(JsonElement v) => v.ValueKind switch
     {
         JsonValueKind.Number => v.GetInt32(),
@@ -289,18 +260,12 @@ internal static class LayoutFile
 
     private static (int X, int Z) Turn(int x, int z, int turns) { for (int i = 0; i < turns; i++) (x, z) = (z, -x); return (x, z); }
 
-    // A part as the save holds it: key, floor and grid box. The binary records and the JSON parts are matched by it.
     private readonly record struct PartAt(int Key, int Floor, int MinX, int MinY, int MinZ, int MaxX, int MaxY, int MaxZ);
 
     private const int CopyHeader = 0x24, RecordSize = 172;
 
-    /// <summary>
-    /// The material slots of each part, from the first binary copy, which holds the parts as the save does: after the
-    /// copy's header ("SHINT002", u32 plot, u32, u32 record count, ...) come 172-byte records with the grid box at +4 and +16,
-    /// the floor at +37, the part key at +38 and the two slots at +84 (FFFF empty). On a turned plot the JSON lists some walls'
-    /// two faces the other way round, with nothing in the JSON to tell which. Anything that does not fit gives null, and the
-    /// JSON slots are used.
-    /// </summary>
+    /// <summary>172-byte records: grid box at +4 and +16, floor +37, part key +38, two slots at +84 (FFFF empty). The JSON lists
+    /// some walls' two faces the other way round on a turned plot, so these win where they fit.</summary>
     private static Dictionary<PartAt, Queue<int[]>>? NativeMaterials(byte[] file, int json, uint? plot)
     {
         var all = file.AsSpan();
@@ -331,8 +296,7 @@ internal static class LayoutFile
         int key = p.GetProperty("partKey").GetInt32(), floor = p.GetProperty("floorIndex").GetInt32();
         Put(part, "_housingObjectKey", key);
         Put(part, "_floor", floor);
-        // A stair turns in quarter steps, so its step turns with the plot. Other parts keep the file's step, as the game did
-        // when the same layout was set up in it; their Transform places them.
+        // A stair's step turns with the plot; other parts keep theirs, as the game does.
         int step = p.GetProperty("rotationStep").GetInt32();
         Put(part, "_rotationStep", stair ? (int)(((long)step + turns) % 4 + 4) % 4 : step);
         int placement = p.GetProperty("placementType").GetInt32();

@@ -4,8 +4,7 @@ using CDSE.Core.Catalogs;
 
 namespace CDSE.Tools;
 
-// Content the DLC adds: keys found only in a ".<dlc>" table layer and scene placements found only in a DLC scene file.
-// Keys a DLC layer overrides (242 items, 70 quests in dlc_01) stay base content.
+// Keys a DLC layer overrides stay base content.
 public static class DlcContentBuilder
 {
     public static JsonObject Build(ClientSource source)

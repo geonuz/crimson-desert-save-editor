@@ -10,10 +10,8 @@ public sealed class SkillRow(SkillDefinition definition, SkillState state)
     public SkillDefinition Definition { get; } = definition;
     public string Name { get; } = ItemCatalog.Shared.KnowledgeName(definition.Key);
     public string Owner { get; } = Tr.Text($"skills.character.{definition.Owner}");
-    // Where the game shows it: a demonstration in a region, or a monster or boss in combat.
     public string Where { get; } = Tr.Text(definition.Observe == (uint)LearnFrom.FollowManualLockOn ? "skills.where.region" : "skills.where.combat");
     public bool Done { get; } = state.Observed(definition.Key);
-    // Learned another way (invested, granted): watching only adds the record.
     public bool Learned { get; } = state.Level(definition.Key) > 0;
     public string LearnedText => Tr.Text(Learned ? "Learned" : "Unlearned");
     public string ObservedText => Tr.Text(Done ? "skills.observed_done" : "skills.observed_missing");
@@ -31,14 +29,12 @@ public partial class SkillPage : UserControl
         Owners();
         Ui.Follow(this, nameof(MainViewModel.Skills), Refresh);
     }
-    // Rebuilt on refresh so the labels follow a language change.
     private void Owners()
     {
         int index = Math.Max(0, OwnerFilter.SelectedIndex);
         OwnerFilter.ItemsSource = new[] { Tr.Text("map.all") }.Concat(Enumerable.Range(0, 3).Select(i => Tr.Text($"skills.character.{i}"))).ToArray();
         OwnerFilter.SelectedIndex = index;
     }
-    // Watchable skills in the game's key order; DLC ones only while the DLC is shown.
     private void Refresh()
     {
         var selected = Selected.Select(r => r.Key).ToHashSet();
@@ -76,6 +72,5 @@ public partial class SkillPage : UserControl
     private void OnFilterChanged(object sender, SelectionChangedEventArgs e) { if (!filling && DataContext is MainViewModel) Filter(); }
     private void OnSelectionChanged(object sender, SelectionChangedEventArgs e) { if (!filling) Select(); }
     private async void OnObserveSelected(object sender, RoutedEventArgs e) => await Model.ObserveSkillsAsync(Selected.Where(r => !r.Done).Select(r => r.Key).ToArray());
-    // Every skill not watched yet, whatever the character filter shows.
     private async void OnObserveAll(object sender, RoutedEventArgs e) => await Model.ObserveSkillsAsync(all.Where(r => !r.Done).Select(r => r.Key).ToArray());
 }

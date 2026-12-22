@@ -10,8 +10,6 @@ internal static partial class ChallengeCompletionBuilder
     [GeneratedRegex(@"_(\d+|[IVX]+)$")]
     private static partial Regex SeriesNumber();
 
-    // Preorder plus the number of children at each position identifies an ordered tree.
-    // Check the active path only. A shared checkpoint must retain its position in each branch.
     internal static (string[] Keys, int[] Arity) Traverse(IReadOnlyDictionary<string, string[]> children, string root)
     {
         var keys = new List<string>();
@@ -37,7 +35,6 @@ internal static partial class ChallengeCompletionBuilder
     {
         var missions = catalog["missions"]!.AsObject(); var oldMissions = oldCatalog["missions"]!.AsObject();
         var shapes = new Dictionary<string, JsonNode>();
-        // A reviewed shape stays valid while the mission keeps its quest and children.
         foreach (var (key, mission) in missions)
             if (old["missions"]![key] is { } shape && oldMissions[key] is { } before &&
                 before["quest"]!.GetValue<uint>() == mission!["quest"]!.GetValue<uint>() && JsonNode.DeepEquals(before["children"], mission["children"]))
@@ -65,7 +62,6 @@ internal static partial class ChallengeCompletionBuilder
                     shapes[key] = shape; borrowed.Remove(key);
                     added++;
                 }
-            // A quest's final state is only meaningful once every challenge mission of that quest is complete.
             foreach (var group in catalog["groups"]!.AsArray())
                 foreach (var quest in group!["quests"]!.AsArray())
                 {
@@ -78,16 +74,11 @@ internal static partial class ChallengeCompletionBuilder
             log($"{Path.GetFileName(path)}: {added} completion shapes added");
         }
         bool Covered(string key) => Walk(key).All(shapes.ContainsKey);
-        // A challenge series (same quest, or the same internal name up to its trailing number) shares one completion shape
-        // per checkpoint position: on the 374 reviewed 2.03 challenges this predicts 252 of 260 exactly, the rest differing
-        // only in _uiState/_branchedTime display fields. An uncovered root borrows the shape only when every covered
-        // sibling with the same checkpoint tree agrees.
-        // The empty tag varies between missions of one series, so a borrowed shape does not take it.
+        // An uncovered root borrows its series' shape only when every covered sibling with the same checkpoint tree agrees.
         JsonObject Shape(string key) { var shape = shapes[key].DeepClone().AsObject(); shape.Remove("emptyTag"); return shape; }
         string Series(string key) => SeriesNumber().Replace(missions[key]!["internalName"]!.GetValue<string>(), "");
         string Quest(string key) => missions[key]!["quest"]!.ToString();
         var covered = roots.Select(r => r.ToString(CultureInfo.InvariantCulture)).Where(Covered).ToArray();
-        // Carried shapes keep their origin, so a later run still lists challenges whose shape was inferred.
         var inferred = new JsonArray(inferredRoots.Where(r => Walk(r).Any(borrowed.Contains)).Select(r => (JsonNode)uint.Parse(r, CultureInfo.InvariantCulture)).ToArray());
         foreach (string root in roots.Select(r => r.ToString(CultureInfo.InvariantCulture)).Where(r => !Covered(r)).ToArray())
         {

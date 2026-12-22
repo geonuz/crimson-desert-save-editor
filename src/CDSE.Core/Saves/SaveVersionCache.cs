@@ -3,7 +3,6 @@ using System.Security.Cryptography;
 
 namespace CDSE.Core.Saves;
 
-/// <summary>One entry per slot. A content match avoids decoding the entire save on refresh.</summary>
 public sealed class SaveVersionCache
 {
     private readonly ConcurrentDictionary<string, (DateTime Modified, long Length, byte[] Hash, uint Version)> entries = new(StringComparer.OrdinalIgnoreCase);
@@ -23,7 +22,7 @@ public sealed class SaveVersionCache
                     if (stream.Length == cached.Length && SHA256.HashData(stream).AsSpan().SequenceEqual(cached.Hash))
                         return cached.Version;
                 }
-                // Keep the last display value during a sharing violation, never use it to open the slot.
+                // The cached value is only displayed, never used to open the slot.
                 catch (IOException e) when ((e.HResult & 0xffff) is 32 or 33 && cached.Modified == info.LastWriteTimeUtc)
                 { return cached.Version; }
             }

@@ -25,7 +25,6 @@ public sealed record EditorSettings
     public bool AutoGameFolder { get; init; } = true;
     public Dictionary<string, string> CustomThemeColors { get; init; } = [];
     public string[] RecentSaveFiles { get; init; } = [];
-    // Limit Unlock: the master switch, then one switch per feature it unlocks. Turning the master off keeps the features' own choices.
     public bool UnlockLimits { get; init; }
     public bool UnlockHousingLimits { get; init; }
     public bool UnlockQuestRecovery { get; init; }
@@ -68,7 +67,7 @@ public static class SettingsStore
         {
             byte[] bytes = File.ReadAllBytes(path);
             var value = JsonSerializer.Deserialize<EditorSettings>(bytes, json) ?? new();
-            // Settings from before Limit Unlock had only the housing switch, which then unlocked on its own.
+            // Settings from before Limit Unlock had only the housing switch.
             using var document = JsonDocument.Parse(bytes);
             bool legacy = value.UnlockHousingLimits && document.RootElement.ValueKind == JsonValueKind.Object && !document.RootElement.TryGetProperty("unlock_limits", out _);
             return value with
@@ -117,10 +116,9 @@ public static class Appearance
                 foreach (var column in change.OldItems?.Cast<DataGridColumn>() ?? []) Unwatch(grid, column);
             };
         }));
-    // Column widths are tuned for Korean: keep every header readable in the current language, and mark clipped cell text.
+    // Column widths are tuned for Korean, so headers are fitted again in every language.
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<DataGridColumn, object> designMinimum = new();
-    // A header that changes (the language) is fitted again. The descriptor keeps what it watches until told to stop, so a table
-    // is watched only while on screen, and a column it drops is let go at once; otherwise every closed window would stay in memory.
+    // The descriptor keeps what it watches until told to stop, so otherwise every closed window would stay in memory.
     private static readonly System.ComponentModel.DependencyPropertyDescriptor headerProperty =
         System.ComponentModel.DependencyPropertyDescriptor.FromProperty(DataGridColumn.HeaderProperty, typeof(DataGridColumn));
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<DataGridColumn, EventHandler> headerWatch = new();
@@ -158,7 +156,6 @@ public static class Appearance
             Watch(grid, column);
             if (!designMinimum.TryGetValue(column, out _))
             {
-                // A fixed width is the narrowest its values read in; past that the grid scrolls instead of squeezing it.
                 designMinimum.Add(column, column.Width.IsAbsolute ? Math.Max(column.MinWidth, column.Width.Value) : column.MinWidth);
                 if (column is DataGridTextColumn text)
                 {
@@ -178,7 +175,7 @@ public static class Appearance
         double minimum = (double)designMinimum.GetValue(column, _ => 0d);
         if (column.Header is string { Length: > 0 } header)
             minimum = Math.Max(minimum, Math.Ceiling(new FormattedText(header, System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
-                new Typeface(grid.FontFamily, grid.FontStyle, FontWeights.Normal, grid.FontStretch), grid.FontSize, Brushes.Black, VisualTreeHelper.GetDpi(grid).PixelsPerDip).WidthIncludingTrailingWhitespace) + 33); // header padding 8+8, border, grip and the 13px sort arrow
+                new Typeface(grid.FontFamily, grid.FontStyle, FontWeights.Normal, grid.FontStretch), grid.FontSize, Brushes.Black, VisualTreeHelper.GetDpi(grid).PixelsPerDip).WidthIncludingTrailingWhitespace) + 33);
         column.MinWidth = minimum;
         // Raising only MinWidth leaves an already measured fixed header at its old width.
         if (column.Width.IsAbsolute && column.Width.Value < minimum) column.Width = minimum;
@@ -186,14 +183,11 @@ public static class Appearance
     public static bool GetRowNumbers(DependencyObject target) => (bool)target.GetValue(RowNumbersProperty);
     public static void SetRowNumbers(DependencyObject target, bool value) => target.SetValue(RowNumbersProperty, value);
     private static readonly JsonSerializerOptions PaletteJson = new() { PropertyNameCaseInsensitive = true };
-    /// <summary>Every palette in ui_themes.json, in file order: the two CDSE themes, then the presets a custom theme can start from.</summary>
     public static readonly Dictionary<string, ThemeDefinition> Presets = JsonSerializer.Deserialize<Dictionary<string, ThemeDefinition>>(
         File.ReadAllBytes(Path.Combine(CatalogFiles.Resources, "data/ui_themes.json")), PaletteJson)!;
-    /// <summary>The theme modes with a palette of their own; a custom theme starts from one of <see cref="Presets"/>.</summary>
     public static readonly Dictionary<string, ThemeDefinition> Themes = new() { ["dark"] = Presets["dark"], ["light"] = Presets["light"] };
-    /// <summary>The settings last shown, which a Settings preview may differ from <see cref="SettingsStore.Current"/>.</summary>
     public static EditorSettings Applied { get; private set; } = SettingsStore.Current;
-    // DataGridColumn has no inherited DataContext. A shared binding follows previews and cancellation even on hidden tabs.
+    // DataGridColumn has no inherited DataContext, so icon columns share a binding that reaches hidden tabs too.
     private sealed class IconColumns : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
     {
         public Visibility Visibility => Applied.ShowIcons ? Visibility.Visible : Visibility.Collapsed;
@@ -251,7 +245,6 @@ public static class Appearance
         if (resolved == "custom")
         {
             var custom = settings.CustomThemeColors;
-            // A custom accent without brand colors of its own carries the brand marks too, so they never clash with it.
             bool ownBrand = custom.TryGetValue("brand", out var brand) && ValidColor(brand);
             if (!ownBrand && custom.TryGetValue("accent", out var accent) && ValidColor(accent) && !accent.Equals(colors["accent"], StringComparison.OrdinalIgnoreCase))
                 foreach (string key in new[] { "brand", "brand_end", "brand_text" }) colors.Remove(key);
@@ -261,14 +254,12 @@ public static class Appearance
         Complete(colors);
         return colors;
     }
-    /// <summary>A preset's whole palette, as the custom colors editor starts from it.</summary>
     public static Dictionary<string, string> PresetPalette(string key)
     {
         var colors = new Dictionary<string, string>(Presets.GetValueOrDefault(key, Presets["dark"]).Colors);
         Complete(colors);
         return colors;
     }
-    // Only the CDSE themes name brand colors and a hover surface; the others take them from their accent and selection.
     private static void Complete(Dictionary<string, string> colors)
     {
         if (colors.TryAdd("brand", colors["accent"])) { colors["brand_end"] = colors["accent"]; colors["brand_text"] = colors["accent_text"]; }
@@ -285,7 +276,6 @@ public static class Appearance
         {
             var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(value)); brush.Freeze(); resources[key] = brush;
         }
-        // The Save button's fill: the brand crimson deepening into its lighter end, as on the logo.
         var fill = new LinearGradientBrush((Color)ColorConverter.ConvertFromString(palette["brand"]), (Color)ColorConverter.ConvertFromString(palette["brand_end"]), 0); fill.Freeze();
         resources["brand_fill"] = fill;
         foreach (var (key, color) in new[] { (SystemColors.WindowBrushKey, "panel"), (SystemColors.WindowTextBrushKey, "text"), (SystemColors.ControlBrushKey, "header"),
@@ -297,7 +287,6 @@ public static class Appearance
         resources["BodySize"] = 16d * font; resources["SmallSize"] = 14d * font;
         resources["TitleSize"] = 22d * font; resources["BrandSize"] = 30d * font;
         resources["TableRowHeight"] = (settings.CompactMode ? 32d : 40d) * font;
-        // Tables whose pictures tell their rows apart (pets, mounts, fish).
         resources["PictureRowHeight"] = (settings.CompactMode ? 52d : 60d) * font; resources["PictureSize"] = (settings.CompactMode ? 44d : 52d) * font;
         resources["ButtonPadding"] = settings.CompactMode ? new Thickness(10, 3, 10, 3) : new Thickness(16, 6, 16, 6);
         resources["InputPadding"] = settings.CompactMode ? new Thickness(6, 3, 6, 3) : new Thickness(8, 5, 8, 5);

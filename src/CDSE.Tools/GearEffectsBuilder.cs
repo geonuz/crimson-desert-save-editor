@@ -7,20 +7,8 @@ using CDSE.Core.Catalogs;
 
 namespace CDSE.Tools;
 
-// What each Abyss Gear does, for socket_gems.json. A gear's ItemInfo record holds one of three things:
-//  - its own stat list (the enchant layout with one level): Attack, Defense, and stat levels such as Crit Rate,
-//  - a passive buff and the buff level it applies (u32 1, buff key, level): regeneration, damage reduction, guard, climb, swim,
-//    stamina, and the skill gears' special effects,
-//  - an elemental resistance level (u8 1, u32 1, element 8037 to 8039, level).
-// A buff's levels each hold the status the level changes and its value. StatusInfo marks rate statuses (flag at +9), which
-// count 10,000,000 per percent; other statuses count 1,000 per point, as the equipment stats do. A stat level reads its value
-// from the status's own level table (entry 0 is level 0).
-// The knowledge entry of a gear family names the family's first gear (MultiChange:<family>_LV1) and describes the effect. Boss
-// gears, which are not crafted, have an entry of their own name.
-// Each buff level also names a line of the game's PatternDescription strings, the effect line of the item tooltip ("반려동물
-// 친밀도 획득 시 {Param1} 추가"). For a skill gear whose line states an effect, rather than naming its skill and key, socket_gems.json
-// keeps that line in every language with the level's value filled in.
-// Checked 2026-11-27 against 2.05.01 and 2.06.00 (the same catalog): every gear of socket_gems.json resolves; values are not checked in game.
+// A gear's record holds its own stat list (the enchant layout with one level), a passive buff with its level, or an
+// elemental resistance level (u8 1, u32 1, element 8037 to 8039, level).
 public static partial class GearEffectsBuilder
 {
     [GeneratedRegex(@"^Item_(Stat|Skill)_AbyssGear_(\w+?)(_LV\d+|_Special)?$")]
@@ -116,7 +104,7 @@ public static partial class GearEffectsBuilder
 
     private static long LevelValue(ClientRecord status, int level)
     {
-        // u32 count, then count increasing i64 values from level 0 (which is 0).
+        // u32 count, then count increasing i64 values from level 0.
         var span = status.Bytes.Span;
         for (int p = status.Prefix; p + 4 <= span.Length; p++)
         {
@@ -143,8 +131,8 @@ public static partial class GearEffectsBuilder
         return found;
     }
 
-    // A buff's levels: before the first level's label (u32 length, UTF-8) stand the level count (-48), the entry count (-44) and the first level (-40),
-    // which is below 1 for buffs that can also lower a stat. Each level then changes its status as "03000000 00 status i64".
+    // Before the first label: level count (-48), entry count (-44), first level (-40).
+    // Each level changes its status as "03000000 00 status i64".
     private static (uint Status, long Value)? BuffValue(ClientRecord buff, int level, Dictionary<uint, ClientRecord> statuses)
     {
         var span = buff.Bytes.Span; var values = new List<(uint, long)>();
@@ -161,7 +149,7 @@ public static partial class GearEffectsBuilder
         return values[level - first];
     }
 
-    // Every line of a language's PatternDescription table, by the id the buff levels name: a key's upper 32 bits.
+    // The id a buff level names is the key's upper 32 bits.
     private static Dictionary<uint, string> Patterns(GameFiles game, string group, string folder)
     {
         var lines = new Dictionary<uint, string>();
@@ -173,13 +161,8 @@ public static partial class GearEffectsBuilder
     [GeneratedRegex(@"\{\|?Param\d\|?\}")]
     private static partial Regex Param();
 
-    // The effect line of a buff level in each language, or null where the line names a skill and its key ("까마귀 추격 ({Key:...})",
-    // "천둥의 송곳니 (벼락 속성을 부여한 공격)"): the knowledge text describes those better. Each level's label is followed by its
-    // line's id, and 56 bytes on (59 before 2.06) by "03000000 00" and the value, which comes in one of three layouts:
-    //  - a status and its value (i64, as BuffValue reads it), or a status or other key and a level (u8, for "Lv{Param1}"),
-    //  - a one-byte kind and the value (i64 for a percentage, u32 for a count),
-    //  - a target (a hash: creature type, armor material, gathering kind) and the value (i64).
-    // Percentages that are not statuses count 10,000 per percent: arrows 1,000,000 at the top level is 100%.
+    // After a level's label comes its line's id, and 56 bytes on "03000000 00" and the value in one of three layouts: a status
+    // or key with an i64 or u8 level, a one-byte kind with an i64 percentage or u32 count, a target hash with an i64.
     internal static JsonObject? Line(ClientRecord buff, int level, Dictionary<uint, ClientRecord> statuses, Dictionary<string, Dictionary<uint, string>> patterns)
     {
         var span = buff.Bytes.Span; var korean = patterns["ko"]; var ids = new List<int>(); var lines = new List<uint>();
@@ -187,12 +170,11 @@ public static partial class GearEffectsBuilder
             if (BinaryPrimitives.ReadUInt32LittleEndian(span[p..]) is > 1_000_000 and var id && korean.ContainsKey(id)) { ids.Add(p); lines.Add(id); }
         if (ids.Count == 0 || Named(korean[lines[0]])) return null;
         uint[] named = lines.Distinct().ToArray();
-        // A line without a value needs no level: some single-level buffs (the immunities) lay out their label differently.
+        // A line without a value needs no level: some single-level buffs lay out their label differently.
         if (named.Length == 1 && !Param().IsMatch(korean[named[0]])) return Localized(named[0], null, patterns);
         int label = FirstLabel(buff);
         if (label < 0) return null;
-        // -48 counts the levels and -44 the entries (BuffValue's count): some buffs give each level a second entry, and the line
-        // sits on one of the two.
+        // Some buffs give each level a second entry, and the line sits on one of the two.
         int count = BinaryPrimitives.ReadInt32LittleEndian(span[(label - 48)..]), first = BinaryPrimitives.ReadInt32LittleEndian(span[(label - 40)..]);
         if (count != ids.Count || level - first is < 0 || level - first >= count) throw new InvalidDataException($"Unexpected lines in {buff.Name}: {count} levels from {first}, {ids.Count} lines, level {level}, label at {label - buff.Prefix}.");
         int at = ids[level - first]; uint line = lines[level - first];
@@ -205,7 +187,6 @@ public static partial class GearEffectsBuilder
                 throw new InvalidDataException($"No value after the line of {buff.Name}.");
             int m = at + 61; bool percent = template.Contains('%'); double amount;
             uint head = BinaryPrimitives.ReadUInt32LittleEndian(span[m..]);
-            // The last level can end the record right after a count.
             long tagged = span.Length - m >= 9 ? BinaryPrimitives.ReadInt64LittleEndian(span[(m + 1)..]) : -1;
             long? targeted = span.Length - m >= 12 ? BinaryPrimitives.ReadInt64LittleEndian(span[(m + 4)..]) : null;
             bool leveled = template.Contains("Lv{");
@@ -240,7 +221,6 @@ public static partial class GearEffectsBuilder
 
     private static bool Named(string line) => line.Contains("{Key:") || line.TrimEnd().EndsWith(')');
 
-    // The first level's Korean label (u32 length, UTF-8), which the level and entry counts precede.
     private static int FirstLabel(ClientRecord buff)
     {
         var span = buff.Bytes.Span;

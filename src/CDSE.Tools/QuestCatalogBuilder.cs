@@ -8,8 +8,6 @@ using CDSE.Core.Catalogs;
 
 namespace CDSE.Tools;
 
-// The adventure journal's main and faction quests: chapters (questgroupinfo), the factions' UI cards and regions (faction,
-// factiongroup), and every mission of those quests with its sub-missions, stages and branches (missioninfo).
 public static class QuestCatalogBuilder
 {
     private const uint EmptyKey = 0xEAC5E173;
@@ -23,8 +21,7 @@ public static class QuestCatalogBuilder
     private sealed record Card(uint Knowledge, uint[] Quests);
     private sealed record Faction(uint Key, string Internal, uint Region, uint Knowledge, Card[] Cards);
 
-    // _branchMissionList follows the stages: [u32 count] of [target][condition][from delay][to delay][use delay][use delay
-    // loading][on start]. One record in 2.07.00 ends otherwise, so a list that overruns or names no mission is dropped.
+    // [u32 count] of [target][condition][from delay][to delay][use delay][use delay loading][on start].
     private static Branch[] Branches(ClientReader r, HashSet<uint> missions)
     {
         if (r.Remaining < 4) return [];
@@ -112,13 +109,11 @@ public static class QuestCatalogBuilder
         var regions = ClientTables.Records16(source.Tables("factiongroup")).ToDictionary(p => p.Key, p => p.Value.Name);
         if (factions.Any(f => f.Region != 0 && !regions.ContainsKey(f.Region))) throw new InvalidDataException("Unresolved faction group.");
 
-        // Main: the chapters (quest groups of type 0) that hold main-category quests.
         if (groups.Values.SelectMany(g => g.Quests).Any(q => !quests.ContainsKey(q))) throw new InvalidDataException("Unresolved group quest.");
         var chapters = groups.Where(g => g.Value.Type == 0).Select(g => (g.Key, g.Value.Internal, g.Value.Label, Quests: g.Value.Quests.Where(q => quests[q].Category == MainCategory).ToArray()))
             .Where(c => c.Quests.Length > 0).OrderBy(c => c.Key).ToArray();
 
-        // Factions: a faction with UI cards lists exactly their quests; any other lists its quests that the journal shows (an image
-        // and a named mission). Regional quests of no faction go with the factions of no region.
+        // A faction with UI cards lists exactly their quests; any other those the journal shows (an image and a named mission).
         bool Shown(Quest q) => q.Image && HasNamedMission(q.Key);
         var sections = new List<(uint Region, uint Faction, uint Knowledge, string Internal, string Kind, uint[] Quests)>();
         foreach (var faction in factions.OrderBy(f => f.Key))
@@ -136,7 +131,6 @@ public static class QuestCatalogBuilder
         var mainQuests = chapters.SelectMany(c => c.Quests).ToArray();
         if (mainQuests.Intersect(factionQuests).Any()) throw new InvalidDataException("A quest is both main and faction.");
 
-        // Root missions in play order: from the root no other root branches to, along completion branches, then the rest by key.
         uint[] Roots(uint quest)
         {
             var roots = byQuest.GetValueOrDefault(quest, []).Where(m => !parents.ContainsKey(m.Key)).Select(m => m.Key).ToArray();
@@ -154,7 +148,6 @@ public static class QuestCatalogBuilder
             return [.. order, .. roots.Where(k => !seen.Contains(k))];
         }
 
-        // English and Korean as name and nameKo, the other languages under names (left out where the game has no text).
         JsonObject Named(JsonObject row, Func<string, string> text)
         {
             row["name"] = text("en"); row["nameKo"] = text("ko");
@@ -197,7 +190,7 @@ public static class QuestCatalogBuilder
                 missionRows[m.Key.ToString(CultureInfo.InvariantCulture)] = row;
             }
 
-        // A stage several missions list, by every mission that lists it, so recovery never rewinds a stage another mission ran.
+        // A shared stage keeps every mission that lists it, so recovery never rewinds a stage another mission ran.
         var owners = missions.Values.SelectMany(m => m.Stages.Distinct().Select(s => (Stage: s, Mission: m.Key))).ToLookup(p => p.Stage, p => p.Mission);
         var included = mainQuests.Concat(factionQuests).SelectMany(q => byQuest.GetValueOrDefault(q, [])).SelectMany(m => m.Stages).ToHashSet();
         var sharedStages = new JsonObject(included.Where(s => owners[s].Count() > 1).Order()

@@ -5,7 +5,6 @@ using static CDSE.Tests.SyntheticSave;
 
 namespace CDSE.Tests;
 
-// The document, its edit history and the item edits, on the synthetic save. These pin what the editor does today.
 [TestClass]
 public sealed class SaveDocumentTests
 {

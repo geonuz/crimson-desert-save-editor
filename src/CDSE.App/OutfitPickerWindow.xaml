@@ -9,7 +9,6 @@
     <DataGridTextColumn Header="{local:Tr 'quest.col_name'}" Binding="{Binding Name}" Width="*" MinWidth="180"/>
     <DataGridTextColumn Header="{local:Tr management.kind}" Binding="{Binding Kind}" Width="Auto" MinWidth="70"/>
     <DataGridTextColumn Header="{local:Tr companion.outfit_owned}" Binding="{Binding Owned}" Width="Auto" MinWidth="60"/>
-    <!-- The default colors, or the dye of one of the player's own, which the look then copies with the item's row. -->
     <DataGridTemplateColumn Header="{local:Tr companion.outfit_color}" Width="1.3*" MinWidth="240" CanUserSort="False"><DataGridTemplateColumn.CellTemplate><DataTemplate>
      <ComboBox ItemsSource="{Binding Options}" SelectedItem="{Binding Choice, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding HasChoice}" AutomationProperties.Name="{local:Tr companion.outfit_color}">
       <ComboBox.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal">

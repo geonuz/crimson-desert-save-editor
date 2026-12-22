@@ -25,7 +25,6 @@
      <Image x:Name="Picture" MaxHeight="200"/>
      <TextBlock x:Name="Description" TextWrapping="Wrap" Margin="0,8"/>
      <Button Style="{StaticResource AccentButton}" x:Name="Learn" Content="{local:Tr fishing.learn}" Click="OnLearn" IsEnabled="False"/>
-     <!-- The size record waits for the knowledge, which the button above gives. -->
      <local:NoticeBox x:Name="LearnHint" Margin="0,8,0,0"/>
      <TextBlock Text="{local:Tr fishing.size}" Margin="0,12,0,4"/>
      <DockPanel x:Name="SizeEditor" IsEnabled="False">

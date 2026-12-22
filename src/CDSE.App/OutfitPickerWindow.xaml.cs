@@ -8,15 +8,8 @@ using CDSE.Core.Saves;
 
 namespace CDSE.App;
 
-/// <summary>
-/// Every item a mercenary's outfit slot takes, the player's own first, each with the colors its look comes in: the default ones,
-/// or the dye of one of the player's dyed items of that kind, as in the dye import. A look of an item the player has copies that
-/// item's row, as the game's Apply Appearance does.
-/// </summary>
 public partial class OutfitPickerWindow : Window
 {
-    /// <summary>Item is the row the look copies: a dyed one of the player's, an undyed one for the default colors, or null for a
-    /// new item's row (default colors, the player has none).</summary>
     public sealed record Option(InventoryItem? Item, string Text, string Enchant, Brush[] Swatches);
 
     public sealed partial class Row(uint key, Option[] options) : ObservableObject
@@ -26,16 +19,13 @@ public partial class OutfitPickerWindow : Window
         public string Kind { get; } = GearRow.TypeName(GearCatalog.Shared.Wearables[key][0]);
         public ImageSource? Icon => ItemImages.Get(Key, 64);
         public Option[] Options { get; } = options;
-        /// <summary>The player has one of these; the look copies it.</summary>
         public bool IsOwned => Options.Any(o => o.Item is not null);
         public string Owned => IsOwned ? Tr.Text(Options.Length > 1 ? "companion.outfit_owned_dyed" : "companion.outfit_owned") : "";
         public bool HasChoice => Options.Length > 1;
-        // The player's own colors are what the game would copy, so a dyed one starts picked.
         [ObservableProperty] private Option choice = options.Length > 1 ? options[1] : options[0];
     }
 
     private readonly Row[] rows;
-    /// <summary>The kind picked and the player's item its look copies (null: a new item's row in default colors).</summary>
     public (uint Key, InventoryItem? Source)? Picked => Rows.SelectedItem is Row row ? (row.Key, row.Choice.Item) : null;
 
     public OutfitPickerWindow(string title, uint[] keys, ILookup<uint, InventoryItem> owned, IReadOnlyDictionary<(ulong, uint), DyePart[]> dyes)
@@ -69,7 +59,6 @@ public partial class OutfitPickerWindow : Window
     private void OnFilter(object sender, TextChangedEventArgs e) { if (Rows is not null) Filter(); }
     private void OnSelection(object sender, SelectionChangedEventArgs e) => Accept.IsEnabled = Rows.SelectedItem is Row;
     private void OnAccept(object sender, RoutedEventArgs e) { if (Rows.SelectedItem is Row) DialogResult = true; }
-    // A double click on a row picks it; one on the colors list only opens the list.
     private void OnDoubleClick(object sender, MouseButtonEventArgs e)
     {
         if (e.OriginalSource is DependencyObject source && ItemsControl.ContainerFromElement(Rows, source) is DataGridRow && FindParent<ComboBox>(source) is null) OnAccept(sender, e);

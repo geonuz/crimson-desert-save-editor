@@ -23,7 +23,7 @@ internal sealed class ProgressWindow : Window
     public void Finish()
     {
         finished = true;
-        // Hand activation back first; otherwise Windows may bring another application forward when this window closes.
+        // Hands activation back first; otherwise Windows may bring another application forward.
         if (IsActive) Owner?.Activate();
         Close();
     }

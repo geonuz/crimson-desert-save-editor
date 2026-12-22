@@ -48,7 +48,7 @@ public partial class ChallengePage : UserControl
     private static IEnumerable<ChallengeNode> All(IEnumerable<ChallengeNode> source)
         => source.SelectMany(n => new[] { n }.Concat(All(n.Children)));
     private static string DisplayName(string korean, string english, string fallback) => GameText.Display(Tr.Language == "ko" && korean.Length > 0 ? korean : english.Length > 0 ? english : fallback);
-    // Translated name packs keep the game's raw {StaticInfo:...} references, so resolve after the lookup too.
+    // Translated names keep the game's raw {StaticInfo:...} references too, so they resolve after the lookup.
     private static string DisplayName(ChallengeMission m) => GameText.Display(Tr.Name("missions", m.Key.ToString(), DisplayName(m.NameKo, m.Name, m.InternalName)));
     private bool Done(uint key) => Model.Challenges?.Mission.GetValueOrDefault(key)?.State == 5;
     private string State(uint key)
@@ -66,7 +66,6 @@ public partial class ChallengePage : UserControl
         node.Done = node.Root is uint key ? Done(key) : node.Roots.Length > 0 && node.Roots.All(Done);
         node.Status = node.Root is uint root ? State(root) : Tr.Text(node.Done ? "Completed" : "challenge.unfinished");
     }
-    // Each root's searchable text resolves translated names of all its checkpoints; build it once per language.
     private Dictionary<uint, string>? searchText;
     private string searchLanguage = "";
     private string SearchText(ChallengeGroup group, ChallengeQuest quest, uint root)
@@ -142,7 +141,6 @@ public partial class ChallengePage : UserControl
         finally { updating = false; }
         UpdateActions();
     }
-    // Only challenges with completion shapes recorded from a completed reference save can be completed here.
     private static bool Completable(uint root) => ChallengeCatalog.Completion.Roots.Contains(root);
     private (uint[] Roots, uint[]? Checkpoints) Targets(bool checkpoints)
     {
@@ -155,7 +153,6 @@ public partial class ChallengePage : UserControl
         }
         return ((selected.Root is uint r ? new[] { r } : keys).Where(k => Completable(k) && Catalog.Descendants(k).Any(child => !Done(child))).ToArray(), null);
     }
-    // Every challenge in the tree as filtered now that can be completed here and is not complete yet.
     private uint[] EveryTarget() => Model.Challenges is null ? [] : All(nodes).Where(n => n.Root is uint root && Completable(root) && Catalog.Descendants(root).Any(k => !Done(k))).Select(n => n.Root!.Value).Distinct().ToArray();
     private void UpdateActions()
     {
@@ -171,7 +168,6 @@ public partial class ChallengePage : UserControl
         CompleteSelected.Visibility = selected?.Root is null ? Visibility.Collapsed : Visibility.Visible;
         CompleteSelected.IsEnabled = leaves.Checkpoints?.Length > 0;
         CompleteSelected.Content = Tr.Text("challenge.complete_selected") + (leaves.Checkpoints?.Length > 0 ? $" ({leaves.Checkpoints.Length})" : "");
-        // Only a reason the buttons stay off is worth a line under them.
         bool viewOnly = selected?.Root is uint root && !Completable(root);
         EditNote.Text = viewOnly ? Tr.Text("challenge.view_only") : "";
     }
@@ -180,7 +176,6 @@ public partial class ChallengePage : UserControl
     private void OnFilter(object sender, RoutedEventArgs e) { if (DataContext is MainViewModel) Populate(); }
     private async void OnCompleteAll(object sender, RoutedEventArgs e) { var targets = Targets(false); await Model.CompleteChallengesAsync(targets.Roots); }
     private async void OnCompleteSelected(object sender, RoutedEventArgs e) { var targets = Targets(true); await Model.CompleteChallengesAsync(targets.Roots, targets.Checkpoints); }
-    // A whole-list action, so it asks first; Undo still takes it back in one step.
     private async void OnCompleteEvery(object sender, RoutedEventArgs e)
     {
         uint[] roots = EveryTarget();

@@ -22,9 +22,7 @@ internal ref struct ByteReader(ReadOnlySpan<byte> data)
     public string String() => Utf8(Take(Count())).TrimEnd('\0');
 
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
-    /// <summary>A length or offset read from a file, which must fit an int.</summary>
     public static int ToInt(uint value) => value <= int.MaxValue ? (int)value : throw new InvalidDataException("Binary length out of range.");
-    /// <summary>Text read from a file, which must be valid UTF-8.</summary>
     public static string Utf8(ReadOnlySpan<byte> bytes)
     {
         try { return StrictUtf8.GetString(bytes); }

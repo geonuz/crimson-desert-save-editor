@@ -12,10 +12,10 @@ public sealed partial record CompanionRow(Companion Record, CompanionDetail? Det
 {
     public string Role => Tr.Text("companion.role." + CompanionTypes.Shared.Characters.GetValueOrDefault(Record.Key));
     public string Skills => SkillText(Record.Key);
-    // A higher tier implies the lower ones (Farming_III after _I and _II), so each skill family shows its last tier only.
+    // A higher tier implies the lower ones, so each skill family shows its last tier only.
     public static string SkillText(uint key) => string.Join(" · ", CompanionTypes.Shared.Skills.GetValueOrDefault(key, [])
         .Select(k => KnowledgeText.Find(k)).OfType<KnowledgeText>().GroupBy(t => TierSuffix().Replace(t.InternalName, "")).Select(g => SkillLabel(g.Last())));
-    // The game names a tier by a word (초급 낚시, Expert Fisherman, Рыбалка: эксперт); the label is the family and the tier in Roman numerals: 낚시(I).
+    // The game names a tier by a word (초급 낚시, Expert Fisherman); the label shows it as a numeral: 낚시(I).
     [GeneratedRegex(@"^(초급|숙련|전문|初級|熟練|専門|Novice|Skilled|Expert|Базовое|Мастерское|Экспертное)\s*|:\s*(основы|мастер|эксперт|эсперт)$|\s+I+$")]
     private static partial Regex TierWord();
     [GeneratedRegex("_(I+)$")]
@@ -31,11 +31,8 @@ public sealed partial record CompanionRow(Companion Record, CompanionDetail? Det
     public string Category => Tr.Text("companion.group." + Record.Group);
     public ImageSource? Icon => CharacterText.Picture(Record.Key, 96);
 }
-/// <summary>One gear slot in the detail panel; CanChange is off when nothing can go in it. Look is a mercenary's outfit slot, which
-/// copies the look of the player's item instead of making one.</summary>
 public sealed record GearRow(GearSlot Slot, bool CanChange, bool Look = false)
 {
-    // A slot that takes several types (the A.T.A.G. arms) names them all.
     public string Label => string.Join(" / ", Slot.Types.Select(TypeName).Where(n => n.Length > 0).Distinct());
     public static string TypeName(uint type) => CDSE.Core.Catalogs.GearCatalog.Shared.EquipTypes.GetValueOrDefault(type)?.GetValueOrDefault(Tr.Language) ?? "";
     public string Name => Slot.Item is { } item ? ItemCatalog.Shared.Name(item.Key) : Tr.Text(Look ? "companion.outfit_default" : "companion.gear_none");
@@ -48,33 +45,25 @@ public sealed record GearRow(GearSlot Slot, bool CanChange, bool Look = false)
 }
 public partial class CompanionPage : UserControl
 {
-    // A tab reads its ToString as its automation name.
     private sealed record Choice(string Key, string Label) { public override string ToString() => Label; }
     private bool updating;
     private Dictionary<ulong, CompanionDetail> details = [];
     private HashSet<ulong> factionWorkers = [];
     private HashSet<ulong>? questLinked;
     private MainViewModel Model => (MainViewModel)DataContext;
-    /// <summary>Pets and special mounts can be renamed; on the companion tab, workers are added and removed and mercenaries take outfits.</summary>
     public bool Pets { get; set; }
-    // The companion tab lists mercenaries only; playable companions (Damiane, Oongka) have nothing to edit here and show in neither tab.
     private static readonly string[] CompanionGroups = ["mercenary"];
-    // The kinds the game keeps apart. What is left (cattle, caught fish, internal records) has nothing to edit here.
     private static readonly string[] PetGroups = ["pet", "horse", "special", "dedicated", "wagon", "ship"];
     private string Tab => (GroupTabs.SelectedItem as Choice)?.Key ?? (Pets ? "pet" : "all");
     private static bool InGroup(Companion c, string group) => group == "all" || c.Group == group;
-    // Shop staff are left out of the mercenary table: nothing about them is the player's to change.
     private bool InTab(Companion c) => (Pets ? PetGroups : CompanionGroups).Contains(c.Group) && (Pets || !CompanionTypes.Shared.ShopStaff(c.Key));
     public CompanionPage()
     {
         InitializeComponent();
         TypingDelay.Bind(Search, () => { if (DataContext is MainViewModel && !updating) Filter(); });
-        // Character pictures follow the same icon setting as item tables.
         Appearance.BindIconColumn(Rows.Columns[0]);
         Ui.Follow(this, nameof(MainViewModel.Companions), Refresh);
-        // What can be worn and removed depends on the inventory.
         Ui.Follow(this, nameof(MainViewModel.ItemsView), SelectPet);
-        // Settings can lift the guest worker limit or the one-of-a-kind rule while the page is open.
         Ui.Follow(this, nameof(MainViewModel.WorkerLimitUnlocked), () => { if (!Pets) Filter(); });
         Ui.Follow(this, nameof(MainViewModel.UniqueCompanionsUnlocked), () => { if (Pets) Filter(); });
     }
@@ -83,10 +72,8 @@ public partial class CompanionPage : UserControl
         string selected = Tab;
         updating = true; Header.HelpTopic = Pets ? "companion.pets" : "companion.title";
         NameButtons.Visibility = More.Visibility = AddPet.Visibility = CustomColumn.Visibility = GroupTabs.Visibility = Pets ? Visibility.Visible : Visibility.Collapsed;
-        // Only pets and mounts need a large picture to tell them apart.
         Rows.SetResourceReference(DataGrid.RowHeightProperty, Pets ? "PictureRowHeight" : "TableRowHeight");
         if (!Pets) Rows.Resources["PictureSize"] = 32d;
-        // Pets and mounts show the game's order, which Move Up and Move Down change, so only the companion table sorts by header.
         Rows.CanUserSortColumns = !Pets;
         CompanionPanel.Visibility = AddRobot.Visibility = RoleColumn.Visibility = SkillsColumn.Visibility = SearchLabel.Visibility = Search.Visibility =
             Pets ? Visibility.Collapsed : Visibility.Visible;
@@ -110,14 +97,12 @@ public partial class CompanionPage : UserControl
             .Where(r => $"{r.Record.Key} {r.Record.Number} {r.Name} {r.Skills} {r.Role} {r.Category}".Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray());
         Rows.SelectedItem = Rows.Items.Cast<CompanionRow>().FirstOrDefault(r => r.Record.Number == selected);
         Count.Text = Model.Companions is null ? Tr.Text("ui.load_prompt") : Tr.Count(Model.Companions.Count(c => InTab(c) && InGroup(c, group)), Rows.Items.Count);
-        // Festival recruits are DLC content: the count shows with the DLC, or when a save holds some anyway.
         int guests = SaveDocument.GuestWorkerCount(Model.Companions ?? []);
         if (!Pets && Model.Companions is not null && (!DlcContent.Hidden || guests > 0))
             Count.Text += " · " + Tr.Format("companion.guest_count", ("count", guests.ToString("N0")), ("limit", SaveDocument.GuestWorkerLimit.ToString("N0")));
         int named = Named().Length;
         ClearAll.IsEnabled = Pets && named > 0;
         ClearAll.Header = Tr.Text("Reset All to Default") + (named > 0 ? $" ({named})" : "");
-        // The button keeps its place on the tabs that cannot add, disabled, as the move buttons do.
         string? block = !SaveDocument.AddableGroups.Contains(group) ? "companion.add_tab" : Model.Companions is null ? "ui.load_prompt" : !Model.CanAddTo(group) ? "companion.add_first"
             : SaveDocument.CompanionChoices(group, Model.Companions, SettingsStore.Current.UniqueCompanionsUnlocked).Length == 0 ? "companion.add_none" : null;
         AddPet.IsEnabled = Pets && block is null;
@@ -140,7 +125,6 @@ public partial class CompanionPage : UserControl
         Rename.IsEnabled = Pets && row is not null;
         Clear.IsEnabled = Pets && row?.Record.Name is not null;
         bool orderable = Pets && CompanionTypes.Orderable.Contains(Tab);
-        // Groups the game orders elsewhere (horses, wagons) keep the buttons, disabled, as every tab does.
         OrderButtons.Visibility = Pets ? Visibility.Visible : Visibility.Collapsed;
         int index = Rows.SelectedIndex;
         MoveUp.IsEnabled = orderable && row is not null && index > 0;
@@ -163,7 +147,6 @@ public partial class CompanionPage : UserControl
         string? block = row is null ? null : SaveDocument.RemoveBlock(row.Record, row.Detail, factionWorkers);
         RemoveRobot.IsEnabled = row is not null && block is null;
         RemoveReason.Text = block is null ? "" : Tr.Text("companion.remove_block." + block);
-        // What the mercenary looks like: the look of the player's armor in its outfit slots, as the game's Apply Appearance does.
         bool dresses = row is not null && SaveDocument.Dresses(row.Record);
         Outfit.ItemsSource = dresses ? Model.OutfitOf(row!.Record).Select(s => new GearRow(s, Model.OutfitChoices(row.Record, s.Number).Length > 0, Look: true)).ToArray() : [];
         OutfitPanel.Visibility = row is null ? Visibility.Collapsed : Visibility.Visible;
@@ -177,7 +160,6 @@ public partial class CompanionPage : UserControl
         string skills = CompanionRow.SkillText(k);
         return new ItemSearchWindow.Choice(k, text.Name, skills, $"{text.Title} {text.Area} {skills}", key => CharacterText.Picture(key, 96));
     }).ToArray(), Tr.Text("companion.worker_pick"), Tr.Text("companion.worker_pick_hint"), Tr.Text("companion.skills"));
-    // Many breeds share one game name, so the variant column tells them apart, as on the Knowledge page.
     public static ItemSearchWindow PetPicker(Companion[] roster, string group = "pet", bool allowOverLimit = false) => new(SaveDocument.CompanionChoices(group, roster, allowOverLimit).Select(k =>
     {
         var text = CharacterText.Get(k);
@@ -193,7 +175,6 @@ public partial class CompanionPage : UserControl
         if (Rows.SelectedItem is not CompanionRow row || (sender as FrameworkElement)?.DataContext is not GearRow gear) return;
         if (gear.Look)
         {
-            // Every item the slot takes with its colors in one window: the default ones or the dye of one of the player's own.
             var dyes = Model.ReadDyes().DistinctBy(d => (d.Item.Number, d.Item.Key)).ToDictionary(d => (d.Item.Number, d.Item.Key), d => d.Parts);
             var picker = new OutfitPickerWindow(gear.ChangeLabel, Model.OutfitChoices(row.Record, gear.Slot.Number), Model.OutfitSources(), dyes) { Owner = Window.GetWindow(this) };
             if (picker.ShowDialog() == true && picker.Picked is var (look, source)) await Model.SetOutfitAsync(row.Record, gear.Slot.Number, look, source);
@@ -208,7 +189,6 @@ public partial class CompanionPage : UserControl
         if (gear.Look) await Model.SetOutfitAsync(row.Record, gear.Slot.Number, 0);
         else await Model.SetGearAsync(row.Record, gear.Slot.Number, 0);
     }
-    // Undo brings the looks back, so there is no question first.
     private async void OnResetOutfit(object sender, RoutedEventArgs e)
     {
         if (Rows.SelectedItem is CompanionRow row) await Model.SetOutfitAsync(row.Record, 0, 0, reset: true);
@@ -228,7 +208,6 @@ public partial class CompanionPage : UserControl
         var dialog = PetPicker(Model.Companions ?? [], Tab, allowOverLimit); dialog.Owner = Window.GetWindow(this);
         if (dialog.ShowDialog() != true || dialog.SelectedKey is not uint key) return;
         await Model.AddCompanionAsync(key, allowOverLimit);
-        // Show the new one, which the game lists last.
         Rows.SelectedItem = Rows.Items.Cast<CompanionRow>().LastOrDefault(r => r.Record.Key == key);
         if (Rows.SelectedItem is { } row) Rows.ScrollIntoView(row);
     }
@@ -251,7 +230,6 @@ public partial class CompanionPage : UserControl
         if (index < 0 || other < 0 || other >= Rows.Items.Count) return;
         var (row, neighbor) = ((CompanionRow)Rows.Items[index], (CompanionRow)Rows.Items[other]);
         await Model.SwapCompanionsAsync(row.Record, neighbor.Record);
-        // The selected pet now sits in its neighbour's slot.
         Rows.SelectedItem = Rows.Items.Cast<CompanionRow>().FirstOrDefault(r => r.Record.Number == neighbor.Record.Number);
     }
     private void OnSelect(object sender, SelectionChangedEventArgs e) => Select();

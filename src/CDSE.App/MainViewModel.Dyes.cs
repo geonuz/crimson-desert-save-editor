@@ -5,7 +5,6 @@ namespace CDSE.App;
 
 public partial class MainViewModel
 {
-    /// <summary>Every owned item that takes dye. The page asks while it is shown; this reads records the item list does not keep.</summary>
     public DyedItem[] ReadDyes()
     {
         try { return document?.ReadDyes() ?? []; }
@@ -16,7 +15,6 @@ public partial class MainViewModel
     public InventoryItem[] DyeCandidates() => document?.DyeCandidates() ?? [];
     public (decimal Used, int Total) InventorySpace() => document?.BagSpace() ?? default;
 
-    /// <summary>Writes a dye file; unlike an edit it changes nothing in the save.</summary>
     public void ExportDyes(string path, DyeEntry[] entries)
     {
         try { DyeFiles.Write(path, entries); Status = Tr.Format("dye.exported", ("count", entries.Length.ToString("N0")), ("file", Path.GetFileName(path))); }
@@ -27,7 +25,6 @@ public partial class MainViewModel
         }
     }
 
-    /// <summary>Puts the dye code of the entries on the clipboard, for pasting in a message.</summary>
     public void CopyDyeCode(DyeEntry[] entries)
     {
         if (entries.Length == 0) return;
@@ -35,7 +32,6 @@ public partial class MainViewModel
         Status = Ui.Copy(code, Tr.Text("dye.title")) ?? Tr.Format("dye.code_copied", ("count", entries.Length.ToString("N0")), ("length", code.Length.ToString("N0")));
     }
 
-    /// <summary>Reads a dye code; null with the reason shown when the text holds none.</summary>
     public static DyeEntry[]? ReadDyeCode(string text, out string problem)
     {
         problem = "";
@@ -48,7 +44,6 @@ public partial class MainViewModel
         }
     }
 
-    /// <summary>Reads a dye file; null with the reason shown when it cannot be read.</summary>
     public static DyeEntry[]? ReadDyeFile(string path, out string problem) => ReadFile(DyeFiles.Read, path, "dye.unreadable", out problem);
 
     public async Task ApplyDyesAsync(DyeTarget[] targets)

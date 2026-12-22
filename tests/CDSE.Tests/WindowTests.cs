@@ -386,7 +386,6 @@ public sealed class WindowTests
     }
 
     // A page left from the previous save would show next to the new one while its pages are read, and stay if reading fails.
-    // A page is what the model shows from a SaveDocument.Read method; each is empty when the view resets, before any is read.
     [STATestMethod]
     [TestCategory("UI")]
     [DoNotParallelize]
@@ -444,7 +443,6 @@ public sealed class WindowTests
                 CollectionAssert.AreEqual(new object[] { fileMenu, viewMenu, helpMenu }, menu.Items.Cast<object>().ToArray());
                 Assert.IsTrue(viewMenu.Items.Count < 15, "ViewMenu must not list all 24 pages.");
                 Assert.IsNull(window.FindName("IconsToggle"));
-                // Reload lives on the toolbar and page help in View, so neither repeats in File or Help.
                 bool Lists(MenuItem parent, string header) => parent.Items.OfType<MenuItem>().Any(m => Equals(m.Header, header));
                 Assert.IsFalse(Lists(fileMenu, "menu.reload") || Lists(fileMenu, Tr.Text("Reload")));
                 Assert.IsFalse(Lists(helpMenu, "menu.page_help"));

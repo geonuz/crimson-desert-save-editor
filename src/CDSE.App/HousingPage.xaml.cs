@@ -9,7 +9,6 @@ namespace CDSE.App;
 
 public static class HousingText
 {
-    // The name the game gives the place: the plot's knowledge (a DLC plot), the island (an Ocean plot), or Kliff's house.
     public static string PlotName(HousingPlotInfo plot)
         => plot.NameKnowledge != 0 && KnowledgeText.Find(plot.NameKnowledge) is { } text ? text.Name
             : plot.Kliff ? Tr.Text("housing.kliff_house") : plot.Name;
@@ -23,7 +22,6 @@ public static class HousingText
         HouseKind.Medium => Tr.Text("housing.kind_medium"), HouseKind.Small => Tr.Text("housing.kind_small"), _ => "",
     };
 
-    // The part kinds a save may lack, named as the player builds them.
     public static string TypeName(string type) => type switch
     {
         "HousingObjectSaveData" => Tr.Text("housing.kind.parts"),
@@ -41,16 +39,13 @@ public static class HousingText
     public static string Counts(HouseCounts c) => Tr.Format("housing.counts", ("placed", c.Placed.ToString("N0")), ("structures", c.Structures.ToString("N0")),
         ("decorations", c.Decorations.ToString("N0")), ("rooms", c.Rooms.ToString("N0")), ("paths", c.PathTiles.ToString("N0")));
 
-    /// <summary>The structures of a house by kind: walls and the other build parts, then fences, roofs, stairs, curved walls and moldings.</summary>
     public static CountLine[] StructureLines(HouseCounts c) => new (string Key, int Count)[]
     {
         ("housing.part.walls", c.Parts - c.Decorations), ("housing.kind.fences", c.Fences), ("housing.kind.roofs", c.Roofs),
         ("housing.kind.stairs", c.Stairs), ("housing.kind.curved", c.CurvedWalls), ("housing.kind.moldings", c.Moldings),
     }.Where(l => l.Count > 0).Select(l => new CountLine(Capital(Tr.Text(l.Key)), l.Count)).ToArray();
-    // The kind names are written for the middle of a sentence; a line starts with a capital.
     private static string Capital(string text) => text.Length == 0 ? text : char.ToUpper(text[0], System.Globalization.CultureInfo.CurrentCulture) + text[1..];
 
-    /// <summary>The decorations of a house by the housing book's tab.</summary>
     public static CountLine[] DecorationLines(HousingPlot plot) => plot.Tabs.Select(t => new CountLine(
         FurnitureCatalog.Shared.Group(t.Tab) is { } group ? FurnitureCatalog.Name(group.Names, Tr.Language) : Tr.Text("housing.part.other"), t.Count)).ToArray();
 }
@@ -65,19 +60,15 @@ public sealed class HousingRow(HousingPlot record) : ObservableObject
     public string Region => HousingText.RegionName(Record.Info);
     public string Kind => HousingText.KindName(Record.Kind);
     public string State => Tr.Text(Record.Active ? "housing.active" : "housing.inactive");
-    // A free construction house counts what its row holds. A ready-built house has no row: the save keeps only the furniture
-    // placed on its plot, so its structures stay blank. An inactive plot shows neither.
+    // A ready-built house has no row: the save keeps only the furniture on its plot, so its structures stay blank.
     public int? Structures => Record.FreeBuild ? Record.Counts.Structures : null;
     public int? Furnishings => Record.FreeBuild ? Record.Counts.Decorations : Record.Owned ? Record.Placed : null;
-    // The game's placed count: structures and decorations, the two columns before it.
     public int? PlacedCount => Record.FreeBuild ? Record.Counts.Placed : Furnishings;
-    // Active plots show green, the others grey.
     public bool Done => Record.Active;
     public bool Dim => !Record.Active;
     internal void Update(HousingPlot value) { Record = value; OnPropertyChanged(""); }
 }
 
-/// <summary>The house plots: activated singly, by selection or all at once; a house exported from one and imported into another.</summary>
 public partial class HousingPage : UserControl
 {
     private MainViewModel Model => (MainViewModel)DataContext;
@@ -113,9 +104,7 @@ public partial class HousingPage : UserControl
         string about = row?.Record.Info.NameKnowledge is uint key and not 0 ? KnowledgeText.Find(key)?.Description ?? "" : "";
         Summary.Text = about;
         Summary.Visibility = Summary.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-        // Why the selected plot cannot take a house, or its house cannot turn.
         string? block = row is { Record.FreeBuild: true } ? SaveDocument.RotationBlock(row.Record) : null;
-        // An inactive plot is the editor's own button away, so that one is blue.
         bool activate = block is null && row is { Record.CanImport: false, Record.Active: false };
         Hint.Show(row is null ? "" : block is not null ? Tr.Text("housing.rotate_block." + block) : row.Record.CanImport ? "" : activate ? Tr.Text("housing.activate_first")
             : Tr.Format("housing.furnished", ("count", row.Record.Placed.ToString("N0"))), info: activate);
@@ -128,7 +117,6 @@ public partial class HousingPage : UserControl
         Rotate.IsEnabled = built && block is null;
     }
 
-    // A free construction house's structures and decorations apart, each by kind.
     private void ShowCounts(HousingPlot? plot)
     {
         CountsPanel.Visibility = plot is null ? Visibility.Collapsed : Visibility.Visible;

@@ -23,7 +23,6 @@ public sealed partial class LanguageTests
     {
         Assert.AreEqual("en", new EditorSettings().Language);
         Assert.AreEqual("en", SettingsStore.Read(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json")).Language);
-        // The settings list and the game language groups must name the same languages.
         CollectionAssert.AreEquivalent(CDSE.Core.Catalogs.ClientMetadata.Languages.Keys.ToArray(), Tr.Languages.Select(l => l.Code).ToArray());
         var packs = Tr.Languages.Select(l => l.Code).ToDictionary(l => l, l =>
             JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "resources/locale", l + ".json")))!);
@@ -69,8 +68,7 @@ public sealed partial class LanguageTests
     [TestCategory("Unit")]
     public void EveryLiteralCaptionHasALocaleEntry()
     {
-        // A missing key shows the key itself (English) in every language. XAML escapes & as &amp;, so a key scan of the
-        // raw text misses "A && B" captions: the 1.8.2 cleanup dropped one that way.
+        // A key scan of the raw XAML misses "A && B" captions, which it escapes as &amp;: the 1.8.2 cleanup dropped one that way.
         var english = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllBytes(Path.Combine(TestFiles.Resources, "locale/en.json")))!;
         string app = Path.Combine(Path.GetDirectoryName(TestFiles.Resources)!, "src", "CDSE.App");
         var missing = new List<string>();

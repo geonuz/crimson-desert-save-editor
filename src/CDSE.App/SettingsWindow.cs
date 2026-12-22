@@ -28,7 +28,6 @@ public sealed partial class SettingsWindow : Window
     private readonly CheckBox autoSave = new(), autoGame = new(), compact = new(), showIcons = new();
     private readonly CheckBox unlockLimits = new(), unlockHousing = new(), unlockQuestRecovery = new(), unlockWorkerLimit = new(), unlockUniqueCompanions = new(),
         unlockResidentLimits = new(), unlockBagLimits = new(), mirrorBackups = new(), autoSync = new();
-    // The switches Limit Unlock holds, each with its hint, in the order the card lists them.
     private readonly (CheckBox Box, string Key)[] limitSwitches;
     private readonly TextBox saveRoot = new(), extraRoot = new(), gameRoot = new();
     private readonly Dictionary<string, TextBox> edits = [];
@@ -50,7 +49,6 @@ public sealed partial class SettingsWindow : Window
     private bool resetLayoutRequested;
     private bool updating, synchronizing;
     private string manualSave = "", manualGame = "";
-    // The appearance on screen is a draft from this window; closing without applying restores the last applied settings.
     private bool previewed;
 
     public ListBox Navigation { get; } = new()
@@ -146,7 +144,6 @@ public sealed partial class SettingsWindow : Window
         Tr.Bind(limitsInfo, NoticeBox.TextProperty, "settings.limits_info");
         limitsPage.Children.Add(limitsInfo);
 
-        // One card: the master switch, then the limits it can lift, indented under it.
         var limitsCard = Card(limitsPage, "settings.limit_mode_group");
         Switch(limitsCard, unlockLimits, "settings.unlock_limits", bottomMargin: 0);
         var divider = new Border { Height = 1, Margin = new(0, 10, 0, 12) };
@@ -248,7 +245,6 @@ public sealed partial class SettingsWindow : Window
         themeCard.Children.Add(preview);
 
         var colorsBody = Card(themePage, "settings.colors_group", out customColorsCard);
-        // A custom theme starts from any preset, the two CDSE themes included, and changes from there.
         preset.DisplayMemberPath = nameof(Choice.Label);
         foreach (var (key, definition) in Appearance.Presets) preset.Items.Add(new Choice(key, definition.Name));
         preset.SelectionChanged += (_, _) =>
@@ -340,7 +336,7 @@ public sealed partial class SettingsWindow : Window
         Hint(diagCard, "settings.diagnostics_hint", indent: false);
         diagCard.Children.Add(WrapLeft(Ui.Button("settings.open_app_folder", (_, _) => OpenFolder(AppContext.BaseDirectory))));
 
-        // Gate the groups so each button keeps its own draft or cache state when the owner finishes.
+        // Gates the groups so each button keeps its own draft or cache state when the owner finishes.
         Loaded += (_, _) =>
         {
             if (Owner?.DataContext is not MainViewModel model) return;
@@ -349,7 +345,6 @@ public sealed partial class SettingsWindow : Window
             syncActions.SetBinding(IsEnabledProperty, available);
         };
         Closing += (_, e) => e.Cancel = synchronizing;
-        // Cancel, the close button and OK without changes all end here: a preview never outlives the window unapplied.
         Closed += (_, _) => { if (previewed) Appearance.Apply(Baseline); };
 
         PopulateDynamicChoices();
@@ -413,7 +408,6 @@ public sealed partial class SettingsWindow : Window
 
     private static void BindCheck(CheckBox box, string key) => Tr.Bind(box, ContentControl.ContentProperty, key);
 
-    // A labelled switch with its hint (the key plus "_hint") under it.
     private static void Switch(Panel parent, CheckBox box, string key, double bottomMargin)
     {
         box.SetResourceReference(StyleProperty, "ToggleSwitch");
@@ -572,7 +566,6 @@ public sealed partial class SettingsWindow : Window
         applyFeedback.Text = "";
     }
 
-    // A feature switch keeps its choice while Limit Unlock is off, but only counts while Limit Unlock is on.
     private void UpdateLimitSwitches()
     {
         bool master = unlockLimits.IsChecked == true;
@@ -634,7 +627,6 @@ public sealed partial class SettingsWindow : Window
 
     private Dictionary<string, string> CurrentPalette() => Appearance.Palette(Baseline with { Theme = selectedTheme, CustomThemeColors = custom });
 
-    // What the appearance controls show, on the whole editor before it is applied; nothing is saved until Apply or OK.
     private EditorSettings AppearanceDraft() => Baseline with
     {
         Theme = selectedTheme,
@@ -662,7 +654,6 @@ public sealed partial class SettingsWindow : Window
         if (key == "bg") colors["input_bg"] = value;
         string? foreground = key switch { "panel" => "panel_text", "header" => "primary_text", "accent" => "accent_text", "selected" => "selection_text", _ => null };
         if (foreground is not null) colors[foreground] = Appearance.Contrast(value);
-        // The brand marks follow a chosen accent, and the hover surface a chosen selection, so neither clashes with it.
         if (key == "accent") { colors["brand"] = colors["brand_end"] = value; colors["brand_text"] = Appearance.Contrast(value); }
         if (key == "selected") colors["hover"] = value;
         custom = colors;
@@ -680,7 +671,6 @@ public sealed partial class SettingsWindow : Window
         {
             bool isCustom = selectedTheme == "custom";
             customColorsCard.Visibility = isCustom ? Visibility.Visible : Visibility.Collapsed;
-            // The preset list names the preset the custom colors still match, if any.
             preset.SelectedItem = preset.Items.Cast<Choice>().FirstOrDefault(c => Appearance.PresetPalette(c.Key) is var p && p.Count == custom.Count &&
                 p.All(e => custom.TryGetValue(e.Key, out var v) && v.Equals(e.Value, StringComparison.OrdinalIgnoreCase)));
             if (selectedTheme == "system")

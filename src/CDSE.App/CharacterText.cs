@@ -9,11 +9,9 @@ internal sealed record CharacterText(string Name, string Title, string Area, str
     private static Lazy<Dictionary<uint, CharacterText>> texts = new(Load);
     internal static void Reset() => texts = new(Load);
     internal static CharacterText Get(uint key) => texts.Value.GetValueOrDefault(key) ?? new(Tr.Format("mercenary.unknown", ("character_key", key)), "", "", "");
-    // A companion's or NPC's profile is the journal description and picture of the knowledge entry that lists it.
     internal static (string Description, System.Windows.Media.ImageSource? Picture) Profile(uint key) => (Description(key), Picture(key, 280));
     internal static string Description(uint key) => CDSE.Core.Saves.KnowledgeCatalog.Shared.Characters.TryGetValue(key, out uint knowledge)
         ? KnowledgeText.Find(knowledge)?.Description ?? "" : "";
-    // The cut-out picture of the game's own lists, one per color, or the journal picture for characters without one.
     internal static System.Windows.Media.ImageSource? Picture(uint key, uint size) =>
         ItemImages.GetCached("characters", $"{key}.webp", size) ??
         (CDSE.Core.Saves.KnowledgeCatalog.Shared.Characters.TryGetValue(key, out uint knowledge)
@@ -31,7 +29,7 @@ internal sealed record CharacterText(string Name, string Title, string Area, str
             string name = Tr.Name("characters", p.Name, fallback);
             string npcKey = npcKeys.TryGetValue(p.Name, out var key) ? key.ToString() : "";
             var npc = npcs.GetValueOrDefault(npcKey);
-            // npc_catalog holds Korean and English; Japanese and Russian come from the synced name packs, keyed by NPC.
+            // npc_catalog holds Korean and English; the other languages come from the synced name packs.
             string Field(string field, string section)
             {
                 string Pick(string language) => npc.ValueKind == JsonValueKind.Object && npc.TryGetProperty(language, out var locale) && locale.TryGetProperty(field, out var v) ? v.GetString() ?? "" : "";

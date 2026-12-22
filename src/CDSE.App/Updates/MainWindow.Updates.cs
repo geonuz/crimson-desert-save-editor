@@ -4,7 +4,7 @@ using System.Windows.Data;
 
 namespace CDSE.App;
 
-// Built in code rather than in MainWindow.xaml so that a build without Updates/ has no trace of them.
+// Built in code, so a build without Updates/ has no trace of them.
 public partial class MainWindow
 {
     private Button? updateButton;
@@ -17,7 +17,7 @@ public partial class MainWindow
         updateButton = new Button { Command = model.InstallUpdateCommand, Style = (Style)FindResource("PrimaryButton"), Margin = new(0, 0, 0, 8) };
         updateButton.SetBinding(VisibilityProperty, new Binding(nameof(MainViewModel.HasUpdate)) { Converter = (IValueConverter)FindResource("BooleanVisibility") });
         NavigationFooter.Children.Insert(0, updateButton);
-        RegisterName("UpdateButton", updateButton); // Found by name, as when it was declared in XAML.
+        RegisterName("UpdateButton", updateButton);
     }
 
     partial void LabelUpdateButton(bool collapsed)

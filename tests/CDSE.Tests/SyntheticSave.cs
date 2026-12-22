@@ -5,8 +5,7 @@ using CDSE.Core.Saves;
 
 namespace CDSE.Tests;
 
-// Writes a PARC stream with real addresses, so a test can state a layout byte by byte. Blocks follow one another in the order
-// they are written; each is given its type in the constructor.
+// Writes a PARC stream with real addresses, so a test can state a layout byte by byte.
 internal sealed class BlobWriter
 {
     private readonly MemoryStream stream = new();
@@ -90,9 +89,7 @@ internal sealed class BlobWriter
     }
 }
 
-// The smallest save SaveDocument opens and edits items in: the four blocks that own items and a block of mission rows. The
-// inventory bag (InventoryBag, key 2) holds the given rows in slots 0, 1, ... numbered from 5000; the other owners are empty. Every page
-// beyond the items fails to read on it, so it suits tests of the document itself, not of the pages.
+// The smallest save SaveDocument opens and edits items in. Every page beyond the items fails to read on it.
 internal static class SyntheticSave
 {
     internal const uint Stone = 1002785, Sword = 1004316; // Stacks to 50 / one per stack.
@@ -133,7 +130,6 @@ internal static class SyntheticSave
         ]);
     }
 
-    /// <summary>The 128-byte container header of a version 2 save.</summary>
     internal static byte[] Header(ushort version = 2)
     {
         byte[] header = new byte[128];
@@ -143,9 +139,7 @@ internal static class SyntheticSave
         return header;
     }
 
-    /// <param name="rows">The rows of the inventory bag.</param>
-    /// <param name="expand">Slots the inventory has grown by (_varyExpandSlotCount), or null when the bag leaves the field out.</param>
-    /// <param name="damagedMissions">Writes the one mission row the way released versions broke it.</param>
+    /// <summary>damagedMissions writes the one mission row the way released versions broke it.</summary>
     internal static byte[] Blob((uint Key, ulong Quantity)[] rows, ushort? expand = null, bool damagedMissions = false)
     {
         var blob = InventoryWriter();

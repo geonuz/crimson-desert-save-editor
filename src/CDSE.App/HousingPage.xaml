@@ -2,7 +2,6 @@
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:CDSE.App">
  <UserControl.Resources>
-  <!-- One kind and how many the house holds of it. -->
   <DataTemplate x:Key="CountLine"><Grid Margin="0,2">
    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto" SharedSizeGroup="Count"/></Grid.ColumnDefinitions>
    <TextBlock Text="{Binding Name}" TextWrapping="Wrap"/>
@@ -39,9 +38,7 @@
       <Button Style="{StaticResource PairAccent}" x:Name="Import" Content="{local:Tr housing.import}" Click="OnImport" IsEnabled="False"/>
      </UniformGrid>
      <Button Style="{StaticResource AccentButton}" x:Name="Rotate" Content="{local:Tr housing.rotate}" Click="OnRotate" IsEnabled="False" ToolTip="{local:Tr housing.rotate_hint}" ToolTipService.ShowOnDisabled="True" Margin="0,0,0,6"/>
-     <!-- Why the plot cannot take a house, in the same red as a read-only state. -->
      <local:NoticeBox x:Name="Hint" Margin="0,8"/>
-     <!-- What the house holds: structures and decorations apart, each by kind. -->
      <StackPanel x:Name="CountsPanel" Visibility="Collapsed" Grid.IsSharedSizeScope="True">
       <TextBlock x:Name="StructureTitle" Style="{StaticResource SectionTitle}"/>
       <ItemsControl x:Name="StructureLines" Focusable="False" ItemTemplate="{StaticResource CountLine}"/>

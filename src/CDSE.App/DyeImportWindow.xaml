@@ -11,7 +11,6 @@
      <ItemsControl ItemsSource="{Binding Swatches}" Focusable="False"><ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
       <ItemsControl.ItemTemplate><DataTemplate><Border Width="18" Height="18" CornerRadius="3" Margin="0,0,4,0" Background="{Binding}" BorderBrush="{DynamicResource text_dim}" BorderThickness="1"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
     </DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
-    <!-- Each owned item with where it is, its enhancement and its dye now, or a new one. -->
     <DataGridTemplateColumn Header="{local:Tr dye.target}" Width="1.6*" MinWidth="240" CanUserSort="False"><DataGridTemplateColumn.CellTemplate><DataTemplate>
      <ComboBox ItemsSource="{Binding Options}" SelectedItem="{Binding Choice, UpdateSourceTrigger=PropertyChanged}" Visibility="{Binding Possible, Converter={StaticResource BooleanVisibility}}" IsEnabled="{Binding IsChecked}" AutomationProperties.Name="{local:Tr dye.target}">
       <ComboBox.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal">

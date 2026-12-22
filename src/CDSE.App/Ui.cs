@@ -7,23 +7,19 @@ namespace CDSE.App;
 
 internal static class Ui
 {
-    /// <summary>Replaces a table's rows and keeps the order the user picked by clicking a header.</summary>
     public static void SetRows(DataGrid grid, System.Collections.IEnumerable rows)
     {
         var sorts = grid.Items.SortDescriptions.ToArray();
         grid.ItemsSource = rows;
         foreach (var sort in sorts) grid.Items.SortDescriptions.Add(sort);
     }
-    /// <summary>Selects every item whose key is in <paramref name="keys"/>; pair with a re-entry guard around SelectionChanged.</summary>
     public static void SelectByKey<T, TKey>(DataGrid grid, IEnumerable<T> items, IReadOnlySet<TKey> keys, Func<T, TKey> key)
     {
         if (keys.Count == 0) return;
         foreach (var item in items)
             if (keys.Contains(key(item))) grid.SelectedItems.Add(item);
     }
-    /// <summary>Remeasures a table's Auto columns. They keep their first measurement, taken while the page was hidden or
-    /// before a row's text changed in place (a house imported into a plot), so a longer value would be cut off. The collapsed
-    /// layout must run before widths are restored, or Auto columns keep shrinking and star columns stop sharing the space.</summary>
+    /// <summary>The collapsed layout must run before widths are restored, or Auto columns keep shrinking and star columns stop sharing.</summary>
     public static void FitAutoColumns(DataGrid grid) => grid.Dispatcher.InvokeAsync(() =>
     {
         var widths = grid.Columns.Select(c => c.Width).ToArray();
@@ -37,18 +33,13 @@ internal static class Ui
         if (style is not null) button.SetResourceReference(FrameworkElement.StyleProperty, style);
         button.Click += action; return button;
     }
-    // A key gives a caption that follows a language switch; code that sets Text later replaces it.
     public static TextBlock Text(string key)
     {
         var text = new TextBlock { TextWrapping = TextWrapping.Wrap };
         if (key.Length > 0) Tr.Bind(text, TextBlock.TextProperty, key);
         return text;
     }
-    /// <summary>
-    /// Keeps a page on its model: runs changed when the page gets a model and whenever the model raises property. A hidden page
-    /// waits until it is shown, then runs once; everyShow also runs it each time the page is shown. A page given another model
-    /// stops listening to the old one.
-    /// </summary>
+    /// <summary>A hidden page waits until it is shown, then runs once; everyShow also runs it each time the page is shown.</summary>
     public static void Follow(FrameworkElement page, string property, Action changed, bool everyShow = false)
     {
         bool stale = false;
@@ -82,10 +73,8 @@ internal static class Ui
         window.Loaded += (_, _) => { if (window.Content is FrameworkElement content) content.SetResourceReference(FrameworkElement.LayoutTransformProperty, "UiTransform"); };
         if (window.Owner is null && Owner is { } owner && owner != window) window.Owner = owner;
     }
-    /// <summary>Crimson Desert version this release was verified against.</summary>
     public static string GameVersion { get; } = typeof(Ui).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
         .Cast<System.Reflection.AssemblyMetadataAttribute>().First(a => a.Key == "GameVersion").Value!;
-    /// <summary>Save slots (rows with a Group property) under the default, additional and manual headings, in that order.</summary>
     public static System.Windows.Data.ListCollectionView SlotGroups(System.Collections.IList rows)
     {
         var view = new System.Windows.Data.ListCollectionView(rows);
@@ -99,7 +88,7 @@ internal static class Ui
         var dialog = new Microsoft.Win32.OpenFileDialog { Title = Tr.Text("Open Save File"), Filter = "Save Files (*.save)|*.save|All Files (*.*)|*.*", CheckFileExists = true };
         return dialog.ShowDialog(owner) == true ? dialog.FileName : null;
     }
-    /// <summary>Puts text on the clipboard; another program may hold it for a moment, which is shown and returned, null on success.</summary>
+    /// <summary>Null on success. Another program may hold the clipboard for a moment.</summary>
     public static string? Copy(string text, string title = "CDSE")
     {
         try { Clipboard.SetText(text); return null; }
@@ -136,7 +125,6 @@ internal static class TypingDelay
     public static void BindFilter(FrameworkElement page, TextBox search, Action filter) =>
         Bind(search, () => { if (page.DataContext is MainViewModel) filter(); });
 
-    // Programmatic changes normally filter immediately. The database also batches changes made by code.
     public static Action Bind(TextBox search, Action filter, int milliseconds = 200, bool delayAll = false)
     {
         var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(milliseconds) };
@@ -157,7 +145,6 @@ public static class ThemedMessageBox
     public static MessageBoxResult Show(string message, string title = "CDSE", MessageBoxButton buttons = MessageBoxButton.OK,
         MessageBoxResult defaultResult = MessageBoxResult.None, Dictionary<MessageBoxResult, string>? labels = null,
         UIElement? details = null) => Show(Ui.Owner, message, title, buttons, defaultResult, labels, details);
-    /// <summary>details, if any, shows under the message and scrolls with it, such as formatted release notes.</summary>
     public static MessageBoxResult Show(Window? owner, string message, string title, MessageBoxButton buttons = MessageBoxButton.OK,
         MessageBoxResult defaultResult = MessageBoxResult.None, Dictionary<MessageBoxResult, string>? labels = null,
         UIElement? details = null)

@@ -7,13 +7,11 @@ namespace CDSE.App;
 
 public sealed class AboutWindow : Window
 {
-    /// <summary>A license file and the name the list shows for it.</summary>
     public sealed record LicenseEntry(string Label, string FullPath)
     {
         public override string ToString() => Label;
     }
 
-    // The bundled notices by file name; any other file shows under its own name.
     private static readonly Dictionary<string, string> LicenseLabels = new(StringComparer.OrdinalIgnoreCase)
     {
         ["Upstream-MPL-2.0.txt"] = "Upstream MPL-2.0 (CrimsonSaveEditor)", ["crimson-rs-MIT.txt"] = "crimson-rs (MIT)",
@@ -21,7 +19,6 @@ public sealed class AboutWindow : Window
         ["Pretendard-OFL.txt"] = "Pretendard (SIL OFL 1.1)", ["Rajdhani-OFL.txt"] = "Rajdhani (SIL OFL 1.1)"
     };
 
-    /// <summary>CDSE's own license first, then every other notice by name. LICENSES.md, the index of them, is left out.</summary>
     public static LicenseEntry[] Licenses(string folder)
     {
         string own = Path.Combine(folder, "LICENSE");
@@ -39,7 +36,6 @@ public sealed class AboutWindow : Window
         Ui.Setup(this, "About", 800, 640);
         var root = new DockPanel { Margin = new(20) }; Content = root;
 
-        // The brand lockup: the emblem, the logotype with the full name, and what this copy is.
         var header = new DockPanel(); DockPanel.SetDock(header, Dock.Top); root.Children.Add(header);
         var mark = new Image { Source = (ImageSource)FindResource("BrandMark"), Width = 56, Height = 56, Margin = new(0, 0, 16, 0), VerticalAlignment = VerticalAlignment.Center };
         DockPanel.SetDock(mark, Dock.Left); header.Children.Add(mark);
@@ -74,7 +70,6 @@ public sealed class AboutWindow : Window
         tabs.Items.Add(new TabItem { Header = Tr.Text("Licenses"), Content = licenses });
     }
 
-    // A small rounded label, as the status bar shows the game version.
     private static Border Pill(string text)
     {
         var label = new TextBlock { Text = text, FontSize = 11 };

@@ -3,7 +3,6 @@ using System.Windows.Controls;
 
 namespace CDSE.App;
 
-/// <summary>The memory fragment tab of the map section: every fragment on its own, activated singly, by selection or all at once.</summary>
 public partial class MapFragmentsPage : UserControl
 {
     private MainViewModel Model => (MainViewModel)DataContext;
@@ -50,6 +49,5 @@ public partial class MapFragmentsPage : UserControl
     private void OnFilterChanged(object sender, SelectionChangedEventArgs e) { if (DataContext is MainViewModel && IsInitialized) Filter(); }
     private void OnSelectionChanged(object sender, SelectionChangedEventArgs e) { if (!filling) Select(); }
     private async void OnActivateSelected(object sender, RoutedEventArgs e) => await Model.ActivateMapEntriesAsync(Selected.Where(r => !r.Done).Select(r => r.Entry).ToArray());
-    // Every fragment not active yet, whatever the filters show.
     private async void OnActivateAll(object sender, RoutedEventArgs e) => await Model.ActivateMapEntriesAsync(all.Where(r => !r.Done).Select(r => r.Entry).ToArray());
 }

@@ -6,8 +6,7 @@ using CDSE.Core.Binary;
 
 namespace CDSE.Core.Catalogs;
 
-// Since 2.06 the index names the records and each record opens with [key][row][0]. Only this layout is read; an older install
-// reports an error.
+// The index names the records, and each record opens with [key][row][0] (since 2.06).
 internal sealed record ClientRecord(string Name, ReadOnlyMemory<byte> Bytes, int Prefix);
 internal sealed record ItemFields(ulong MaxStack, string NameRef, string Description, string Extra, uint[] Icons, uint Category, int End);
 
@@ -19,7 +18,6 @@ internal sealed class ClientReader(ReadOnlyMemory<byte> data, int position = 0)
     public int Remaining => data.Length - Position;
     public ReadOnlySpan<byte> Take(int size)
     {
-        // A reader may start at an offset counted from a record's end, before its start when the record is too short.
         if (Position < 0 || Position > data.Length || size < 0 || size > Remaining) throw new InvalidDataException("Truncated client record.");
         var value = data.Span.Slice(Position, size); Position += size; return value;
     }
@@ -61,10 +59,7 @@ internal static class ClientTables
         var span = record.Bytes.Span; int first = span.IndexOf(anchor);
         return first >= 0 && span[(first + 1)..].IndexOf(anchor) < 0 ? first : -1;
     }
-    // Since 2.06 the header names the records: [count][key][u32 length][name][u32 offset][u32 size] per record, the records
-    // following each other through the whole body. Most tables count with a uint16; QuestInfo, StageInfo and a few more with a
-    // uint32. Each record then opens with [key][u32 row][u8], the row numbering the table's records.
-    // ConditionInfo names its records by their whole condition: over 1 KB, one of them broken over lines.
+    // [count][key][u32 length][name][u32 offset][u32 size] per record; the count is u16, or u32 in QuestInfo, StageInfo and a few more.
     private static (uint Key, string Name, int Offset, int Size)[] Index(byte[] header, int body, int width)
     {
         foreach (bool wide in new[] { false, true })
@@ -78,7 +73,7 @@ internal static class ClientTables
                     uint key = width == 4 ? index.U32() : width == 2 ? index.U16() : index.U8();
                     string name = index.Text(64 * 1024);
                     uint offset = index.U32(), size = index.U32();
-                    // In long arithmetic: a uint sum would wrap past 4 GB and point a record back into the body.
+                    // As long: a uint sum would wrap past 4 GB and point a record back into the body.
                     if (offset != next || size < width + 5 || offset > int.MaxValue || size > int.MaxValue || (long)offset + size > body ||
                         name.Any(c => char.IsControl(c) && !char.IsWhiteSpace(c))) throw new InvalidDataException("Invalid static-info index.");
                     entries[i] = (key, name, (int)offset, (int)size); next = (long)offset + size;
@@ -89,7 +84,6 @@ internal static class ClientTables
         }
         throw new InvalidDataException("Invalid static-info index.");
     }
-    // UiMapTextureInfo and StringInfo have unnamed records, hence emptyNames.
     public static Dictionary<uint, ClientRecord> Records(byte[] header, byte[] body, bool emptyNames = false)
     {
         var records = new Dictionary<uint, ClientRecord>();
@@ -105,7 +99,6 @@ internal static class ClientTables
     }
     public static Dictionary<uint, ClientRecord> Records(IEnumerable<(string Tag, byte[] Header, byte[] Body)> layers, bool emptyNames = false)
     {
-        // DLC tables add records and replace base records with the same key.
         var merged = new Dictionary<uint, ClientRecord>();
         foreach (var (_, header, body) in layers)
             foreach (var (key, record) in Records(header, body, emptyNames)) merged[key] = record;
@@ -135,18 +128,13 @@ internal static class ClientTables
         if (r.Remaining != 0) throw new InvalidDataException("Trailing PALOC data.");
         return result;
     }
-    // 2.05.01 added one byte to the fixed item block somewhere between +10 and +101: the stack limit stayed at +2, the
-    // category moved from +101 to +102 and the name reference from +152 to +153.
+    // Offsets in an item record's fixed block, as of 2.05.01.
     public const int ItemBlock = 153, ItemCategory = 102, ItemKnowledge = 108;
-    // More of the fixed block: the equipment type (u32, 0 for others), the tag an Abyss Gear fits by (u32) and how many charges
-    // the item holds (u32, 1 for most). The pickup bag (u16) is counted from the record's end.
     public const int ItemEquipType = 72, ItemGearTag = 116, ItemCharges = 141, ItemPickupBagFromEnd = 24;
-    // 1 when the player can wear the item (2.06): every armor Kliff wears and every look the game put on a mercenary. Broken armor
-    // ("it cannot be worn"), development and QA gear, and mount, pet and ship gear have 0.
     public const int ItemEquipable = 34;
     public static uint ItemU32(ClientRecord record, int offset) => new ClientReader(record.Bytes, record.Prefix + offset).U32();
     public static ushort PickupBag(ClientRecord record) => new ClientReader(record.Bytes, record.Bytes.Length - ItemPickupBagFromEnd).U16();
-    // The gear tags each equipment type takes: EquipTypeInfo holds them 51 bytes in, right before the type's name.
+    // EquipTypeInfo holds the tags 51 bytes in, right before the type's name.
     public static Dictionary<uint, uint[]> EquipTags(Dictionary<uint, ClientRecord> types) => types.ToDictionary(p => p.Key, p =>
     {
         var r = new ClientReader(p.Value.Bytes, p.Value.Prefix);
@@ -155,7 +143,6 @@ internal static class ClientTables
         r.Reference(0x2E, 0x2E0, p.Key);
         return r.Remaining == 0 ? tags : throw new InvalidDataException("Unsupported EquipTypeInfo layout.");
     });
-    // An item with its own use cooldown holds it three times in a row after a set flag; the default is one second.
     public static bool OwnCooldown(ClientRecord record, int start)
     {
         var span = record.Bytes.Span;
@@ -170,9 +157,7 @@ internal static class ClientTables
     }
     public static ItemFields Item(uint key, ClientRecord record)
     {
-        // A fixed block (stack limit at +2, category at ItemCategory) precedes the references, then the group label, three
-        // optional arrays and the icons. The 12 bytes after the label are [4][sound text][sound name text][two hashed keys];
-        // the texts are filled only on ship cannons.
+        // Fixed block, references, group label, [4][sound text][sound name text][two hashed keys], three optional arrays, icons.
         var r = new ClientReader(record.Bytes, record.Prefix);
         r.Take(2); ulong stack = r.U64();
         uint category = new ClientReader(record.Bytes, record.Prefix + ItemCategory).U16();
@@ -259,7 +244,6 @@ internal static class ClientTables
         }
         return matches == 1 ? match : null;
     }
-    // Small tables keyed by a uint16, or by a byte when width is 1 (MercenaryInfo).
     public static Dictionary<uint, (string Name, ClientReader Reader)> Records16(byte[] header, byte[] body, int width = 2)
     {
         var result = new Dictionary<uint, (string, ClientReader)>();

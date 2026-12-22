@@ -14,8 +14,6 @@
   <DockPanel Grid.Row="1" Style="{StaticResource CountRow}">
    <TextBlock x:Name="Count" Text="{local:Tr 'Load knowledge to continue.'}" Style="{StaticResource CountText}"/>
   </DockPanel>
-  <!-- Laid out like the challenges page: journal categories on the left, the entries of the selected one on the right,
-       and like the map's places tab each side keeps its action below its table. -->
   <Grid Grid.Row="2" Grid.IsSharedSizeScope="True">
    <Grid.ColumnDefinitions><ColumnDefinition Width="400*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="900*"/></Grid.ColumnDefinitions>
    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -47,13 +45,11 @@
      <DataGridTextColumn Header="{local:Tr 'Status'}" Binding="{Binding Status}" ElementStyle="{StaticResource StatusText}"/>
      <DataGridTextColumn Header="{local:Tr 'Knowledge Level'}" Binding="{Binding LevelText}" SortMemberPath="Level"/>
      <DataGridTextColumn Header="{local:Tr 'Category'}" Binding="{Binding Category}" Width="2*" MinWidth="180"/>
-     <!-- The save's learn-from record: the game's code and what it means. The internal name stays searchable. -->
      <DataGridTextColumn Header="{local:Tr knowledge.from}" Binding="{Binding RecordText}" Width="1*" MinWidth="140">
       <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="ToolTip" Value="{Binding RecordText}"/><Setter Property="TextTrimming" Value="CharacterEllipsis"/></Style></DataGridTextColumn.ElementStyle>
      </DataGridTextColumn>
     </DataGrid.Columns>
    </DataGrid>
-   <!-- Selection actions under the table: learn or unlearn any selection, levels for learned entries. -->
    <StackPanel Grid.Column="2" Grid.Row="2" Margin="0,8,0,0">
     <WrapPanel>
      <Button x:Name="Learn" Style="{StaticResource AccentButton}" Content="{local:Tr 'Learn Selected'}" Click="OnLearn" IsEnabled="False" Margin="0,0,8,8"/>

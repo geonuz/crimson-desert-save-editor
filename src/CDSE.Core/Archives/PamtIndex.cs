@@ -45,7 +45,7 @@ public sealed class PamtIndex
         var files = new List<(uint Name, uint Offset, uint Packed, uint Expanded, ushort Chunk, byte Flags, byte Extension)>();
         for (int i = 0; i < fileCount; i++)
             files.Add((reader.U32(), reader.U32(), reader.U32(), reader.U32(), reader.U16(), reader.U8(), reader.U8()));
-        // Indexes end with a NUL-separated extension table; each file row's last byte selects its extension.
+        // Each file row's last byte selects its extension from the NUL-separated table that ends the index.
         string table = ByteReader.Utf8(reader.Take(reader.Count()));
         if (reader.Remaining != 0 || !table.StartsWith('\0') || !table.EndsWith('\0')) throw new InvalidDataException("Invalid PAMT extension table.");
         string[] extensions = table[..^1].Split('\0');

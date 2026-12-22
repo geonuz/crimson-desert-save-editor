@@ -13,7 +13,7 @@
     <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Compacts the large-object heap holding save and Undo buffers; lowered peak memory about 18% in UI measurements. -->
+    <!-- Compacts the large-object heap that holds save and Undo buffers. -->
     <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
     <AssemblyMetadata Include="GameVersion" Value="$(GameVersion)" />
     <PackageReference Include="CommunityToolkit.Mvvm" />

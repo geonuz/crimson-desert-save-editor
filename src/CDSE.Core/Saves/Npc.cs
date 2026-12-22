@@ -8,16 +8,14 @@ public abstract record NpcGauge(FriendshipValue Global, FriendshipValue[] Fields
     public bool Editable => Global.Level == 0 && Global.Value is not null && Value is <= 100 &&
         Fields.Select(f => f.Value).Distinct().Count() <= 1 && Fields.All(f => f.Level == 0 && f.Value is not null);
 }
-/// <summary>DLC romance gauge (확장된 단계의 친밀도, English "bond") of one NPC toward one playable character; MaritalState 1 is courting.</summary>
 public sealed record NpcAffinity(uint Playable, byte? MaritalState, FriendshipValue Global, FriendshipValue[] Fields) : NpcGauge(Global, Fields);
 public sealed record NpcFriendship(uint Key, FriendshipValue Global, FriendshipValue[] Fields, NpcAffinity[] Affinity) : NpcGauge(Global, Fields);
 
 public sealed partial class SaveDocument
 {
-    // Affinity lists are positional; every field NPC's marital list names the playable of each position.
+    // Affinity lists are positional, one entry per playable in this order.
     private static readonly uint[] Playables = [1, 6, 4];
-    // Kliff's love-story missions are left alone: the game completes a stage from the bond itself on the next talk, and
-    // their _completeCount stays where the game last wrote it (Lyselia_2 completed at 32 after a bond of 37 rose to 42).
+    // Love-story missions are left alone: the game completes a stage from the bond itself on the next talk.
 
     private static NpcFriendship[] ReadFriendship(byte[] raw, ParcLayout layout)
     {
@@ -40,10 +38,9 @@ public sealed partial class SaveDocument
         var block = SaveRecords.Read(raw, layout, "FriendlySaveData").Fields;
         var list = block.Named("_friendlyDataList");
         if (!list.Present) return [];
-        // Wanted criminals and threatened quest culprits (Corbin) keep an entry only to remember the threat reward; it holds no friendship.
+        // Wanted criminals keep an entry only for the threat reward; it holds no friendship.
         var rows = Rows(raw, list.Elements("FriendlyElementSaveData").Where(r => !(r.ChildFields.Named("_threatRewarded") is { Present: true } threat &&
             threat.Scalar(raw, "bool", 1) != 0 && !r.ChildFields.Named("_levelData").ChildFields.Named("_exp").Present)));
-        // 2.03 saves have no affinity; a DLC save holds one positional entry per playable.
         var affinityList = block.FirstOrDefault(f => f.Name == "_playAbleAffinityDataList");
         var global = affinityList is { Present: true } ? affinityList.Elements("AffinityElementSaveData")
             .Select(e => e.ChildFields.Named("_affinityDataList") is { Present: true } inner ? Rows(raw, inner.Elements("FriendlyElementSaveData")) : []).ToArray() : [];
@@ -82,14 +79,13 @@ public sealed partial class SaveDocument
 
     private NpcFriendship[] SetGauge(uint key, uint? playable, ulong expectedValue, int value)
     {
-        // The game raises gauges by uneven steps (3, 7), so any whole value up to the cap is valid.
         if (value is < 0 or > 100) throw new ArgumentOutOfRangeException(nameof(value));
         static NpcGauge? Find(NpcFriendship[] rows, uint key, uint? playable)
             => rows.SingleOrDefault(r => r.Key == key) is not { } row ? null : playable is null ? row : row.Affinity.SingleOrDefault(a => a.Playable == playable);
         var before = ReadFriendship();
         var gauge = Find(before, key, playable);
         if (gauge is null || !gauge.Editable || gauge.Value != expectedValue) throw new InvalidOperationException("This NPC bond is not editable or changed. Load the save again.");
-        // Love-story stages already passed stay complete, so a lower bond would leave the quest ahead of it.
+        // Passed love-story stages stay complete, so a lower bond would leave the quest ahead of it.
         if (playable is not null && (ulong)value < expectedValue) throw new InvalidOperationException("Bond cannot be lowered below its current value.");
         var patches = gauge.Fields.Prepend(gauge.Global).Where(v => v.Value != (ulong)value)
             .Select(v => CreatePatch(v.Offset, BitConverter.GetBytes((ulong)value))).ToList();

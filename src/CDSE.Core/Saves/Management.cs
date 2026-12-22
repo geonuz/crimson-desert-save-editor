@@ -2,8 +2,6 @@ using System.Buffers.Binary;
 
 namespace CDSE.Core.Saves;
 
-/// <summary>A DLC business (sawmill, restaurant, forge, clothier) from the client's FactionManagement table. The table's two festivals
-/// are not businesses and are left out. Trigger is the gameplaytrigger of the place, which the decorations placed in the shop name.</summary>
 public sealed record ManagementShop(ushort Key, string Name, string Region, uint PlaceKnowledge, string Kind, uint MaxLevel, uint Trigger = 0);
 public sealed record ManagementCatalog(Dictionary<string, Dictionary<string, string>> Regions, ManagementShop[] Shops)
 {
@@ -12,8 +10,6 @@ public sealed record ManagementCatalog(Dictionary<string, Dictionary<string, str
         ? names.GetValueOrDefault(language) ?? names.GetValueOrDefault("en") ?? region : region;
 }
 
-/// <summary>A business as the save holds it. Operating means the save has its record with a renown level. Decorations counts what
-/// is placed in the shop (parts not counted).</summary>
 public sealed record ManagementState(ManagementShop Shop, bool InSave, uint? Level, uint? HighLevel, uint? Score, uint? RewardedLevel, string? CustomName, ulong? Customers, int Decorations = 0)
 {
     public bool Operating => Level is not null;
@@ -57,7 +53,6 @@ public sealed partial class SaveDocument
 
 
 
-    /// <summary>Every business in the catalog, then any other running one the save holds, with what the save records for it.</summary>
     public ManagementState[] ReadManagement(SharedReads? shared = null) => ManagementStates(blob, Layout, FieldObjects(shared));
     private static ManagementState[] ManagementStates(byte[] blob, ParcLayout Layout, SaveObject[]? field = null)
     {
@@ -68,11 +63,7 @@ public sealed partial class SaveDocument
             .. rows.Values.Where(r => r.Operating && !ManagementCatalog.Shared.Shops.Any(s => s.Key == r.Shop.Key)).OrderBy(r => r.Shop.Key)];
     }
 
-    /// <summary>
-    /// Sets a running business's renown level. The highest level reached rises with it, and the progress toward the next level
-    /// (score and the three condition counts) starts over, the shape a level-5 business has in the game. The reward record is
-    /// left alone, so the game still owes the rewards of levels above the last one it paid.
-    /// </summary>
+    /// <summary>Progress toward the next level starts over, as in the game. The reward record stays, so the game still owes the rewards.</summary>
     public ManagementState[] SetManagementLevel(ushort key, uint level)
     {
         var (row, state) = ManagementRows(blob, Layout).SingleOrDefault(r => r.State.Shop.Key == key);
@@ -95,9 +86,8 @@ public sealed partial class SaveDocument
         regions.Add((score.Present ? score.StartOffset : levelField.StartOffset, high.EndOffset, _ => values));
         if (resetNext)
         {
-            // The counts are fixed fields of a nested object: clear its mask and drop them; Relocate fixes its size.
             regions.Add((next.StartOffset + 2, next.StartOffset + 2 + next.ChildMaskByteCount, _ => new byte[next.ChildMaskByteCount]));
-            // Every field, present or not: an absent array or list still leaves its 01 marker in the payload, which this would drop.
+            // An absent array or list still leaves a 01 marker, which this would drop.
             if (next.ChildFields.Any(f => f.MetaKind is not 0 and not 2)) throw new InvalidDataException("Unsupported business progress layout.");
             regions.Add((next.ChildPayloadOffset + 4, next.EndOffset - 4, _ => []));
         }

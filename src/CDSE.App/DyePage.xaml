@@ -14,7 +14,6 @@
   </local:PageHeader>
   <DockPanel Grid.Row="1" Style="{StaticResource CountRow}">
    <Button x:Name="ExportChecked" DockPanel.Dock="Right" Click="OnExportChecked" IsEnabled="False" Margin="8,0,0,0"/>
-   <!-- Opens a menu of the playable characters. -->
    <Button x:Name="ExportSet" DockPanel.Dock="Right" Content="{local:Tr dye.export_set}" Click="OnExportSet" IsEnabled="False" ToolTip="{local:Tr dye.export_set_hint}" Margin="8,0,0,0"><Button.ContextMenu><ContextMenu/></Button.ContextMenu></Button>
    <Button x:Name="Import" DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Content="{local:Tr dye.import}" Click="OnImport" IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
    <TextBlock x:Name="Count" Style="{StaticResource CountText}"/>

@@ -3,7 +3,6 @@ using CDSE.Core.Saves;
 
 namespace CDSE.Core.Catalogs;
 
-// Per-item limits from the shipped catalog or the last game sync, swapped as one so a reader never sees a mix.
 public static class ItemRules
 {
     private sealed record Catalog(Rule[] Items);
@@ -11,8 +10,7 @@ public static class ItemRules
     private sealed record Limits(Dictionary<uint, int> Sockets, Dictionary<uint, ulong> Stacks, Dictionary<uint, int> Enchants,
         Dictionary<uint, uint> GearTags, Dictionary<uint, uint[]> EquipTags, HashSet<uint> Addable);
     private static readonly Lazy<HashSet<uint>> CollectionBox = new(() => CollectionCatalog.Shared.Items.Select(i => i.Key).ToHashSet());
-    // Read on first use: the editor loads the synced cache at startup, and parsing the shipped catalog first would be wasted.
-    // A load that lands while another thread reads the shipped one is kept.
+    // Read on first use: startup loads the synced cache, and parsing the shipped catalog first would be wasted.
     private static volatile Limits? loaded;
     private static Limits Rules => loaded ?? LoadShipped();
     private static Limits LoadShipped()
@@ -22,14 +20,10 @@ public static class ItemRules
     }
 
     public static int Sockets(uint key) => Rules.Sockets.GetValueOrDefault(key);
-    /// <summary>How many of an item the game shows in one slot: 1 for items that never stack, 0 for an unknown item.</summary>
     public static ulong Stack(uint key) => Rules.Stacks.GetValueOrDefault(key);
-    /// <summary>Whether the game lets this equipment hold this Abyss Gear. Without known tags nothing is ruled out.</summary>
     public static bool Fits(uint equipment, uint gear) => !Rules.EquipTags.TryGetValue(equipment, out var tags) ||
         !Rules.GearTags.TryGetValue(gear, out uint tag) || tags.Contains(tag);
-    /// <summary>Whether the item can go in the inventory as a new row. Collection box items have their own tab.</summary>
     public static bool CanAdd(uint key) => Rules.Addable.Contains(key) && !CollectionBox.Value.Contains(key) && !(DlcContent.Hidden && DlcContent.Shared.Items.Contains(key));
-    // -1 for an item without enchant levels.
     internal static int Enchant(uint key) => Rules.Enchants.GetValueOrDefault(key, -1);
 
     internal static Rule[] ReadItems(Stream stream)

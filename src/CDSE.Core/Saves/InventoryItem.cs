@@ -27,8 +27,6 @@ public sealed class InventoryItem
     internal bool HoldsGearState { get; init; }
     internal bool HoldsStackState { get; init; }
     internal bool HoldsContents { get; init; }
-    // All item records share the same base fields, so a swap only needs the record's own state to fit the new item.
-    // In 36 saves: sharpness and dye sit on gear, average price and conversion data on stacks, and worn durability on a few tools.
     public bool CanBecome(uint key)
     {
         int enchant = ItemRules.Enchant(key), sockets = ItemRules.Sockets(key);
@@ -76,7 +74,7 @@ internal static class Inventory
                 if (record.Present) Append(record, ItemSource.Equipment, 0);
             }
         }
-        // _useItemSaveList contains references, not additional owned items.
+        // _useItemSaveList holds references, not owned items.
         if (classes is null || classes.Contains("StoreSaveData"))
         {
             var stores = SaveRecords.Read(raw, layout, "StoreSaveData");
@@ -101,7 +99,7 @@ internal static class Inventory
                         Append(record, ItemSource.Mercenary, 0, ownerNumber: number, ownerCharacter: character, ownerName: name, ownerSlot: slot);
             }
         }
-        // Reserve-slot caches are excluded, including duplicate Sonic Resonators.
+        // Reserve-slot caches are left out: they repeat owned items.
         return items.ToArray();
 
         void Append(SaveField record, ItemSource source, ushort bagKey, ushort storeKey = 0,
@@ -124,7 +122,7 @@ internal static class Inventory
                 var stack = fields.Named("_stackCount");
                 ulong quantity = stack.Scalar(raw, "TStackCount", 8);
                 if (itemKey == 0 && quantity == 0) return;
-                // 2.04.05 crew fishing stores fish in the ship's inventory with no item number (all 0xFF); those rows stay read-only.
+                // Crew fishing (2.04.05) stores fish with no item number (all FF); those rows stay read-only.
                 if (itemKey == 0 || itemNumber == 0 || (itemNumber == ulong.MaxValue && source != ItemSource.Mercenary))
                     throw new InvalidDataException("Invalid or duplicated physical item.");
                 var enchant = fields.Named("_enchantLevel");

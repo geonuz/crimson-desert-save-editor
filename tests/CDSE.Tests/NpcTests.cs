@@ -10,7 +10,6 @@ public sealed class NpcTests
     [TestCategory("Unit")]
     public void EveryCompanionKindIsOfferedAgainButTheOnesTheGameHasOneOf()
     {
-        // Royler, the phoenix, the Flagship of the East ...
         CollectionAssert.IsSubsetOf(new uint[] { 31377, 31378, 31379, 1001618, 1004624 }, CompanionTypes.Shared.Single.ToArray());
         foreach (string group in new[] { "horse", "pet", "special", "ship" })
         {

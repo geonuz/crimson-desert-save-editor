@@ -18,16 +18,14 @@ public sealed record ChallengeCatalog(ChallengeGroup[] Groups, Dictionary<uint, 
 {
     public static ChallengeCatalog Shared { get; } = Embedded.Load<ChallengeCatalog>("Challenges.json");
     public static ChallengeCompletion Completion { get; } = Embedded.Load<ChallengeCompletion>("ChallengeCompletion.json");
-    // Completion shapes come from completed reference saves, so they may cover only part of the catalog (e.g. new DLC
-    // challenges); every offered root must be covered entirely. Both files are shipped, so once is enough.
+    // Reference saves may cover only part of the catalog, so every offered root must be covered entirely.
     internal static readonly Lazy<bool> CompletionMatches = new(() =>
         Completion.ClientSources.OrderBy(p => p.Key).SequenceEqual(Shared.SourceSha256.OrderBy(p => p.Key)) &&
         Completion.Missions.Keys.All(Shared.Missions.ContainsKey) &&
         Completion.Roots.All(r => Shared.Descendants(r).All(Completion.Missions.ContainsKey)));
     private static readonly HashSet<uint> usedTags = [.. Completion.UsedTags ?? []];
     private const uint StartTag = 0x872571C6, EmptyTag = 0xEAC5E173, CompleteTag = 0x599D2AA7;
-    // _usedTagList records which of a mission's trigger groups ran, as stringinfo keys: Start, the empty string, Complete, and tags
-    // missioninfo names such as patch_day1. A tag no reference save holds yet stays out: the game adds new patch tags to completed rows on load.
+    // Tags no reference save holds stay out: the game adds new patch tags to completed rows on load.
     internal static uint[] CompletedTags(uint mission) =>
     [
         StartTag, .. Completion.Missions.GetValueOrDefault(mission)?.EmptyTag == false ? Array.Empty<uint>() : [EmptyTag],
@@ -53,7 +51,6 @@ public sealed record ChallengeCatalog(ChallengeGroup[] Groups, Dictionary<uint, 
 public sealed record JournalRecord(byte? State, ulong? Completed, ulong? Branched, uint? Count = null, byte? Ui = null);
 public sealed record ChallengeState(IReadOnlyDictionary<uint, JournalRecord> Quest, IReadOnlyDictionary<uint, JournalRecord> Mission)
 {
-    // Records compare dictionaries by reference, so the rows are compared here.
     public bool Matches(ChallengeState other) =>
         Quest.OrderBy(p => p.Key).SequenceEqual(other.Quest.OrderBy(p => p.Key)) &&
         Mission.OrderBy(p => p.Key).SequenceEqual(other.Mission.OrderBy(p => p.Key));
@@ -88,7 +85,6 @@ public sealed partial class SaveDocument
 {
     public ChallengeState ReadChallenges() => ChallengeState.Read(blob, SaveRecords.Read(blob, Layout, "QuestSaveData"));
 
-    // Rows off the game's layout are skipped; Save Doctor repairs them.
     public IReadOnlyDictionary<uint, uint[]> ReadUsedTags()
     {
         var type = Layout.Types[Layout.TypeIndex("MissionStateData")];
@@ -98,7 +94,7 @@ public sealed partial class SaveDocument
                 tags[BinaryPrimitives.ReadUInt32LittleEndian(key.Span)] = UsedTags(values);
         return tags;
     }
-    // [0][count][u32 tags]; a list of another width or length is not one this reads.
+    // [0][count][u32 tags]
     private static uint[] UsedTags(Dictionary<string, ReadOnlyMemory<byte>> values)
     {
         if (!values.TryGetValue("_usedTagList", out var list)) return [];
@@ -161,7 +157,6 @@ public sealed partial class SaveDocument
                 ["_completeCount"] = shape.Count is uint count ? new("uint32", 4, count) : ScalarValue.Remove,
                 ["_uiState"] = shape.Ui is byte ui ? new("MissionUIState", 1, ui) : ScalarValue.Remove
             };
-            // Every mission row in reference saves has _newAlarm, always 0.
             if (row is null) fields["_newAlarm"] = new("bool", 1, 0);
             uint[] used = [];
             if (rows.TryGetValue(key, out var stored))
@@ -180,7 +175,6 @@ public sealed partial class SaveDocument
         {
             var questMissions = catalog.Quests[key].Missions ?? throw new InvalidDataException("The challenge catalog lists no missions for a quest.");
             bool complete = questMissions.All(k => missions.GetValueOrDefault(k)?.State == 5);
-            // Without a recorded final state the quest row is left as the game wrote it.
             if (complete && !reference.Quests.ContainsKey(key)) continue;
             byte desired = complete ? reference.Quests[key] : (byte)2;
             var row = before.Quest.GetValueOrDefault(key);

@@ -7,8 +7,7 @@ using CDSE.Core.Saves;
 
 namespace CDSE.Tests;
 
-// The text the editor shows for game keys, and the catalog files it reads them from. CDSE.App keeps its text helpers internal
-// and gives tests no access to them, so App.Call reaches them by name; a renamed helper fails here, not silently.
+// App.Call reaches CDSE.App's internal text helpers by name, so a renamed helper fails here, not silently.
 [TestClass]
 public sealed class CatalogTextTests
 {

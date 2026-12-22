@@ -6,7 +6,7 @@ namespace CDSE.App;
 
 public partial class MapPage : UserControl
 {
-    // Actions are read by index on every refresh: their DLC-free form depends on the game install.
+    // Read by index on every refresh: the DLC-free form depends on the game install.
     private readonly List<(int Index, TextBlock Label, Border Badge, TextBlock Count, Button Button)> actions = [];
     private MainViewModel Model => (MainViewModel)DataContext;
     public MapPage()
@@ -20,8 +20,6 @@ public partial class MapPage : UserControl
                 var row = new Grid { Margin = new(0, 4, 0, 4) };
                 row.ColumnDefinitions.Add(new()); row.ColumnDefinitions.Add(new() { Width = GridLength.Auto }); row.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
                 var label = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
-                // Badges name what the group also changes in the adventure journal: its knowledge or its challenges.
-                // Fixed captions are bound, not copied, so they follow a language switch.
                 Border Badge(string? text, string? hint)
                 {
                     var content = new TextBlock { FontSize = 12 }; content.SetResourceReference(TextBlock.ForegroundProperty, "accent");

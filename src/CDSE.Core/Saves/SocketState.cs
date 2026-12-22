@@ -12,7 +12,6 @@ public sealed record SocketState(int Capacity, int Unlocked, IReadOnlyList<ItemS
 {
     internal static readonly SocketState Empty = new(0, 0, Array.Empty<ItemSocket>());
     private SaveField valid = new();
-    // Whether the record holds _validSocketCount; unlocking a socket on one that omits it inserts the field.
     internal bool StoresUnlocked => valid.Present;
     private int maskOffset, maskLength;
 
@@ -49,7 +48,6 @@ public sealed record SocketState(int Capacity, int Unlocked, IReadOnlyList<ItemS
         if (Slots.Skip(count).Any(s => s.HasGem))
             throw new InvalidOperationException("Remove Abyss Gear before locking its socket.");
         if (count == Unlocked) return raw;
-        // An absent count takes no bytes; a present one its one byte.
         if (valid.TypeName != "TSocketSlotNo" || valid.MetaKind is not 0 and not 2 || valid.MetaSize != 1 || valid.FieldIndex / 8 >= maskLength ||
             (valid.Present ? valid.EndOffset - valid.StartOffset != 1 : valid.StartOffset != valid.EndOffset) ||
             BinaryPrimitives.ReadUInt16LittleEndian(raw.AsSpan(maskOffset - 2)) != maskLength)

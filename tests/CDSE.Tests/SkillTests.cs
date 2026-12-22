@@ -23,13 +23,11 @@ public sealed class SkillTests
         Assert.AreEqual("[Alt][Tab], [F + Right Click] or [Jump]",
             CDSE.Tools.SkillCatalogBuilder.KeyLabels("{Key:Key_Roll}{Key:Key_FocusMabongpa}, {Key:Key_Skill_17} or {Key:Key_Jump}", bindings, "en"));
         Assert.AreEqual("[F + Rechtsklick]", CDSE.Tools.SkillCatalogBuilder.KeyLabels("{Key:Key_Skill_17}", bindings, "de"));
-        // Only skills learned by watching carry a description: the one of level 1, which watching teaches.
         var watched = SkillCatalog.Shared.Skills.Values.Where(d => d.Observe is not null).ToArray();
         Assert.IsTrue(SkillCatalog.Shared.Skills.Values.All(d => d.Observe is null == d.Description is null));
         var descriptions = watched.SelectMany(d => d.Description!).ToArray();
         CollectionAssert.AreEqual(Array.Empty<string>(), descriptions.Where(d => d.Length == 0 || d.Contains("  ") || d.Contains('{') || d.Contains("Knowledge_") || d.Contains("[Skill ")).ToArray());
         Assert.AreEqual("사용 방법: 달리는 중 [F + 우클릭]\n\n달리는 중에 적을 걸어 메친다.", SkillCatalog.Shared.Skills[40028].Description![1]);
-        // The ja/ru packs carry the same skills, links resolved to their own names.
         foreach (var (code, clothesline) in new[] { ("ja", "[F + 右クリック]"), ("ru", "[F + ПКМ]") })
         {
             var pack = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllBytes(Path.Combine(TestFiles.Resources, $"locale/names_{code}.json")))!["skill_descriptions"]!.AsObject();

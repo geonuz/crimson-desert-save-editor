@@ -5,8 +5,7 @@ using CDSE.Core.Catalogs;
 
 namespace CDSE.Tools;
 
-// Client tables and string files for one catalog build, layered base first and tagged "" or ".<dlc>" as in the file
-// names. Every file read is recorded for the catalog's sourceSha256.
+// Layered base first, tagged "" or ".<dlc>" as in the file names. Every file read is recorded for sourceSha256.
 public sealed class ClientSource(Func<string, IEnumerable<(string Tag, byte[] Header, byte[] Body)>> tables,
     Func<string, string, IEnumerable<(string Tag, byte[] Data)>> strings, Func<string, IEnumerable<(string Tag, byte[] Data)>>? misc = null,
     Func<string, byte[]>? ui = null)
@@ -14,7 +13,6 @@ public sealed class ClientSource(Func<string, IEnumerable<(string Tag, byte[] He
     private readonly SortedDictionary<string, string> read = new(StringComparer.Ordinal);
     private static string Digest(byte[] data) => Convert.ToHexStringLower(SHA256.HashData(data));
 
-    // A batch shares decoded knowledge strings. Each catalog still records only its own inputs.
     private sealed record Translation(IReadOnlyDictionary<string, string> Texts, Dictionary<string, string> Digests);
     private Dictionary<string, Translation>? knowledge;
     internal ClientSource ForCatalog()
@@ -52,7 +50,6 @@ public sealed class ClientSource(Func<string, IEnumerable<(string Tag, byte[] He
         return layers;
     }
 
-    // Language is the client's folder name (eng, kor, ...); later layers replace earlier strings.
     internal IReadOnlyDictionary<string, string> Strings(string language, string name)
     {
         var cache = name == "knowledge" ? knowledge : null;

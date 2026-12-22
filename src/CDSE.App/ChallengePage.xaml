@@ -10,14 +10,13 @@
    <TextBox x:Name="Search" Tag="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}" ToolTip="{local:Tr challenge.search}" AutomationProperties.Name="{local:Tr challenge.search}"/>
   </local:PageHeader>
   <DockPanel Grid.Row="1" Style="{StaticResource CountRow}"><TextBlock x:Name="Count" Text="{local:Tr challenge.load_prompt}" Style="{StaticResource CountText}"/></DockPanel>
-  <!-- Like the map's places tab: each side has its title above and its action below, in shared rows. -->
   <Grid Grid.Row="2" Grid.IsSharedSizeScope="True">
    <Grid.ColumnDefinitions><ColumnDefinition Width="440*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="850*"/></Grid.ColumnDefinitions>
    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <Grid Margin="4,0,22,8">
      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto" SharedSizeGroup="Counts"/><ColumnDefinition Width="Auto" SharedSizeGroup="States"/></Grid.ColumnDefinitions>
      <TextBlock Text="{local:Tr Challenges}" FontWeight="Bold"/>
-     <!-- Canvas keeps long translated headers ("Completed / Total") from widening the shared columns; the text overflows left instead. -->
+     <!-- Canvas keeps long translated headers from widening the shared columns; the text overflows left instead. -->
      <Canvas Grid.Column="1"><TextBlock Canvas.Right="8" Text="{local:Tr challenge.count}"/></Canvas><TextBlock Grid.Column="2" Text="{local:Tr Status}" Margin="8,0"/>
     </Grid>
     <TreeView x:Name="Tree" Grid.Row="1" SelectedItemChanged="OnSelected" ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True" ScrollViewer.CanContentScroll="True" ItemContainerStyle="{StaticResource TableTreeItem}">
@@ -29,7 +28,6 @@
       </Grid>
      </HierarchicalDataTemplate></TreeView.ItemTemplate>
     </TreeView>
-   <!-- Every challenge the tree shows (after the filters) that can be completed here. -->
    <Button Style="{StaticResource BulkButton}" x:Name="CompleteEvery" Grid.Row="2" Content="{local:Tr challenge.complete_every}" IsEnabled="False" Click="OnCompleteEvery" ToolTip="{local:Tr challenge.complete_every_hint}" Margin="0,8,0,0"/>
    <GridSplitter Grid.Column="1" Grid.RowSpan="4" Width="6" HorizontalAlignment="Center" ResizeBehavior="PreviousAndNext"/>
    <TextBlock x:Name="Title" Grid.Column="2" Text="{local:Tr challenge.select}" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,8"/>

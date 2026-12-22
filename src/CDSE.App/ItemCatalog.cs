@@ -11,7 +11,7 @@ public sealed partial class ItemCatalog
     [GeneratedRegex(@"^\u203B[^:\uFF1A]*[:\uFF1A]\s*(.+)$")]
     private static partial Regex MarkedEffect();
 
-    // Built on first use: startup resets it several times (language, cache, DLC) before anything reads it.
+    // Built on first use: startup resets it several times before anything reads it.
     private static ItemCatalog? shared;
     private static Source? source;
     public static bool Loaded => shared is not null;
@@ -19,7 +19,6 @@ public sealed partial class ItemCatalog
     public static void Reset() { shared = null; source = null; }
     internal static void ResetLanguage() => shared = null;
 
-    // The game files stay the same across languages. Only the displayed choices and gear labels change.
     private sealed class Source
     {
         public readonly Dictionary<uint, JsonElement> Items = Read("data/item_names.json").GetProperty("items").EnumerateArray().ToDictionary(i => i.GetProperty("itemKey").GetUInt32());
@@ -41,8 +40,8 @@ public sealed partial class ItemCatalog
         static bool Shown(uint key) => !DlcContent.Hidden || !DlcContent.Shared.Items.Contains(key);
         Choices = data.Items.Where(p => Shown(p.Key)).Select(p => new ItemSearchWindow.Choice(p.Key, Name(p.Key), Category(p.Key), Text(p.Value, "internalName"))).OrderBy(c => c.Key).ToArray();
         var categories = data.Gems.ToDictionary(p => p.Key, p => Text(p.Value, "category"));
-        // ItemGroupInfo 18317 is the game's "Abyss Gear" group, so gears from game updates list themselves.
-        // shortcut: a gear missing from socket_gems.json counts as Special Effects with no effect text; rerun catalog-gems after a game update.
+        // shortcut: a gear missing from socket_gems.json counts as Special Effects with no effect text; rerun catalog-gems
+        // after a game update.
         var gears = categories.Keys.Concat(data.Items.Keys.Where(k => InGroup(k, 18317)).Except(categories.Keys).Order()).Where(k => data.Items.ContainsKey(k) && Shown(k));
         Gems = new[] { new GemChoice(0, Tr.Text("Clear")) }.Concat(gears.Select(key =>
         {
@@ -51,11 +50,6 @@ public sealed partial class ItemCatalog
         })).ToArray();
     }
 
-    /// <summary>
-    /// What an Abyss Gear does in one line: its category and amount ("Attack +2", "Move Speed +4%"), its level for the elemental
-    /// resistances, the game's own tooltip line for a skill gear that has one ("+2 Pet Trust Gain"), or else the effect its knowledge
-    /// entry names. Empty for a gear the catalog does not know.
-    /// </summary>
     public string GemEffect(uint key)
     {
         if (!data.Gems.TryGetValue(key, out var row)) return "";
@@ -69,20 +63,17 @@ public sealed partial class ItemCatalog
         if (row.TryGetProperty("effect", out var line))
             return line.TryGetProperty(Tr.Language, out var local) ? local.GetString() ?? "" : Text(line, "en");
         string[] lines = GemUse(row).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        // The skill gears explain their effect on a line marked with a reference mark (name : what it does), whose name is mostly
-        // the gear's own, so only what it does is kept; the others explain it in their last sentence.
+        // The effect follows a reference mark (name : what it does); gears without one explain it in their last sentence.
         if (lines.FirstOrDefault(l => l.StartsWith('\u203B')) is { } marked)
             return MarkedEffect().Match(marked) is { Success: true } said ? said.Groups[1].Value : marked.TrimStart('\u203B', ' ');
         return lines.LastOrDefault() ?? "";
     }
-    /// <summary>The effect line, then what the game's knowledge entry says about using the gear (where it fits, what it does).</summary>
     public string GemDetail(uint key)
     {
         if (!data.Gems.TryGetValue(key, out var row)) return "";
         string use = GemUse(row), effect = GemEffect(key);
         return use.Length == 0 ? effect : row.TryGetProperty("amount", out _) || row.TryGetProperty("level", out _) || row.TryGetProperty("effect", out _) ? effect + "\n\n" + use : use;
     }
-    // The knowledge text past its crafting paragraph: "[How to Use] Equippable on: ..." and the effect.
     private static string GemUse(JsonElement row)
     {
         if (!row.TryGetProperty("knowledge", out var knowledge) || KnowledgeText.Find(knowledge.GetUInt32()) is not { } text) return "";
@@ -91,7 +82,6 @@ public sealed partial class ItemCatalog
     }
 
     private Dictionary<string, uint>? named;
-    /// <summary>The item with an English name, or 0. Names the fish of the journal, whose items have the cut-out pictures.</summary>
     public uint KeyNamed(string english) => (named ??= data.Items.GroupBy(p => Text(p.Value, "name")).ToDictionary(g => g.Key, g => g.Min(p => p.Key))).GetValueOrDefault(english);
     public string InternalName(uint key) => data.Items.TryGetValue(key, out var row) ? Text(row, "internalName") : "";
     public string Name(uint key) => Tr.Name("items", key.ToString(), data.Items.TryGetValue(key, out var row) ? Text(row, "name") : $"Item {key}");
@@ -106,7 +96,6 @@ public sealed partial class ItemCatalog
     }
     private bool InGroup(uint key, uint itemGroup) => data.Items.TryGetValue(key, out var row) && row.TryGetProperty("gameClassification", out var group) &&
         group.TryGetProperty("groupKey", out var groupKey) && groupKey.GetUInt32() == itemGroup;
-    // ItemGroupInfo 18312 is the game's "Currency" group.
     public bool IsCurrency(uint key) => InGroup(key, 18312);
     public string CategoryHint(uint key)
     {
@@ -114,7 +103,6 @@ public sealed partial class ItemCatalog
         string category = Category(key), detail = Text(group, Tr.Language == "ko" ? "detailKo" : "detail");
         if (detail.Length == 0) detail = Text(group, "detail");
         if (group.TryGetProperty("detailKey", out var detailKey)) detail = Tr.Name("item_groups", detailKey.ToString(), detail);
-        // The game's table keys stay out of the tooltip: it names the category and its detail only.
         return category + (detail.Length > 0 && detail != category ? "\n" + detail : "");
     }
     public ulong MaxStack(uint key) => data.Items.TryGetValue(key, out var row) && row.TryGetProperty("maxStack", out var value) && value.TryGetUInt64(out ulong count) ? count : 0;

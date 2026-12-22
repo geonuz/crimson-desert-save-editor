@@ -7,10 +7,8 @@
   <Style x:Key="ToneDisc" TargetType="Ellipse"><Setter Property="Fill" Value="{DynamicResource text_dim}"/><Setter Property="Opacity" Value="0.12"/><Style.Triggers><DataTrigger Binding="{Binding Status}" Value="Ok"><Setter Property="Fill" Value="{DynamicResource success}"/><Setter Property="Opacity" Value="0.16"/></DataTrigger><DataTrigger Binding="{Binding Status}" Value="Suspect"><Setter Property="Fill" Value="{DynamicResource warning}"/><Setter Property="Opacity" Value="0.2"/></DataTrigger><DataTrigger Binding="{Binding Status}" Value="Error"><Setter Property="Fill" Value="{DynamicResource error}"/><Setter Property="Opacity" Value="0.2"/></DataTrigger></Style.Triggers></Style>
   <Style x:Key="ToneText" TargetType="TextBlock" BasedOn="{StaticResource SecondaryText}"><Style.Triggers><DataTrigger Binding="{Binding Status}" Value="Ok"><Setter Property="Foreground" Value="{DynamicResource success}"/></DataTrigger><DataTrigger Binding="{Binding Status}" Value="Suspect"><Setter Property="Foreground" Value="{DynamicResource warning}"/></DataTrigger><DataTrigger Binding="{Binding Status}" Value="Error"><Setter Property="Foreground" Value="{DynamicResource error}"/></DataTrigger></Style.Triggers></Style>
   <Style x:Key="GroupTitle" TargetType="TextBlock" BasedOn="{StaticResource SecondaryText}"><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="2,14,0,6"/></Style>
-  <!-- A disc that scales with the box it is placed in. -->
   <DataTemplate x:Key="Badge"><Viewbox><Grid Width="30" Height="30"><Ellipse Style="{StaticResource ToneDisc}"/><local:ActionGlyph local:ActionGlyph.Show="True" Style="{StaticResource ToneGlyph}" Kind="{Binding Glyph}" Width="18" Height="18"/></Grid></Viewbox></DataTemplate>
  </UserControl.Resources>
- <!-- Save Doctor checks the slots on disk, not the open save, so it works with no save loaded. The load button scans again. -->
  <DockPanel>
  <local:PageHeader DockPanel.Dock="Top" HelpTopic="ui.doctor" ShowState="False" Margin="0,0,0,12"><local:PageHeader.LoadButton><Button x:Name="RescanButton" Content="{local:Tr ui.doctor_rescan}" Click="OnRescan"/></local:PageHeader.LoadButton></local:PageHeader>
  <Grid x:Name="Root">
@@ -78,7 +76,6 @@
        </Border>
       </DataTemplate></ItemsControl.ItemTemplate>
      </ItemsControl>
-     <!-- One card per area of the save; the tooltip lists what each area checks. -->
      <TextBlock Text="{local:Tr ui.doctor_areas}" Style="{StaticResource GroupTitle}"/>
      <ItemsControl ItemsSource="{Binding Areas}" Focusable="False">
       <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>

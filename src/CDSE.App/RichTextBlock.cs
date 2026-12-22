@@ -22,8 +22,6 @@ internal static partial class RichTextBlock
     public static TextBlock Create(string source)
     {
         var text = new TextBlock { TextWrapping = TextWrapping.Wrap, Padding = new(16), LineHeight = 25 };
-        // Help is bundled HTML; render its text and emphasis without hosting a browser.
-        // A heading gets one blank line above it and none below, so it stays with its list.
         source = Heading().Replace(source, "\n\n<b>$1</b>");
         source = ListTag().Replace(source, m => m.Value.StartsWith("<li", StringComparison.OrdinalIgnoreCase) ? "\n• " : "");
         source = ParagraphOrBreak().Replace(source, "\n").Trim('\n');

@@ -13,15 +13,11 @@ public sealed class ManagementRow(ManagementState record) : ObservableObject
     public string Region => Record.Shop.Region.Length == 0 ? "" : ManagementCatalog.Shared.RegionName(Record.Shop.Region, Tr.Language);
     public string Kind => Tr.Text("management.kind." + Record.Shop.Kind);
     public string Place => KnowledgeText.Find(Record.Shop.PlaceKnowledge)?.Name ?? "";
-    // The player names a shop when opening it; until then it goes by its region and kind.
     public string Name => Record.CustomName is { Length: > 0 } name ? name : $"{Region} {Kind}".Trim();
-    // The save holds a shop once the player opens it; its renown record comes later.
     public string Running => Tr.Text(Record.InSave ? "management.open" : "management.not_open");
     public string Editing => Tr.Text(Record.Editable ? "management.editable" : "management.read_only");
-    // Open shops show green, the others grey.
     public bool Done => Record.InSave;
     public bool Dim => !Record.InSave;
-    // Why the renown cannot be changed, or nothing when it can.
     public string Hint => Record.Editable ? "" : Tr.Text(!Record.InSave ? "management.open_first" : !Record.Operating ? "management.no_renown" : "management.no_levels");
     public string Level => Record.Operating ? Record.Shop.MaxLevel > 0 ? $"{Record.Level} / {Record.Shop.MaxLevel}" : $"{Record.Level}" : "—";
     internal void Update(ManagementState value) { Record = value; OnPropertyChanged(""); }
@@ -61,7 +57,6 @@ public partial class ManagementPage : UserControl
         LevelInput.SelectedItem = row?.Record.Level;
         LevelInput.IsEnabled = row is { Record.Editable: true };
         UpdateApply();
-        // Decorations go to a file and back whether or not the player still runs the shop: the game keeps them either way.
         bool decorable = row is { Record.Shop.Trigger: > 0 };
         Export.IsEnabled = decorable && row!.Record.Decorations > 0;
         Import.IsEnabled = decorable;
@@ -76,7 +71,6 @@ public partial class ManagementPage : UserControl
         var dialog = new SaveFileDialog { Filter = Tr.Text("management.export_filter"), DefaultExt = CdseFiles.Extension, AddExtension = true, FileName = row.Name + CdseFiles.Extension, OverwritePrompt = true };
         if (dialog.ShowDialog(Window.GetWindow(this)) == true) await Model.ExportShopAsync(row.Key, dialog.FileName);
     }
-    // The file replaces what is placed now, so the question says what goes and what comes, and that items do not come back.
     private async void OnImport(object sender, RoutedEventArgs e)
     {
         if (Selected is not { Record.Shop.Trigger: > 0 } row) return;

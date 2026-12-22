@@ -4,7 +4,6 @@ using CDSE.Core.Saves;
 
 namespace CDSE.App;
 
-// The collection box tab: every item the box can hold, filled one by one, by class, or all at once.
 public partial class MainViewModel
 {
     public bool IsCollection => CurrentPage == AppPage.Collection;

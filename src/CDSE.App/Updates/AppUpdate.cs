@@ -10,7 +10,6 @@ namespace CDSE.App;
 
 public sealed record AppRelease(Version Version, string Notes, string Package, string Sha256, string? NotesFile = null)
 {
-    /// <summary>The release notes by interface language (release-notes.json); empty when the release has none or it did not download.</summary>
     public IReadOnlyDictionary<string, string> Translated { get; init; } = new Dictionary<string, string>();
     public string NotesIn(string language) => Translated.GetValueOrDefault(language) ?? Notes;
 }
@@ -24,8 +23,7 @@ public static partial class AppUpdate
     [GeneratedRegex(@"\s*^Source: \S+\s*\z", RegexOptions.Multiline)]
     private static partial Regex SourceLine();
 
-    // By repository id, which survives a rename or transfer of the repository. GitHub redirects the old owner/name address
-    // (used up to 1.9.0) to this one, as long as no new repository takes the old name.
+    // By repository id, which survives a rename or transfer of the repository.
     private const string LatestRelease = "https://api.github.com/repositories/1429902571/releases/latest";
     private const string Manifest = "release-manifest.json", Executable = "CDSE.exe", Work = ".update", StartedSignal = "CDSE_UPDATE_STARTED";
     public static Version Current { get; } = new(typeof(AppUpdate).Assembly.GetName().Version!.ToString(3));
@@ -43,7 +41,6 @@ public static partial class AppUpdate
     {
         var release = ReadRelease(await http.GetStringAsync(LatestRelease), Current);
         if (release?.NotesFile is not { } notes) return release;
-        // Only text to show: without it the English notes of the release page stand.
         try { return release with { Translated = ReadNotes(await http.GetStringAsync(notes)) }; }
         catch (Exception error) when (error is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException) { return release; }
     }
@@ -80,12 +77,10 @@ public static partial class AppUpdate
         throw new InvalidDataException("The latest release has no verifiable package.");
     }
 
-    // release-notes.json: {"en": "...", "ko": "...", ...}, each the CHANGELOG entry in that language.
     public static Dictionary<string, string> ReadNotes(string json)
         => (JsonSerializer.Deserialize<Dictionary<string, string?>>(json) ?? throw new JsonException("No release notes."))
             .Where(p => !string.IsNullOrWhiteSpace(p.Value)).ToDictionary(p => p.Key, p => WithoutSource(p.Value!));
 
-    // The changelog markdown, which ReleaseNotes shows, without the source link the release page ends with.
     private static string WithoutSource(string text) => SourceLine().Replace(text, "").Trim();
 
     public static async Task<string> DownloadAsync(AppRelease release, string folder, IProgress<int> progress)
@@ -118,9 +113,8 @@ public static partial class AppUpdate
         return package;
     }
 
-    // Windows lets a running program and its loaded libraries be moved but not overwritten or deleted,
-    // so the release's files go aside and the next start removes them. Anything else in the folder is user data.
-    // Returns what puts the previous release back.
+    // Windows lets a running program and its libraries be moved but not overwritten or deleted, so the release's files
+    // go aside and the next start removes them. Anything else in the folder is user data.
     public static Action Install(string package, string folder)
     {
         folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
@@ -129,13 +123,11 @@ public static partial class AppUpdate
         ZipFile.ExtractToDirectory(package, fresh);
         if (!File.Exists(Path.Combine(fresh, Executable)) || !File.Exists(Path.Combine(fresh, Manifest))) throw new IOException(Tr.Text("ui.update_damaged"));
         string[] incoming = Directory.GetFiles(fresh, "*", SearchOption.AllDirectories).Select(p => Path.GetRelativePath(fresh, p)).ToArray();
-        // Reading the previous manifest also removes files a newer release no longer ships.
         string[] outgoing = ReleaseFiles(folder).Concat(incoming).Distinct(StringComparer.OrdinalIgnoreCase).Where(p => File.Exists(Path.Combine(folder, p))).ToArray();
         List<string> movedAside = [], placed = [];
         void Undo()
         {
-            // Moved rather than deleted: a virus scanner may still hold a file the new version just used. A file that stays held
-            // does not stop the others, the program above all, from going back; the first such error is reported once all were tried.
+            // Moved rather than deleted: a virus scanner may hold a file. One that stays held does not stop the others from going back.
             Exception? first = null;
             void Back(string source, string target)
             {
@@ -198,7 +190,7 @@ public static partial class AppUpdate
         }
     }
 
-    // True once the new version says its window is up. False lets this version, still running, put itself back.
+    // False lets this version, still running, put itself back.
     public static async Task<bool> StartNewVersionAsync(string folder)
     {
         string name = "CDSE-update-" + Guid.NewGuid().ToString("N");
@@ -226,15 +218,13 @@ public static partial class AppUpdate
         return false;
     }
 
-    // Tells the version that started this one, if any, that it does not need to roll back.
     public static void ReportStarted()
     {
         if (Environment.GetEnvironmentVariable(StartedSignal) is { } name && EventWaitHandle.TryOpenExisting(name, out var started))
             using (started) started.Set();
     }
 
-    // The previous version may still be exiting and holding its program file. Clean-ups run one after another, and a download
-    // waits for them.
+    // The previous version may still be exiting and holding its program file.
     private static Task cleaning = Task.CompletedTask;
     public static Task CleanUpAsync(string folder) => cleaning = CleanUpAfter(cleaning, folder);
     private static async Task CleanUpAfter(Task before, string folder)

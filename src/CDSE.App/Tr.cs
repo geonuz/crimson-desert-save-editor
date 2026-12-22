@@ -7,7 +7,6 @@ using System.Windows.Data;
 
 namespace CDSE.App;
 
-// Share the preserved Python translation keys rather than inventing port-specific labels.
 public sealed class Tr(string key) : MarkupExtension
 {
     private sealed class Source : INotifyPropertyChanged
@@ -23,7 +22,6 @@ public sealed class Tr(string key) : MarkupExtension
     }
     private static readonly Source source = new();
     private static readonly Lookup lookup = new();
-    /// <summary>The editor's languages, by code, with their own names. Game names come from locale/names_xx.json; English is built in.</summary>
     public static readonly (string Code, string Name)[] Languages =
         [("en", "English"), ("ko", "한국어"), ("ja", "日本語"), ("ru", "Русский"), ("fr", "Français"), ("de", "Deutsch"), ("es", "Español"), ("pt", "Português (Brasil)")];
     public static string Language { get; private set; } = "en";
@@ -82,7 +80,6 @@ public sealed class Tr(string key) : MarkupExtension
         var captions = captionKeys.TryGetValue(key, out var keys) ? keys.Select(k => strings.GetValueOrDefault(k, key)).Distinct().ToArray() : [];
         return (captions.Length == 1 ? captions[0] : english.GetValueOrDefault(key, key)).Replace("&&", "&");
     }
-    /// <summary>Binds a property set in code to a caption, so it follows a language switch like the Tr markup extension does.</summary>
     public static void Bind(DependencyObject target, DependencyProperty property, string key) =>
         BindingOperations.SetBinding(target, property, new Binding(nameof(Source.Language)) { Source = source, Converter = lookup, ConverterParameter = key });
     public static string Format(string key, params (string Name, object Value)[] values)
@@ -93,7 +90,6 @@ public sealed class Tr(string key) : MarkupExtension
     }
     public static string Count(int total, int shown) => Format("ui.count_total", ("total", total.ToString("N0"))) +
         (shown == total ? "" : " · " + Format("ui.count_shown", ("shown", shown.ToString("N0"))));
-    /// <summary>The shared count line plus one state count of the shown rows, such as learned or collected.</summary>
     public static string Count(int total, int shown, string key, int count) => Count(total, shown) + " · " + Format(key, ("count", count.ToString("N0")));
     public override object ProvideValue(IServiceProvider serviceProvider) =>
         serviceProvider.GetService(typeof(IProvideValueTarget)) is IProvideValueTarget { TargetProperty: DependencyProperty }

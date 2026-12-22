@@ -7,14 +7,13 @@ namespace CDSE.Core.Saves;
 
 public static class SaveBackups
 {
-    // The game empties a slot folder when it saves there, so a slot's backups sit beside the slot folders, one folder per slot.
+    // The game empties a slot folder when it saves there, so backups sit beside the slot folders.
     public static string DirectoryFor(string source)
     {
         string folder = Folder(source);
         return Slot(folder) is { } parent ? Path.Combine(parent, "backups", Path.GetFileName(folder)) : Path.Combine(folder, "backups");
     }
     public static string PristinePath(string source) => Path.Combine(DirectoryFor(source), Path.GetFileName(source) + ".PRISTINE.bak");
-    // Named after the account and slot folders so a person can find a slot's copies; other saves add a short hash of their folder.
     public static string MirrorDirectory(string source, string appDirectory)
     {
         string folder = Folder(source);
@@ -55,7 +54,6 @@ public static class SaveBackups
     public static string OpenMirror(string source, string appDirectory)
     {
         string directory = MirrorDirectory(source, appDirectory);
-        // Older versions named the folder by a hash of the save path.
         string old = Path.Combine(appDirectory, "backups", HashName(Path.GetFullPath(source))[..12]);
         if (!Directory.Exists(directory) && Directory.Exists(old))
         {
@@ -66,7 +64,7 @@ public static class SaveBackups
         return directory;
     }
 
-    // Older versions kept backups in the slot folder, where the game deletes them the next time it saves there.
+    // Older versions kept backups in the slot folder, where the game deletes them.
     private static void Adopt(string source)
     {
         string old = Path.Combine(Folder(source), "backups"), current = DirectoryFor(source);
@@ -85,18 +83,15 @@ public static class SaveBackups
         if (retention <= 0) return;
         var pattern = new Regex("^" + Regex.Escape(sourceName) + @"\.\d{8}_\d{6}(?:_\d{6}_[0-9a-f]{8})?\.bak$");
         foreach (string old in Directory.EnumerateFiles(directory).Where(p => pattern.IsMatch(Path.GetFileName(p))).OrderDescending(StringComparer.Ordinal).Skip(retention).ToArray())
-            // The save or restore this follows is already done; a backup held open is left for the next one to remove.
             try { File.Delete(old); }
             catch (Exception error) when (error.IsFileError()) { }
     }
 
-    // On opening, a reference lost beside the save comes back from the app folder rather than from the file now there.
     public static void Pristine(string source, bool replace = false, string? appDirectory = null)
     {
         Adopt(source);
         string target = PristinePath(source);
         string? kept = null;
-        // A read-only app folder only loses the copy there, which MirrorPristine reports.
         if (appDirectory is not null)
             try { kept = Path.Combine(OpenMirror(source, appDirectory), Path.GetFileName(target)); }
             catch (Exception error) when (error.IsFileError()) { }
@@ -140,13 +135,11 @@ public static class SaveBackups
 
     private const string DestinationChanged = "The destination changed on disk. Reload it before saving or restoring.";
 
-    // Reject an existing conflict before touching the companion lobby. ReplacePrepared checks again at commit.
     internal static void CheckDestination(string destination, byte[]? expectedHash, bool transferringLobby)
     {
         if (expectedHash is not null)
         {
-            // A reader can allow hashing but deny the delete access needed by File.Replace.
-            // Probe that access before copying a different slot's lobby, without modifying the save.
+            // Probes the delete access File.Replace needs, before another slot's lobby is copied.
             using var current = transferringLobby
                 ? new FileInfo(destination).Create(FileMode.Open, FileSystemRights.Read | FileSystemRights.Delete,
                     FileShare.Read | FileShare.Delete, 4096, FileOptions.None, null)
@@ -162,7 +155,7 @@ public static class SaveBackups
     internal static string? ReplacePrepared(string temporary, string destination, byte[]? expectedHash, bool backup, int retention = 10)
     {
         if (expectedHash is null) { File.Move(temporary, destination); return null; }
-        // Keep ordinary writers out while checking, backing up and replacing the file.
+        // Keeps ordinary writers out while the file is checked, backed up and replaced.
         using var current = new FileStream(destination, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
         if (!SHA256.HashData(current).AsSpan().SequenceEqual(expectedHash))
             throw new IOException(DestinationChanged);

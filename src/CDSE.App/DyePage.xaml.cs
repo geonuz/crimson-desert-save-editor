@@ -11,8 +11,7 @@ namespace CDSE.App;
 
 internal static class DyeText
 {
-    // The color groups in the order of the ten dye materials (PartPrefabDyeTexturePalleteInfo 1 to 10). Three Demeniss groups share
-    // one name, so they are numbered.
+    // In the order of the ten dye materials (PartPrefabDyeTexturePalleteInfo 1 to 10).
     private static readonly uint[] Regions = [3363967477, 3693560950, 110038222, 1081114260, 2817281435, 1586656, 755308489, 713422964, 1329654226, 1196838804];
     private static string Plain(uint group) => GearCatalog.Shared.ColorGroups.GetValueOrDefault(group)?.GetValueOrDefault(Tr.Language) ?? group.ToString();
     public static string Group(uint group)
@@ -45,7 +44,6 @@ internal static class DyeText
     public static string Where(InventoryItem item) => new ItemRow(item, "") is var row && item.Source == ItemSource.Inventory ? row.BagName : row.OwnerText;
 }
 
-/// <summary>One part of the selected item: its color and what else it was given.</summary>
 public sealed record DyePartRow(uint Item, int Index, DyePart? Part)
 {
     public string Title => Tr.Format("dye.part", ("index", Index + 1)) + (Part is { Colored: true } p ? $" · #{p.R:X2}{p.G:X2}{p.B:X2}" : "");
@@ -65,7 +63,6 @@ public sealed class DyeRow(DyedItem dyed)
     public Brush[] Swatches => DyeText.Swatches(Dyed.Parts);
     public ImageSource? Icon => ItemImages.Get(Dyed.Item.Key, 64);
     public DyeEntry Entry => new(Dyed.Item.Key, Name, Dyed.Parts);
-    // 1 Kliff, 2 Oongka, 3 Damiane (worn), 4 what pets and mounts wear, 5 bags.
     public int Owner => Dyed.Item.Source switch
     {
         ItemSource.Equipment => 1, ItemSource.Inventory => 5,
@@ -74,7 +71,6 @@ public sealed class DyeRow(DyedItem dyed)
     };
 }
 
-/// <summary>What every owned item that takes dye was dyed, exported to a file and imported from one.</summary>
 public partial class DyePage : UserControl
 {
     private MainViewModel Model => (MainViewModel)DataContext;
@@ -85,11 +81,9 @@ public partial class DyePage : UserControl
     {
         InitializeComponent();
         TypingDelay.BindFilter(this, Search, Filter);
-        // Every edit, undo and language switch gives the model new item rows.
         Ui.Follow(this, nameof(MainViewModel.ItemsView), Refresh);
         Appearance.BindIconColumn(PictureColumn);
-        // Each export goes to a file or, as a code, to the clipboard; an import comes from either. The wear-set menu lists each
-        // character with its two actions in one popup: a submenu would open over the list.
+        // One popup for every character and both actions: a submenu would open over the list.
         foreach (int owner in new[] { 1, 2, 3 })
         {
             if (owner > 1) ExportSet.ContextMenu.Items.Add(new Separator());
@@ -120,13 +114,11 @@ public partial class DyePage : UserControl
     {
         var marked = path == Model.LoadedPath ? Checked.Select(r => r.Key).ToHashSet() : [];
         path = Model.LoadedPath;
-        // A worn item may also have a row in a bag; it is one item, shown where it is worn.
         rows = Model.ReadDyes().OrderBy(d => d.Item.Source == ItemSource.Inventory).DistinctBy(d => (d.Item.Number, d.Item.Key)).Select(d => new DyeRow(d)).ToArray();
         foreach (var row in rows) row.Checked = marked.Contains(row.Key);
         Import.IsEnabled = Model.HasDocument && Model.CanDye;
         ExportSet.IsEnabled = rows.Any(r => r.Owner is 1 or 2 or 3);
         foreach (var item in ExportSet.ContextMenu.Items.OfType<MenuItem>()) item.IsEnabled = rows.Any(r => r.Owner == (int)item.Tag);
-        // A save without dyes holds back importing on the whole tab.
         Header.Notice.Show(!Model.HasDocument || Model.CanDye ? "" : Tr.Text("dye.first"));
         Import.ToolTip = Header.Notice.Text.Length == 0 ? Tr.Text("dye.import_hint") : Header.Notice.Text;
         Filter(); Ui.FitAutoColumns(Rows);
@@ -189,7 +181,6 @@ public partial class DyePage : UserControl
     private void ImportCode()
     {
         string text = "";
-        // Another program may hold the clipboard for a moment; the box then starts empty.
         try { if (Clipboard.ContainsText()) text = Clipboard.GetText(); }
         catch (System.Runtime.InteropServices.COMException) { }
         var dialog = new DyeCodeDialog(text) { Owner = Window.GetWindow(this) };

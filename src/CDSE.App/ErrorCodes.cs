@@ -3,7 +3,7 @@ using System.IO;
 
 namespace CDSE.App;
 
-// Stable codes users can quote in reports; the full exception goes to error.log beside the executable.
+// Users quote these in reports, so a code never changes its meaning.
 public static class ErrorCodes
 {
     public static string LogPath { get; set; } = Path.Combine(AppContext.BaseDirectory, "error.log");
@@ -17,7 +17,7 @@ public static class ErrorCodes
 
     public static (string Code, string Message) Classify(Exception error)
     {
-        // Core messages are English; a locale entry keyed by the message translates it, others stay as they are.
+        // Core messages are English; a locale entry keyed by the message translates it.
         string detail = Tr.Text(error.Message);
         (string, string) Coded(string code) => (code, Tr.Format("error." + code, ("detail", detail), ("type", error.GetType().Name)));
         return error switch
@@ -25,7 +25,6 @@ public static class ErrorCodes
             FileNotFoundException or DirectoryNotFoundException => Coded("CDSE-201"),
             UnauthorizedAccessException => Coded("CDSE-202"),
             PathTooLongException => Coded("CDSE-205"),
-            // Win32 codes in the HRESULT: 32/33 sharing or lock violation, 39/112 disk full.
             IOException when (error.HResult & 0xFFFF) is 32 or 33 => Coded("CDSE-203"),
             IOException when (error.HResult & 0xFFFF) is 39 or 112 => Coded("CDSE-204"),
             IOException => Coded("CDSE-209"),
@@ -49,7 +48,7 @@ public static class ErrorCodes
             string version = typeof(ErrorCodes).Assembly.GetName().Version!.ToString(3);
             File.AppendAllText(LogPath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} v{version} {Environment.OSVersion.VersionString} {code}{Environment.NewLine}{error}{Environment.NewLine}{Environment.NewLine}");
         }
-        // The log is a diagnostic aid; failing to write it must not replace the error being reported.
+        // Failing to write the log must not replace the error being reported.
         catch (Exception e) when (e.IsFileError()) { }
     }
 }

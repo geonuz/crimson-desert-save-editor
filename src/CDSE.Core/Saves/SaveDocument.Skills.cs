@@ -4,8 +4,6 @@ public sealed partial class SaveDocument
 {
     public SkillState ReadSkills() => SkillState.Read(blob, Layout);
 
-    /// <summary>Learns <paramref name="keys"/> by watching, in one edit: the rows and records the game writes when the
-    /// player watches each skill (<see cref="SkillState.Observe"/>). Skills already learned by watching are left alone.</summary>
     public SkillState ObserveSkills(IEnumerable<uint> keys)
     {
         uint[] chosen = keys.Distinct().ToArray();

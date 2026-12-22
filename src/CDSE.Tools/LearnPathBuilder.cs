@@ -4,9 +4,7 @@ using CDSE.Core.Saves;
 
 namespace CDSE.Tools;
 
-// Counts the learn-from record of every learned knowledge over saves played without an editor, one save per player.
-// Editors leave two traces that are skipped: rows with field time 0 (editor insertions copy no time) and rows sharing one
-// field time with more than BulkRows others (a learn-all edit; the game's largest batch in five players' saves is 177).
+// Editors leave two traces, which are skipped: field time 0, and more rows sharing one field time than the game writes.
 public static class LearnPathBuilder
 {
     private const int BulkRows = 500;

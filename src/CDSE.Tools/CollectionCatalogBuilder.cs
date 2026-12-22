@@ -4,22 +4,13 @@ using CDSE.Core.Catalogs;
 
 namespace CDSE.Tools;
 
-// The collection box (inventory 18, "Housing_Collecting") lists every item it can hold; the DLC record replaces the base one.
-// Each item carries the knowledge the game teaches with it: its own knowledge at ClientTables.ItemKnowledge of the fixed block (journey items,
-// learned through the story, recorded as None) and the knowledge each "InspectSocket_N" entry teaches when the item is
-// inspected, recorded as Read or Zoom by the entry's inspect action.
+// Inventory 18 (Housing_Collecting) lists every item the box can hold; the DLC record replaces the base one.
 public static class CollectionCatalogBuilder
 {
     private const uint CollectionBox = 18;
     private const uint Read = 10, Zoom = 12, None = 25;
-    // The u16 4 bytes after an entry's knowledge (measured; the byte after it is 1 on read entries, 0, 4, 8... on zoom
-    // entries): 0xD01D on notices, letters and books read flat, 0xC10C on treasure maps, the illusion picture book and the
-    // Goldleaf guildhouse clues, which the game records as Zoom. Against five unedited saves it agrees on 1,424 of 1,439
-    // entries; the rest are knowledge another item or event also teaches (the biology research journal is Zoom in one save).
+    // Measured on unedited saves: 0xD01D on entries the game records as Read, 0xC10C on those it records as Zoom.
     internal const ushort ReadAction = 0xD01D, ZoomAction = 0xC10C;
-    // The u16 24 bytes before the end of an iteminfo record is the bag an item goes to when picked up (1, 2, 3, 5, 9, 13 or 14,
-    // all inventory keys). Items whose bag is the quest bag (5) and that sit in any other bag are listed in
-    // InventorySaveData._inventoryChangedItemDataList in every save compared, and the ones in the quest bag never are.
     private const ushort QuestBag = 5;
 
     public static JsonObject Build(ClientSource source)
@@ -59,7 +50,7 @@ public static class CollectionCatalogBuilder
         uint Known(uint k) => knowledge.Contains(k) ? k : throw new InvalidDataException($"Collection item knowledge {k} is not in KnowledgeInfo.");
         static JsonObject Entry(uint k, uint from) => new() { ["key"] = k, ["from"] = from };
     }
-    // The record ends with the item list: u32 count, then [u32 item key][u32 1][u32 0] per item.
+    // u32 count, then [u32 item key][u32 1][u32 0] per item.
     private static uint[] List(ClientReader record)
     {
         var span = record.Take(record.Remaining);

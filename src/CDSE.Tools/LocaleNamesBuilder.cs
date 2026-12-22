@@ -4,13 +4,7 @@ using CDSE.Core.Catalogs;
 
 namespace CDSE.Tools;
 
-/// <summary>
-/// Builds a game-name pack (locale/names_xx.json) for a language the editor adds, from the packs it already ships: every entry
-/// of the Japanese and Russian packs is found in the game's string tables by the string id both texts share, and that id's text in
-/// the new language is taken. A pair the client uses under several ids takes the id of the section's own table first, then the
-/// text most of them hold. A text joined from several strings ("\n\n") is carried piece by piece. What cannot be found is left
-/// out, and the editor shows English for it.
-/// </summary>
+/// <summary>The shipped Japanese and Russian texts are found by the string id both share; what is not found is left out.</summary>
 internal static class LocaleNamesBuilder
 {
     private static readonly Dictionary<string, string[]> Tables = new()
@@ -58,7 +52,7 @@ internal static class LocaleNamesBuilder
             var options = (own.Length > 0 ? own : found).GroupBy(f => f.Text).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal).ToArray();
             return agreeing && options.Length > 1 ? null : options[0].Key;
         }
-        // The pair first; a Japanese text alone only where every id holding it says the same in the new language.
+        // A Japanese text alone only where every id holding it says the same in the new language.
         string? One(string j, string r, string[] tables)
             => pairs.TryGetValue((j, r), out var ids) ? Pick(ids, tables, false) : single.TryGetValue(j, out var same) ? Pick(same, tables, true) : null;
 
