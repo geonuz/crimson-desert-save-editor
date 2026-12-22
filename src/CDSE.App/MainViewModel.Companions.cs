@@ -6,79 +6,11 @@ namespace CDSE.App;
 
 public partial class MainViewModel
 {
-    public bool IsMapPlaces => CurrentPage == AppPage.Map;
-    public bool IsMapFragments => CurrentPage == AppPage.MapFragments;
-    public bool IsMapEnvironment => CurrentPage == AppPage.MapEnvironment;
     public bool IsCompanions => CurrentPage == AppPage.Companions;
-    public bool IsFriendship => CurrentPage == AppPage.Friendship;
     public bool IsPets => CurrentPage == AppPage.Pets;
-    [ObservableProperty] private MapState? map;
     [ObservableProperty] private Companion[]? companions;
-    [ObservableProperty] private NpcFriendship[]? friendship;
-
-    [RelayCommand(CanExecute = nameof(CanSave))]
-    private Task LoadMapAsync() => LoadPageAsync(doc => doc.ReadMap(), value => Map = value, "map.load");
     [RelayCommand(CanExecute = nameof(CanSave))]
     private Task LoadCompanionsAsync() => LoadPageAsync(doc => doc.ReadCompanions(), value => Companions = value, "mercenary.scanning");
-    [RelayCommand(CanExecute = nameof(CanSave))]
-    private Task LoadFriendshipAsync() => LoadPageAsync(doc => doc.ReadFriendship(), value => Friendship = value, "npc.load");
-    [RelayCommand(CanExecute = nameof(CanSave))]
-    private async Task RevealMapAsync()
-    {
-        if (Map is null) return;
-        await EditPageAsync("map.reveal", null, doc => doc.RevealMap(), result => Map = Map with { Fog = result }, Tr.Text("map.fog_full"));
-    }
-    public async Task ActivateMapAsync(int index)
-    {
-        if (!CanSave() || Map is null) return;
-        await EditAsync("map.activate_all", index >= 0 && index < MapAction.All.Length ? () => MapRow.ActionName(MapAction.All[index]) : null, async () =>
-        {
-            if (index >= 0 && index < MapAction.All.Length && MapAction.All[index].Mode != "icons")
-            {
-                var result = await Task.Run(() => document!.LearnMapLocations(index));
-                UpdateKnowledgeViews(result.Levels);
-                if (Skills is not null) Skills = result.Skills;
-            }
-            else
-            {
-                var result = await Task.Run(() => document!.ActivateMap(index));
-                ShowActivation(result.Map, result.Skills);
-            }
-            Refresh(); Status = Tr.Text("Map activation applied. Save the file to apply.");
-        });
-    }
-    public async Task ActivateMapEntriesAsync(IReadOnlyCollection<MapEntry> entries)
-    {
-        if (!CanSave() || Map is null || entries.Count == 0) return;
-        await EditPageAsync("map.activate_selected", () => Tr.Format("port.selected", ("count", entries.Count.ToString("N0"))),
-            doc => doc.ActivateMapEntries(entries), result => ShowActivation(result.Map, result.Skills), Tr.Text("Map activation applied. Save the file to apply."));
-    }
-    private void ShowActivation(MapState activated, SkillState skills)
-    {
-        Map = activated;
-        UpdateKnowledgeViews(activated.Knowledge);
-        if (Skills is not null) Skills = skills;
-        if (Challenges is not null) Challenges = activated.Progress;
-    }
-    private void UpdateKnowledgeViews(IReadOnlyDictionary<uint, uint> levels)
-    {
-        // Edits that teach knowledge also write its learn-from record.
-        if (Knowledge is not null) { LearnRecords = document!.ReadLearnRecords(); Knowledge = levels; }
-        if (Fishing is not null) Fishing = Fishing.Select(r => r with { Level = levels.GetValueOrDefault(r.Fish.Key) }).ToArray();
-        if (Map is not null) Map = Map with { Knowledge = levels };
-    }
-    public async Task SetFriendshipAsync(uint key, ulong expected, int value)
-    {
-        if (!CanSave() || Friendship is null) return;
-        await EditPageAsync(Tr.Text("npc.apply"), () => Join(Tr.Text("npc.apply"), value.ToString("N0")), () => CharacterText.Get(key).Name,
-            doc => doc.SetFriendship(key, expected, value), result => Friendship = result, Tr.Text("NPC affinity changed."));
-    }
-    public async Task SetAffinityAsync(uint key, uint playable, ulong expected, int value)
-    {
-        if (!CanSave() || Friendship is null) return;
-        await EditPageAsync(Tr.Text("npc.apply"), () => Join(Tr.Text("npc.affinity_apply"), value.ToString("N0")), () => CharacterText.Get(key).Name,
-            doc => doc.SetAffinity(key, playable, expected, value), result => Friendship = result, Tr.Text("npc.affinity_changed"));
-    }
     public Dictionary<ulong, CompanionDetail> CompanionDetails() => document?.ReadCompanionDetails() ?? [];
     public HashSet<ulong> FactionWorkers() => document?.FactionWorkers() ?? [];
     public async Task EditWorkersAsync(uint add, Companion? remove, bool allowOverLimit = false)
@@ -89,6 +21,7 @@ public partial class MainViewModel
         await EditPageAsync(Tr.Text(key), () => Caption(key), () => CharacterText.Get(character).Name,
             doc => remove is null ? doc.AddWorker(add, allowOverLimit) : doc.RemoveWorker(remove), result => Companions = result, Tr.Text("companion.robot_changed"));
     }
+    public bool CanAddWorkers => document?.CanAddWorkers == true;
     public bool CanAddTo(string group) => document?.CanAddTo(group) == true;
     public HashSet<ulong> QuestLinked() => document?.QuestLinked() ?? [];
     public string? ReleaseBlock(Companion companion, IReadOnlySet<ulong> questLinked) => document?.ReleaseBlock(companion, questLinked);

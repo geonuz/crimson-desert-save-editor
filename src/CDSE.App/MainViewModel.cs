@@ -1,66 +1,12 @@
-using System.ComponentModel;
-using System.Globalization;
 using System.IO;
-using System.Windows;
 using System.Windows.Data;
+using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CDSE.Core.Catalogs;
 using CDSE.Core.Saves;
 
 namespace CDSE.App;
-
-public sealed record ItemRow(InventoryItem Item, string Name, string Category = "", string InternalName = "")
-{
-    public (ItemSource, ulong, uint, ushort, ulong, ushort, ushort, string) Identity =>
-        (Item.Source, Item.Number, Item.Key, Item.Bag, Item.OwnerNumber, Item.Slot, Item.StoreKey, Item.OwnerSlot);
-    public string SocketText => Item.Sockets.Error is null && ItemRules.Sockets(Item.Key) > 0 ? $"{Item.Sockets.Slots.Count(s => s.Key != 0)} / {Item.Sockets.Unlocked} / {ItemRules.Sockets(Item.Key)}" : "—";
-    public string EnchantText => Item.EnchantLevel is ushort level ? $"+{level} / {(Item.MaxEnchant < 0 ? "?" : Item.MaxEnchant.ToString())}" : "—";
-    public string EnchantValue => Item.EnchantLevel is ushort level ? $"+{level}" : "-";
-    public string OwnerText => ItemCatalog.Shared.Owner(Item);
-    public string VendorName => ItemCatalog.Shared.Store(Item.StoreKey);
-    public string CategoryHint => ItemCatalog.Shared.CategoryHint(Item.Key);
-    public System.Windows.Media.Imaging.BitmapSource? Icon => ItemImages.Get(Item.Key, 32);
-    public System.Windows.Media.Imaging.BitmapSource? DetailImage => ItemImages.Get(Item.Key, 180);
-    public string Stats => ItemCatalog.Shared.Stats(Item);
-    public string Description => ItemCatalog.Shared.Description(Item.Key);
-    public string BagName => Item.Source == ItemSource.Equipment ? Tr.Text("Equipment Window")
-        : Item.Source == ItemSource.Vendor ? Tr.Text("Vendor") + " · " + ItemCatalog.Shared.Store(Item.StoreKey) : Item.Source == ItemSource.Mercenary ? Tr.Text("Mercenary") : Item.Bag switch
-    {
-        1 => Tr.Text("Money"), 2 => Tr.Text("tab.inventory"), 4 => Tr.Text("Special Items"), 5 => Tr.Text("quest.type_quest"), 8 => Tr.Text("Personal Storage"), 9 => Tr.Text("Trade Storage"), 10 => Tr.Text("Bank"),
-        13 => Tr.Text("Kuku Pot"), 14 => Tr.Text("Default Equipment"), 15 => Tr.Text("Wardrobe"), 16 => Tr.Text("Food Storage"), 18 => Tr.Text("Collectibles Storage"),
-        19 => Tr.Text("Gathering Storage"), 20 => Tr.Text("Bird Feeder"), _ => Tr.Format("port.bag", ("id", Item.Bag))
-    };
-}
-
-public partial class StorageFilter(string name, ushort? Bag = null, bool Other = false, ItemSource? Source = null, uint? Owner = null, bool Currency = false) : ObservableObject
-{
-    public string Name => Tr.Text(name);
-    public void RefreshLanguage() => OnPropertyChanged(nameof(Label));
-    public ushort? Bag { get; } = Bag;
-    public bool Other { get; } = Other;
-    public ItemSource? Source { get; } = Source;
-    public uint? Owner { get; } = Owner;
-    public bool Currency { get; } = Currency;
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(Label))] private int count;
-    public string Label => $"{Name} ({Count:N0})";
-}
-public enum AppPage { Inventory, Repurchase, Equipment, Backups, Skills, Knowledge, Challenges, Fishing, Map, Companions, Friendship, Database, Pets, Management, FieldTime, Collection, MapFragments, MapEnvironment, Doctor, Housing, Dyes, Furniture, Pond, Insects, MainQuests, FactionQuests }
-public static class AppPages
-{
-    public static readonly (AppPage Page, string Title, string Help)[] All =
-    [
-        (AppPage.Inventory, "tab.inventory", "inventory"), (AppPage.Repurchase, "tab.repurchase", "repurchase"), (AppPage.Collection, "collection.title", "collection"), (AppPage.Database, "tab.database", "items_db"),
-        (AppPage.Equipment, "tab.equipment", "equipment"), (AppPage.Skills, "skills.title", "skills"), (AppPage.Dyes, "dye.title", "dye"),
-        (AppPage.Knowledge, "tab.knowledge", "knowledge"), (AppPage.MainQuests, "quest.main_title", "main_quests"), (AppPage.FactionQuests, "quest.faction_title", "faction_quests"),
-        (AppPage.Challenges, "Challenges", "challenges"), (AppPage.Fishing, "tab.fishing", "fishing"),
-        (AppPage.Map, "map.group_places", "maps"), (AppPage.MapFragments, "map.group_fragments", "maps_fragments"), (AppPage.MapEnvironment, "map.group_environment", "maps_environment"),
-        (AppPage.Companions, "companion.title", "companions"), (AppPage.Friendship, "npc.title", "npc"),
-        (AppPage.Pets, "companion.pets", "pets"), (AppPage.Housing, "housing.title", "housing"), (AppPage.Management, "management.title", "management"), (AppPage.Furniture, "furniture.title", "furniture"),
-        (AppPage.Pond, "pond.title", "pond"), (AppPage.Insects, "insect.title", "insect"),
-        (AppPage.FieldTime, "fieldtime.title", "fieldtime"), (AppPage.Doctor, "ui.doctor", "doctor"), (AppPage.Backups, "tab.backup", "backup")
-    ];
-}
 
 public partial class MainViewModel : ObservableObject
 {
@@ -87,17 +33,7 @@ public partial class MainViewModel : ObservableObject
     public string FileTone => document is null ? "" : document.IsDirty ? "warning" : savedInSession ? "success" : "";
     public string SaveFolderText => Tr.Text("ui.save_folder") + ": " + (LoadedPath is null ? Tr.Text("ui.path_not_found") : Path.GetDirectoryName(LoadedPath));
     public string GameFolderText => Tr.Text("ui.game_folder") + ": " + (gameFolder.Length > 0 ? gameFolder : Tr.Text("ui.path_not_found")) + (DlcContent.Hidden ? " · " + Tr.Text("ui.no_dlc") : "");
-    public string ItemHelpTopic => IsInventory ? "tab.inventory" : IsRepurchase ? "tab.repurchase" : "tab.equipment";
-    private ItemRow[] selection = [];
     private bool changingView;
-    private InventoryItem? socketTarget;
-    [ObservableProperty] private SocketRow[] socketRows = [];
-    [ObservableProperty] private int[] socketCounts = [];
-    [ObservableProperty] private int unlockedSockets;
-    public IEnumerable<UnlockChoice> SocketOptions => Enumerable.Range(0, SocketRows.Length + 1).Select(i => new UnlockChoice(i, SocketCounts.Contains(i)));
-    public bool HasSocketEditor => SocketRows.Length > 0;
-    partial void OnSocketRowsChanged(SocketRow[] value) { OnPropertyChanged(nameof(SocketOptions)); OnPropertyChanged(nameof(SocketPreview)); OnPropertyChanged(nameof(HasSocketEditor)); }
-    partial void OnSocketCountsChanged(int[] value) => OnPropertyChanged(nameof(SocketOptions));
     [ObservableProperty] private AppPage currentPage;
     private sealed class Section(string property, params AppPage[] pages)
     {
@@ -150,14 +86,8 @@ public partial class MainViewModel : ObservableObject
         .Concat([nameof(HasQuantityEditor), nameof(CountText), nameof(Detail)]).ToArray();
     private readonly string[] pageSearches = Enumerable.Repeat("", AppPages.All.Length).ToArray();
     public bool IsDyes => CurrentPage == AppPage.Dyes;
+    public bool IsDoctor => CurrentPage == AppPage.Doctor;
     public bool IsDatabase => CurrentPage == AppPage.Database;
-    public bool IsItemEditor => IsInventory || IsRepurchase || IsEquipment;
-    public bool IsInventory => CurrentPage == AppPage.Inventory;
-    public bool IsRepurchase => CurrentPage == AppPage.Repurchase;
-    public bool IsEquipment => CurrentPage == AppPage.Equipment;
-    public bool HasQuantityEditor => IsInventory || IsRepurchase;
-    public ItemRow? Detail => HasQuantityEditor && selection.Length == 1 ? selection[0] : null;
-    public string SocketPreview => string.Join(" ", Enumerable.Range(0, SocketRows.Length).Select(i => i < UnlockedSockets ? "●" : "○")) + $"  {UnlockedSockets} / {SocketRows.Length}";
     partial void OnCurrentPageChanging(AppPage value)
     {
         changingView = true;
@@ -184,78 +114,15 @@ public partial class MainViewModel : ObservableObject
         if (IsSkills && Skills is null && document is not null) _ = LoadSkillsAsync();
         if (IsCollection && collectionStale && document is not null) { Collection = document.ReadCollection(); collectionStale = false; }
     }
-    [ObservableProperty] private string socketInfo = Tr.Text("Select one item to edit sockets.");
-    public IReadOnlyList<StorageFilter> StorageFilters { get; } = [
-        new("map.all"), new("Equipment Window", Source: ItemSource.Equipment), new("tab.inventory", 2), new("quest.type_quest", 5), new("Personal Storage", 8), new("Wardrobe", 15),
-        new("Special Items", 4), new("Collectibles Storage", 18), new("Gathering Storage", 19), new("Food Storage", 16),
-        new("Bank", 10), new("Money", 1, Currency: true), new("Mercenary", Source: ItemSource.Mercenary), new("Other", Other: true)];
-    public IReadOnlyList<StorageFilter> OwnerFilters { get; } = [new("map.all"), new("skills.character.0", Source: ItemSource.Equipment),
-        new("skills.character.1", Source: ItemSource.Mercenary, Owner: Playable.Oongka), new("skills.character.2", Source: ItemSource.Mercenary, Owner: Playable.Damiane),
-        new("equipment.inventory_storage", Source: ItemSource.Inventory)];
-    [ObservableProperty] private StorageFilter owner;
-    [ObservableProperty] private StorageFilter storage;
     [ObservableProperty] private bool busy;
     [ObservableProperty] private string status = Tr.Text("Open a save file. Ctrl+O");
     [ObservableProperty] private string search = "";
     private string searchQuery = "";
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(QuantityHint))] private string quantityText = "1";
-    partial void OnQuantityTextChanged(string value) => ApplyCommand.NotifyCanExecuteChanged();
-    internal static ulong? Quantity(string text) => ulong.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out ulong value) && value is > 0 and <= SaveDocument.MaxQuantity ? value : null;
-    public string QuantityHint
-    {
-        get
-        {
-            var items = SelectedItems();
-            if (document is null || items.Length == 0) return "";
-            if (Quantity(QuantityText) is not ulong value) return Tr.Text("Enter a whole quantity from 1 to 999,999,999.");
-            var effects = items.ToLookup(i => SaveDocument.EffectOf(i, value));
-            int split = effects[QuantityEffect.Split].Count();
-            string space = split == 0 ? "" : "\n" + string.Join("\n", effects[QuantityEffect.Split].GroupBy(SaveDocument.CopyBag).Select(g => SpaceText(document.BagSpace(g.Key), g.Count() * (decimal)(value - 1), BagLimitsUnlocked)));
-            if (items.Length > 1)
-                return Tr.Format("quantity.several", ("set", effects[QuantityEffect.Set].Count().ToString("N0")), ("split", split.ToString("N0")), ("refused", effects[QuantityEffect.Refused].Count().ToString("N0"))) + space;
-            var item = items[0];
-            ulong stack = ItemRules.Stack(item.Key);
-            return !item.CanEditQuantity ? Tr.Text("quantity.fixed") : effects[QuantityEffect.Refused].Any() ? Tr.Text("quantity.single")
-                : split > 0 ? Tr.Format("quantity.split", ("count", value.ToString("N0"))) + (item.Source == ItemSource.Equipment ? " " + Tr.Text("quantity.split_worn") : "") + space
-                : stack > 1 ? Tr.Format("quantity.stack", ("max", stack.ToString("N0")), ("slots", SaveDocument.SlotsFor(item.Key, value).ToString("N0"))) : "";
-        }
-    }
-    internal static string SpaceText((decimal Used, int Total) space, decimal more, bool allowOverLimit = false) => Tr.Format("quantity.space", ("free", Math.Max(0, space.Total - space.Used).ToString("N0")), ("more", more.ToString("N0")))
-        + (space.Used + more > space.Total ? " " + Tr.Text(allowOverLimit && space.Used + more <= ushort.MaxValue ? "quantity.over_space" : "quantity.no_space") : "");
-    private InventoryItem[] QuantityTargets()
-    {
-        if (document is null || Quantity(QuantityText) is not ulong value) return [];
-        var targets = SelectedItems().Where(i => SaveDocument.EffectOf(i, value) != QuantityEffect.Refused).ToArray();
-        return targets.Where(i => SaveDocument.EffectOf(i, value) == QuantityEffect.Split).GroupBy(SaveDocument.CopyBag)
-            .All(g => document.BagSpace(g.Key) is var space && space.Used + (decimal)g.Count() * (value - 1) <= (BagLimitsUnlocked ? ushort.MaxValue : space.Total)) ? targets : [];
-    }
     public bool WorkerLimitUnlocked => SettingsStore.Current.WorkerLimitUnlocked;
     public bool UniqueCompanionsUnlocked => SettingsStore.Current.UniqueCompanionsUnlocked;
     public bool ResidentLimitsUnlocked => SettingsStore.Current.ResidentLimitsUnlocked;
     public bool BagLimitsUnlocked => SettingsStore.Current.BagLimitsUnlocked;
-    [ObservableProperty] private ushort enchantLevel = 1;
-    public IReadOnlyList<ushort> EnchantLevels { get; } = Enumerable.Range(1, 10).Select(i => (ushort)i).ToArray();
-    [ObservableProperty] private ItemRow? selected;
-    [ObservableProperty] private ICollectionView itemsView;
-    private readonly HashSet<ushort> knownBags;
     public bool CanEditSelection => !Busy;
-    public string CountText
-    {
-        get
-        {
-            if (document is null) return "";
-            var items = document.Items.Where(MatchesPage).ToArray();
-            string count = Tr.Count(items.Length, ItemsView.Cast<object>().Count());
-            if (!IsInventory || Storage.Bag is null) return count;
-            return count + Tr.Format("port.slots", ("count", items.Sum(SaveDocument.RowSlots).ToString("N0")));
-        }
-    }
-    public string SelectionTitle => selection.Length == 1 ? selection[0].Name : selection.Length == 0 ? Tr.Text("ui.select_item") : SelectionText;
-    public string EnchantHint => selection.Count(r => r.Item.EnchantLevel.HasValue) is var eligible && eligible == selection.Length ? ""
-        : Tr.Format("equipment.enchant_hint", ("eligible", eligible), ("total", selection.Length));
-    public string SelectionText => Tr.Format("port.selected", ("count", selection.Length.ToString("N0"))) + (selection.Any(r => !r.Item.CanEditQuantity)
-        ? Tr.Format("port.restricted", ("count", selection.Count(r => !r.Item.CanEditQuantity).ToString("N0"))) : "");
-
     public MainViewModel(SaveDocument? document = null)
     {
         sections = [itemTabs, characterTabs, journalTabs, mapTabs, npcTabs, lifeTabs, miscTabs];
@@ -270,62 +137,11 @@ public partial class MainViewModel : ObservableObject
     private bool CanWork() => !Busy;
     private bool CanSave() => !Busy && document is not null;
     private bool CanUndo() => !Busy && document?.CanUndo == true;
-    private bool CanApply() => !Busy && HasQuantityEditor && QuantityTargets().Length > 0;
-    private bool CanEnchant() => !Busy && IsEquipment && (selection.Length == 0 ? Selected?.Item.EnchantLevel.HasValue == true : selection.Any(r => r.Item.EnchantLevel.HasValue));
-    private bool CanSockets() => !Busy && IsEquipment && socketTarget is not null && SocketRows.Any(r => r.IsEditable);
-    private bool CanSwap() => !Busy && IsRepurchase && SelectedItems() is { Length: > 0 } items && items.All(i => i.Source == ItemSource.Vendor);
-    private bool CanDelete() => !Busy && IsInventory && SelectedItems().Any(i => i.CanEditQuantity);
-    // Read on the first selection after an edit, not on every edit: it parses the whole inventory block.
-    private IReadOnlySet<uint>? releasable;
-    private InventoryItem[] Releasable()
-    {
-        var quest = SelectedItems().Where(SaveDocument.InQuestBag).ToArray();
-        if (quest.Length == 0) return [];
-        // CanExecute must not throw. ReleaseQuestItems checks again.
-        try { releasable ??= document?.ReleasableKeys() ?? new HashSet<uint>(); }
-        catch (InvalidDataException) { releasable = new HashSet<uint>(); }
-        return quest.Where(i => releasable.Contains(i.Key)).DistinctBy(i => i.Key).ToArray();
-    }
-    private bool CanRelease() => !Busy && IsInventory && Releasable().Length > 0;
-    private bool CanUnlockSockets() => !Busy && IsEquipment && socketTarget is not null && SocketCounts.Contains(UnlockedSockets);
-    partial void OnUnlockedSocketsChanged(int value) { UnlockSocketsCommand.NotifyCanExecuteChanged(); OnPropertyChanged(nameof(SocketPreview)); }
     partial void OnBusyChanged(bool value) { RefreshCommands(); OnPropertyChanged(nameof(CanEditSelection)); OnPropertyChanged(nameof(HasUnsavedChanges)); }
-    partial void OnSelectedChanged(ItemRow? value)
-    {
-        if (value is not null) QuantityText = value.Item.Quantity.ToString(CultureInfo.InvariantCulture);
-        if (value?.Item.EnchantLevel is ushort level) EnchantLevel = (ushort)Math.Clamp((int)level, 1, 10);
-        OnPropertyChanged(nameof(QuantityHint));
-        RefreshSockets();
-        NotifySelectionCommands();
-    }
-    partial void OnSearchChanged(string value) { searchQuery = value.Trim(); RefreshFilter(); }
-    partial void OnStorageChanged(StorageFilter value) => RefreshFilter();
-    partial void OnOwnerChanged(StorageFilter value) => RefreshFilter();
-    private void RefreshFilter()
-    {
-        bool switching = changingView;
-        bool preserve = IsEquipment && !changingView;
-        if (preserve) { changingView = true; ViewChanging?.Invoke(); }
-        if (!changingView && !IsEquipment) { Selected = null; SetSelection([]); }
-        if (!switching) RefreshItems();
-        if (preserve) { ViewChanged?.Invoke(); changingView = false; RefreshSockets(); }
-        OnPropertyChanged(nameof(CountText));
-    }
-    private void RefreshItems() { if (IsItemEditor) ItemsView.Refresh(); }
-    public void SetSelection(IEnumerable<ItemRow> rows)
-    {
-        selection = rows.ToArray();
-        OnPropertyChanged(nameof(SelectionText)); OnPropertyChanged(nameof(SelectionTitle));
-        OnPropertyChanged(nameof(EnchantHint)); OnPropertyChanged(nameof(QuantityHint));
-        OnPropertyChanged(nameof(Detail));
-        RefreshSockets();
-        NotifySelectionCommands();
-    }
     private static void Notify(params ReadOnlySpan<IRelayCommand> commands)
     {
         foreach (var command in commands) command.NotifyCanExecuteChanged();
     }
-    private void NotifySelectionCommands() => Notify(ApplyCommand, DeleteCommand, ReleaseCommand, EnchantCommand, SwapCommand);
     partial void RefreshUpdateCommands();
     private void RefreshCommands()
     {
@@ -419,129 +235,6 @@ public partial class MainViewModel : ObservableObject
         return failed.Count > 0 ? " " + string.Join(" · ", failed) : "";
     }
 
-    [RelayCommand(CanExecute = nameof(CanApply))]
-    private async Task ApplyAsync()
-    {
-        if (Quantity(QuantityText) is not ulong quantity) { Status = Tr.Text("Enter a whole quantity from 1 to 999,999,999."); return; }
-        var selectedItems = QuantityTargets();
-        int skipped = SelectedItems().Length - selectedItems.Length;
-        if (selectedItems.Length == 0) { Status = QuantityHint; return; }
-        decimal copies = selectedItems.Count(i => SaveDocument.EffectOf(i, quantity) == QuantityEffect.Split) * (decimal)(quantity - 1);
-        uint[] keys = selectedItems.Select(i => i.Key).ToArray();
-        bool allowOverLimit = BagLimitsUnlocked;
-        await EditItemsAsync(Tr.Text("Validating changes…"), () => Join(Tr.Text("Set Stack"), quantity.ToString("N0")), () => ItemNames(keys),
-            doc => doc.SetQuantity(selectedItems, quantity, allowOverLimit), Tr.Format("port.quantity_applied", ("count", selectedItems.Length.ToString("N0")), ("quantity", quantity.ToString("N0")), ("skipped", skipped.ToString("N0"))) +
-                (copies > 0 ? " " + Tr.Format("quantity.copied", ("count", copies.ToString("N0"))) : ""));
-    }
-
-    private InventoryItem[] SelectedItems() => selection.Length == 0 ? Selected is null ? [] : [Selected.Item] : selection.Select(row => row.Item).ToArray();
-
-    public Dictionary<uint, ulong> OwnedCounts() => (document?.Items ?? []).Where(i => i.Source is ItemSource.Inventory or ItemSource.Equipment)
-        .GroupBy(i => i.Key).ToDictionary(g => g.Key, g => g.Aggregate(0UL, (sum, i) => sum + i.Quantity));
-    public ((decimal Used, int Total) Space, decimal More)? SpaceToAdd(uint[] keys, ulong quantity) => document is null ? null : (document.BagSpace(), document.SlotsToAdd(keys, quantity));
-    public async Task AddItemsAsync(uint[] keys, ulong quantity)
-    {
-        if (!CanSave() || keys.Length == 0) return;
-        bool allowOverLimit = BagLimitsUnlocked;
-        await EditItemsAsync(Tr.Text("items.add"), () => Join(Tr.Text("items.add"), quantity.ToString("N0")), () => ItemNames(keys),
-            doc => doc.AddItems(keys, quantity, allowOverLimit), Tr.Format("items.added", ("count", keys.Length.ToString("N0")), ("quantity", quantity.ToString("N0"))));
-    }
-
-    [RelayCommand(CanExecute = nameof(CanSwap))]
-    private async Task SwapAsync()
-    {
-        var item = SelectedItems()[0];
-        var dialog = new ItemSearchWindow(item) { Owner = Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive) };
-        if (dialog.ShowDialog() != true || dialog.SelectedKey is not uint key) return;
-        await EditItemsAsync(Tr.Text("Validating items and linked references…"), () => Tr.Text("Swap Selected Item"),
-            () => $"{ItemCatalog.Shared.Name(item.Key)} → {ItemCatalog.Shared.Name(key)}",
-            doc => doc.SwapVendorItem(item, key), Tr.Text("Sold item replaced. Save the file, then repurchase it in the game."));
-    }
-
-    private void RefreshSockets()
-    {
-        if (changingView || !IsEquipment) return;
-        var items = SelectedItems();
-        var target = document is not null && items.Length == 1 && document.Items.Contains(items[0])
-            ? document.SocketTarget(items[0]) : null;
-        if (target is not null && ReferenceEquals(target, socketTarget)) return;
-        socketTarget = null; SocketRows = []; SocketCounts = [];
-        SocketInfo = Tr.Text("Select one item to edit sockets.");
-        if (target is not null)
-        {
-            var state = target.Sockets;
-            int limit = ItemRules.Sockets(target.Key);
-            SocketInfo = SocketText(target, !ReferenceEquals(target, items[0]));
-            if (state.Error is null && limit > 0 && !state.Slots.Skip(limit).Any(s => s.HasGem))
-            {
-                SocketRows = Enumerable.Range(0, limit).Select(i => new SocketRow(target.Key, i,
-                    i < state.Slots.Count ? state.Slots[i].Key : 0,
-                    i < state.Unlocked && i < state.Slots.Count, i >= state.Unlocked)).ToArray();
-                socketTarget = target;
-                SocketCounts = Enumerable.Range(0, Math.Min(limit, state.Capacity) + 1).ToArray();
-                UnlockedSockets = state.Unlocked;
-                OnPropertyChanged(nameof(UnlockedSockets));
-            }
-            else if (state.Error is null) SocketInfo += Tr.Text("\nCannot edit: no supported limit or equipped sockets exceed the limit.");
-        }
-        Notify(SocketsCommand, UnlockSocketsCommand);
-    }
-
-    [RelayCommand(CanExecute = nameof(CanUnlockSockets))]
-    private async Task UnlockSocketsAsync()
-    {
-        var target = socketTarget!;
-        int count = UnlockedSockets;
-        await EditItemsAsync(Tr.Text("Validating unlocked sockets and structure…"), () => Join(Tr.Text("Unlocked sockets"), count.ToString()), () => ItemCatalog.Shared.Name(target.Key),
-            doc => doc.SetUnlockedSockets(target, count), Tr.Text("Unlocked socket count changed. Save the file to apply."));
-    }
-
-    [RelayCommand(CanExecute = nameof(CanSockets))]
-    private async Task SocketsAsync()
-    {
-        var target = socketTarget!;
-        uint[] keys = SocketRows.Where(row => row.IsEditable).Select(row => row.SelectedKey).ToArray();
-        await EditItemsAsync(Tr.Text("Validating socket structure and changes…"), () => Tr.Text("Apply sockets"), () => ItemCatalog.Shared.Name(target.Key),
-            doc => doc.SetSockets(target, keys), Tr.Text("Socket changes validated. Save the file to apply."));
-    }
-
-    [RelayCommand(CanExecute = nameof(CanEnchant))]
-    private async Task EnchantAsync()
-    {
-        var selectedItems = SelectedItems();
-        ushort level = EnchantLevel;
-        int eligible = selectedItems.Count(i => i.EnchantLevel.HasValue);
-        uint[] keys = selectedItems.Where(i => i.EnchantLevel.HasValue).Select(i => i.Key).ToArray();
-        await EditItemsAsync(Tr.Text("Validating enchant limits and changes…"), () => Join(Tr.Text("Set Enchant"), $"+{level}"), () => ItemNames(keys),
-            doc => doc.SetEnchant(selectedItems, level), Tr.Format("port.enchanted", ("count", eligible.ToString("N0")), ("level", level), ("skipped", (selectedItems.Length - eligible).ToString("N0"))));
-    }
-
-    [RelayCommand(CanExecute = nameof(CanDelete))]
-    private async Task DeleteAsync()
-    {
-        var selectedItems = SelectedItems().Where(i => i.CanEditQuantity).ToArray();
-        if (Busy || selectedItems.Length == 0) return;
-        int skipped = SelectedItems().Length - selectedItems.Length;
-        string names = string.Join("\n", (selection.Length == 0 ? [Selected!] : selection).Where(r => r.Item.CanEditQuantity).Take(10).Select(row => row.Name));
-        if (ThemedMessageBox.Show(Tr.Format("port.delete_prompt", ("count", selectedItems.Length.ToString("N0")), ("skipped", skipped.ToString("N0")), ("names", names)),
-            Tr.Text("Delete Items"), MessageBoxButton.YesNo, MessageBoxResult.No) != MessageBoxResult.Yes) return;
-        uint[] keys = selectedItems.Select(i => i.Key).ToArray();
-        await EditItemsAsync(Tr.Text("Validating deletion…"), () => Tr.Text("Delete Item"), () => ItemNames(keys),
-            doc => doc.Delete(selectedItems), Tr.Format("port.deleted", ("count", selectedItems.Length.ToString("N0")), ("skipped", skipped.ToString("N0"))));
-    }
-
-    [RelayCommand(CanExecute = nameof(CanRelease))]
-    private async Task ReleaseAsync()
-    {
-        var items = Releasable();
-        string names = string.Join("\n", items.Take(10).Select(i => ItemCatalog.Shared.Name(i.Key)));
-        if (ThemedMessageBox.Show(Tr.Format("port.release_prompt", ("count", items.Length.ToString("N0")), ("names", names)),
-            Tr.Text("port.release"), MessageBoxButton.YesNo, MessageBoxResult.No) != MessageBoxResult.Yes) return;
-        uint[] keys = items.Select(i => i.Key).ToArray();
-        await EditItemsAsync(Tr.Text("port.release"), () => Tr.Text("port.release"), () => ItemNames(keys),
-            doc => doc.ReleaseQuestItems(items), Tr.Format("port.released", ("count", items.Length.ToString("N0"))));
-    }
-
     [RelayCommand(CanExecute = nameof(CanSave))]
     private async Task SaveAsync() => await SavePathAsync(document!.SourcePath);
 
@@ -578,6 +271,17 @@ public partial class MainViewModel : ObservableObject
             publish(result);
             Status = "";
         });
+
+    private static T? ReadFile<T>(Func<string, T> read, string path, string unreadable, out string problem) where T : class
+    {
+        problem = "";
+        try { return read(path); }
+        catch (Exception error) when (error.IsFileError() || error is InvalidDataException)
+        {
+            problem = Tr.Format(unreadable, ("reason", error is InvalidDataException ? Tr.Text(error.Message) : ErrorCodes.Describe(error)));
+            return null;
+        }
+    }
 
     private async Task RunAsync(string message, Func<Task> action, bool showFailure = true)
     {
@@ -670,17 +374,4 @@ public partial class MainViewModel : ObservableObject
         foreach (string property in new[] { nameof(Knowledge), nameof(Challenges), nameof(QuestJournal), nameof(Fishing), nameof(Collection), nameof(Map), nameof(Companions), nameof(Friendship), nameof(Skills), nameof(Management), nameof(Housing), nameof(Clock), nameof(Furniture) }) OnPropertyChanged(property);
         LanguageChanged?.Invoke();
     }
-    private static string SocketText(InventoryItem target, bool owned) =>
-        (target.Sockets.Error ?? Tr.Format("port.socket_info", ("unlocked", target.Sockets.Unlocked), ("capacity", target.Sockets.Capacity), ("limit", ItemRules.Sockets(target.Key)))) +
-        (target.Sockets.Error is null && ItemRules.Sockets(target.Key) > 0 ? "\n" + Tr.Format("socket.fitting", ("count", ItemCatalog.Shared.Gems.Count(g => g.Key != 0 && ItemRules.Fits(target.Key, g.Key)))) : "") +
-        (owned ? Tr.Text("\nApplies to the matching owned inventory item.") : "");
-
-    private bool MatchesPage(InventoryItem item) => IsInventory ? MatchesStorage(item) : IsRepurchase ? item.Source == ItemSource.Vendor : IsGear(item) && MatchesStorage(item, Owner);
-    private static bool IsGear(InventoryItem item) => item.EnchantLevel.HasValue || ItemRules.Sockets(item.Key) > 0;
-
-    private bool MatchesStorage(InventoryItem item) => MatchesStorage(item, Storage);
-    private bool MatchesStorage(InventoryItem item, StorageFilter filter, ItemCatalog? catalog = null) => filter.Source is not null ? filter.Source == item.Source && (filter.Owner is null || filter.Owner == item.OwnerCharacter)
-        : filter.Other ? item.Source == ItemSource.Vendor || item.Source == ItemSource.Inventory && !knownBags.Contains(item.Bag)
-        : filter.Bag is null || item.Source == ItemSource.Inventory && (filter.Bag == item.Bag || filter.Currency && (catalog ?? ItemCatalog.Shared).IsCurrency(item.Key));
 }
-

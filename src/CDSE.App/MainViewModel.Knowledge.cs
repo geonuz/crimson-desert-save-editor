@@ -36,4 +36,12 @@ public partial class MainViewModel
             if (Skills is not null) Skills = result.Skills;
         }, Tr.Text("Knowledge changed. Save the file to apply."));
     }
+
+    private void UpdateKnowledgeViews(IReadOnlyDictionary<uint, uint> levels)
+    {
+        // Edits that teach knowledge also write its learn-from record.
+        if (Knowledge is not null) { LearnRecords = document!.ReadLearnRecords(); Knowledge = levels; }
+        if (Fishing is not null) Fishing = Fishing.Select(r => r with { Level = levels.GetValueOrDefault(r.Fish.Key) }).ToArray();
+        if (Map is not null) Map = Map with { Knowledge = levels };
+    }
 }
