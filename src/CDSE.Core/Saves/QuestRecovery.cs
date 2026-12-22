@@ -80,7 +80,7 @@ public static class QuestRecovery
         return Starting(mission).Where(below.Contains).ToHashSet();
     }
     // A stage may change when every other mission that runs it is part of the edit or has not started.
-    private static bool Free(QuestJournalState journal, uint stage, uint mission, IReadOnlySet<uint> edited) =>
+    private static bool Free(QuestJournalState journal, uint stage, uint mission, HashSet<uint> edited) =>
         Catalog.Owners(stage, mission).All(o => edited.Contains(o) || journal.Mission(o) == QuestStatus.NotStarted);
     private static (uint Stage, uint Mission)[] StagesOf(IEnumerable<uint> missions) =>
         missions.SelectMany(m => Catalog.Missions[m].Stages.Select(s => (s, m))).DistinctBy(p => p.s).ToArray();

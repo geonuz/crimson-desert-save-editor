@@ -164,7 +164,7 @@ public sealed partial class SaveDocument
     private RecordLists.Nested PlainRow(uint key, ulong quantity)
     {
         var item = Layout.Types[Layout.TypeIndex("ItemSaveData")];
-        if (!PlainRowFields.All(w => item.Fields.Any(f => (f.Name, f.TypeName, (int)f.Kind, (int)f.Size) == w)) || !Layout.Types.Any(t => t.Name == "ItemSocketSaveData"))
+        if (!PlainRowFields.All(w => item.Fields.Any(f => (f.Name, f.TypeName, f.Kind, f.Size) == w)) || !Layout.Types.Any(t => t.Name == "ItemSocketSaveData"))
             throw new InvalidDataException("Unsupported item record layout.");
         return new("ItemSaveData", new Dictionary<string, object>
         {
@@ -208,19 +208,19 @@ public sealed partial class SaveDocument
 
     // Rows go after the bag's last row, each in the lowest free slot, or into a new list when the bag was never used (it then
     // holds no list at all). They are pushed now.
-    private IEnumerable<(int Start, int End, Func<int, byte[]> Encode)> AppendRegions(ushort bagKey, IReadOnlyList<RecordLists.Nested> rows)
+    private (int Start, int End, Func<int, byte[]> Encode)[] AppendRegions(ushort bagKey, RecordLists.Nested[] rows)
     {
         var bag = Bag(bagKey) ?? throw new InvalidOperationException("This save does not have that bag yet.");
         var list = bag.ChildFields.Named("_itemList");
         var present = list.Present ? list.Elements("ItemSaveData") : [];
         var used = present.Select(SlotOf).ToHashSet();
-        ulong[] slots = Enumerable.Range(0, ushort.MaxValue).Select(i => (ulong)i).Where(s => !used.Contains(s)).Take(rows.Count).ToArray();
-        if (slots.Length != rows.Count) throw new InvalidOperationException("The bag does not have enough empty slots.");
+        ulong[] slots = Enumerable.Range(0, ushort.MaxValue).Select(i => (ulong)i).Where(s => !used.Contains(s)).Take(rows.Length).ToArray();
+        if (slots.Length != rows.Length) throw new InvalidOperationException("The bag does not have enough empty slots.");
         ulong pushed = (ulong)DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         var placed = rows.Select((row, i) => With(row, ("_slotNo", Bytes(slots[i], 2)), ("_timeWhenPushItem", Bytes(pushed, 8)))).ToArray();
         if (!list.Present) return ListRegions(bag, list, placed);
         if ((present.Length > 0 ? present[^1].EndOffset : list.StartOffset + ParcReader.ListHeaderSize) != list.EndOffset) throw new InvalidDataException("Item list does not end with its last row.");
-        byte[] count = BitConverter.GetBytes(present.Length + rows.Count);
+        byte[] count = BitConverter.GetBytes(present.Length + rows.Length);
         return [(list.StartOffset + 1, list.StartOffset + 5, _ => count), (list.EndOffset, list.EndOffset, start => RowsBytes(placed, start))];
     }
     private byte[] RowsBytes(IReadOnlyList<RecordLists.Nested> rows, int start)

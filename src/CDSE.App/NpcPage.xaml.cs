@@ -1,7 +1,5 @@
-using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CDSE.Core.Saves;
 
@@ -89,7 +87,7 @@ public partial class NpcPage : UserControl
         Bonds.Visibility = bonds.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         UpdateApply();
     }
-    private void UpdateApply() { if (Apply is not null) Apply.IsEnabled = Rows.SelectedItem is NpcRow { Record.Editable: true } && Value.SelectedItem is int; }
+    private void UpdateApply() { Apply?.IsEnabled = Rows.SelectedItem is NpcRow { Record.Editable: true } && Value.SelectedItem is int; }
     private async void OnApplyAffinity(object sender, RoutedEventArgs e)
     {
         if (Rows.SelectedItem is NpcRow row && (sender as FrameworkElement)?.DataContext is BondEditor { CanApply: true, Gauge.Value: ulong current, Value: int value } bond)

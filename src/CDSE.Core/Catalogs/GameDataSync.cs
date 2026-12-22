@@ -25,8 +25,13 @@ internal sealed class SyncManifest
 }
 public sealed record SyncResult(int Items, int Added, int Changed, int Images, int Unresolved, int Decoded, int Written, bool Reused, double Seconds);
 
-public static class GameDataSync
+public static partial class GameDataSync
 {
+    [GeneratedRegex(@"^images/((items|characters|knowledge)/\d+\.webp|skills/\d+\.png)\z")]
+    private static partial Regex ImagePath();
+    [GeneratedRegex("^[0-9a-f]{64}$")]
+    private static partial Regex Sha256Hex();
+
     private static readonly string[] Metadata = ["data/item_names.json", "data/item_details.json", "data/max_enchant_map.json",
         .. ClientMetadata.Translated.Select(c => $"locale/names_{c}.json")];
     private static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
@@ -50,7 +55,7 @@ public static class GameDataSync
         result["schema"] = "csharp-sync-7:" + typeof(GameDataSync).Assembly.GetName().Version;
         return result;
     }
-    private static bool IsImage(string name) => Regex.IsMatch(name, @"^images/((items|characters|knowledge)/\d+\.webp|skills/\d+\.png)\z");
+    private static bool IsImage(string name) => ImagePath().IsMatch(name);
     private static SyncManifest ReadManifest(string path)
     {
         try
@@ -60,7 +65,7 @@ public static class GameDataSync
                 saved.Images.Records.Values.Any(v => v is null) ||
                 !Metadata.All(saved.Files.ContainsKey) || !saved.Files.Keys.Except(Metadata).Order().SequenceEqual(saved.Images.Records.Keys.Select(n => "images/" + n).Order()) ||
                 saved.Files.Any(p => !Metadata.Contains(p.Key) && !IsImage(p.Key) ||
-                    p.Value is null || !Regex.IsMatch(p.Value.Sha256 ?? "", "^[0-9a-f]{64}$"))) return new();
+                    p.Value is null || !Sha256Hex().IsMatch(p.Value.Sha256 ?? ""))) return new();
             return saved;
         }
         catch (Exception e) when (e.IsFileError() || e is JsonException) { return new(); }

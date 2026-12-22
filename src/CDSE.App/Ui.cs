@@ -2,7 +2,6 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 
 namespace CDSE.App;
 
@@ -63,7 +62,7 @@ internal static class Ui
         void FollowModel(MainViewModel? model)
         {
             if (current == model) return;
-            if (current is not null) current.PropertyChanged -= handler;
+            current?.PropertyChanged -= handler;
             current = model;
             if (model is not null) { model.PropertyChanged += handler; Update(); }
         }

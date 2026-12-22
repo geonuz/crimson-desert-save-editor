@@ -1,5 +1,3 @@
-using System.Buffers.Binary;
-
 namespace CDSE.Core.Saves;
 
 // Important items. A quest item (iteminfo's pickup bag is the quest bag, 5) stays an important item, shown purple, outside the

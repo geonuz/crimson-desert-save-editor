@@ -1,6 +1,4 @@
-using System.ComponentModel;
 using System.Globalization;
-using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -65,7 +63,7 @@ public partial class FishingPage : UserControl
     }
     private bool SizeValue(out double size) => double.TryParse(SizeInput.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out size) &&
         double.IsFinite(size) && size >= .001 && size <= 1000;
-    private void UpdateApply() { if (Apply is not null) Apply.IsEnabled = Selected is { Record.Level: > 0, Record.RecordTypeAvailable: true } && SizeValue(out _); }
+    private void UpdateApply() { Apply?.IsEnabled = Selected is { Record.Level: > 0, Record.RecordTypeAvailable: true } && SizeValue(out _); }
     private void OnSelectionChanged(object sender, SelectionChangedEventArgs e) => Select();
     private void OnSizeChanged(object sender, TextChangedEventArgs e) => UpdateApply();
     private void OnSizeLostFocus(object sender, RoutedEventArgs e) { if (SizeValue(out double value)) SizeInput.Text = Math.Round(value, 3).ToString("F3", CultureInfo.InvariantCulture); }

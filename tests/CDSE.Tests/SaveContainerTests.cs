@@ -1,6 +1,5 @@
 using System.Buffers.Binary;
 using System.IO;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CDSE.Core.Saves;
 
 namespace CDSE.Tests;

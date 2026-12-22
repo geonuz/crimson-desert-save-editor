@@ -2,9 +2,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CDSE.App;
-using CDSE.Core.Saves;
 
 namespace CDSE.Tests;
 

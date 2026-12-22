@@ -185,9 +185,10 @@ public static class Appearance
     }
     public static bool GetRowNumbers(DependencyObject target) => (bool)target.GetValue(RowNumbersProperty);
     public static void SetRowNumbers(DependencyObject target, bool value) => target.SetValue(RowNumbersProperty, value);
+    private static readonly JsonSerializerOptions PaletteJson = new() { PropertyNameCaseInsensitive = true };
     /// <summary>Every palette in ui_themes.json, in file order: the two CDSE themes, then the presets a custom theme can start from.</summary>
     public static readonly Dictionary<string, ThemeDefinition> Presets = JsonSerializer.Deserialize<Dictionary<string, ThemeDefinition>>(
-        File.ReadAllBytes(Path.Combine(CatalogFiles.Resources, "data/ui_themes.json")), new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
+        File.ReadAllBytes(Path.Combine(CatalogFiles.Resources, "data/ui_themes.json")), PaletteJson)!;
     /// <summary>The theme modes with a palette of their own; a custom theme starts from one of <see cref="Presets"/>.</summary>
     public static readonly Dictionary<string, ThemeDefinition> Themes = new() { ["dark"] = Presets["dark"], ["light"] = Presets["light"] };
     /// <summary>The settings last shown, which a Settings preview may differ from <see cref="SettingsStore.Current"/>.</summary>
@@ -270,7 +271,7 @@ public static class Appearance
     // Only the CDSE themes name brand colors and a hover surface; the others take them from their accent and selection.
     private static void Complete(Dictionary<string, string> colors)
     {
-        if (!colors.ContainsKey("brand")) { colors["brand"] = colors["accent"]; colors["brand_end"] = colors["accent"]; colors["brand_text"] = colors["accent_text"]; }
+        if (colors.TryAdd("brand", colors["accent"])) { colors["brand_end"] = colors["accent"]; colors["brand_text"] = colors["accent_text"]; }
         colors.TryAdd("brand_end", colors["brand"]); colors.TryAdd("brand_text", colors["accent_text"]); colors.TryAdd("hover", colors["selected"]);
     }
     public static bool ValidColor(string text) => text is { Length: 7 } && text[0] == '#' && text.Skip(1).All(Uri.IsHexDigit);

@@ -1,5 +1,4 @@
 using System.Buffers.Binary;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace CDSE.Core.Saves;
@@ -176,7 +175,7 @@ public sealed partial class SaveDocument
             return output.ToArray();
         }));
         byte[] candidate = RecordLists.RewriteRegions(blob, EditBuffer, regions);
-        var wanted = JsonNode.Parse(new JsonArray(rows.Select(r => (JsonNode)r.DeepClone()).ToArray()).ToJsonString())!;
+        var wanted = JsonNode.Parse(new JsonArray(rows.Select(r => r.DeepClone()).ToArray()).ToJsonString())!;
         ManagementState[] after = [];
         Transact(candidate, [FieldBlock, MiscBlock], (layout2, _) =>
         {

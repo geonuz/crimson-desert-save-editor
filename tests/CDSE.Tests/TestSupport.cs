@@ -3,7 +3,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CDSE.App;
 using CDSE.Core.Saves;
 

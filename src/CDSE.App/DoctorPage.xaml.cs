@@ -163,9 +163,9 @@ public sealed partial class DoctorPage : UserControl
     private void FollowLanguage(MainViewModel? next)
     {
         if (subscribed == next) return;
-        if (subscribed is not null) subscribed.LanguageChanged -= OnLanguageChanged;
+        subscribed?.LanguageChanged -= OnLanguageChanged;
         subscribed = next;
-        if (next is not null) next.LanguageChanged += OnLanguageChanged;
+        next?.LanguageChanged += OnLanguageChanged;
     }
 
     private void StopScan()

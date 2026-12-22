@@ -2,7 +2,6 @@ using System.IO;
 using System.IO.Compression;
 using ImageMagick;
 using K4os.Compression.LZ4;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CDSE.Core.Binary;
 using CDSE.Tools;
 using CDSE.Core.Saves;

@@ -7,8 +7,6 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Media;
 using Microsoft.Win32;
-using CDSE.Core.Catalogs;
-using CDSE.Core.Saves;
 
 namespace CDSE.App;
 
@@ -744,7 +742,7 @@ public sealed partial class SettingsWindow : Window
         string? failure = null;
         synchronizing = true;
         IsEnabled = false;
-        if (model is not null) model.Busy = true;
+        model?.Busy = true;
         try
         {
             await MainViewModel.Sync(path, text => syncStatus.Text = text, model);
@@ -756,7 +754,7 @@ public sealed partial class SettingsWindow : Window
         }
         finally
         {
-            if (model is not null) model.Busy = false;
+            model?.Busy = false;
             IsEnabled = true;
             synchronizing = false;
             UpdateDataStatus();

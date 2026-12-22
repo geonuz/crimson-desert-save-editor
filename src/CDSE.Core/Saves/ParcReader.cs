@@ -243,10 +243,7 @@ internal sealed class ParcReader
                 elements[i] = element;
             }
         }
-        if (field is not null)
-        {
-            field.ListElements = elements;
-        }
+        field?.ListElements = elements;
         return cursor;
     }
 }

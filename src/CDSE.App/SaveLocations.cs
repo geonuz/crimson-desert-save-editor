@@ -14,8 +14,13 @@ public sealed record SaveSlot(string Path, string Category, string Platform, str
     public static string FriendlyName(string name) => int.TryParse(name.Replace("slot", ""), out int value)
         ? value < 100 ? $"Auto Save {value + 1}" : $"Save Slot {value - 99}" : name;
 }
-public static class SaveLocations
+public static partial class SaveLocations
 {
+    [GeneratedRegex(@"\d+")]
+    private static partial Regex Digits();
+    [GeneratedRegex("\"path\"\\s+\"([^\"]+)\"")]
+    private static partial Regex SteamLibraryPath();
+
     public static IEnumerable<(string Platform, string Path)> Roots(EditorSettings settings)
     {
         if (settings.SaveRoot.Length != 0)
@@ -93,7 +98,7 @@ public static class SaveLocations
         foreach (string path in settings.RecentSaveFiles)
             Add(path, "manual", "Custom", "", Path.GetFileName(path) == "save.save" ? Path.GetFileName(Path.GetDirectoryName(path)) ?? "" : Path.GetFileNameWithoutExtension(path));
         return found.Values.OrderBy(r => Array.IndexOf(new[] { "default", "additional", "manual" }, r.Category)).ThenBy(r => r.Platform).ThenBy(r => r.Account)
-            .ThenBy(r => Regex.Replace(r.Slot, @"\d+", m => m.Value.PadLeft(20, '0')), StringComparer.OrdinalIgnoreCase).ThenBy(r => r.Path).ToArray();
+            .ThenBy(r => Digits().Replace(r.Slot, m => m.Value.PadLeft(20, '0')), StringComparer.OrdinalIgnoreCase).ThenBy(r => r.Path).ToArray();
     }
     public static bool ValidGame(string path) => !string.IsNullOrWhiteSpace(path) && (File.Exists(Path.Combine(path, "0008/0.paz")) || File.Exists(Path.Combine(path, "0008/0.paz.sebak")));
     public static string GameFolder(EditorSettings settings)
@@ -110,7 +115,7 @@ public static class SaveLocations
         {
             string file = Path.Combine(root, "steamapps/libraryfolders.vdf");
             if (File.Exists(file))
-                try { roots.AddRange(Regex.Matches(File.ReadAllText(file), "\"path\"\\s+\"([^\"]+)\"").Select(m => m.Groups[1].Value.Replace(@"\\", @"\"))); }
+                try { roots.AddRange(SteamLibraryPath().Matches(File.ReadAllText(file)).Select(m => m.Groups[1].Value.Replace(@"\\", @"\"))); }
                 catch (Exception e) when (e.IsFileError()) { }
         }
         return roots.Select(r => Path.Combine(r, "steamapps/common/Crimson Desert")).Prepend(settings.GameInstallPath).FirstOrDefault(ValidGame) ?? "";

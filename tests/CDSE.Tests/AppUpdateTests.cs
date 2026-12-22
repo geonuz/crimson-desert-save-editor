@@ -1,6 +1,5 @@
 using System.IO;
 using System.IO.Compression;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CDSE.App;
 
 namespace CDSE.Tests;

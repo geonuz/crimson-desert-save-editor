@@ -26,7 +26,7 @@ public sealed partial class SaveDocument
     }
 
     private static FishingRecord[] FishRows(ParcLayout layout, SaveField list,
-        IReadOnlyDictionary<uint, (float Size, SaveField Field)> records, IReadOnlyDictionary<uint, uint> levels)
+        Dictionary<uint, (float Size, SaveField Field)> records, IReadOnlyDictionary<uint, uint> levels)
     {
         bool available = list.Present && layout.Types.Any(t => t.Name == "MiniGameRecordSaveData");
         return FishingCatalog.Shared.Fish.Select(f => new FishingRecord(f, levels.GetValueOrDefault(f.Key),

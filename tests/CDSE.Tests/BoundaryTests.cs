@@ -3,7 +3,6 @@ using System.IO;
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json.Nodes;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CDSE.Core;
 using CDSE.Core.Archives;
 using CDSE.Core.Binary;
@@ -128,7 +127,7 @@ public sealed class BoundaryTests
             Assert.IsTrue(doc.ReleasableKeys().Contains(document));
             doc.ReleaseQuestItems([held]);
             var moved = doc.Items.Single(i => i.Number == SyntheticSave.FirstNumber);
-            Assert.AreEqual((SyntheticSave.InventoryBag, document, 1UL, 0UL), (moved.Bag, moved.Key, moved.Quantity, (ulong)moved.Slot), inventoryList ? "empty list" : "no list");
+            Assert.AreEqual((SyntheticSave.InventoryBag, document, 1UL, 0UL), (moved.Bag, moved.Key, moved.Quantity, moved.Slot), inventoryList ? "empty list" : "no list");
             Assert.IsFalse(doc.ReleasableKeys().Contains(document), "The key is listed as moved.");
             doc.Undo();
             Assert.IsTrue(SaveDocument.InQuestBag(doc.Items.Single(i => i.Key == document)));

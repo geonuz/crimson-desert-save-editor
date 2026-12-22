@@ -256,7 +256,7 @@ public sealed partial class SaveDocument
         if (!types.TryGetValue("MercenarySaveData", out var mercenary) || !types.TryGetValue("ExperienceLevelSaveData", out var level) ||
             !types.TryGetValue("FriendlyDailyCountSaveData", out _))
             return null;
-        if (!WorkerFields.All(w => mercenary.Fields.Any(f => (f.Name, f.TypeName, (int)f.Kind, (int)f.Size) == w))) return null;
+        if (!WorkerFields.All(w => mercenary.Fields.Any(f => (f.Name, f.TypeName, f.Kind, f.Size) == w))) return null;
         // Every object field of the experience record is a daily counter, and the game writes each one, empty.
         var counters = level.Fields.Where(f => f.Kind == 4).ToArray();
         if (counters.Length == 0 || counters.Any(f => !f.Name.EndsWith("DailyCountData", StringComparison.Ordinal))) return null;

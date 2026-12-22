@@ -88,7 +88,7 @@ public partial class KnowledgePage : UserControl
             var roots = Model.Knowledge is null ? [] : Catalog.Roots.Select(Build).OfType<KnowledgeNode>().ToArray();
             nodes = Model.Knowledge is null ? [] : [new(0, Tr.Text("All"), shown, []), .. roots];
             var target = All(nodes).FirstOrDefault(n => n.Key == selectedGroup) ?? nodes.FirstOrDefault();
-            if (target is not null) target.Selected = true;
+            target?.Selected = true;
             selectedGroup = target?.Key;
             Tree.ItemsSource = nodes;
         }

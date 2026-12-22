@@ -1,4 +1,3 @@
-using System.Buffers.Binary;
 using CDSE.Core.Catalogs;
 
 namespace CDSE.Core.Saves;

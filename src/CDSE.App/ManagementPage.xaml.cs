@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -68,7 +67,7 @@ public partial class ManagementPage : UserControl
         Import.IsEnabled = decorable;
         DecorHint.Show(row is null ? "" : !decorable ? Tr.Text("management.no_decor") : row.Record.Decorations == 0 ? Tr.Text("management.nothing_placed") : "", info: decorable);
     }
-    private void UpdateApply() { if (Apply is not null) Apply.IsEnabled = Selected is { Record.Editable: true } row && LevelInput.SelectedItem is uint level && level != row.Record.Level; }
+    private void UpdateApply() { Apply?.IsEnabled = Selected is { Record.Editable: true } row && LevelInput.SelectedItem is uint level && level != row.Record.Level; }
     private void OnSelectionChanged(object sender, SelectionChangedEventArgs e) => Select();
     private void OnLevelChanged(object sender, SelectionChangedEventArgs e) => UpdateApply();
     private async void OnExport(object sender, RoutedEventArgs e)

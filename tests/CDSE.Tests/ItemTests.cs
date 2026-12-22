@@ -1,5 +1,4 @@
 using System.IO;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CDSE.App;
 using CDSE.Core.Catalogs;
 using CDSE.Core.Saves;
@@ -39,12 +38,12 @@ public sealed class ItemTests
         Assert.AreEqual(Tr.Text("Damage") + " +2", catalog.GemEffect(1002786), "Destruction II");
         Assert.AreEqual(Tr.Text("Crit Rate") + " +" + 2.9.ToString(System.Globalization.CultureInfo.CurrentCulture) + "%", catalog.GemEffect(1002791), "Insight I");
         Assert.AreEqual(Tr.Text("Fire Resist") + " Lv.3", catalog.GemEffect(1001426), "Flameward III");
-        Assert.IsTrue(catalog.GemEffect(1002578).StartsWith("벼락이") && catalog.GemDetail(1002578).Contains("천둥의 송곳니"), catalog.GemEffect(1002578));
-        Assert.IsTrue(catalog.GemDetail(1002786).StartsWith(catalog.GemEffect(1002786) + "\n\n"), "The detail starts with the amount.");
+        Assert.IsTrue(catalog.GemEffect(1002578).StartsWith("벼락이", StringComparison.Ordinal) && catalog.GemDetail(1002578).Contains("천둥의 송곳니"), catalog.GemEffect(1002578));
+        Assert.IsTrue(catalog.GemDetail(1002786).StartsWith(catalog.GemEffect(1002786) + "\n\n", StringComparison.Ordinal), "The detail starts with the amount.");
         // A skill gear with an effect line of its own shows the game's tooltip line for its level, not the knowledge text.
         Assert.AreEqual("반려동물 친밀도 획득 시 2 추가", catalog.GemEffect(1000861), "Companionship II");
         Assert.AreEqual("100% 확률로 화살 미소모", catalog.GemEffect(1002982), "Greater Infinite Arrows");
-        Assert.IsTrue(catalog.GemDetail(1000861).StartsWith(catalog.GemEffect(1000861) + "\n\n"));
+        Assert.IsTrue(catalog.GemDetail(1000861).StartsWith(catalog.GemEffect(1000861) + "\n\n", StringComparison.Ordinal));
         Assert.IsTrue(fitting.Choices().All(c => c.Effect.Length > 0), "The picker shows each gear's effect.");
         Assert.IsFalse(fitting.CanClear, "An empty socket has nothing to take out.");
         fitting.SelectedKey = gears.First(g => ItemRules.Fits(first, g));

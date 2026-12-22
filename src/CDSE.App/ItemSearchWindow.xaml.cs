@@ -18,7 +18,9 @@ public partial class ItemSearchWindow : Window
     }
     private readonly Choice[] choices;
     private Choice[] filtered = [];
-    private int page, pageSize = 100;
+    private int page;
+    private readonly int pageSize = 100;
+
     public double PictureSize { get; private set; } = 32;
     public uint? SelectedKey => (Results.SelectedItem as Choice)?.Key;
 
@@ -72,7 +74,7 @@ public partial class ItemSearchWindow : Window
     }
     private void OnPrevious(object sender, RoutedEventArgs e) { page--; ShowPage(); }
     private void OnNext(object sender, RoutedEventArgs e) { page++; ShowPage(); }
-    private void OnSelection(object sender, SelectionChangedEventArgs e) { if (Accept is not null) Accept.IsEnabled = SelectedKey.HasValue; }
+    private void OnSelection(object sender, SelectionChangedEventArgs e) { Accept?.IsEnabled = SelectedKey.HasValue; }
     private void OnAccept(object sender, RoutedEventArgs e) { if (SelectedKey.HasValue) DialogResult = true; }
     private void OnDoubleClick(object sender, MouseButtonEventArgs e)
     {

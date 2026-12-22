@@ -33,7 +33,7 @@ public partial class DyeImportWindow : Window
     }
     private readonly Row[] rows;
     private readonly MainViewModel model;
-    private bool ready;
+    private readonly bool ready;
     public DyeTarget[] Targets => rows.Where(r => r.IsChecked && r.Possible && r.Choice is not null).Select(r => new DyeTarget(r.Entry, r.Choice!.Item, null)).ToArray();
 
     public DyeImportWindow(MainViewModel model, IReadOnlyList<DyeEntry> entries)

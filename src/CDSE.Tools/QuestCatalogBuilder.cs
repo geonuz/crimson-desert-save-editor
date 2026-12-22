@@ -25,7 +25,7 @@ public static class QuestCatalogBuilder
 
     // _branchMissionList follows the stages: [u32 count] of [target][condition][from delay][to delay][use delay][use delay
     // loading][on start]. One record in 2.07.00 ends otherwise, so a list that overruns or names no mission is dropped.
-    private static Branch[] Branches(ClientReader r, IReadOnlySet<uint> missions)
+    private static Branch[] Branches(ClientReader r, HashSet<uint> missions)
     {
         if (r.Remaining < 4) return [];
         uint count = r.U32();

@@ -21,9 +21,12 @@ namespace CDSE.Tools;
 // 친밀도 획득 시 {Param1} 추가"). For a skill gear whose line states an effect, rather than naming its skill and key, socket_gems.json
 // keeps that line in every language with the level's value filled in.
 // Checked 2026-11-27 against 2.05.01 and 2.06.00 (the same catalog): every gear of socket_gems.json resolves; values are not checked in game.
-public static class GearEffectsBuilder
+public static partial class GearEffectsBuilder
 {
-    private static readonly Regex Gear = new(@"^Item_(Stat|Skill)_AbyssGear_(\w+?)(_LV\d+|_Special)?$");
+    [GeneratedRegex(@"^Item_(Stat|Skill)_AbyssGear_(\w+?)(_LV\d+|_Special)?$")]
+    private static partial Regex Gear();
+    [GeneratedRegex(@"MultiChange:(Item_(?:Stat|Skill)_AbyssGear_\w+?)_LV1:")]
+    private static partial Regex MergedFamily();
 
     public static JsonArray Build(GameFiles game, string resources)
     {
@@ -36,7 +39,7 @@ public static class GearEffectsBuilder
             .ToDictionary(i => i!["itemKey"]!.GetValue<uint>(), i => i!["name"]!.GetValue<string>());
         var knowledge = new Dictionary<string, uint>();
         foreach (var (key, entry) in JsonNode.Parse(File.ReadAllBytes(Path.Combine(resources, "data", "knowledge_details.json")))!["items"]!.AsObject())
-            foreach (Match family in Regex.Matches(entry!["description"]?.GetValue<string>() ?? "", @"MultiChange:(Item_(?:Stat|Skill)_AbyssGear_\w+?)_LV1:"))
+            foreach (Match family in MergedFamily().Matches(entry!["description"]?.GetValue<string>() ?? ""))
                 if (!knowledge.TryAdd(family.Groups[1].Value, uint.Parse(key, CultureInfo.InvariantCulture))) throw new InvalidDataException($"Two knowledge entries describe {family.Groups[1].Value}.");
         var named = JsonNode.Parse(File.ReadAllBytes(Path.Combine(resources, "data", "knowledge_keys_all.json")))!.AsArray()
             .GroupBy(k => k!["display_name"]!.GetValue<string>()).ToDictionary(g => g.Key, g => g.Select(k => k!["key"]!.GetValue<uint>()).ToArray());
@@ -44,9 +47,9 @@ public static class GearEffectsBuilder
         var patterns = ClientMetadata.Languages.ToDictionary(l => l.Key, l => Patterns(game, l.Value.Group, l.Value.Name));
 
         var result = new JsonArray();
-        foreach (var (key, record) in items.Where(p => Gear.IsMatch(p.Value.Name)).OrderBy(p => previous.ContainsKey(p.Key) ? 0 : 1).ThenBy(p => p.Key))
+        foreach (var (key, record) in items.Where(p => Gear().IsMatch(p.Value.Name)).OrderBy(p => previous.ContainsKey(p.Key) ? 0 : 1).ThenBy(p => p.Key))
         {
-            var name = Gear.Match(record.Name);
+            var name = Gear().Match(record.Name);
             string category = previous.GetValueOrDefault(key) ?? (name.Groups[1].Value == "Skill" ? "Special Effects"
                 : throw new InvalidDataException($"New stat gear {key} {record.Name} needs a category in socket_gems.json."));
             string family = name.Groups[3].Success ? record.Name[..^name.Groups[3].Length] : record.Name;
@@ -62,7 +65,7 @@ public static class GearEffectsBuilder
         return result;
     }
 
-    private static IEnumerable<(string, JsonNode)> Effect(ClientRecord record, Dictionary<uint, ClientRecord> statuses, Dictionary<uint, ClientRecord> buffs)
+    private static (string, JsonNode)[] Effect(ClientRecord record, Dictionary<uint, ClientRecord> statuses, Dictionary<uint, ClientRecord> buffs)
     {
         if (OwnStat(record, statuses) is var (status, value, level))
             return Amount(statuses[status], level ? LevelValue(statuses[status], (int)value) : value);
@@ -167,7 +170,8 @@ public static class GearEffectsBuilder
         return lines;
     }
 
-    private static readonly Regex Param = new(@"\{\|?Param\d\|?\}");
+    [GeneratedRegex(@"\{\|?Param\d\|?\}")]
+    private static partial Regex Param();
 
     // The effect line of a buff level in each language, or null where the line names a skill and its key ("까마귀 추격 ({Key:...})",
     // "천둥의 송곳니 (벼락 속성을 부여한 공격)"): the knowledge text describes those better. Each level's label is followed by its
@@ -184,7 +188,7 @@ public static class GearEffectsBuilder
         if (ids.Count == 0 || Named(korean[lines[0]])) return null;
         uint[] named = lines.Distinct().ToArray();
         // A line without a value needs no level: some single-level buffs (the immunities) lay out their label differently.
-        if (named.Length == 1 && !Param.IsMatch(korean[named[0]])) return Localized(named[0], null, patterns);
+        if (named.Length == 1 && !Param().IsMatch(korean[named[0]])) return Localized(named[0], null, patterns);
         int label = FirstLabel(buff);
         if (label < 0) return null;
         // -48 counts the levels and -44 the entries (BuffValue's count): some buffs give each level a second entry, and the line
@@ -195,7 +199,7 @@ public static class GearEffectsBuilder
         string template = korean[line];
         if (Named(template)) return null;
         string? value = null;
-        if (Param.IsMatch(template))
+        if (Param().IsMatch(template))
         {
             if (span.Length - at < 66 || BinaryPrimitives.ReadInt32LittleEndian(span[(at + 56)..]) != 3 || span[at + 60] != 0)
                 throw new InvalidDataException($"No value after the line of {buff.Name}.");
@@ -227,7 +231,7 @@ public static class GearEffectsBuilder
             if (value is not null)
             {
                 string local = double.Parse(value, System.Globalization.CultureInfo.InvariantCulture).ToString("0.###", System.Globalization.CultureInfo.GetCultureInfo(language));
-                text = Param.Replace(text, local);
+                text = Param().Replace(text, local);
             }
             if (!text.Contains('{')) result[language] = text.Trim();
         }

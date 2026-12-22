@@ -60,7 +60,7 @@ public sealed partial class SaveDocument
                 f.StartOffset <= 0 || f.EndOffset > raw.Length || f.EndOffset - f.StartOffset < 5 || raw[f.StartOffset] != 0)
                 throw new InvalidDataException("Unsupported fog array.");
             uint count = BinaryPrimitives.ReadUInt32LittleEndian(raw.AsSpan(f.StartOffset + 1));
-            if (count == 0 || (long)count * size != f.EndOffset - f.StartOffset - 5) throw new InvalidDataException("Invalid fog length.");
+            if (count == 0 || count * size != f.EndOffset - f.StartOffset - 5) throw new InvalidDataException("Invalid fog length.");
             return (f.StartOffset + 5, raw.AsSpan(f.StartOffset + 5, (int)count * size).ToArray());
         }
         var jumps = Array("_jumpingTable", "uint32", 4);
@@ -135,7 +135,7 @@ public sealed partial class SaveDocument
     }
 
     private static (List<(int Start, int End, Func<int, byte[]> Encode)> Regions, Dictionary<string, MapDiscovery> Expected)
-        PlanDiscoveries(byte[] raw, ParcLayout layout, IReadOnlyCollection<string> scenes, IReadOnlyDictionary<string, string> pivots)
+        PlanDiscoveries(byte[] raw, ParcLayout layout, IReadOnlyCollection<string> scenes, Dictionary<string, string> pivots)
     {
         var list = DiscoveryList(raw, layout);
         var before = ReadDiscoveries(raw, list);

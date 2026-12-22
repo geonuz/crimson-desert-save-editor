@@ -5,7 +5,6 @@ using System.Windows;
 using System.Windows.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Win32;
 using CDSE.Core.Catalogs;
 using CDSE.Core.Saves;
 

@@ -1,6 +1,4 @@
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CDSE.App;
-using CDSE.Core.Catalogs;
 using CDSE.Core.Saves;
 
 namespace CDSE.Tests;

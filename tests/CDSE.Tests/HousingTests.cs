@@ -1,7 +1,6 @@
 using System.IO;
 using System.Text;
 using System.Text.Json.Nodes;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CDSE.Core.Catalogs;
 using CDSE.Core.Saves;
 
@@ -217,7 +216,7 @@ public sealed class HousingTests
         }
         // As the game shows them: a masterwork picture and an outhouse.
         var picture = catalog.Furniture.Single(f => f.Item == 1004364);
-        Assert.AreEqual((16968, 2190UL, 21U), ((int)picture.Group, picture.Cost.Single()[1], picture.Stat(1000079)));
+        Assert.AreEqual((16968, 2190UL, 21U), (picture.Group, picture.Cost.Single()[1], picture.Stat(1000079)));
         var outhouse = catalog.Furniture.Single(f => f.Item == 1005279);
         Assert.AreEqual((31600UL, 35U, 17U, false), (outhouse.Cost.Single()[1], outhouse.Stat(1000056), outhouse.Stat(1000057), outhouse.Base));
     }
@@ -238,7 +237,7 @@ public sealed class HousingTests
         string path = temp.Named("shop" + CdseFiles.Extension);
         ShopFiles.Write(path, new(16961, 100, 1, "2.06.01", rows, types));
         var back = ShopFiles.Read(path);
-        Assert.AreEqual((16961, 100u, 1u, "2.06.01"), ((int)back.Shop, back.Trigger, back.Field, back.GameVersion));
+        Assert.AreEqual((16961, 100u, 1u, "2.06.01"), (back.Shop, back.Trigger, back.Field, back.GameVersion));
         Assert.AreEqual((2, 2, 3), (back.Decorations, back.Items, back.Rows.Count), "Decorations counts root trigger rows; Items counts numbered items excluding housing book placements.");
         Assert.AreEqual(rows.ToJsonString(), back.Rows.ToJsonString());
         Assert.AreEqual(1, back.Types.Count);

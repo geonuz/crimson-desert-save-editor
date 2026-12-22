@@ -1,8 +1,6 @@
 using System.Buffers.Binary;
 using System.IO;
-using System.Text;
 using System.Text.Json.Nodes;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CDSE.Core.Saves;
 
 namespace CDSE.Tests;

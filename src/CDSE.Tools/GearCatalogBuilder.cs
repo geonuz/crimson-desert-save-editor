@@ -8,14 +8,20 @@ using CDSE.Core.Saves;
 
 namespace CDSE.Tools;
 
-public static class GearCatalogBuilder
+public static partial class GearCatalogBuilder
 {
     private const int CharacterTribe = 142, CharacterPortrait = 196, CharacterSlots = 208;
-    private static readonly Regex Story = new("MainVehicle|Boss|Quest|Unique|Marius|Summoner|Bandits");
-    private static readonly Regex Owned = new(@"Wagon_TwoHorseFourWheel_Player_\d$|Player_(Small_|Big_)?ship_(Graymane|Demeniss|Delesyia|Hernand|TurtleShip|PanokSeon)$|ghost_Big_Ship_01$|Monster_ship_02$", RegexOptions.IgnoreCase);
-    private static readonly Regex Service = new(@"^(Shop_\w+_(Ship|Carriage|Stable)|\w+Store_(\w*Fence|Stable\w*)|BaseCamp_(Pailune_)?Func_\w+_(Carriage|Stable))$");
+    [GeneratedRegex("MainVehicle|Boss|Quest|Unique|Marius|Summoner|Bandits")]
+    private static partial Regex Story();
+    [GeneratedRegex(@"Wagon_TwoHorseFourWheel_Player_\d$|Player_(Small_|Big_)?ship_(Graymane|Demeniss|Delesyia|Hernand|TurtleShip|PanokSeon)$|ghost_Big_Ship_01$|Monster_ship_02$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Owned();
+    [GeneratedRegex(@"^(Shop_\w+_(Ship|Carriage|Stable)|\w+Store_(\w*Fence|Stable\w*)|BaseCamp_(Pailune_)?Func_\w+_(Carriage|Stable))$")]
+    private static partial Regex Service();
     private static bool PartSet(uint set) => set is 203 or 750 or >= 205 and <= 209;
-    private static readonly Regex Tribe = new("^[a-z0-9_]+_(none|male|female)$"), Meshes = new(@"[A-Za-z0-9_/]+\.pac");
+    [GeneratedRegex("^[a-z0-9_]+_(none|male|female)$")]
+    private static partial Regex Tribe();
+    [GeneratedRegex(@"[A-Za-z0-9_/]+\.pac")]
+    private static partial Regex Meshes();
     private const uint OutfitSet = 701;
     private static readonly int[] OutfitSlots = [3, 4, 5, 6, 15];
 
@@ -43,7 +49,7 @@ public static class GearCatalogBuilder
                 string name = Path.GetFileNameWithoutExtension(path).ToLowerInvariant();
                 if (!wanted.Contains(name)) continue;
                 if (!prefabs.TryGetValue(name, out var meshes)) prefabs[name] = meshes = [];
-                foreach (Match m in Meshes.Matches(Encoding.Latin1.GetString(archive.Extract(path)))) meshes.Add(Path.GetFileNameWithoutExtension(m.Value).ToLowerInvariant());
+                foreach (Match m in Meshes().Matches(Encoding.Latin1.GetString(archive.Extract(path)))) meshes.Add(Path.GetFileNameWithoutExtension(m.Value).ToLowerInvariant());
             }
         var dye = new JsonObject();
         foreach (var (key, record) in items.OrderBy(p => p.Key))
@@ -86,7 +92,7 @@ public static class GearCatalogBuilder
             uint type = ClientTables.ItemU32(record, ClientTables.ItemEquipType);
             if (!usedTypes.Contains(type)) continue;
             if (outfitTypes.Contains(type) && record.Bytes.Span[record.Prefix + ClientTables.ItemEquipable] != 1) continue;
-            var tribes = Named(record).Where(s => Tribe.IsMatch(s.Name)).Select(s => s.Key).Distinct().Order();
+            var tribes = Named(record).Where(s => Tribe().IsMatch(s.Name)).Select(s => s.Key).Distinct().Order();
             wearables[key.ToString(CultureInfo.InvariantCulture)] = new JsonArray(tribes.Prepend(type).Select(v => (JsonNode)v).ToArray());
         }
 
@@ -113,9 +119,9 @@ public static class GearCatalogBuilder
             if (runs.Count > 1) throw new InvalidDataException($"Character {name} lists its gear twice.");
             if (runs.Count == 1) comes[name] = new JsonArray(runs[0].Order().Select(k => (JsonNode)k).ToArray());
         }
-        JsonArray Owns(string group) => new(companions.Where(k => CompanionTypes.Shared.Group(k) == group && characters.TryGetValue(k, out var r) && Owned.IsMatch(r.Name)).Order().Select(k => (JsonNode)k).ToArray());
+        JsonArray Owns(string group) => new(companions.Where(k => CompanionTypes.Shared.Group(k) == group && characters.TryGetValue(k, out var r) && Owned().IsMatch(r.Name)).Order().Select(k => (JsonNode)k).ToArray());
 
-        JsonArray Addable(string group) => new(companions.Where(k => CompanionTypes.Shared.Group(k) == group && characters.TryGetValue(k, out var r) && !Story.IsMatch(r.Name))
+        JsonArray Addable(string group) => new(companions.Where(k => CompanionTypes.Shared.Group(k) == group && characters.TryGetValue(k, out var r) && !Story().IsMatch(r.Name))
             .GroupBy(k => ClientTables.ItemU32(characters[k], CharacterPortrait)).Where(g => symbols.TryGetValue(g.Key, out var picture) && picture.Length > 0)
             .Select(g => g.OrderByDescending(k => characters[k].Name.Contains("_Wild_")).ThenBy(k => k).First()).Order().Select(k => (JsonNode)k).ToArray());
 
@@ -133,7 +139,7 @@ public static class GearCatalogBuilder
             ["addable"] = new JsonObject { ["horse"] = Addable("horse"), ["special"] = Addable("special"), ["wagon"] = Owns("wagon"), ["ship"] = Owns("ship") },
             ["mounts"] = mounts, ["outfits"] = new JsonObject { ["set"] = OutfitSet, ["slots"] = new JsonArray(OutfitSlots.Select(s => (JsonNode)s).ToArray()), ["characters"] = outfits },
             ["wearables"] = wearables, ["parts"] = parted, ["comes"] = comes,
-            ["services"] = new JsonArray(ClientTables.Records(source.Tables("stageinfo")).Where(p => Service.IsMatch(p.Value.Name)).Select(p => p.Key).Order().Select(k => (JsonNode)k).ToArray()),
+            ["services"] = new JsonArray(ClientTables.Records(source.Tables("stageinfo")).Where(p => Service().IsMatch(p.Value.Name)).Select(p => p.Key).Order().Select(k => (JsonNode)k).ToArray()),
             ["slots"] = new JsonObject(usedSets.Select(s => KeyValuePair.Create<string, JsonNode?>(s.ToString(CultureInfo.InvariantCulture),
                 new JsonArray(sets[s].Select((t, i) => (JsonNode)new JsonArray((s == OutfitSet && !OutfitSlots.Contains(i) ? [] : t).Select(v => (JsonNode)v).ToArray())).ToArray())))),
             ["sourceSha256"] = source.Digests()

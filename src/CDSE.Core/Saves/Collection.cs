@@ -1,5 +1,3 @@
-using System.Buffers.Binary;
-
 namespace CDSE.Core.Saves;
 
 /// <summary>A knowledge entry the game teaches with a collection item, and the learn path it records (Read, Zoom or None).</summary>

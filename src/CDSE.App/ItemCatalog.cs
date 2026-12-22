@@ -1,14 +1,16 @@
 using System.Globalization;
 using System.IO;
-using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using CDSE.Core.Saves;
 
 namespace CDSE.App;
 
-public sealed class ItemCatalog
+public sealed partial class ItemCatalog
 {
+    [GeneratedRegex(@"^\u203B[^:\uFF1A]*[:\uFF1A]\s*(.+)$")]
+    private static partial Regex MarkedEffect();
+
     // Built on first use: startup resets it several times (language, cache, DLC) before anything reads it.
     private static ItemCatalog? shared;
     private static Source? source;
@@ -70,7 +72,7 @@ public sealed class ItemCatalog
         // The skill gears explain their effect on a line marked with a reference mark (name : what it does), whose name is mostly
         // the gear's own, so only what it does is kept; the others explain it in their last sentence.
         if (lines.FirstOrDefault(l => l.StartsWith('\u203B')) is { } marked)
-            return Regex.Match(marked, @"^\u203B[^:\uFF1A]*[:\uFF1A]\s*(.+)$") is { Success: true } said ? said.Groups[1].Value : marked.TrimStart('\u203B', ' ');
+            return MarkedEffect().Match(marked) is { Success: true } said ? said.Groups[1].Value : marked.TrimStart('\u203B', ' ');
         return lines.LastOrDefault() ?? "";
     }
     /// <summary>The effect line, then what the game's knowledge entry says about using the gear (where it fits, what it does).</summary>
@@ -125,7 +127,7 @@ public sealed class ItemCatalog
         if (!data.Details.TryGetValue(key.ToString(), out var row)) return Tr.Text("No description available");
         string text = Tr.Name("item_descriptions", key.ToString(), Text(row, Tr.Language == "ko" ? "descriptionKo" : "description"));
         if (text.Length == 0) text = Text(row, "description");
-        text = WebUtility.HtmlDecode(Regex.Replace(Regex.Replace(text, @"<br\s*/?>", "\n", RegexOptions.IgnoreCase), "<[^>]*>", ""));
+        text = GameText.WithoutTags(text);
         return text.Length == 0 ? Tr.Text("No description available") : text;
     }
     public string Stats(InventoryItem item)

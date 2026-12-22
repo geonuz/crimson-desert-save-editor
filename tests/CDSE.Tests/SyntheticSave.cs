@@ -143,6 +143,7 @@ internal static class SyntheticSave
         return header;
     }
 
+    /// <param name="rows">The rows of the inventory bag.</param>
     /// <param name="expand">Slots the inventory has grown by (_varyExpandSlotCount), or null when the bag leaves the field out.</param>
     /// <param name="damagedMissions">Writes the one mission row the way released versions broke it.</param>
     internal static byte[] Blob((uint Key, ulong Quantity)[] rows, ushort? expand = null, bool damagedMissions = false)

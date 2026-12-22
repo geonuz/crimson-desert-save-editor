@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.IO;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Documents;
@@ -8,7 +9,7 @@ using System.Windows.Media;
 
 namespace CDSE.App;
 
-public sealed class ActionGlyph : FrameworkElement
+public sealed partial class ActionGlyph : FrameworkElement
 {
     public static readonly DependencyProperty ShowProperty = DependencyProperty.RegisterAttached("Show", typeof(bool), typeof(ActionGlyph), new FrameworkPropertyMetadata(true, FrameworkPropertyMetadataOptions.Inherits));
     public static void SetShow(DependencyObject target, bool value) => target.SetValue(ShowProperty, value);
@@ -28,12 +29,14 @@ public sealed class ActionGlyph : FrameworkElement
         dc.Pop();
     }
     public static IValueConverter Converter { get; } = new LabelConverter();
-    private sealed class LabelConverter : IValueConverter
+    private sealed partial class LabelConverter : IValueConverter
     {
+        [GeneratedRegex(@" \([\d.,\s]+\)$")]
+        private static partial Regex TrailingCount();
+
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            // A count after the caption ("Export checked… (3)") is not part of it.
-            string text = Tr.EnglishCaption(System.Text.RegularExpressions.Regex.Replace(value as string ?? "", @" \([\d.,\s]+\)$", "")).ToLowerInvariant();
+            string text = Tr.EnglishCaption(TrailingCount().Replace(value as string ?? "", "")).ToLowerInvariant();
             if (text.Length <= 1) return "";
             foreach (var (kind, words) in new (string, string[])[] {
                 ("update", ["update","업데이트"]), ("delete", ["delete","remove","삭제","제거"]), ("save", ["save","저장","백업"]),
@@ -44,7 +47,7 @@ public sealed class ActionGlyph : FrameworkElement
                 if (words.Any(text.Contains)) return kind;
             // Whole words only: "Release Important Item" is no import.
             foreach (string kind in new[] { "add", "export", "import", "up", "down", "rename", "rotate" })
-                if (System.Text.RegularExpressions.Regex.IsMatch(text, $@"\b{kind}\b")) return kind;
+                if (Regex.IsMatch(text, $@"\b{kind}\b")) return kind;
             return "apply";
         }
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;

@@ -8,19 +8,22 @@ using CDSE.Core.Saves;
 
 namespace CDSE.App;
 
-public sealed record CompanionRow(Companion Record, CompanionDetail? Detail = null)
+public sealed partial record CompanionRow(Companion Record, CompanionDetail? Detail = null)
 {
     public string Role => Tr.Text("companion.role." + CompanionTypes.Shared.Characters.GetValueOrDefault(Record.Key));
     public string Skills => SkillText(Record.Key);
     // A higher tier implies the lower ones (Farming_III after _I and _II), so each skill family shows its last tier only.
     public static string SkillText(uint key) => string.Join(" · ", CompanionTypes.Shared.Skills.GetValueOrDefault(key, [])
-        .Select(k => KnowledgeText.Find(k)).OfType<KnowledgeText>().GroupBy(t => Regex.Replace(t.InternalName, "_I+$", "")).Select(g => SkillLabel(g.Last())));
+        .Select(k => KnowledgeText.Find(k)).OfType<KnowledgeText>().GroupBy(t => TierSuffix().Replace(t.InternalName, "")).Select(g => SkillLabel(g.Last())));
     // The game names a tier by a word (초급 낚시, Expert Fisherman, Рыбалка: эксперт); the label is the family and the tier in Roman numerals: 낚시(I).
-    private static readonly Regex TierWord = new(@"^(초급|숙련|전문|初級|熟練|専門|Novice|Skilled|Expert|Базовое|Мастерское|Экспертное)\s*|:\s*(основы|мастер|эксперт|эсперт)$|\s+I+$");
+    [GeneratedRegex(@"^(초급|숙련|전문|初級|熟練|専門|Novice|Skilled|Expert|Базовое|Мастерское|Экспертное)\s*|:\s*(основы|мастер|эксперт|эсперт)$|\s+I+$")]
+    private static partial Regex TierWord();
+    [GeneratedRegex("_(I+)$")]
+    private static partial Regex TierSuffix();
     internal static string SkillLabel(KnowledgeText text)
     {
-        var tier = Regex.Match(text.InternalName, "_(I+)$");
-        string family = TierWord.Replace(text.Name, "");
+        var tier = TierSuffix().Match(text.InternalName);
+        string family = TierWord().Replace(text.Name, "");
         return !tier.Success || family.Length == 0 ? text.Name : $"{char.ToUpperInvariant(family[0])}{family[1..]}({tier.Groups[1].Value})";
     }
     public string Name => CharacterText.Get(Record.Key).Name;

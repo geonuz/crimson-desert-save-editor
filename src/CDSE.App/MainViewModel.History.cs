@@ -57,8 +57,8 @@ public partial class MainViewModel
     // A button that opens a window ends in an ellipsis; the edit itself does not.
     private static string Caption(string key) => Tr.Text(key).TrimEnd('…', '.');
     private static string Some(IEnumerable<string> names, int count) => names.FirstOrDefault() is { } first ? count > 1 ? $"{first} +{count - 1:N0}" : first : "";
-    private static string ItemNames(IReadOnlyList<uint> keys) => Some(keys.Take(1).Select(ItemCatalog.Shared.Name), keys.Count);
-    private static string KnowledgeNames(IReadOnlyList<uint> keys) => Some(keys.Take(1).Select(ItemCatalog.Shared.KnowledgeName), keys.Count);
+    private static string ItemNames(uint[] keys) => Some(keys.Take(1).Select(ItemCatalog.Shared.Name), keys.Length);
+    private static string KnowledgeNames(uint[] keys) => Some(keys.Take(1).Select(ItemCatalog.Shared.KnowledgeName), keys.Length);
 
     private bool CanRedo() => !Busy && document?.CanRedo == true;
     [RelayCommand(CanExecute = nameof(CanUndo))]

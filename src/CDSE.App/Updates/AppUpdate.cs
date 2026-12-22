@@ -15,8 +15,15 @@ public sealed record AppRelease(Version Version, string Notes, string Package, s
     public string NotesIn(string language) => Translated.GetValueOrDefault(language) ?? Notes;
 }
 
-public static class AppUpdate
+public static partial class AppUpdate
 {
+    [GeneratedRegex(@"^v(\d+\.\d+\.\d+)-")]
+    private static partial Regex ReleaseTag();
+    [GeneratedRegex(@"^sha256:([0-9a-f]{64})\z")]
+    private static partial Regex Sha256Digest();
+    [GeneratedRegex(@"\s*^Source: \S+\s*\z", RegexOptions.Multiline)]
+    private static partial Regex SourceLine();
+
     // By repository id, which survives a rename or transfer of the repository. GitHub redirects the old owner/name address
     // (used up to 1.9.0) to this one, as long as no new repository takes the old name.
     private const string LatestRelease = "https://api.github.com/repositories/1429902571/releases/latest";
@@ -52,7 +59,7 @@ public static class AppUpdate
 
         using var release = JsonDocument.Parse(json);
         var root = release.RootElement;
-        var tag = Regex.Match(Text(root, "tag_name") ?? "", @"^v(\d+\.\d+\.\d+)-");
+        var tag = ReleaseTag().Match(Text(root, "tag_name") ?? "");
         if (!tag.Success || !Version.TryParse(tag.Groups[1].Value, out var version))
             throw new InvalidDataException("The latest release has an unknown version.");
         if (version <= current) return null;
@@ -64,7 +71,7 @@ public static class AppUpdate
                 string? name = Text(asset, "name");
                 if (name == "release-notes.json") notes ??= Download(asset);
                 if (name == $"CDSE-{version}-windows-x64.zip" && Download(asset) is { } url &&
-                    Regex.Match(Text(asset, "digest") ?? "", @"^sha256:([0-9a-f]{64})\z") is { Success: true } hash)
+                    Sha256Digest().Match(Text(asset, "digest") ?? "") is { Success: true } hash)
                     (package, digest) = (url, hash.Groups[1].Value);
             }
             if (package is not null && digest is not null)
@@ -79,7 +86,7 @@ public static class AppUpdate
             .Where(p => !string.IsNullOrWhiteSpace(p.Value)).ToDictionary(p => p.Key, p => WithoutSource(p.Value!));
 
     // The changelog markdown, which ReleaseNotes shows, without the source link the release page ends with.
-    private static string WithoutSource(string text) => Regex.Replace(text, @"\s*^Source: \S+\s*\z", "", RegexOptions.Multiline).Trim();
+    private static string WithoutSource(string text) => SourceLine().Replace(text, "").Trim();
 
     public static async Task<string> DownloadAsync(AppRelease release, string folder, IProgress<int> progress)
     {

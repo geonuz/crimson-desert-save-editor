@@ -1,11 +1,15 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using CDSE.Core.Saves;
 
 namespace CDSE.Tools;
 
-internal static class ChallengeCompletionBuilder
+internal static partial class ChallengeCompletionBuilder
 {
+    [GeneratedRegex(@"_(\d+|[IVX]+)$")]
+    private static partial Regex SeriesNumber();
+
     // Preorder plus the number of children at each position identifies an ordered tree.
     // Check the active path only. A shared checkpoint must retain its position in each branch.
     internal static (string[] Keys, int[] Arity) Traverse(IReadOnlyDictionary<string, string[]> children, string root)
@@ -80,7 +84,7 @@ internal static class ChallengeCompletionBuilder
         // sibling with the same checkpoint tree agrees.
         // The empty tag varies between missions of one series, so a borrowed shape does not take it.
         JsonObject Shape(string key) { var shape = shapes[key].DeepClone().AsObject(); shape.Remove("emptyTag"); return shape; }
-        string Series(string key) => System.Text.RegularExpressions.Regex.Replace(missions[key]!["internalName"]!.GetValue<string>(), @"_(\d+|[IVX]+)$", "");
+        string Series(string key) => SeriesNumber().Replace(missions[key]!["internalName"]!.GetValue<string>(), "");
         string Quest(string key) => missions[key]!["quest"]!.ToString();
         var covered = roots.Select(r => r.ToString(CultureInfo.InvariantCulture)).Where(Covered).ToArray();
         // Carried shapes keep their origin, so a later run still lists challenges whose shape was inferred.

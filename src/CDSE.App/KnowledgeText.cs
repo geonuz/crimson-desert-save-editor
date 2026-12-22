@@ -1,7 +1,5 @@
 using System.IO;
-using System.Net;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 
 namespace CDSE.App;
 
@@ -33,8 +31,7 @@ internal sealed record KnowledgeText(string Name, string InternalName, string De
         {
             string key = e.Key.ToString();
             string description = Tr.Name("knowledge_descriptions", key, descriptions.GetValueOrDefault(key, ""));
-            description = Regex.Replace(description, @"<br\s*/?>", "\n", RegexOptions.IgnoreCase);
-            return new KnowledgeText(e.Name, e.InternalName, GameText.Display(WebUtility.HtmlDecode(Regex.Replace(description, "<[^>]*>", ""))));
+            return new KnowledgeText(e.Name, e.InternalName, GameText.Display(GameText.WithoutTags(description)));
         });
     }
 }

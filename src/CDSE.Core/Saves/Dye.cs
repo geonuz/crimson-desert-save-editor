@@ -135,17 +135,17 @@ public sealed partial class SaveDocument
     private static (string Block, ILookup<(ulong, uint), SaveField> Items)[] OwnedItems(byte[] raw, ParcLayout layout) =>
         OwnedBlocks.Where(b => layout.Blocks.Any(l => l.Name == b)).Select(b => (b, SaveRecords.ItemReferences(raw, layout, b))).ToArray();
 
-    private (int Start, int End, Func<int, byte[]> Encode)[] ListRegions(SaveField record, SaveField list, IReadOnlyList<RecordLists.Nested> rows)
+    private (int Start, int End, Func<int, byte[]> Encode)[] ListRegions(SaveField record, SaveField list, RecordLists.Nested[] rows)
     {
         int at = record.StartOffset + 2 + list.FieldIndex / 8;
         if (list.MetaKind != 6 || System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(blob.AsSpan(record.StartOffset)) != record.ChildMaskByteCount ||
             !list.Present && (list.EndOffset != list.StartOffset + 1 || blob[list.StartOffset] != 1)) throw new InvalidDataException("Unsupported record list.");
         int bit = 1 << (list.FieldIndex % 8);
-        byte mask = (byte)(rows.Count > 0 ? blob[at] | bit : blob[at] & ~bit);
+        byte mask = (byte)(rows.Length > 0 ? blob[at] | bit : blob[at] & ~bit);
         byte[] Encode(int start)
         {
-            if (rows.Count == 0) return [1];
-            byte[] header = RecordLists.ListHeader(rows.Count);
+            if (rows.Length == 0) return [1];
+            byte[] header = RecordLists.ListHeader(rows.Length);
             return [.. header, .. RowsBytes(rows, start + header.Length)];
         }
         return [(at, at + 1, _ => [mask]), (list.StartOffset, list.EndOffset, Encode)];
