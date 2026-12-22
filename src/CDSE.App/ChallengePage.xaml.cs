@@ -36,7 +36,7 @@ public partial class ChallengePage : UserControl
     {
         InitializeComponent();
         TypingDelay.BindFilter(this, Search, Populate);
-        Ui.Follow(this, nameof(MainViewModel.Challenges), Changed, Populate);
+        Ui.Follow(this, nameof(MainViewModel.Challenges), Changed);
     }
     private void Changed()
     {

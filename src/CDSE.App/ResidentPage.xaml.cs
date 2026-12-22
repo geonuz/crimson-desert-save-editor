@@ -37,18 +37,13 @@ public partial class ResidentPage : UserControl
         TypingDelay.BindFilter(this, Search, Filter);
         Loaded += (_, _) => { Header.HelpTopic = Keys + ".title"; Tr.Bind(Add, ContentControl.ContentProperty, Keys + ".add"); Tr.Bind(Remove, ContentControl.ContentProperty, Keys + ".remove"); };
         Appearance.BindIconColumn(PictureColumn);
-        IsVisibleChanged += (_, _) =>
-        {
-            if (!IsVisible) return;
-            PictureColumn.MinWidth = (double)FindResource("PictureSize") + 8;
-            Refresh();
-        };
-        Ui.Follow(this, nameof(MainViewModel.Companions), Refresh);
+        IsVisibleChanged += (_, _) => { if (IsVisible) PictureColumn.MinWidth = (double)FindResource("PictureSize") + 8; };
+        // A quest edit elsewhere changes which residents can be released.
+        Ui.Follow(this, nameof(MainViewModel.Companions), Refresh, everyShow: true);
         Ui.Follow(this, nameof(MainViewModel.ResidentLimitsUnlocked), Refresh);
     }
     private void Refresh()
     {
-        if (DataContext is not MainViewModel) return;
         questLinked = null;
         all = (Model.Companions ?? []).Where(c => c.Group == Group).Select(c => new ResidentRow(c)).ToArray();
         Filter();

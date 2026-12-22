@@ -46,23 +46,31 @@ internal static class Ui
         return text;
     }
     /// <summary>
-    /// Keeps a page on its model: runs attached (or changed) when the page gets a model, and changed whenever the model
-    /// raises property. A page given another model stops listening to the old one.
+    /// Keeps a page on its model: runs changed when the page gets a model and whenever the model raises property. A hidden page
+    /// waits until it is shown, then runs once; everyShow also runs it each time the page is shown. A page given another model
+    /// stops listening to the old one.
     /// </summary>
-    public static void Follow(FrameworkElement page, string property, Action changed, Action? attached = null)
+    public static void Follow(FrameworkElement page, string property, Action changed, bool everyShow = false)
     {
-        System.ComponentModel.PropertyChangedEventHandler handler = (_, e) => { if (e.PropertyName == property) changed(); };
+        bool stale = false;
+        void Update()
+        {
+            stale = !page.IsVisible;
+            if (!stale) changed();
+        }
+        System.ComponentModel.PropertyChangedEventHandler handler = (_, e) => { if (e.PropertyName == property) Update(); };
         MainViewModel? current = null;
         void FollowModel(MainViewModel? model)
         {
             if (current == model) return;
             if (current is not null) current.PropertyChanged -= handler;
             current = model;
-            if (model is not null) { model.PropertyChanged += handler; (attached ?? changed)(); }
+            if (model is not null) { model.PropertyChanged += handler; Update(); }
         }
         page.DataContextChanged += (_, e) => { if (page.IsLoaded) FollowModel(e.NewValue as MainViewModel); };
         page.Loaded += (_, _) => FollowModel(page.DataContext as MainViewModel);
         page.Unloaded += (_, _) => FollowModel(null);
+        page.IsVisibleChanged += (_, _) => { if (page.IsVisible && current is not null && (stale || everyShow)) Update(); };
     }
     public static Window? Owner => Application.Current?.Dispatcher.CheckAccess() == true
         ? Application.Current.Windows.OfType<Window>().LastOrDefault(w => w.IsActive) : null;

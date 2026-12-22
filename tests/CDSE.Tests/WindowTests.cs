@@ -323,6 +323,37 @@ public sealed class WindowTests
         return new(column);
     }
 
+    [STATestMethod]
+    [TestCategory("UI")]
+    [DoNotParallelize]
+    public void HiddenPageWaitsForItsModelUntilShown()
+    {
+        TestUi.EnsureApp();
+        var model = new MainViewModel { Clock = FieldClock.FromSeconds(86400) };
+        var page = new FieldTimePage { DataContext = model, Visibility = Visibility.Collapsed };
+        var window = TestUi.Hidden(new Window { Content = page });
+        var day = (TextBox)page.FindName("DayInput");
+        void Set(int days) => model.Clock = FieldClock.FromSeconds((ulong)days * 86400);
+        try
+        {
+            window.Show();
+            Assert.AreEqual("", day.Text, "A page that starts hidden reads nothing.");
+            page.Visibility = Visibility.Visible;
+            Assert.AreEqual("1", day.Text);
+            Set(2);
+            Assert.AreEqual("2", day.Text, "A shown page follows at once.");
+            page.Visibility = Visibility.Collapsed;
+            Set(3); Set(4);
+            Assert.AreEqual("2", day.Text, "A hidden page waits.");
+            page.Visibility = Visibility.Visible;
+            Assert.AreEqual("4", day.Text, "Showing the page catches up.");
+            day.Text = "999";
+            page.Visibility = Visibility.Collapsed; page.Visibility = Visibility.Visible;
+            Assert.AreEqual("999", day.Text, "With nothing new, showing the page again keeps what was typed.");
+        }
+        finally { window.Close(); }
+    }
+
     // Startup must not parse the item catalogs until a save opens or the database tab is shown.
     [STATestMethod]
     [TestCategory("UI")]

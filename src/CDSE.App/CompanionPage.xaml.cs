@@ -68,7 +68,6 @@ public partial class CompanionPage : UserControl
         TypingDelay.Bind(Search, () => { if (DataContext is MainViewModel && !updating) Filter(); });
         // Character pictures follow the same icon setting as item tables.
         Appearance.BindIconColumn(Rows.Columns[0]);
-        IsVisibleChanged += (_, _) => { if (IsVisible) SelectPet(); };
         Ui.Follow(this, nameof(MainViewModel.Companions), Refresh);
         // What can be worn and removed depends on the inventory.
         Ui.Follow(this, nameof(MainViewModel.ItemsView), SelectPet);
@@ -123,7 +122,7 @@ public partial class CompanionPage : UserControl
         Header.Notice.Show(Pets && block is not null and not "ui.load_prompt" ? Tr.Text(block) : "", info: block == "companion.add_none");
         Select();
     }
-    private void SelectPet() { if (Pets && IsVisible && DataContext is MainViewModel) Select(); }
+    private void SelectPet() { if (Pets) Select(); }
     private void Select()
     {
         if (Rename is null) return;

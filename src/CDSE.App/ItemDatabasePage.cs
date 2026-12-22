@@ -76,9 +76,8 @@ public sealed class ItemDatabasePage : UserControl
         cancelSearch = TypingDelay.Bind(search, Filter, milliseconds: 150, delayAll: true);
         category.SelectionChanged += (_, _) => { if (!filling) Filter(); };
         Appearance.BindIconColumn(Rows.Columns[0]);
-        IsVisibleChanged += (_, _) => { if (IsVisible) Filter(); };
-        // Edits and opened saves change what is owned and how many slots are free.
-        Ui.Follow(this, nameof(MainViewModel.ItemsView), () => { if (IsVisible) Filter(); });
+        // Edits and opened saves change what is owned and how many slots are free; a DLC found in the settings changes the catalog.
+        Ui.Follow(this, nameof(MainViewModel.ItemsView), Filter, everyShow: true);
         Ui.Follow(this, nameof(MainViewModel.Busy), UpdateAdd);
         Ui.Follow(this, nameof(MainViewModel.BagLimitsUnlocked), UpdateAdd);
     }

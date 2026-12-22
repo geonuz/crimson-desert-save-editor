@@ -48,7 +48,7 @@ public partial class QuestPage : UserControl
         TypingDelay.Bind(Search, Populate);
         Loaded += (_, _) => Header.HelpTopic = Main ? "quest.main_title" : "quest.faction_title";
         Ui.Follow(this, nameof(MainViewModel.QuestJournal), Populate);
-        Ui.Follow(this, nameof(MainViewModel.QuestRecoveryUnlocked), UpdateActions, Populate);
+        Ui.Follow(this, nameof(MainViewModel.QuestRecoveryUnlocked), UpdateActions);
     }
     private static IEnumerable<QuestNode> All(IEnumerable<QuestNode> source) => source.SelectMany(n => new[] { n }.Concat(All(n.Children)));
     private bool Done(uint quest) => Journal?.Quest(quest) == QuestStatus.Completed;

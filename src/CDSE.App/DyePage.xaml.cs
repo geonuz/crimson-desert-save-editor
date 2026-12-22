@@ -80,16 +80,14 @@ public partial class DyePage : UserControl
     private MainViewModel Model => (MainViewModel)DataContext;
     private DyeRow[] rows = [];
     private string? path;
-    private bool stale = true;
     private DyeRow[] Checked => rows.Where(r => r.Checked).ToArray();
     public DyePage()
     {
         InitializeComponent();
         TypingDelay.BindFilter(this, Search, Filter);
         // Every edit, undo and language switch gives the model new item rows.
-        Ui.Follow(this, nameof(MainViewModel.ItemsView), () => { stale = true; Refresh(); });
+        Ui.Follow(this, nameof(MainViewModel.ItemsView), Refresh);
         Appearance.BindIconColumn(PictureColumn);
-        IsVisibleChanged += (_, _) => { if (IsVisible) Refresh(); };
         // Each export goes to a file or, as a code, to the clipboard; an import comes from either. The wear-set menu lists each
         // character with its two actions in one popup: a submenu would open over the list.
         foreach (int owner in new[] { 1, 2, 3 })
@@ -120,8 +118,6 @@ public partial class DyePage : UserControl
     private static void Open(Button button) { button.ContextMenu.PlacementTarget = button; button.ContextMenu.Placement = PlacementMode.Bottom; button.ContextMenu.IsOpen = true; }
     private void Refresh()
     {
-        if (!stale || !IsVisible) return;
-        stale = false;
         var marked = path == Model.LoadedPath ? Checked.Select(r => r.Key).ToHashSet() : [];
         path = Model.LoadedPath;
         // A worn item may also have a row in a bag; it is one item, shown where it is worn.
