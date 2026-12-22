@@ -36,6 +36,10 @@ culture-dependent text); fix a finding rather than suppressing it. Patterns know
 `[GeneratedRegex]` with a name that says what they match, and case-insensitive ones add
 `RegexOptions.CultureInvariant`. `.gitattributes` checks text files out with CRLF.
 
+Write a comment only for what the code cannot say: a mistake that would corrupt a save, a constraint from the game,
+Windows or WPF, a byte layout, a license notice, or a known limit (`shortcut:`). Give a number a named constant and a
+rule a named method instead, and keep survey evidence (sample counts, dates) out of the source.
+
 ## Changes and tests
 
 Reuse the existing edit, validation, relocation and edit history paths in
