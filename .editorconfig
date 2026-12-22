@@ -16,3 +16,22 @@ trim_trailing_whitespace = false
 
 [packages.lock.json]
 insert_final_newline = false
+
+[*.cs]
+# Warnings fail the build (TreatWarningsAsErrors).
+# Unused or redundant code
+dotnet_diagnostic.IDE0004.severity = warning
+dotnet_diagnostic.IDE0005.severity = warning
+dotnet_diagnostic.IDE0031.severity = warning
+dotnet_diagnostic.IDE0044.severity = warning
+dotnet_diagnostic.IDE0060.severity = warning
+dotnet_code_quality_unused_parameters = all
+
+# Performance
+dotnet_diagnostic.CA1854.severity = warning
+dotnet_diagnostic.CA1859.severity = warning
+dotnet_diagnostic.CA1869.severity = warning
+dotnet_diagnostic.SYSLIB1045.severity = warning
+
+# Culture-dependent text
+dotnet_diagnostic.CA1310.severity = warning
