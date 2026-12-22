@@ -31,6 +31,11 @@ tests.
 Keep `packages.lock.json` files in sync with
 `Directory.Packages.props`; restore with `--force-evaluate` after changing a package.
 
+Warnings fail the build. `.editorconfig` lists the analyzer rules raised to warnings (unused code, slow patterns,
+culture-dependent text); fix a finding rather than suppressing it. Patterns known at compile time use
+`[GeneratedRegex]` with a name that says what they match, and case-insensitive ones add
+`RegexOptions.CultureInvariant`. `.gitattributes` checks text files out with CRLF.
+
 ## Changes and tests
 
 Reuse the existing edit, validation, relocation and edit history paths in
