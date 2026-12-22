@@ -12,7 +12,7 @@ public partial class MainViewModel
     [RelayCommand(CanExecute = nameof(CanSave))]
     private Task LoadFishingAsync() => LoadPageAsync(doc => doc.ReadFishing(), value => Fishing = value);
 
-    public async Task SetFishingRecordAsync(uint key, double size) 
+    public async Task SetFishingRecordAsync(uint key, double size)
     {
         if (!CanSave() || Fishing is null) return;
         await EditAsync(Tr.Text("fishing.apply"), () => Join(Tr.Text("fishing.apply"), size.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + " cm"), () => KnowledgeNames([key]), async () =>

@@ -55,7 +55,7 @@ public sealed partial class SaveDocument
     }
     private static uint? Value32(byte[] blob, SaveField field) => field.Present ? (uint)field.Scalar(blob, field.TypeName, 4) : null;
 
-    
+
 
     /// <summary>Every business in the catalog, then any other running one the save holds, with what the save records for it.</summary>
     public ManagementState[] ReadManagement(SharedReads? shared = null) => ManagementStates(blob, Layout, FieldObjects(shared));
