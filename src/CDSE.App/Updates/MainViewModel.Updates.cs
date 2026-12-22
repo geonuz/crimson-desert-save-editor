@@ -51,7 +51,7 @@ public partial class MainViewModel
             // A source or developer build can see the release but cannot replace itself: it says where to get it.
             AvailableUpdate = null;
             ThemedMessageBox.Show(Tr.Format("ui.update_available_manual", ("version", found.Version), ("current", AppUpdate.Current)), Tr.Text("ui.update_title"),
-                MessageBoxButton.OK, MessageBoxImage.Information, MessageBoxResult.OK, details: ReleaseNotes.View(found.NotesIn(Tr.Language)));
+                MessageBoxButton.OK, MessageBoxResult.OK, details: ReleaseNotes.View(found.NotesIn(Tr.Language)));
         }
         else
         {
@@ -67,7 +67,7 @@ public partial class MainViewModel
     {
         if (Busy || AvailableUpdate is not { } release) return;
         if (ThemedMessageBox.Show(Tr.Format("ui.update_prompt", ("version", release.Version), ("current", AppUpdate.Current)), Tr.Text("ui.update_title"),
-            MessageBoxButton.OKCancel, MessageBoxImage.Information, MessageBoxResult.OK, new() { [MessageBoxResult.OK] = Tr.Text("ui.update_now"), [MessageBoxResult.Cancel] = Tr.Text("ui.later") },
+            MessageBoxButton.OKCancel, MessageBoxResult.OK, new() { [MessageBoxResult.OK] = Tr.Text("ui.update_now"), [MessageBoxResult.Cancel] = Tr.Text("ui.later") },
             ReleaseNotes.View(release.NotesIn(Tr.Language))) != MessageBoxResult.OK ||
             !await ConfirmLeaveAsync()) return;
         bool started = false, rolledBack = false;
@@ -84,6 +84,6 @@ public partial class MainViewModel
             Status = Tr.Text("ui.update_rolled_back");
         });
         if (started) Application.Current.Shutdown();
-        else if (rolledBack) ThemedMessageBox.Show(Status, Tr.Text("ui.update_title"), MessageBoxButton.OK, MessageBoxImage.Warning);
+        else if (rolledBack) ThemedMessageBox.Show(Status, Tr.Text("ui.update_title"), MessageBoxButton.OK);
     }
 }

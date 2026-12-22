@@ -304,7 +304,7 @@ public sealed partial class DoctorPage : UserControl
     private async Task<bool> Change(SlotRow slot, string confirm, Func<IEnumerable<(string Source, string Backup)>> action)
     {
         if (model.Busy || !IsEnabled) return false;
-        if (ThemedMessageBox.Show(Owner, confirm, Tr.Text("ui.doctor"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return false;
+        if (ThemedMessageBox.Show(Owner, confirm, Tr.Text("ui.doctor"), MessageBoxButton.YesNo, MessageBoxResult.No) != MessageBoxResult.Yes) return false;
         bool loaded = string.Equals(slot.Path, model.LoadedPath, StringComparison.OrdinalIgnoreCase);
         if (loaded && !await model.ConfirmLeaveAsync()) return false;
         if (model.Busy || !IsEnabled || Slots.SelectedItem != slot) return false;
@@ -318,12 +318,12 @@ public sealed partial class DoctorPage : UserControl
             try { warning = await Task.Run(() => MainViewModel.MirrorBackups(action())); }
             finally { model.Busy = false; }
             if (loaded) await model.LoadFileAsync(slot.Path);
-            if (warning.Length > 0) ThemedMessageBox.Show(Owner, warning.Trim(), Tr.Text("ui.doctor"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            if (warning.Length > 0) ThemedMessageBox.Show(Owner, warning.Trim(), Tr.Text("ui.doctor"), MessageBoxButton.OK);
             return true;
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
-            ThemedMessageBox.Show(Owner, ErrorCodes.Describe(error), Tr.Text("ui.doctor"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            ThemedMessageBox.Show(Owner, ErrorCodes.Describe(error), Tr.Text("ui.doctor"), MessageBoxButton.OK);
             return false;
         }
         finally
@@ -343,7 +343,7 @@ public sealed partial class DoctorPage : UserControl
         var fixes = chosen.Select(c => c.Fix).ToHashSet();
         string list = string.Join("\n", chosen.Select(c => "• " + c.FixLabel));
         if (await Change(slot, Tr.Format("ui.doctor_confirm", ("list", list)), () => SaveDocument.Repair(slot.Path, fixes)))
-            ThemedMessageBox.Show(Owner, Tr.Text("ui.doctor_done"), Tr.Text("ui.doctor"), MessageBoxButton.OK, MessageBoxImage.Information);
+            ThemedMessageBox.Show(Owner, Tr.Text("ui.doctor_done"), Tr.Text("ui.doctor"), MessageBoxButton.OK);
     }
 
     private async void OnRestore(object sender, RoutedEventArgs e)
@@ -351,6 +351,6 @@ public sealed partial class DoctorPage : UserControl
         if (Slots.SelectedItem is not SlotRow slot || backup is not { } chosen) return;
         string date = File.GetLastWriteTime(chosen).ToString("yyyy-MM-dd HH:mm");
         if (await Change(slot, Tr.Format("ui.doctor_restore_prompt", ("date", date)), () => SaveDocument.RestoreBackup(slot.Path, chosen) is { } made ? [(slot.Path, made)] : []))
-            ThemedMessageBox.Show(Owner, Tr.Text("ui.doctor_restore_done"), Tr.Text("ui.doctor"), MessageBoxButton.OK, MessageBoxImage.Information);
+            ThemedMessageBox.Show(Owner, Tr.Text("ui.doctor_restore_done"), Tr.Text("ui.doctor"), MessageBoxButton.OK);
     }
 }

@@ -295,7 +295,7 @@ public partial class QuestPage : UserControl
         string title = Tr.Text(MainViewModel.QuestActionKey(action));
         string message = Tr.Format("quest.confirm", ("action", title), ("name", QuestText.Mission(mission)), ("quest", QuestText.Quest(quest)), ("changes", Describe(plan)));
         if (plan.StartsUnstarted) message = Tr.Text("quest.confirm_unstarted_warning") + "\n\n" + message;
-        if (ThemedMessageBox.Show(Window.GetWindow(this), message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        if (ThemedMessageBox.Show(Window.GetWindow(this), message, title, MessageBoxButton.YesNo, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         await (action switch
         {
             CheckpointAction.Restart => Model.RestartQuestCheckpointAsync(quest, mission),

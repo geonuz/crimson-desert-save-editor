@@ -23,7 +23,7 @@ public partial class MainViewModel
         catch (Exception error) when (error.IsFileError())
         {
             Status = Tr.Text("Operation failed: ") + ErrorCodes.Describe(error);
-            ThemedMessageBox.Show(Status, Tr.Text("dye.title"), System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+            ThemedMessageBox.Show(Status, Tr.Text("dye.title"), System.Windows.MessageBoxButton.OK);
         }
     }
 

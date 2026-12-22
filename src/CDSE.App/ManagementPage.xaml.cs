@@ -85,12 +85,12 @@ public partial class ManagementPage : UserControl
         var layout = MainViewModel.ReadShopFile(dialog.FileName, out string problem);
         if (layout is null || layout.Shop != row.Key)
         {
-            ThemedMessageBox.Show(Window.GetWindow(this), layout is null ? problem : Tr.Format("management.other_shop", ("shop", OtherShop(layout.Shop))), Tr.Text("management.import"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            ThemedMessageBox.Show(Window.GetWindow(this), layout is null ? problem : Tr.Format("management.other_shop", ("shop", OtherShop(layout.Shop))), Tr.Text("management.import"), MessageBoxButton.OK);
             return;
         }
         string prompt = Tr.Format("management.import_confirm", ("shop", row.Name), ("now", row.Record.Decorations.ToString("N0")), ("count", layout.Decorations.ToString("N0"))) +
             (layout.Items > 0 ? "\n\n" + Tr.Format("management.import_items", ("count", layout.Items.ToString("N0"))) : "");
-        if (ThemedMessageBox.Show(Window.GetWindow(this), prompt, Tr.Text("management.import"), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
+        if (ThemedMessageBox.Show(Window.GetWindow(this), prompt, Tr.Text("management.import"), MessageBoxButton.YesNo, MessageBoxResult.No) == MessageBoxResult.Yes)
             await Model.ImportShopAsync(row.Key, layout);
     }
     private string OtherShop(ushort key) => Rows.Items.Cast<ManagementRow>().FirstOrDefault(r => r.Key == key)?.Name ?? key.ToString();

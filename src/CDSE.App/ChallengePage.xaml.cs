@@ -185,7 +185,7 @@ public partial class ChallengePage : UserControl
     {
         uint[] roots = EveryTarget();
         if (roots.Length > 0 && ThemedMessageBox.Show(Window.GetWindow(this), Tr.Format("challenge.complete_every_confirm", ("count", roots.Length.ToString("N0"))),
-            Tr.Text("challenge.complete_every"), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
+            Tr.Text("challenge.complete_every"), MessageBoxButton.YesNo, MessageBoxResult.No) == MessageBoxResult.Yes)
             await Model.CompleteChallengesAsync(roots);
     }
 }

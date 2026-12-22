@@ -759,14 +759,14 @@ public sealed partial class SettingsWindow : Window
             synchronizing = false;
             UpdateDataStatus();
         }
-        if (failure is not null) ThemedMessageBox.Show(this, failure, Tr.Text("Sync Items Local"), MessageBoxButton.OK, MessageBoxImage.Error);
+        if (failure is not null) ThemedMessageBox.Show(this, failure, Tr.Text("Sync Items Local"), MessageBoxButton.OK);
     }
 
     private void ClearCache()
     {
         if (synchronizing || Owner?.DataContext is MainViewModel { Busy: true } || !CatalogFiles.Synced) return;
         if (ThemedMessageBox.Show(this, Tr.Text("settings.clear_cache_confirm"), Tr.Text("settings.clear_cache"),
-            MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+            MessageBoxButton.YesNo, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         try
         {
             CatalogFiles.ClearCache();
@@ -776,7 +776,7 @@ public sealed partial class SettingsWindow : Window
         }
         catch (Exception error) when (error.IsFileError())
         {
-            ThemedMessageBox.Show(this, ErrorCodes.Describe(error), Tr.Text("settings.clear_cache"), MessageBoxButton.OK, MessageBoxImage.Error);
+            ThemedMessageBox.Show(this, ErrorCodes.Describe(error), Tr.Text("settings.clear_cache"), MessageBoxButton.OK);
         }
     }
 
@@ -785,7 +785,7 @@ public sealed partial class SettingsWindow : Window
     private void ResetDefaults()
     {
         if (ThemedMessageBox.Show(this, Tr.Text("settings.reset_confirm"), Tr.Text("settings.reset_defaults"),
-            MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+            MessageBoxButton.YesNo, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         var defaults = new EditorSettings { Language = Baseline.Language, RecentSaveFiles = recentFiles };
         LoadFrom(defaults);
         resetLayoutRequested = true;

@@ -197,7 +197,7 @@ public partial class DyePage : UserControl
     }
     private async void ImportEntries(DyeEntry[]? entries, string problem)
     {
-        if (entries is null) { ThemedMessageBox.Show(problem, Tr.Text("dye.title"), MessageBoxButton.OK, MessageBoxImage.Error); return; }
+        if (entries is null) { ThemedMessageBox.Show(problem, Tr.Text("dye.title"), MessageBoxButton.OK); return; }
         var window = new DyeImportWindow(Model, entries) { Owner = Window.GetWindow(this) };
         if (window.ShowDialog() == true) await Model.ApplyDyesAsync(window.Targets);
     }

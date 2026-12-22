@@ -367,7 +367,7 @@ public partial class MainViewModel : ObservableObject
     {
         if (Busy) return false;
         if (document?.IsDirty != true) return true;
-        var reply = ThemedMessageBox.Show(Tr.Text("ui.unsaved_prompt"), Tr.Text("ui.unsaved_title"), MessageBoxButton.YesNoCancel, MessageBoxImage.Question,
+        var reply = ThemedMessageBox.Show(Tr.Text("ui.unsaved_prompt"), Tr.Text("ui.unsaved_title"), MessageBoxButton.YesNoCancel,
             MessageBoxResult.Cancel, new() { [MessageBoxResult.Yes] = "Save", [MessageBoxResult.No] = "Discard", [MessageBoxResult.Cancel] = "Cancel" });
         if (reply == MessageBoxResult.Yes) { await SaveAsync(); return document?.IsDirty != true; }
         return reply == MessageBoxResult.No;
@@ -381,7 +381,7 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanRevert))]
     private async Task RevertAsync()
     {
-        if (ThemedMessageBox.Show(Tr.Text("ui.revert_prompt"), Tr.Text("ui.revert_changes"), MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel,
+        if (ThemedMessageBox.Show(Tr.Text("ui.revert_prompt"), Tr.Text("ui.revert_changes"), MessageBoxButton.OKCancel, MessageBoxResult.Cancel,
             new() { [MessageBoxResult.OK] = "Discard" }) == MessageBoxResult.OK)
             await LoadFileAsync(document!.SourcePath);
     }
@@ -414,7 +414,7 @@ public partial class MainViewModel : ObservableObject
             }
             ReadBackups();
             // A damaged slot can crash the game at the title screen even if it is never selected.
-            if (loaded.DamagedRows > 0) ThemedMessageBox.Show(Tr.Format("ui.doctor_loaded", ("count", loaded.DamagedRows.ToString("N0"))), Tr.Text("ui.doctor"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            if (loaded.DamagedRows > 0) ThemedMessageBox.Show(Tr.Format("ui.doctor_loaded", ("count", loaded.DamagedRows.ToString("N0"))), Tr.Text("ui.doctor"), MessageBoxButton.OK);
         });
         return succeeded;
     }
@@ -576,7 +576,7 @@ public partial class MainViewModel : ObservableObject
         int skipped = SelectedItems().Length - selectedItems.Length;
         string names = string.Join("\n", (selection.Length == 0 ? [Selected!] : selection).Where(r => r.Item.CanEditQuantity).Take(10).Select(row => row.Name));
         if (ThemedMessageBox.Show(Tr.Format("port.delete_prompt", ("count", selectedItems.Length.ToString("N0")), ("skipped", skipped.ToString("N0")), ("names", names)),
-            Tr.Text("Delete Items"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+            Tr.Text("Delete Items"), MessageBoxButton.YesNo, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         uint[] keys = selectedItems.Select(i => i.Key).ToArray();
         await EditAsync(Tr.Text("Validating deletion…"), () => Tr.Text("Delete Item"), () => ItemNames(keys), async () =>
         {
@@ -591,7 +591,7 @@ public partial class MainViewModel : ObservableObject
         var items = Releasable();
         string names = string.Join("\n", items.Take(10).Select(i => ItemCatalog.Shared.Name(i.Key)));
         if (ThemedMessageBox.Show(Tr.Format("port.release_prompt", ("count", items.Length.ToString("N0")), ("names", names)),
-            Tr.Text("port.release"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+            Tr.Text("port.release"), MessageBoxButton.YesNo, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         uint[] keys = items.Select(i => i.Key).ToArray();
         await EditAsync("port.release", () => ItemNames(keys), async () =>
         {
@@ -656,7 +656,7 @@ public partial class MainViewModel : ObservableObject
             progress?.Finish();
             progress = null;
             Status = Tr.Text("Operation failed: ") + ErrorCodes.Describe(error);
-            if (showFailure) ThemedMessageBox.Show(Status, "CDSE", MessageBoxButton.OK, MessageBoxImage.Error);
+            if (showFailure) ThemedMessageBox.Show(Status, "CDSE", MessageBoxButton.OK);
         }
         finally
         {

@@ -164,7 +164,7 @@ public partial class HousingPage : UserControl
         var layout = Model.ReadHouseFile(dialog.FileName, out string problem);
         if (layout is null || problem.Length > 0)
         {
-            ThemedMessageBox.Show(problem, Tr.Text("housing.import"), MessageBoxButton.OK, MessageBoxImage.Error);
+            ThemedMessageBox.Show(problem, Tr.Text("housing.import"), MessageBoxButton.OK);
             return;
         }
         string source = layout.SourcePlot is uint plot ? HousingText.PlotName(HousingPlotInfo.Find(plot)) : Tr.Text("housing.unknown_plot");
@@ -176,7 +176,7 @@ public partial class HousingPage : UserControl
         {
             string blocked = Tr.Format("housing.limits_blocked", ("reasons", string.Join("\n", warnings.Select(w => "• " + w))));
             var labels = new Dictionary<MessageBoxResult, string> { [MessageBoxResult.OK] = Tr.Text("settings.open_limits"), [MessageBoxResult.Cancel] = Tr.Text("Close") };
-            if (ThemedMessageBox.Show(Window.GetWindow(this), blocked, Tr.Text("housing.import"), MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel, labels) == MessageBoxResult.OK)
+            if (ThemedMessageBox.Show(Window.GetWindow(this), blocked, Tr.Text("housing.import"), MessageBoxButton.OKCancel, MessageBoxResult.Cancel, labels) == MessageBoxResult.OK)
                 (Window.GetWindow(this) as MainWindow)?.ShowSettings("limits");
             return;
         }
@@ -188,7 +188,7 @@ public partial class HousingPage : UserControl
         string sections = Section("housing.import_warnings", warnings, "\n" + Tr.Text("housing.mod_built")) + Section("housing.import_left_out", leftOut);
         string prompt = Tr.Format("housing.import_prompt", ("file", Path.GetFileName(dialog.FileName)), ("plot", row.Name), ("source", source),
             ("counts", HousingText.Counts(layout.Counts)), ("sections", sections));
-        if (ThemedMessageBox.Show(prompt, Tr.Text("housing.import"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        if (ThemedMessageBox.Show(prompt, Tr.Text("housing.import"), MessageBoxButton.YesNo, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         await Model.ImportHouseAsync(row.Key, layout, allowOverLimit: SettingsStore.Current.HousingLimitsUnlocked);
     }
 }

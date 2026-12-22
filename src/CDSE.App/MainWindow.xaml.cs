@@ -363,8 +363,7 @@ public partial class MainWindow : Window
         catch (Exception error) when (error.IsFileError()) { }
         bool ready = model.CanSyncGameData();
         var labels = new Dictionary<MessageBoxResult, string> { [MessageBoxResult.OK] = Tr.Text(ready ? "Sync Items Local" : "Settings"), [MessageBoxResult.Cancel] = Tr.Text("ui.later") };
-        if (ThemedMessageBox.Show(this, Tr.Text(ready ? "sync.first_run" : "sync.first_run_no_game"), Tr.Text("Sync Items Local"), MessageBoxButton.OKCancel,
-            MessageBoxImage.Information, MessageBoxResult.OK, labels) != MessageBoxResult.OK) return;
+        if (ThemedMessageBox.Show(this, Tr.Text(ready ? "sync.first_run" : "sync.first_run_no_game"), Tr.Text("Sync Items Local"), MessageBoxButton.OKCancel, MessageBoxResult.OK, labels) != MessageBoxResult.OK) return;
         if (ready) await model.SyncGameDataCommand.ExecuteAsync(null); else ShowSettings();
     }
     private void OnDoctor(object sender, RoutedEventArgs e)

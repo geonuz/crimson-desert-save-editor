@@ -106,7 +106,7 @@ internal static class Ui
         catch (System.Runtime.InteropServices.COMException error)
         {
             string problem = Tr.Text("Operation failed: ") + error.Message;
-            ThemedMessageBox.Show(problem, title, MessageBoxButton.OK, MessageBoxImage.Error);
+            ThemedMessageBox.Show(problem, title, MessageBoxButton.OK);
             return problem;
         }
     }
@@ -114,7 +114,7 @@ internal static class Ui
     {
         if (!create && (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path)))
         {
-            ThemedMessageBox.Show(owner, Tr.Text("ui.path_not_found"), title, MessageBoxButton.OK, MessageBoxImage.Information);
+            ThemedMessageBox.Show(owner, Tr.Text("ui.path_not_found"), title, MessageBoxButton.OK);
             return;
         }
         try
@@ -125,7 +125,7 @@ internal static class Ui
         }
         catch (Exception error) when (error.IsFileError() || error is System.ComponentModel.Win32Exception)
         {
-            ThemedMessageBox.Show(owner, ErrorCodes.Describe(error), title, MessageBoxButton.OK, MessageBoxImage.Error);
+            ThemedMessageBox.Show(owner, ErrorCodes.Describe(error), title, MessageBoxButton.OK);
         }
     }
     public static ScrollViewer Scroll(UIElement content) => new() { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
@@ -155,11 +155,11 @@ internal static class TypingDelay
 public static class ThemedMessageBox
 {
     public static MessageBoxResult Show(string message, string title = "CDSE", MessageBoxButton buttons = MessageBoxButton.OK,
-        MessageBoxImage image = MessageBoxImage.None, MessageBoxResult defaultResult = MessageBoxResult.None, Dictionary<MessageBoxResult, string>? labels = null,
-        UIElement? details = null) => Show(Ui.Owner, message, title, buttons, image, defaultResult, labels, details);
+        MessageBoxResult defaultResult = MessageBoxResult.None, Dictionary<MessageBoxResult, string>? labels = null,
+        UIElement? details = null) => Show(Ui.Owner, message, title, buttons, defaultResult, labels, details);
     /// <summary>details, if any, shows under the message and scrolls with it, such as formatted release notes.</summary>
     public static MessageBoxResult Show(Window? owner, string message, string title, MessageBoxButton buttons = MessageBoxButton.OK,
-        MessageBoxImage image = MessageBoxImage.None, MessageBoxResult defaultResult = MessageBoxResult.None, Dictionary<MessageBoxResult, string>? labels = null,
+        MessageBoxResult defaultResult = MessageBoxResult.None, Dictionary<MessageBoxResult, string>? labels = null,
         UIElement? details = null)
     {
         var progress = owner as ProgressWindow;

@@ -157,7 +157,7 @@ public sealed class SlotsWindow : Window
         if (Rows.SelectedItem is not SlotVersionRow { Category: "manual" } row) return;
         try { SettingsStore.Save(SettingsStore.Current with { RecentSaveFiles = SettingsStore.Current.RecentSaveFiles.Where(p => !string.Equals(Path.GetFullPath(p), row.Path, StringComparison.OrdinalIgnoreCase)).ToArray() }); }
         catch (Exception error) when (error.IsFileError())
-        { ThemedMessageBox.Show(this, ErrorCodes.Describe(error), Tr.Text("Settings"), MessageBoxButton.OK, MessageBoxImage.Warning); }
+        { ThemedMessageBox.Show(this, ErrorCodes.Describe(error), Tr.Text("Settings"), MessageBoxButton.OK); }
         Refresh();
     }
     private async Task OpenSelected() { if (Rows.SelectedItem is SlotVersionRow row && File.Exists(row.Path) && row.Fit != VersionFit.Unsupported) await Open(row.Path); }
@@ -188,7 +188,7 @@ public sealed class SlotsWindow : Window
             }
             catch (Exception error) when (error is not OutOfMemoryException)
             {
-                if (!closed) ThemedMessageBox.Show(this, ErrorCodes.Describe(error), "CDSE", MessageBoxButton.OK, MessageBoxImage.Error);
+                if (!closed) ThemedMessageBox.Show(this, ErrorCodes.Describe(error), "CDSE", MessageBoxButton.OK);
                 return;
             }
             IsEnabled = false;
@@ -196,7 +196,7 @@ public sealed class SlotsWindow : Window
             {
                 try { SettingsStore.Remember(file); }
                 catch (Exception error) when (error.IsFileError())
-                { ThemedMessageBox.Show(closed ? Ui.Owner : this, ErrorCodes.Describe(error), Tr.Text("Settings"), MessageBoxButton.OK, MessageBoxImage.Warning); }
+                { ThemedMessageBox.Show(closed ? Ui.Owner : this, ErrorCodes.Describe(error), Tr.Text("Settings"), MessageBoxButton.OK); }
                 if (!closed) DialogResult = true;
             }
         }
@@ -209,10 +209,9 @@ public sealed class SlotsWindow : Window
         switch (SlotVersionRow.FitOf(version))
         {
             case VersionFit.Unsupported:
-                ThemedMessageBox.Show(this, SlotVersionRow.NoticeOf(version), title, MessageBoxButton.OK, MessageBoxImage.Error); return false;
+                ThemedMessageBox.Show(this, SlotVersionRow.NoticeOf(version), title, MessageBoxButton.OK); return false;
             case VersionFit.Differs:
-                return ThemedMessageBox.Show(this, SlotVersionRow.NoticeOf(version), title, MessageBoxButton.OKCancel,
-                    MessageBoxImage.Warning, MessageBoxResult.Cancel, new() { [MessageBoxResult.OK] = "ui.slot_version_open" }) == MessageBoxResult.OK;
+                return ThemedMessageBox.Show(this, SlotVersionRow.NoticeOf(version), title, MessageBoxButton.OKCancel, MessageBoxResult.Cancel, new() { [MessageBoxResult.OK] = "ui.slot_version_open" }) == MessageBoxResult.OK;
             default: return true;
         }
     }

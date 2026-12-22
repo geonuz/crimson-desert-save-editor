@@ -218,7 +218,7 @@ public partial class CompanionPage : UserControl
         if (Rows.SelectedItem is not CompanionRow row) return;
         string[] worn = Model.GearOf(row.Record).Select(s => s.Item).OfType<InventoryItem>().Select(i => "• " + ItemCatalog.Shared.Name(i.Key)).ToArray();
         string prompt = Tr.Format("companion.remove_confirm", ("name", row.Name)) + (worn.Length == 0 ? "" : "\n\n" + Tr.Text("companion.remove_gear") + "\n" + string.Join("\n", worn));
-        if (ThemedMessageBox.Show(Window.GetWindow(this), prompt, Tr.Text("companion.remove"), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
+        if (ThemedMessageBox.Show(Window.GetWindow(this), prompt, Tr.Text("companion.remove"), MessageBoxButton.YesNo, MessageBoxResult.No) == MessageBoxResult.Yes)
             await Model.RemoveCompanionAsync(row.Record);
     }
     private void OnMore(object sender, RoutedEventArgs e) { More.ContextMenu.PlacementTarget = More; More.ContextMenu.Placement = PlacementMode.Bottom; More.ContextMenu.IsOpen = true; }
@@ -241,7 +241,7 @@ public partial class CompanionPage : UserControl
     private async void OnRemoveRobot(object sender, RoutedEventArgs e)
     {
         if (Rows.SelectedItem is CompanionRow row && SaveDocument.IsWorker(row.Record.Key) &&
-            ThemedMessageBox.Show(Window.GetWindow(this), Tr.Text("companion.robot_remove_confirm"), Tr.Text("companion.robot_remove"), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
+            ThemedMessageBox.Show(Window.GetWindow(this), Tr.Text("companion.robot_remove_confirm"), Tr.Text("companion.robot_remove"), MessageBoxButton.YesNo, MessageBoxResult.No) == MessageBoxResult.Yes)
             await Model.EditWorkersAsync(0, row.Record);
     }
     private void OnGroup(object sender, SelectionChangedEventArgs e) { if (e.OriginalSource == sender && !updating && DataContext is MainViewModel) Filter(); }
@@ -264,14 +264,14 @@ public partial class CompanionPage : UserControl
     private async void OnClear(object sender, RoutedEventArgs e)
     {
         if (Rows.SelectedItem is not CompanionRow { Record.Name: not null } row) return;
-        if (ThemedMessageBox.Show(Window.GetWindow(this), Tr.Format("merc.clear_confirm", ("name", row.Record.Name)), Tr.Text("merc.clear_name"), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
+        if (ThemedMessageBox.Show(Window.GetWindow(this), Tr.Format("merc.clear_confirm", ("name", row.Record.Name)), Tr.Text("merc.clear_name"), MessageBoxButton.YesNo, MessageBoxResult.No) == MessageBoxResult.Yes)
             await Model.RenameCompanionsAsync([row.Record], null);
     }
     private Companion[] Named() => Model.Companions?.Where(c => InTab(c) && InGroup(c, Tab) && c.Name is not null).ToArray() ?? [];
     private async void OnClearAll(object sender, RoutedEventArgs e)
     {
         var rows = Named();
-        if (rows.Length > 0 && ThemedMessageBox.Show(Window.GetWindow(this), Tr.Format("merc.clear_all_confirm", ("count", rows.Length)), Tr.Text("merc.reset_all"), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
+        if (rows.Length > 0 && ThemedMessageBox.Show(Window.GetWindow(this), Tr.Format("merc.clear_all_confirm", ("count", rows.Length)), Tr.Text("merc.reset_all"), MessageBoxButton.YesNo, MessageBoxResult.No) == MessageBoxResult.Yes)
             await Model.RenameCompanionsAsync(rows, null);
     }
 }
