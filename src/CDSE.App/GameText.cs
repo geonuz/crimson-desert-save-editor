@@ -1,5 +1,3 @@
-using System.IO;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace CDSE.App;
@@ -10,13 +8,8 @@ internal static class GameText
     private static Lazy<Dictionary<string, string>> names = CreateNames();
     private static Lazy<Dictionary<string, string>> CreateNames() => new(() =>
     {
-        using var knowledge = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(CatalogFiles.Resources, "data/knowledge_keys_all.json")));
         var result = new Dictionary<string, string>();
-        foreach (var row in knowledge.RootElement.EnumerateArray())
-        {
-            string key = row.GetProperty("key").GetUInt32().ToString();
-            result["knowledge:" + row.GetProperty("name").GetString()] = Tr.Name("knowledge", key, row.GetProperty("display_name").GetString()!);
-        }
+        foreach (var entry in KnowledgeText.Entries) result["knowledge:" + entry.InternalName] = entry.Name;
         foreach (var item in ItemCatalog.Shared.Choices.Where(c => c.InternalName.Length > 0))
             result["item:" + item.InternalName] = item.Name;
         return result;

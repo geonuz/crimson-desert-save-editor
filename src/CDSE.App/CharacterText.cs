@@ -23,13 +23,14 @@ internal sealed record CharacterText(string Name, string Title, string Area, str
         string root = CatalogFiles.Resources;
         using var names = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(root, "data", "character_names.json")));
         using var catalog = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(root, "data", "npc_catalog.json")));
+        Dictionary<string, JsonElement> Section(string name) => catalog.RootElement.GetProperty(name).EnumerateObject().ToDictionary(p => p.Name, p => p.Value);
+        var npcKeys = Section("characters"); var npcs = Section("npcs");
         return names.RootElement.EnumerateObject().ToDictionary(p => uint.Parse(p.Name, CultureInfo.InvariantCulture), p =>
         {
             string fallback = p.Value.GetProperty("name").GetString() ?? p.Value.GetProperty("internalName").GetString() ?? p.Name;
             string name = Tr.Name("characters", p.Name, fallback);
-            JsonElement npc = default; string npcKey = "";
-            if (catalog.RootElement.GetProperty("characters").TryGetProperty(p.Name, out var key))
-            { npcKey = key.ToString(); catalog.RootElement.GetProperty("npcs").TryGetProperty(npcKey, out npc); }
+            string npcKey = npcKeys.TryGetValue(p.Name, out var key) ? key.ToString() : "";
+            var npc = npcs.GetValueOrDefault(npcKey);
             // npc_catalog holds Korean and English; Japanese and Russian come from the synced name packs, keyed by NPC.
             string Field(string field, string section)
             {
