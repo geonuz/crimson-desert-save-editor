@@ -89,8 +89,8 @@ public sealed partial class SaveDocument
         return (field, list, list.ListElements.Where(r => set.Contains(RowKey(raw, r))).ToArray());
     }
 
-    private static ManagementShop DecoratedShop(ushort shop) =>
-        ManagementCatalog.Shared.Shops.FirstOrDefault(s => s.Key == shop && s.Trigger != 0) ?? throw new InvalidOperationException("This shop cannot be decorated.");
+    private static ShopInfo DecoratedShop(ushort shop) =>
+        ShopCatalog.Shared.Shops.FirstOrDefault(s => s.Key == shop && s.Trigger != 0) ?? throw new InvalidOperationException("This shop cannot be decorated.");
 
     public ShopLayout ExportShop(ushort shop)
     {
@@ -106,7 +106,7 @@ public sealed partial class SaveDocument
     }
 
     /// <summary>Rows take keys after _lastFieldGimmickSaveDataKey and become housing book placements, whose items have no number.</summary>
-    public ManagementState[] ImportShop(ushort shop, ShopLayout layout)
+    public ShopState[] ImportShop(ushort shop, ShopLayout layout)
     {
         var info = DecoratedShop(shop);
         if (layout.Trigger != info.Trigger || layout.Shop != shop) throw new InvalidOperationException("This file holds another shop's decorations.");
@@ -149,14 +149,14 @@ public sealed partial class SaveDocument
         }));
         byte[] candidate = RecordLists.RewriteRegions(blob, EditBuffer, regions);
         var wanted = JsonNode.Parse(new JsonArray(rows.Select(r => r.DeepClone()).ToArray()).ToJsonString())!;
-        ManagementState[] after = [];
+        ShopState[] after = [];
         Transact(candidate, [FieldBlock, MiscBlock], (layout2, _) =>
         {
             var field = FieldObjects(candidate, layout2);
             var placed = PlacedRows(candidate, GimmickLists(candidate, field), info.Trigger) ?? throw new InvalidDataException("Shop decoration verification failed.");
             var got = JsonNode.Parse(new JsonArray(placed.Rows.Select(r => (JsonNode)GimmickJson(candidate, r)).ToArray()).ToJsonString())!;
             if (!JsonNode.DeepEquals(got, wanted)) throw new InvalidDataException("Shop decoration verification failed.");
-            after = ManagementStates(candidate, layout2, field);
+            after = ShopStates(candidate, layout2, field);
         });
         return after;
     }

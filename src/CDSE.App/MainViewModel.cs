@@ -45,9 +45,9 @@ public partial class MainViewModel : ObservableObject
     private readonly Section itemTabs = new(nameof(ItemPageIndex), AppPage.Inventory, AppPage.Repurchase, AppPage.Collection, AppPage.Database);
     private readonly Section characterTabs = new(nameof(CharacterPageIndex), AppPage.Equipment, AppPage.Skills, AppPage.Dyes);
     private readonly Section journalTabs = new(nameof(JournalPageIndex), AppPage.Knowledge, AppPage.MainQuests, AppPage.FactionQuests, AppPage.Challenges, AppPage.Fishing);
-    private readonly Section mapTabs = new(nameof(MapPageIndex), AppPage.Map, AppPage.MapFragments, AppPage.MapEnvironment);
+    private readonly Section mapTabs = new(nameof(MapPageIndex), AppPage.MapPlaces, AppPage.MapFragments, AppPage.MapEnvironment);
     private readonly Section npcTabs = new(nameof(NpcPageIndex), AppPage.Companions, AppPage.Friendship);
-    private readonly Section lifeTabs = new(nameof(LifePageIndex), AppPage.Housing, AppPage.Management, AppPage.Furniture, AppPage.Pond, AppPage.Insects);
+    private readonly Section housingTabs = new(nameof(HousingPageIndex), AppPage.House, AppPage.Shops, AppPage.Furniture, AppPage.Pond, AppPage.Insects);
     private readonly Section miscTabs = new(nameof(MiscPageIndex), AppPage.FieldTime, AppPage.Doctor);
     private readonly Section[] sections;
 
@@ -56,14 +56,14 @@ public partial class MainViewModel : ObservableObject
     public bool IsJournal => journalTabs.Pages.Contains(CurrentPage);
     public bool IsMap => mapTabs.Pages.Contains(CurrentPage);
     public bool IsNpc => npcTabs.Pages.Contains(CurrentPage);
-    public bool IsLife => lifeTabs.Pages.Contains(CurrentPage);
+    public bool IsHousing => housingTabs.Pages.Contains(CurrentPage);
     public bool IsMisc => miscTabs.Pages.Contains(CurrentPage);
     public int ItemPageIndex { get => itemTabs.Index; set => SelectTab(itemTabs, value); }
     public int CharacterPageIndex { get => characterTabs.Index; set => SelectTab(characterTabs, value); }
     public int JournalPageIndex { get => journalTabs.Index; set => SelectTab(journalTabs, value); }
     public int MapPageIndex { get => mapTabs.Index; set => SelectTab(mapTabs, value); }
     public int NpcPageIndex { get => npcTabs.Index; set => SelectTab(npcTabs, value); }
-    public int LifePageIndex { get => lifeTabs.Index; set => SelectTab(lifeTabs, value); }
+    public int HousingPageIndex { get => housingTabs.Index; set => SelectTab(housingTabs, value); }
     public int MiscPageIndex { get => miscTabs.Index; set => SelectTab(miscTabs, value); }
 
     private void SelectTab(Section section, int index)
@@ -125,7 +125,7 @@ public partial class MainViewModel : ObservableObject
     public bool CanEditSelection => !Busy;
     public MainViewModel(SaveDocument? document = null)
     {
-        sections = [itemTabs, characterTabs, journalTabs, mapTabs, npcTabs, lifeTabs, miscTabs];
+        sections = [itemTabs, characterTabs, journalTabs, mapTabs, npcTabs, housingTabs, miscTabs];
         this.document = document;
         knownBags = StorageFilters.Where(f => f.Bag is not null).Select(f => f.Bag!.Value).ToHashSet();
         storage = StorageFilters[0];
@@ -150,7 +150,7 @@ public partial class MainViewModel : ObservableObject
         NotifySelectionCommands();
         Notify(OpenCommand, SaveCommand, ReloadCommand, RevertCommand, UndoCommand, RedoCommand, SocketsCommand, UnlockSocketsCommand, SyncGameDataCommand,
             LoadSkillsCommand, LoadKnowledgeCommand, LoadChallengesCommand, LoadQuestJournalCommand, LoadFishingCommand, LoadMapCommand, RevealMapCommand,
-            LoadCompanionsCommand, LoadFriendshipCommand, LoadManagementCommand, LoadHousingCommand, LoadFurnitureCommand, LoadClockCommand, LoadCollectionCommand);
+            LoadCompanionsCommand, LoadFriendshipCommand, LoadShopsCommand, LoadHousingCommand, LoadFurnitureCommand, LoadClockCommand, LoadCollectionCommand);
     }
 
     public async Task<bool> ConfirmLeaveAsync()
@@ -224,14 +224,14 @@ public partial class MainViewModel : ObservableObject
             return (Skills: Page("skills", loaded.ReadSkills), Knowledge: Page("knowledge", loaded.ReadKnowledge), Records: Page("knowledge", loaded.ReadLearnRecords),
                 Challenges: challenges, Quests: Page("quests", loaded.ReadQuestJournal), Fishing: Page("fishing", loaded.ReadFishing), Map: Page("map", () => loaded.ReadMap(challenges)),
                 Companions: Page("companions", loaded.ReadCompanions), Friendship: Page("npc", loaded.ReadFriendship),
-                Management: Page("management", () => loaded.ReadManagement(shared)), Housing: Page("housing", () => loaded.ReadHousing(shared)), Clock: Page("time", loaded.ReadFieldTime), Collection: Page("collection", loaded.ReadCollection),
+                Shops: Page("shops", () => loaded.ReadShops(shared)), Housing: Page("housing", () => loaded.ReadHousing(shared)), Clock: Page("time", loaded.ReadFieldTime), Collection: Page("collection", loaded.ReadCollection),
                 Furniture: Page("furniture", loaded.ReadFurniture));
         });
         // The knowledge page reads the learn-from records when Knowledge changes, so they are set first.
         LearnRecords = pages.Records ?? new Dictionary<uint, uint>();
         collectionStale = false;
-        (Skills, Knowledge, Challenges, QuestJournal, Fishing, Map, Companions, Friendship, Management, Housing, Clock, Collection, Furniture) =
-            (pages.Skills, pages.Knowledge, pages.Challenges, pages.Quests, pages.Fishing, pages.Map, pages.Companions, pages.Friendship, pages.Management, pages.Housing, pages.Clock, pages.Collection, pages.Furniture);
+        (Skills, Knowledge, Challenges, QuestJournal, Fishing, Map, Companions, Friendship, Shops, Housing, Clock, Collection, Furniture) =
+            (pages.Skills, pages.Knowledge, pages.Challenges, pages.Quests, pages.Fishing, pages.Map, pages.Companions, pages.Friendship, pages.Shops, pages.Housing, pages.Clock, pages.Collection, pages.Furniture);
         return failed.Count > 0 ? " " + string.Join(" · ", failed) : "";
     }
 
@@ -311,7 +311,7 @@ public partial class MainViewModel : ObservableObject
 
     private void Refresh(bool resetSelection = false, bool collectionChanged = true)
     {
-        if (resetSelection) { Skills = null; Knowledge = null; Challenges = null; QuestJournal = null; Fishing = null; Map = null; Companions = null; Friendship = null; Management = null; Housing = null; Clock = null; Collection = null; Furniture = null; }
+        if (resetSelection) { Skills = null; Knowledge = null; Challenges = null; QuestJournal = null; Fishing = null; Map = null; Companions = null; Friendship = null; Shops = null; Housing = null; Clock = null; Collection = null; Furniture = null; }
         if (resetSelection) collectionStale = false;
         else if (collectionChanged && Collection is not null && document is not null)
         {
@@ -371,7 +371,7 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(BackupCount));
         Refresh(collectionChanged: false);
         if (!Busy) Status = FileState;
-        foreach (string property in new[] { nameof(Knowledge), nameof(Challenges), nameof(QuestJournal), nameof(Fishing), nameof(Collection), nameof(Map), nameof(Companions), nameof(Friendship), nameof(Skills), nameof(Management), nameof(Housing), nameof(Clock), nameof(Furniture) }) OnPropertyChanged(property);
+        foreach (string property in new[] { nameof(Knowledge), nameof(Challenges), nameof(QuestJournal), nameof(Fishing), nameof(Collection), nameof(Map), nameof(Companions), nameof(Friendship), nameof(Skills), nameof(Shops), nameof(Housing), nameof(Clock), nameof(Furniture) }) OnPropertyChanged(property);
         LanguageChanged?.Invoke();
     }
 }

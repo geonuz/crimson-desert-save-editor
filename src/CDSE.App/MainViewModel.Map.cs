@@ -6,7 +6,7 @@ namespace CDSE.App;
 
 public partial class MainViewModel
 {
-    public bool IsMapPlaces => CurrentPage == AppPage.Map;
+    public bool IsMapPlaces => CurrentPage == AppPage.MapPlaces;
     public bool IsMapFragments => CurrentPage == AppPage.MapFragments;
     public bool IsMapEnvironment => CurrentPage == AppPage.MapEnvironment;
     [ObservableProperty] private MapState? map;

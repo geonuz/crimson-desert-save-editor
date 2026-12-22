@@ -7,7 +7,7 @@ namespace CDSE.App;
 
 public partial class MainViewModel
 {
-    public bool IsHousing => CurrentPage == AppPage.Housing;
+    public bool IsHouse => CurrentPage == AppPage.House;
     public bool IsPond => CurrentPage == AppPage.Pond;
     public bool IsInsects => CurrentPage == AppPage.Insects;
     [ObservableProperty] private HousingPlot[]? housing;

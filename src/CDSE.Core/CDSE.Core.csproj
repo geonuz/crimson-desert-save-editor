@@ -6,7 +6,7 @@
     <EmbeddedResource Include="../../resources/data/map_actions.json" LogicalName="MapActions.json" />
     <EmbeddedResource Include="../../resources/data/dlc_content.json" LogicalName="DlcContent.json" />
     <EmbeddedResource Include="../../resources/data/companion_types.json" LogicalName="CompanionTypes.json" />
-    <EmbeddedResource Include="../../resources/data/management_catalog.json" LogicalName="Management.json" />
+    <EmbeddedResource Include="../../resources/data/shop_catalog.json" LogicalName="Shops.json" />
     <EmbeddedResource Include="../../resources/data/collection_catalog.json" LogicalName="Collection.json" />
     <EmbeddedResource Include="../../resources/data/learn_paths.json" LogicalName="LearnPaths.json" />
     <EmbeddedResource Include="../../resources/data/learn_sources.json" LogicalName="LearnSources.json" />

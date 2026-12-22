@@ -4,12 +4,12 @@ using CDSE.Core.Saves;
 
 namespace CDSE.App;
 
-public partial class MapPage : UserControl
+public partial class MapEnvironmentPage : UserControl
 {
     // Read by index on every refresh: the DLC-free form depends on the game install.
     private readonly List<(int Index, TextBlock Label, Border Badge, TextBlock Count, Button Button)> actions = [];
     private MainViewModel Model => (MainViewModel)DataContext;
-    public MapPage()
+    public MapEnvironmentPage()
     {
         InitializeComponent();
         foreach (string group in new[] { "resources", "abyss", "crafting", "collectibles" })

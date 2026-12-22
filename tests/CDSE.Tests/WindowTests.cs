@@ -470,7 +470,7 @@ public sealed class WindowTests
                 showIconsItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                 Assert.IsFalse(SettingsStore.Current.ShowIcons);
                 Assert.AreEqual(Visibility.Collapsed, inventoryGrid.Columns[0].Visibility);
-                var npc = (NpcPage)window.FindName("NpcArea");
+                var npc = (FriendshipPage)window.FindName("FriendshipArea");
                 Assert.AreEqual(Visibility.Collapsed, ((DataGrid)npc.FindName("Rows")).Columns[0].Visibility);
                 viewMenu.RaiseEvent(new RoutedEventArgs(MenuItem.SubmenuOpenedEvent));
                 Assert.IsFalse(showIconsItem.IsChecked);

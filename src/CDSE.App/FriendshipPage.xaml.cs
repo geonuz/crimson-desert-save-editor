@@ -21,7 +21,7 @@ public sealed class NpcRow(NpcFriendship record) : ObservableObject
 public sealed partial class BondEditor(NpcAffinity gauge) : ObservableObject
 {
     public NpcAffinity Gauge { get; } = gauge;
-    public int[] Choices => NpcPage.Choices(Gauge.Value, raiseOnly: true);
+    public int[] Choices => FriendshipPage.Choices(Gauge.Value, raiseOnly: true);
     internal static string PlayableName(uint key) => Tr.Text(key switch { Playable.Kliff => "skills.character.0", Playable.Damiane => "skills.character.2", _ => "skills.character.1" });
     public string Character => PlayableName(Gauge.Playable);
     public string Partner => Tr.Format("npc.partner", ("name", PlayableName(Gauge.Playable))) +
@@ -29,13 +29,13 @@ public sealed partial class BondEditor(NpcAffinity gauge) : ObservableObject
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanApply))] private object? value = gauge is { Editable: true, Value: ulong v } ? (int)v : null;
     public bool CanApply => Gauge.Editable && Value is int v && (ulong)v != Gauge.Value;
 }
-public partial class NpcPage : UserControl
+public partial class FriendshipPage : UserControl
 {
     public static int[] Choices(ulong? current, bool raiseOnly = false) => Enumerable.Range(0, 21).Select(i => i * 5)
         .Concat(current is <= 100 ? [(int)current.Value] : []).Where(v => !raiseOnly || current is null || (ulong)v >= current).Distinct().Order().ToArray();
     private NpcRow[] entries = [];
     private MainViewModel Model => (MainViewModel)DataContext;
-    public NpcPage()
+    public FriendshipPage()
     {
         InitializeComponent();
         TypingDelay.BindFilter(this, Search, Filter);

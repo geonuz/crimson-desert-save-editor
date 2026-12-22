@@ -39,7 +39,7 @@ public sealed class NpcTests
     [TestCategory("Unit")]
     public void TrustChoicesOfferTheGamesStepsAndRaiseOnlyWhenAsked()
     {
-        CollectionAssert.AreEqual(new[] { 37, 40, 45 }, NpcPage.Choices(37, raiseOnly: true).Take(3).ToArray());
-        CollectionAssert.Contains(NpcPage.Choices(37), 35);
+        CollectionAssert.AreEqual(new[] { 37, 40, 45 }, FriendshipPage.Choices(37, raiseOnly: true).Take(3).ToArray());
+        CollectionAssert.Contains(FriendshipPage.Choices(37), 35);
     }
 }

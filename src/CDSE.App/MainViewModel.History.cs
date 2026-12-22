@@ -93,17 +93,17 @@ public partial class MainViewModel
         // A trust edit that only synchronizes field NPC copies leaves FriendlySaveData as it was.
         if (Friendship is not null && (changed.Contains("FriendlySaveData") || changed.Contains("FieldNPCSaveData"))) Friendship = await Task.Run(() => document!.ReadFriendship());
         var current = document!;
-        bool shops = Management is not null && (changed.Contains("FactionSaveData") || changed.Contains("FieldSaveData"));
+        bool shops = Shops is not null && (changed.Contains("FactionSaveData") || changed.Contains("FieldSaveData"));
         bool plots = Housing is not null && (changed.Contains("CustomHouseSaveData") || changed.Contains("ContentsMiscSaveData"));
         if (shops || plots)
         {
-            var (management, housing) = await Task.Run(() =>
+            var (shopStates, housing) = await Task.Run(() =>
             {
                 var shared = new SaveDocument.SharedReads();
-                return (shops ? current.ReadManagement(shared) : null, plots ? current.ReadHousing(shared) : null);
+                return (shops ? current.ReadShops(shared) : null, plots ? current.ReadHousing(shared) : null);
             });
             if (document != current) return;
-            if (management is not null) Management = management;
+            if (shopStates is not null) Shops = shopStates;
             if (housing is not null) Housing = housing;
         }
         if (Furniture is not null && changed.Contains("ContentsMiscSaveData")) Furniture = await Task.Run(() => document!.ReadFurniture());

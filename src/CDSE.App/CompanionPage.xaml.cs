@@ -168,7 +168,7 @@ public partial class CompanionPage : UserControl
     private ItemSearchWindow GearPicker(CompanionRow row, GearRow gear) => new(Model.GearChoices(row.Record, gear.Slot.Number)
         .OrderBy(ItemCatalog.Shared.Name, StringComparer.CurrentCulture).Select(k => new ItemSearchWindow.Choice(k, ItemCatalog.Shared.Name(k),
             GearRow.TypeName(CDSE.Core.Catalogs.GearCatalog.Shared.Wearables[k][0]), ItemCatalog.Shared.InternalName(k), key => ItemImages.Get(key, 96))).ToArray(),
-        gear.ChangeLabel, Tr.Text("companion.gear_hint"), Tr.Text("management.kind"), "ItemKey");
+        gear.ChangeLabel, Tr.Text("companion.gear_hint"), Tr.Text("shop.kind"), "ItemKey");
     private async void OnGear(object sender, RoutedEventArgs e)
     {
         if (Rows.SelectedItem is not CompanionRow row || (sender as FrameworkElement)?.DataContext is not GearRow gear) return;

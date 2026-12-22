@@ -14,7 +14,7 @@ public static class HousingText
             : plot.Kliff ? Tr.Text("housing.kliff_house") : plot.Name;
 
     public static string RegionName(HousingPlotInfo plot)
-        => plot.Region.Length > 0 ? ManagementCatalog.Shared.RegionName(plot.Region, Tr.Language) : plot.NameKnowledge != 0 ? Tr.Text("housing.ocean") : "";
+        => plot.Region.Length > 0 ? ShopCatalog.Shared.RegionName(plot.Region, Tr.Language) : plot.NameKnowledge != 0 ? Tr.Text("housing.ocean") : "";
 
     public static string KindName(HouseKind kind) => kind switch
     {
@@ -52,7 +52,7 @@ public static class HousingText
 
 public sealed record CountLine(string Name, int Count);
 
-public sealed class HousingRow(HousingPlot record) : ObservableObject
+public sealed class HouseRow(HousingPlot record) : ObservableObject
 {
     public HousingPlot Record { get; private set; } = record;
     public uint Key => Record.Key;
@@ -69,12 +69,12 @@ public sealed class HousingRow(HousingPlot record) : ObservableObject
     internal void Update(HousingPlot value) { Record = value; OnPropertyChanged(""); }
 }
 
-public partial class HousingPage : UserControl
+public partial class HousePage : UserControl
 {
     private MainViewModel Model => (MainViewModel)DataContext;
-    private HousingRow[] Selected => Rows.SelectedItems.Cast<HousingRow>().ToArray();
-    private HousingRow? Single => Selected is [var row] ? row : null;
-    public HousingPage()
+    private HouseRow[] Selected => Rows.SelectedItems.Cast<HouseRow>().ToArray();
+    private HouseRow? Single => Selected is [var row] ? row : null;
+    public HousePage()
     {
         InitializeComponent();
         Ui.Follow(this, nameof(MainViewModel.Housing), Refresh);
@@ -84,15 +84,15 @@ public partial class HousingPage : UserControl
     private void Refresh()
     {
         var records = Model.Housing ?? [];
-        var old = Rows.Items.Cast<HousingRow>().ToDictionary(r => r.Key);
+        var old = Rows.Items.Cast<HouseRow>().ToDictionary(r => r.Key);
         if (old.Keys.ToHashSet().SetEquals(records.Select(r => r.Key)))
             foreach (var record in records) old[record.Key].Update(record);
-        else Rows.ItemsSource = records.Select(r => new HousingRow(r)).ToArray();
+        else Rows.ItemsSource = records.Select(r => new HouseRow(r)).ToArray();
         Ui.FitAutoColumns(Rows);
         Count.Text = Model.Housing is null ? Tr.Text("ui.load_prompt")
             : Tr.Count(records.Length, records.Length, "housing.count", records.Count(r => r.Active));
         ActivateAll.IsEnabled = records.Any(r => r.CanActivate);
-        if (Rows.SelectedItem is null && Rows.Items.Count > 0) Rows.SelectedItem = Rows.Items.Cast<HousingRow>().FirstOrDefault(r => r.Record.FreeBuild);
+        if (Rows.SelectedItem is null && Rows.Items.Count > 0) Rows.SelectedItem = Rows.Items.Cast<HouseRow>().FirstOrDefault(r => r.Record.FreeBuild);
         Select();
     }
 

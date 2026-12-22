@@ -66,7 +66,7 @@ public sealed partial class CheckArea : StatusRow
     private static readonly Dictionary<string, string> captions = new()
     {
         ["file"] = "ui.doctor_group_file", ["structure"] = "ui.doctor_group_structure", ["items"] = "tab.items",
-        ["journal"] = "tab.knowledge_quest", ["map"] = "tab.maps", ["npc"] = "tab.mercenary", ["other"] = "tab.misc"
+        ["journal"] = "tab.journal", ["map"] = "tab.maps", ["npc"] = "tab.npc", ["other"] = "tab.misc"
     };
     public CheckArea(string id, string[] ids)
     {

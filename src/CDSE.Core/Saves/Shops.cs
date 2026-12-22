@@ -2,15 +2,15 @@ using System.Buffers.Binary;
 
 namespace CDSE.Core.Saves;
 
-public sealed record ManagementShop(ushort Key, string Name, string Region, uint PlaceKnowledge, string Kind, uint MaxLevel, uint Trigger = 0);
-public sealed record ManagementCatalog(Dictionary<string, Dictionary<string, string>> Regions, ManagementShop[] Shops)
+public sealed record ShopInfo(ushort Key, string Name, string Region, uint PlaceKnowledge, string Kind, uint MaxLevel, uint Trigger = 0);
+public sealed record ShopCatalog(Dictionary<string, Dictionary<string, string>> Regions, ShopInfo[] Shops)
 {
-    public static ManagementCatalog Shared { get; } = Embedded.Load<ManagementCatalog>("Management.json");
+    public static ShopCatalog Shared { get; } = Embedded.Load<ShopCatalog>("Shops.json");
     public string RegionName(string region, string language) => Regions.TryGetValue(region, out var names)
         ? names.GetValueOrDefault(language) ?? names.GetValueOrDefault("en") ?? region : region;
 }
 
-public sealed record ManagementState(ManagementShop Shop, bool InSave, uint? Level, uint? HighLevel, uint? Score, uint? RewardedLevel, string? CustomName, ulong? Customers, int Decorations = 0)
+public sealed record ShopState(ShopInfo Shop, bool InSave, uint? Level, uint? HighLevel, uint? Score, uint? RewardedLevel, string? CustomName, ulong? Customers, int Decorations = 0)
 {
     public bool Operating => Level is not null;
     public bool Editable => Operating && Shop.MaxLevel > 0;
@@ -20,9 +20,9 @@ public sealed partial class SaveDocument
 {
     private const string FactionBlock = "FactionSaveData";
 
-    private static (SaveField Row, ManagementState State)[] ManagementRows(byte[] blob, ParcLayout Layout)
+    private static (SaveField Row, ShopState State)[] ShopRows(byte[] blob, ParcLayout Layout)
     {
-        var found = new List<(SaveField, ManagementState)>();
+        var found = new List<(SaveField, ShopState)>();
         if (Layout.Has(FactionBlock))
         {
             var factions = SaveRecords.Read(blob, Layout, FactionBlock).Fields.Named("_factionElementSaveDataList");
@@ -38,7 +38,7 @@ public sealed partial class SaveDocument
                 {
                     var c = row.ChildFields;
                     ushort key = (ushort)c.Named("_managementKey").Scalar(blob, "FactionManagementKey", 2);
-                    var shop = ManagementCatalog.Shared.Shops.FirstOrDefault(s => s.Key == key) ?? new(key, $"Management {key}", "", 0, "unknown", 0);
+                    var shop = ShopCatalog.Shared.Shops.FirstOrDefault(s => s.Key == key) ?? new(key, $"Management {key}", "", 0, "unknown", 0);
                     var name = c.Named("_managementName");
                     var customers = c.Named("_visitedCustomerCount");
                     found.Add((row, new(shop, true, Value32(blob, c.Named("_level")), Value32(blob, c.Named("_highLevel")), Value32(blob, c.Named("_managementScore")),
@@ -53,20 +53,20 @@ public sealed partial class SaveDocument
 
 
 
-    public ManagementState[] ReadManagement(SharedReads? shared = null) => ManagementStates(blob, Layout, FieldObjects(shared));
-    private static ManagementState[] ManagementStates(byte[] blob, ParcLayout Layout, SaveObject[]? field = null)
+    public ShopState[] ReadShops(SharedReads? shared = null) => ShopStates(blob, Layout, FieldObjects(shared));
+    private static ShopState[] ShopStates(byte[] blob, ParcLayout Layout, SaveObject[]? field = null)
     {
-        var rows = ManagementRows(blob, Layout).ToDictionary(r => r.State.Shop.Key, r => r.State);
+        var rows = ShopRows(blob, Layout).ToDictionary(r => r.State.Shop.Key, r => r.State);
         var placed = Decorations(blob, Layout, field);
-        ManagementState Placed(ManagementState s) => s with { Decorations = s.Shop.Trigger == 0 ? 0 : placed.GetValueOrDefault(s.Shop.Trigger) };
-        return [.. ManagementCatalog.Shared.Shops.Select(s => Placed(rows.GetValueOrDefault(s.Key) ?? new(s, false, null, null, null, null, null, null))),
-            .. rows.Values.Where(r => r.Operating && !ManagementCatalog.Shared.Shops.Any(s => s.Key == r.Shop.Key)).OrderBy(r => r.Shop.Key)];
+        ShopState Placed(ShopState s) => s with { Decorations = s.Shop.Trigger == 0 ? 0 : placed.GetValueOrDefault(s.Shop.Trigger) };
+        return [.. ShopCatalog.Shared.Shops.Select(s => Placed(rows.GetValueOrDefault(s.Key) ?? new(s, false, null, null, null, null, null, null))),
+            .. rows.Values.Where(r => r.Operating && !ShopCatalog.Shared.Shops.Any(s => s.Key == r.Shop.Key)).OrderBy(r => r.Shop.Key)];
     }
 
     /// <summary>Progress toward the next level starts over, as in the game. The reward record stays, so the game still owes the rewards.</summary>
-    public ManagementState[] SetManagementLevel(ushort key, uint level)
+    public ShopState[] SetShopLevel(ushort key, uint level)
     {
-        var (row, state) = ManagementRows(blob, Layout).SingleOrDefault(r => r.State.Shop.Key == key);
+        var (row, state) = ShopRows(blob, Layout).SingleOrDefault(r => r.State.Shop.Key == key);
         if (row is null || !state.Editable) throw new InvalidOperationException("This business is not running, or its renown cannot be edited.");
         if (level < 1 || level > state.Shop.MaxLevel) throw new ArgumentOutOfRangeException(nameof(level), $"Renown level must be 1–{state.Shop.MaxLevel}.");
         var c = row.ChildFields;
@@ -76,7 +76,7 @@ public sealed partial class SaveDocument
             throw new InvalidDataException("Unsupported business record layout.");
         uint newHigh = Math.Max(state.HighLevel ?? level, level);
         bool resetNext = next.Present && next.ChildFields.Any(f => f.Present);
-        if (state.Level == level && newHigh == state.HighLevel && !score.Present && !resetNext) return ReadManagement();
+        if (state.Level == level && newHigh == state.HighLevel && !score.Present && !resetNext) return ReadShops();
         byte[] values = new byte[8];
         BinaryPrimitives.WriteUInt32LittleEndian(values, level);
         BinaryPrimitives.WriteUInt32LittleEndian(values.AsSpan(4), newHigh);
@@ -91,13 +91,13 @@ public sealed partial class SaveDocument
             if (next.ChildFields.Any(f => f.MetaKind is not 0 and not 2)) throw new InvalidDataException("Unsupported business progress layout.");
             regions.Add((next.ChildPayloadOffset + 4, next.EndOffset - 4, _ => []));
         }
-        var before = ReadManagement();
+        var before = ReadShops();
         var expected = before.Select(s => s.Shop.Key == key ? s with { Level = level, HighLevel = newHigh, Score = null } : s).ToArray();
         byte[] candidate = RecordLists.RewriteRegions(blob, EditBuffer, regions);
-        ManagementState[] after = [];
+        ShopState[] after = [];
         Transact(candidate, [FactionBlock], (layout, _) =>
         {
-            after = ManagementStates(candidate, layout);
+            after = ShopStates(candidate, layout);
             if (!after.SequenceEqual(expected)) throw new InvalidDataException("Business level verification failed.");
         });
         return after;

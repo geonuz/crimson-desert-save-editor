@@ -234,7 +234,7 @@ public partial class MainWindow : Window
         NavigationToggle.Content = new ActionGlyph { Kind = collapsed ? "next" : "previous", Width = 16, Height = 16, Foreground = Appearance.Brush("text_dim") };
         NavigationToggle.ToolTip = collapsed ? Tr.Text("Expand navigation") : Tr.Text("Collapse navigation");
         System.Windows.Automation.AutomationProperties.SetName(NavigationToggle, (string)NavigationToggle.ToolTip);
-        string[] names = new[] { "tab.items", "tab.character", "tab.knowledge_quest", "tab.maps", "tab.mercenary", "companion.pets", "tab.life", "tab.misc", "tab.backup" }.Select(Tr.Text).ToArray();
+        string[] names = new[] { "tab.items", "tab.character", "tab.journal", "tab.maps", "tab.npc", "companion.pets", "tab.housing", "tab.misc", "tab.backup" }.Select(Tr.Text).ToArray();
         if (collapsed)
         {
             SettingsButton.Padding = new Thickness(0);
@@ -253,7 +253,7 @@ public partial class MainWindow : Window
         LabelUpdateButton(collapsed);
         GameVersion.Text = Tr.Format("ui.game_version", ("version", Ui.GameVersion));
         System.Windows.Automation.AutomationProperties.SetName(SettingsButton, Tr.Text("Settings"));
-        string[] glyphs = ["items", "character", "journal", "maps", "npcs", "pets", "life", "misc", "backup"];
+        string[] glyphs = ["items", "character", "journal", "maps", "npcs", "pets", "housing", "misc", "backup"];
         for (int i = 0; i < names.Length; i++)
         {
             var item = (ListBoxItem)PrimaryNavigation.Items[i];

@@ -7,7 +7,7 @@
    <DataGrid.Columns>
     <DataGridTemplateColumn x:Name="PictureColumn" Width="Auto" MinWidth="48" CanUserSort="False"><DataGridTemplateColumn.CellTemplate><DataTemplate><Image Source="{Binding Icon}" Width="40" Height="40"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
     <DataGridTextColumn Header="{local:Tr 'quest.col_name'}" Binding="{Binding Name}" Width="*" MinWidth="180"/>
-    <DataGridTextColumn Header="{local:Tr management.kind}" Binding="{Binding Kind}" Width="Auto" MinWidth="70"/>
+    <DataGridTextColumn Header="{local:Tr shop.kind}" Binding="{Binding Kind}" Width="Auto" MinWidth="70"/>
     <DataGridTextColumn Header="{local:Tr companion.outfit_owned}" Binding="{Binding Owned}" Width="Auto" MinWidth="60"/>
     <DataGridTemplateColumn Header="{local:Tr companion.outfit_color}" Width="1.3*" MinWidth="240" CanUserSort="False"><DataGridTemplateColumn.CellTemplate><DataTemplate>
      <ComboBox ItemsSource="{Binding Options}" SelectedItem="{Binding Choice, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding HasChoice}" AutomationProperties.Name="{local:Tr companion.outfit_color}">

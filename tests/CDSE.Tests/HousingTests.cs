@@ -19,7 +19,7 @@ public sealed class HousingTests
         foreach (var plot in plots)
             if (plot.Region.Length > 0)
                 foreach (string language in ClientMetadata.Languages.Keys)
-                    Assert.IsTrue(ManagementCatalog.Shared.Regions[plot.Region].ContainsKey(language), $"{plot.Key} {language}");
+                    Assert.IsTrue(ShopCatalog.Shared.Regions[plot.Region].ContainsKey(language), $"{plot.Key} {language}");
             else Assert.IsTrue(plot.Name.Length > 0, plot.Key.ToString());
         Assert.AreEqual(2, plots.Count(p => p.Kliff));
         var sites = plots.Where(p => p.Variable != 0).ToArray();
@@ -183,7 +183,7 @@ public sealed class HousingTests
     [TestCategory("Unit")]
     public void ShopCatalogNamesEveryRegionInEveryLanguage()
     {
-        var catalog = ManagementCatalog.Shared;
+        var catalog = ShopCatalog.Shared;
         Assert.AreEqual(18, catalog.Shops.Length);
         Assert.IsTrue(catalog.Shops.All(s => s.Kind != "festival" && s.MaxLevel == 5));
         foreach (var shop in catalog.Shops)
