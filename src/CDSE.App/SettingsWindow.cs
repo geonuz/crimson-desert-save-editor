@@ -119,7 +119,7 @@ public sealed partial class SettingsWindow : Window
         Navigation.SelectionChanged += (_, _) =>
         {
             for (int i = 0; i < pages.Children.Count; i++)
-                pages.Children[i].Visibility = i == Navigation.SelectedIndex ? Visibility.Visible : Visibility.Collapsed;
+                Ui.Show(i == Navigation.SelectedIndex, pages.Children[i]);
         };
         navRail.Child = Navigation;
         root.Children.Add(navRail);
@@ -670,7 +670,7 @@ public sealed partial class SettingsWindow : Window
         try
         {
             bool isCustom = selectedTheme == "custom";
-            customColorsCard.Visibility = isCustom ? Visibility.Visible : Visibility.Collapsed;
+            Ui.Show(isCustom, customColorsCard);
             preset.SelectedItem = preset.Items.Cast<Choice>().FirstOrDefault(c => Appearance.PresetPalette(c.Key) is var p && p.Count == custom.Count &&
                 p.All(e => custom.TryGetValue(e.Key, out var v) && v.Equals(e.Value, StringComparison.OrdinalIgnoreCase)));
             if (selectedTheme == "system")

@@ -120,7 +120,7 @@ public partial class KnowledgePage : UserControl
         Hint.Text = selected.Length > 1 ? Tr.Format("knowledge.level_multiple", ("count", selected.Length))
             : row is null ? Tr.Text("knowledge.level_select") : "";
         Block.Show(row is null ? "" : !row.Learned ? Tr.Format("knowledge.learn_first", ("button", Tr.Text("Learn Selected"))) : !settable ? Tr.Text("knowledge.level_unsupported") : "", info: row is { Learned: false });
-        Hint.Visibility = Hint.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        Ui.HideEmpty(Hint);
     }
     private void OnGroupSelected(object sender, RoutedPropertyChangedEventArgs<object> e)
     {

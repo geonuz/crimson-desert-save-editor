@@ -64,18 +64,17 @@ public partial class NpcPage : UserControl
         var row = Rows.SelectedItem as NpcRow;
         SelectedTitle.Text = row?.Name ?? Tr.Text("ui.select_item");
         (Profile.Text, Picture.Source) = row is null ? ("", null) : CharacterText.Profile(row.Key);
-        Profile.Visibility = Profile.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         Value.IsEnabled = row?.Record.Editable == true;
         Value.ItemsSource = Choices(row?.Record.Value);
         Value.SelectedItem = row?.Record is { Editable: true, Value: ulong value } ? (int)value : null;
         Hint.Text = row is null ? Tr.Text("npc.select") : row.Record is { Editable: true, NeedsSync: true } ? Tr.Text("npc.sync_needed") : "";
         Block.Text = row is { Record.Editable: false } ? Tr.Text(row.Record.Value is null ? "npc.absent_hint" : "npc.unsupported_hint") : "";
-        Hint.Visibility = Hint.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        Ui.HideEmpty(Profile, Hint);
         uint? tab = (Bonds.SelectedItem as BondEditor)?.Gauge.Playable;
         var bonds = row?.Record.Affinity.Select(a => new BondEditor(a)).ToArray() ?? [];
         Bonds.ItemsSource = bonds;
         Bonds.SelectedItem = bonds.FirstOrDefault(b => b.Gauge.Playable == tab) ?? bonds.FirstOrDefault();
-        Bonds.Visibility = bonds.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        Ui.Show(bonds.Length > 0, Bonds);
         UpdateApply();
     }
     private void UpdateApply() { Apply?.IsEnabled = Rows.SelectedItem is NpcRow { Record.Editable: true } && Value.SelectedItem is int; }

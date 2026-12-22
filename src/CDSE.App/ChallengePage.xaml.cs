@@ -165,7 +165,7 @@ public partial class ChallengePage : UserControl
         CompleteAll.IsEnabled = all.Roots.Length > 0;
         CompleteAll.Content = Tr.Text(selected?.Root is null ? "challenge.complete_challenges" : "challenge.complete_all") +
             (selected?.Root is null && all.Roots.Length > 0 ? $" ({all.Roots.Length})" : "");
-        CompleteSelected.Visibility = selected?.Root is null ? Visibility.Collapsed : Visibility.Visible;
+        Ui.Show(selected?.Root is not null, CompleteSelected);
         CompleteSelected.IsEnabled = leaves.Checkpoints?.Length > 0;
         CompleteSelected.Content = Tr.Text("challenge.complete_selected") + (leaves.Checkpoints?.Length > 0 ? $" ({leaves.Checkpoints.Length})" : "");
         bool viewOnly = selected?.Root is uint root && !Completable(root);

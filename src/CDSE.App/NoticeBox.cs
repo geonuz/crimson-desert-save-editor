@@ -58,10 +58,9 @@ public sealed class NoticeBox : Border
     private void Update()
     {
         title.Text = Title;
-        title.Visibility = string.IsNullOrEmpty(Title) ? Visibility.Collapsed : Visibility.Visible;
         text.Text = Text;
-        text.Visibility = string.IsNullOrEmpty(Text) ? Visibility.Collapsed : Visibility.Visible;
-        Visibility = string.IsNullOrEmpty(Title) && string.IsNullOrEmpty(Text) ? Visibility.Collapsed : Visibility.Visible;
+        Ui.HideEmpty(title, text);
+        Ui.Show(!string.IsNullOrEmpty(Title) || !string.IsNullOrEmpty(Text), this);
         AutomationProperties.SetName(this, string.Join(" ", new[] { Title, Text }.Where(s => !string.IsNullOrEmpty(s))));
     }
 }

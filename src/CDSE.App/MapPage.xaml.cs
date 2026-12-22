@@ -71,7 +71,7 @@ public partial class MapPage : UserControl
             }
             string name = MapRow.ActionName(a);
             bool partial = a.JournalKeys.Length < counted.Length;
-            badge.Visibility = a.JournalKeys.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            Ui.Show(a.JournalKeys.Length > 0, badge);
             ((TextBlock)badge.Child).Text = Tr.Text(partial ? "map.journal_badge_partial" : "map.journal_badge");
             int journal = a.JournalKeys.Count(Learned);
             badge.ToolTip = !partial ? Tr.Text("map.journal_badge_hint") : state is null ? null

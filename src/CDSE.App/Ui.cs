@@ -7,6 +7,15 @@ namespace CDSE.App;
 
 internal static class Ui
 {
+    public static Visibility Visible(bool visible) => visible ? Visibility.Visible : Visibility.Collapsed;
+    public static void Show(bool visible, params ReadOnlySpan<UIElement> elements)
+    {
+        foreach (var element in elements) element.Visibility = Visible(visible);
+    }
+    public static void HideEmpty(params ReadOnlySpan<TextBlock> texts)
+    {
+        foreach (var text in texts) text.Visibility = Visible(!string.IsNullOrEmpty(text.Text));
+    }
     public static void SetRows(DataGrid grid, System.Collections.IEnumerable rows)
     {
         var sorts = grid.Items.SortDescriptions.ToArray();

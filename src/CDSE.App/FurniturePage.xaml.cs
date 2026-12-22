@@ -137,11 +137,10 @@ public partial class FurniturePage : UserControl
         var row = Rows.SelectedItem as FurnitureRow;
         SelectedTitle.Text = row?.Name ?? Tr.Text("ui.select_item");
         Picture.Source = row is null ? null : ItemImages.Get(row.Entry.Item, 180);
-        Picture.Visibility = Picture.Source is null ? Visibility.Collapsed : Visibility.Visible;
+        Ui.Show(Picture.Source is not null, Picture);
         Summary.Text = row is null ? "" : Tr.Format("furniture.summary", ("group", row.Path), ("state", row.State), ("cost", row.CostText), ("stats", FurnitureText.Stats(row.Entry)));
-        Summary.Visibility = Summary.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         Description.Text = row is null ? "" : ItemCatalog.Shared.Description(row.Entry.Item);
-        Description.Visibility = Description.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        Ui.HideEmpty(Summary, Description);
         Header.Notice.Show(Model.Furniture is not null && !Model.HasFurnitureBook ? Tr.Text("furniture.no_book") : "");
         Hint.Show(Model.HasFurnitureBook && row is { Done: true } ? Tr.Text("furniture.already") : "", info: true);
     }

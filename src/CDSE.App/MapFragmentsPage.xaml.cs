@@ -43,7 +43,7 @@ public partial class MapFragmentsPage : UserControl
         var rows = Selected;
         SelectedTitle.Text = rows.Length switch { 0 => Tr.Text("ui.select_item"), 1 => rows[0].Name, _ => Tr.Format("map.selected", ("count", rows.Length)) };
         Summary.Text = rows.Length == 1 && rows[0].Entry.Key is uint key ? KnowledgeText.Find(key)?.Description ?? "" : "";
-        Summary.Visibility = Summary.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        Ui.HideEmpty(Summary);
         ActivateSelected.IsEnabled = rows.Any(r => !r.Done);
     }
     private void OnFilterChanged(object sender, SelectionChangedEventArgs e) { if (DataContext is MainViewModel && IsInitialized) Filter(); }

@@ -132,8 +132,8 @@ public partial class QuestPage : UserControl
         try
         {
             bool group = selected is { Quest: null } && Journal is not null;
-            Rows.Visibility = ActionButtons.Visibility = group ? Visibility.Collapsed : Visibility.Visible;
-            GroupQuests.Visibility = group ? Visibility.Visible : Visibility.Collapsed;
+            Ui.Show(!group, Rows, ActionButtons);
+            Ui.Show(group, GroupQuests);
             if (group)
             {
                 ShowGroup(selected!);

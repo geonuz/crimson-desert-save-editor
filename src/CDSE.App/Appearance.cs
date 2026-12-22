@@ -192,7 +192,7 @@ public static class Appearance
     // DataGridColumn has no inherited DataContext, so icon columns share a binding that reaches hidden tabs too.
     private sealed class IconColumns : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
     {
-        public Visibility Visibility => Applied.ShowIcons ? Visibility.Visible : Visibility.Collapsed;
+        public Visibility Visibility => Ui.Visible(Applied.ShowIcons);
         public void Refresh() => OnPropertyChanged(nameof(Visibility));
     }
 

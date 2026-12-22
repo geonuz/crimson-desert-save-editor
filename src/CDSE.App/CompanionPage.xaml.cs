@@ -71,12 +71,13 @@ public partial class CompanionPage : UserControl
     {
         string selected = Tab;
         updating = true; Header.HelpTopic = Pets ? "companion.pets" : "companion.title";
-        NameButtons.Visibility = More.Visibility = AddPet.Visibility = CustomColumn.Visibility = GroupTabs.Visibility = Pets ? Visibility.Visible : Visibility.Collapsed;
+        Ui.Show(Pets, NameButtons, More, AddPet, GroupTabs, OrderButtons);
+        Ui.Show(!Pets, CompanionPanel, AddRobot, SearchLabel, Search);
+        CustomColumn.Visibility = Ui.Visible(Pets);
+        RoleColumn.Visibility = SkillsColumn.Visibility = Ui.Visible(!Pets);
         Rows.SetResourceReference(DataGrid.RowHeightProperty, Pets ? "PictureRowHeight" : "TableRowHeight");
         if (!Pets) Rows.Resources["PictureSize"] = 32d;
         Rows.CanUserSortColumns = !Pets;
-        CompanionPanel.Visibility = AddRobot.Visibility = RoleColumn.Visibility = SkillsColumn.Visibility = SearchLabel.Visibility = Search.Visibility =
-            Pets ? Visibility.Collapsed : Visibility.Visible;
         details = []; factionWorkers = []; questLinked = null;
         try { if (!Pets && Model.Companions is not null) { details = Model.CompanionDetails(); factionWorkers = Model.FactionWorkers(); } }
         catch (InvalidDataException) { }
@@ -120,12 +121,10 @@ public partial class CompanionPage : UserControl
         Picture.Source = picture;
         (Pets ? Profile : Intro).Text = profile;
         (Pets ? Intro : Profile).Text = "";
-        Profile.Visibility = Profile.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-        Intro.Visibility = Intro.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        Ui.HideEmpty(Profile, Intro);
         Rename.IsEnabled = Pets && row is not null;
         Clear.IsEnabled = Pets && row?.Record.Name is not null;
         bool orderable = Pets && CompanionTypes.Orderable.Contains(Tab);
-        OrderButtons.Visibility = Pets ? Visibility.Visible : Visibility.Collapsed;
         int index = Rows.SelectedIndex;
         MoveUp.IsEnabled = orderable && row is not null && index > 0;
         MoveDown.IsEnabled = orderable && row is not null && index < Rows.Items.Count - 1;
@@ -135,7 +134,7 @@ public partial class CompanionPage : UserControl
             Release.IsEnabled = row is not null && reason is null;
             ReleaseReason.Text = reason is null ? "" : Tr.Text("companion.release_block." + reason);
             Gear.ItemsSource = row is null ? [] : Model.GearOf(row.Record).Select(s => new GearRow(s, Model.GearChoices(row.Record, s.Number).Length > 0)).ToArray();
-            GearPanel.Visibility = Gear.Items.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+            Ui.Show(Gear.Items.Count > 0, GearPanel);
             return;
         }
         AddRobot.IsEnabled = Model.Companions is not null && Model.CanAddWorkers;
@@ -149,8 +148,8 @@ public partial class CompanionPage : UserControl
         RemoveReason.Text = block is null ? "" : Tr.Text("companion.remove_block." + block);
         bool dresses = row is not null && SaveDocument.Dresses(row.Record);
         Outfit.ItemsSource = dresses ? Model.OutfitOf(row!.Record).Select(s => new GearRow(s, Model.OutfitChoices(row.Record, s.Number).Length > 0, Look: true)).ToArray() : [];
-        OutfitPanel.Visibility = row is null ? Visibility.Collapsed : Visibility.Visible;
-        Outfit.Visibility = ResetOutfit.Visibility = dresses ? Visibility.Visible : Visibility.Collapsed;
+        Ui.Show(row is not null, OutfitPanel);
+        Ui.Show(dresses, Outfit, ResetOutfit);
         ResetOutfit.IsEnabled = dresses && Outfit.Items.Cast<GearRow>().Any(g => g.Slot.Item is not null);
         OutfitNote.Text = row is null || dresses ? "" : Tr.Text("companion.outfit_block");
     }

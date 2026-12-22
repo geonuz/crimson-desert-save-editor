@@ -230,8 +230,7 @@ public partial class MainWindow : Window
     private void SetNavigationCollapsed(bool collapsed)
     {
         navigationCollapsed = collapsed;
-        NavigationBrand.Visibility = collapsed ? Visibility.Collapsed : Visibility.Visible;
-        NavigationSubtitle.Visibility = VersionText.Visibility = NavigationBrand.Visibility;
+        Ui.Show(!collapsed, NavigationBrand, NavigationSubtitle, VersionText);
         NavigationToggle.Content = new ActionGlyph { Kind = collapsed ? "next" : "previous", Width = 16, Height = 16, Foreground = Appearance.Brush("text_dim") };
         NavigationToggle.ToolTip = collapsed ? Tr.Text("Expand navigation") : Tr.Text("Collapse navigation");
         System.Windows.Automation.AutomationProperties.SetName(NavigationToggle, (string)NavigationToggle.ToolTip);
@@ -289,7 +288,7 @@ public partial class MainWindow : Window
         }
         SetNavigationCollapsed(navigationCollapsed);
         var settings = SettingsStore.Current;
-        LimitsBadge.Visibility = settings.AnyLimitUnlocked ? Visibility.Visible : Visibility.Collapsed;
+        Ui.Show(settings.AnyLimitUnlocked, LimitsBadge);
         string[] unlocked = new (bool On, string Key)[]
         {
             (settings.HousingLimitsUnlocked, "settings.housing_limits_group"), (settings.QuestRecoveryUnlocked, "settings.quest_recovery_group"),
@@ -431,7 +430,7 @@ public partial class MainWindow : Window
     private void OnCloseHistory(object sender, RoutedEventArgs e) => ShowHistory(false);
     public void ShowHistory(bool show)
     {
-        HistoryPanel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        Ui.Show(show, HistoryPanel);
         if (show) { HelpPanel.Visibility = Visibility.Collapsed; FillHistory(); }
     }
     private void FillHistory()
@@ -462,7 +461,7 @@ public partial class MainWindow : Window
 
     private void UpdateColumns(MainViewModel model)
     {
-        SourceColumn.Visibility = model.IsInventory ? Visibility.Visible : Visibility.Collapsed;
+        SourceColumn.Visibility = Ui.Visible(model.IsInventory);
         OwnerColumn.Header = model.IsRepurchase ? Tr.Text("tab.stores") : Tr.Text("Owner");
         OwnerColumn.Binding = new System.Windows.Data.Binding(model.IsRepurchase ? nameof(ItemRow.VendorName) : nameof(ItemRow.OwnerText));
         ((DataGridTextColumn)InventoryGrid.Columns[8]).Binding = new System.Windows.Data.Binding(model.IsEquipment ? nameof(ItemRow.EnchantText) : nameof(ItemRow.EnchantValue));

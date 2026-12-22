@@ -103,7 +103,7 @@ public partial class HousingPage : UserControl
         SelectedTitle.Text = rows.Length switch { 0 => Tr.Text("ui.select_item"), 1 => rows[0].Name, _ => Tr.Format("housing.selected", ("count", rows.Length)) };
         string about = row?.Record.Info.NameKnowledge is uint key and not 0 ? KnowledgeText.Find(key)?.Description ?? "" : "";
         Summary.Text = about;
-        Summary.Visibility = Summary.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        Ui.HideEmpty(Summary);
         string? block = row is { Record.FreeBuild: true } ? SaveDocument.RotationBlock(row.Record) : null;
         bool activate = block is null && row is { Record.CanImport: false, Record.Active: false };
         Hint.Show(row is null ? "" : block is not null ? Tr.Text("housing.rotate_block." + block) : row.Record.CanImport ? "" : activate ? Tr.Text("housing.activate_first")
@@ -119,7 +119,7 @@ public partial class HousingPage : UserControl
 
     private void ShowCounts(HousingPlot? plot)
     {
-        CountsPanel.Visibility = plot is null ? Visibility.Collapsed : Visibility.Visible;
+        Ui.Show(plot is not null, CountsPanel);
         if (plot is null) return;
         var c = plot.Counts;
         StructureTitle.Text = $"{Tr.Text("housing.structures")} {c.Structures:N0}";

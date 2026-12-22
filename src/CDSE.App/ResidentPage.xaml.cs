@@ -64,15 +64,14 @@ public partial class ResidentPage : UserControl
         string description = row is null ? "" : CharacterText.Description(row.Record.Key);
         var picture = row is null ? null : ResidentRow.Image(row.Record.Key, 280);
         Picture.Source = picture;
-        Picture.Visibility = picture is null ? Visibility.Collapsed : Visibility.Visible;
+        Ui.Show(picture is not null, Picture);
         Description.Text = description;
-        Description.Visibility = description.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         string? block = row is null ? null : Model.ReleaseBlock(row.Record, questLinked ??= Model.QuestLinked());
         Remove.IsEnabled = row is not null && block is null;
         Hint.Text = block is null ? "" : Tr.Text("companion.release_block." + block);
 
         Note.Text = row?.Kind is { Unique: true } ? Tr.Text("resident.unique") : "";
-        Note.Visibility = Note.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        Ui.HideEmpty(Description, Note);
     }
     private void OnSelect(object sender, SelectionChangedEventArgs e) => Select();
     private ItemSearchWindow Picker(bool allowOverLimit) => new(SaveDocument.CompanionChoices(Group, Model.Companions ?? [], allowOverLimit).Select(k =>

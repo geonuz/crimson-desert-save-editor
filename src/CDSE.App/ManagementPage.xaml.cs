@@ -51,7 +51,7 @@ public partial class ManagementPage : UserControl
             ? Tr.Format("management.summary", ("high", row.Record.HighLevel?.ToString() ?? "—"), ("rewarded", row.Record.RewardedLevel?.ToString() ?? "—"),
                 ("customers", row.Record.Customers?.ToString("N0") ?? "0"))
             : "";
-        Summary.Visibility = Summary.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        Ui.HideEmpty(Summary);
         Hint.Text = row?.Hint ?? "";
         LevelInput.ItemsSource = row is { Record.Editable: true } ? Enumerable.Range(1, (int)row.Record.Shop.MaxLevel).Select(i => (uint)i).ToArray() : null;
         LevelInput.SelectedItem = row?.Record.Level;
