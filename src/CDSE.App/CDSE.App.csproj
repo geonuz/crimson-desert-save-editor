@@ -8,6 +8,7 @@
     <PublishSingleFile>true</PublishSingleFile>
     <!-- The analyzer pulls ILLink.Tasks into the locked restore; the app does not use Assembly.Location. -->
     <EnableSingleFileAnalyzer>false</EnableSingleFileAnalyzer>
+    <PublishReadyToRun>true</PublishReadyToRun>
     <PublishTrimmed>false</PublishTrimmed>
     <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
   </PropertyGroup>
