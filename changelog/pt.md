@@ -4,6 +4,7 @@
 
 ### Outros
 
+- O CDSE inicia e abre saves mais rápido, e a troca de abas continua ágil mesmo depois de abrir várias. O download ficou cerca de 8 MB maior.
 - Adicionamos testes para verificar a disponibilidade do botão **Limpar cache de sincronização** antes, durante e depois de uma tarefa, com e sem dados em cache.
 
 ## [1.12.1]

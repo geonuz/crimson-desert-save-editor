@@ -4,6 +4,7 @@
 
 ### Otros
 
+- CDSE se inicia y abre las partidas más rápido, y cambiar de pestaña sigue siendo ágil aunque hayas abierto muchas. La descarga ocupa unos 8 MB más.
 - Se añadieron pruebas para comprobar la disponibilidad de **Restablecer caché de sincronización** antes, durante y después de una tarea, con y sin datos en caché.
 
 ## [1.12.1]

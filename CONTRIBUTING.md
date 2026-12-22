@@ -80,7 +80,7 @@ inherited files retain their existing terms, as listed in [LICENSES.md](LICENSES
 ```
 
 `-Publish` creates a self-contained `CDSE.exe` (no .NET installation
-needed) with its native `.dll` files beside it in
+needed, precompiled with ReadyToRun) with its native `.dll` files beside it in
 `releases/CDSE-<timestamp>/` unless `-OutputDirectory` is given. The
 folder also contains `resources/`, `licenses/` (the notices in this repository's
 `licenses/` plus those of .NET and the NuGet packages), `LICENSE`, `LICENSES.md`,

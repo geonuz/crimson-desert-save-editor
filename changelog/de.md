@@ -4,6 +4,7 @@
 
 ### Sonstiges
 
+- CDSE startet und öffnet Spielstände schneller, und der Wechsel zwischen Tabs bleibt schnell, egal wie viele Sie geöffnet haben. Der Download ist etwa 8 MB größer.
 - Neue Tests prüfen mit und ohne Cache-Daten, wann **Sync-Cache zurücksetzen** vor, während und nach einem Vorgang verfügbar ist.
 
 ## [1.12.1]

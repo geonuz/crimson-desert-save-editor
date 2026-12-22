@@ -4,6 +4,7 @@
 
 ### Other
 
+- CDSE starts and opens saves faster, and switching tabs stays quick however many you have opened. The download is about 8 MB larger.
 - Added tests to check when **Reset Sync Cache** is available before, during and after a task, with and without cached data.
 
 ## [1.12.1]

@@ -4,6 +4,7 @@
 
 ### Divers
 
+- CDSE démarre et ouvre les sauvegardes plus vite, et le changement d’onglet reste rapide quel que soit le nombre d’onglets déjà ouverts. Le téléchargement pèse environ 8 Mo de plus.
 - De nouveaux tests vérifient la disponibilité du bouton **Réinitialiser le cache** avant, pendant et après une tâche, avec ou sans données en cache.
 
 ## [1.12.1]
