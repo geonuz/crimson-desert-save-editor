@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Behoben
+
+- Das Fenster zum Umbenennen auf der Seite **Haustiere und Transportmittel** spricht nicht mehr von einem Söldner.
+
 ### Sonstiges
 
 - CDSE startet und öffnet Spielstände schneller, und der Wechsel zwischen Tabs bleibt schnell, egal wie viele Sie geöffnet haben. Der Download ist etwa 8 MB größer.

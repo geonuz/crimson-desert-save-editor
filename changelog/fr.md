@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Corrections
+
+- La fenêtre de renommage de la page **Familiers et montures** ne parle plus de mercenaire.
+
 ### Divers
 
 - CDSE démarre et ouvre les sauvegardes plus vite, et le changement d’onglet reste rapide quel que soit le nombre d’onglets déjà ouverts. Le téléchargement pèse environ 8 Mo de plus.

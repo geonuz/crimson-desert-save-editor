@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Correções
+
+- A janela de renomear da página **Mascotes e montarias** não fala mais em mercenário.
+
 ### Outros
 
 - O CDSE inicia e abre saves mais rápido, e a troca de abas continua ágil mesmo depois de abrir várias. O download ficou cerca de 8 MB maior.

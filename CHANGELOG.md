@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- The rename window on the **Pets & Mounts** page no longer calls your pet or mount a mercenary.
+
 ### Other
 
 - CDSE starts and opens saves faster, and switching tabs stays quick however many you have opened. The download is about 8 MB larger.

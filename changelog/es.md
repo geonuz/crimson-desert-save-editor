@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Correcciones
+
+- La ventana para renombrar de la página **Mascotas y monturas** ya no habla de un mercenario.
+
 ### Otros
 
 - CDSE se inicia y abre las partidas más rápido, y cambiar de pestaña sigue siendo ágil aunque hayas abierto muchas. La descarga ocupa unos 8 MB más.
