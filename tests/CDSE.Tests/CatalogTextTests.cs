@@ -58,7 +58,7 @@ public sealed class CatalogTextTests
 
         Assert.AreEqual("Kliff", App.Text(App.Call("CharacterText", "Get", 1u), "InternalName"));
         Assert.IsTrue(App.Text(App.Call("CharacterText", "Get", 1u), "Name").Length > 0);
-        Assert.AreEqual(Tr.Format("mercenary.unknown", ("character_key", uint.MaxValue)), App.Text(App.Call("CharacterText", "Get", uint.MaxValue), "Name"));
+        Assert.AreEqual(Tr.Format("character.unknown", ("character_key", uint.MaxValue)), App.Text(App.Call("CharacterText", "Get", uint.MaxValue), "Name"));
 
         Assert.AreEqual(uint.MaxValue.ToString(), App.Call("QuestText", "Quest", uint.MaxValue));
         Assert.AreEqual(uint.MaxValue.ToString(), App.Call("QuestText", "Mission", uint.MaxValue));

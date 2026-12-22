@@ -82,14 +82,14 @@ public partial class MainViewModel
             var items = document.Items.Where(MatchesPage).ToArray();
             string count = Tr.Count(items.Length, ItemsView.Cast<object>().Count());
             if (!IsInventory || Storage.Bag is null) return count;
-            return count + Tr.Format("port.slots", ("count", items.Sum(SaveDocument.RowSlots).ToString("N0")));
+            return count + Tr.Format("items.slots", ("count", items.Sum(SaveDocument.RowSlots).ToString("N0")));
         }
     }
     public string SelectionTitle => selection.Length == 1 ? selection[0].Name : selection.Length == 0 ? Tr.Text("ui.select_item") : SelectionText;
     public string EnchantHint => selection.Count(r => r.Item.EnchantLevel.HasValue) is var eligible && eligible == selection.Length ? ""
         : Tr.Format("equipment.enchant_hint", ("eligible", eligible), ("total", selection.Length));
-    public string SelectionText => Tr.Format("port.selected", ("count", selection.Length.ToString("N0"))) + (selection.Any(r => !r.Item.CanEditQuantity)
-        ? Tr.Format("port.restricted", ("count", selection.Count(r => !r.Item.CanEditQuantity).ToString("N0"))) : "");
+    public string SelectionText => Tr.Format("ui.selected_count", ("count", selection.Length.ToString("N0"))) + (selection.Any(r => !r.Item.CanEditQuantity)
+        ? Tr.Format("items.restricted", ("count", selection.Count(r => !r.Item.CanEditQuantity).ToString("N0"))) : "");
 
     private bool CanSetQuantity() => !Busy && HasQuantityEditor && QuantityTargets().Length > 0;
     private bool CanEnchant() => !Busy && IsEquipment && (selection.Length == 0 ? Selected?.Item.EnchantLevel.HasValue == true : selection.Any(r => r.Item.EnchantLevel.HasValue));
@@ -153,7 +153,7 @@ public partial class MainViewModel
         uint[] keys = selectedItems.Select(i => i.Key).ToArray();
         bool allowOverLimit = BagLimitsUnlocked;
         await EditItemsAsync(Tr.Text("Validating changes…"), () => Join(Tr.Text("Set Stack"), quantity.ToString("N0")), () => ItemNames(keys),
-            doc => doc.SetQuantity(selectedItems, quantity, allowOverLimit), Tr.Format("port.quantity_applied", ("count", selectedItems.Length.ToString("N0")), ("quantity", quantity.ToString("N0")), ("skipped", skipped.ToString("N0"))) +
+            doc => doc.SetQuantity(selectedItems, quantity, allowOverLimit), Tr.Format("quantity.applied", ("count", selectedItems.Length.ToString("N0")), ("quantity", quantity.ToString("N0")), ("skipped", skipped.ToString("N0"))) +
                 (copies > 0 ? " " + Tr.Format("quantity.copied", ("count", copies.ToString("N0"))) : ""));
     }
 
@@ -236,7 +236,7 @@ public partial class MainViewModel
         int eligible = selectedItems.Count(i => i.EnchantLevel.HasValue);
         uint[] keys = selectedItems.Where(i => i.EnchantLevel.HasValue).Select(i => i.Key).ToArray();
         await EditItemsAsync(Tr.Text("Validating enchant limits and changes…"), () => Join(Tr.Text("Set Enchant"), $"+{level}"), () => ItemNames(keys),
-            doc => doc.SetEnchant(selectedItems, level), Tr.Format("port.enchanted", ("count", eligible.ToString("N0")), ("level", level), ("skipped", (selectedItems.Length - eligible).ToString("N0"))));
+            doc => doc.SetEnchant(selectedItems, level), Tr.Format("equipment.enchanted", ("count", eligible.ToString("N0")), ("level", level), ("skipped", (selectedItems.Length - eligible).ToString("N0"))));
     }
 
     [RelayCommand(CanExecute = nameof(CanDeleteItems))]
@@ -246,11 +246,11 @@ public partial class MainViewModel
         if (Busy || selectedItems.Length == 0) return;
         int skipped = SelectedItems().Length - selectedItems.Length;
         string names = string.Join("\n", (selection.Length == 0 ? [Selected!] : selection).Where(r => r.Item.CanEditQuantity).Take(10).Select(row => row.Name));
-        if (ThemedMessageBox.Show(Tr.Format("port.delete_prompt", ("count", selectedItems.Length.ToString("N0")), ("skipped", skipped.ToString("N0")), ("names", names)),
+        if (ThemedMessageBox.Show(Tr.Format("items.delete_prompt", ("count", selectedItems.Length.ToString("N0")), ("skipped", skipped.ToString("N0")), ("names", names)),
             Tr.Text("Delete Items"), MessageBoxButton.YesNo, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         uint[] keys = selectedItems.Select(i => i.Key).ToArray();
         await EditItemsAsync(Tr.Text("Validating deletion…"), () => Tr.Text("Delete Item"), () => ItemNames(keys),
-            doc => doc.Delete(selectedItems), Tr.Format("port.deleted", ("count", selectedItems.Length.ToString("N0")), ("skipped", skipped.ToString("N0"))));
+            doc => doc.Delete(selectedItems), Tr.Format("items.deleted", ("count", selectedItems.Length.ToString("N0")), ("skipped", skipped.ToString("N0"))));
     }
 
     [RelayCommand(CanExecute = nameof(CanReleaseQuestItems))]
@@ -258,15 +258,15 @@ public partial class MainViewModel
     {
         var items = Releasable();
         string names = string.Join("\n", items.Take(10).Select(i => ItemCatalog.Shared.Name(i.Key)));
-        if (ThemedMessageBox.Show(Tr.Format("port.release_prompt", ("count", items.Length.ToString("N0")), ("names", names)),
-            Tr.Text("port.release"), MessageBoxButton.YesNo, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        if (ThemedMessageBox.Show(Tr.Format("items.release_prompt", ("count", items.Length.ToString("N0")), ("names", names)),
+            Tr.Text("items.release"), MessageBoxButton.YesNo, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         uint[] keys = items.Select(i => i.Key).ToArray();
-        await EditItemsAsync(Tr.Text("port.release"), () => Tr.Text("port.release"), () => ItemNames(keys),
-            doc => doc.ReleaseQuestItems(items), Tr.Format("port.released", ("count", items.Length.ToString("N0"))));
+        await EditItemsAsync(Tr.Text("items.release"), () => Tr.Text("items.release"), () => ItemNames(keys),
+            doc => doc.ReleaseQuestItems(items), Tr.Format("items.released", ("count", items.Length.ToString("N0"))));
     }
 
     private static string SocketText(InventoryItem target, bool owned) =>
-        (target.Sockets.Error ?? Tr.Format("port.socket_info", ("unlocked", target.Sockets.Unlocked), ("capacity", target.Sockets.Capacity), ("limit", ItemRules.Sockets(target.Key)))) +
+        (target.Sockets.Error ?? Tr.Format("socket.info", ("unlocked", target.Sockets.Unlocked), ("capacity", target.Sockets.Capacity), ("limit", ItemRules.Sockets(target.Key)))) +
         (target.Sockets.Error is null && ItemRules.Sockets(target.Key) > 0 ? "\n" + Tr.Format("socket.fitting", ("count", ItemCatalog.Shared.Gems.Count(g => g.Key != 0 && ItemRules.Fits(target.Key, g.Key)))) : "") +
         (owned ? Tr.Text("\nApplies to the matching owned inventory item.") : "");
 

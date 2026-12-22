@@ -17,7 +17,7 @@ public partial class SocketRow : ObservableObject
     private readonly int slot;
     private readonly bool locked;
     public uint Equipment { get; }
-    public string Label => Tr.Format("port.socket", ("number", slot + 1)) + (locked ? Tr.Text(" (locked)") : !IsEditable ? Tr.Text(" (empty)") : "");
+    public string Label => Tr.Format("socket.number", ("number", slot + 1)) + (locked ? Tr.Text(" (locked)") : !IsEditable ? Tr.Text(" (empty)") : "");
     public bool IsEditable { get; }
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Name), nameof(Icon), nameof(CanClear), nameof(Effect), nameof(Detail))] private uint selectedKey;
     public string Name => SelectedKey == 0 ? Tr.Text("companion.gear_none") : ItemCatalog.Shared.Name(SelectedKey);

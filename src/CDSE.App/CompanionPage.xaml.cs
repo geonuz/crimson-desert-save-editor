@@ -235,20 +235,20 @@ public partial class CompanionPage : UserControl
     private async void OnRename(object sender, RoutedEventArgs e)
     {
         if (Rows.SelectedItem is not CompanionRow row) return;
-        var dialog = new NameDialog(Tr.Format("merc.rename_prompt", ("index", Array.FindIndex(Model.Companions!, c => c.Number == row.Record.Number)), ("key", row.Record.Key), ("current", row.Record.Name ?? Tr.Text("merc.unnamed"))), row.Record.Name ?? "") { Owner = Window.GetWindow(this) };
+        var dialog = new NameDialog(Tr.Format("companion.rename_prompt", ("index", Array.FindIndex(Model.Companions!, c => c.Number == row.Record.Number)), ("key", row.Record.Key), ("current", row.Record.Name ?? Tr.Text("companion.unnamed"))), row.Record.Name ?? "") { Owner = Window.GetWindow(this) };
         if (dialog.ShowDialog() == true) await Model.RenameCompanionsAsync([row.Record], dialog.Value);
     }
     private async void OnClear(object sender, RoutedEventArgs e)
     {
         if (Rows.SelectedItem is not CompanionRow { Record.Name: not null } row) return;
-        if (ThemedMessageBox.Show(Window.GetWindow(this), Tr.Format("merc.clear_confirm", ("name", row.Record.Name)), Tr.Text("merc.clear_name"), MessageBoxButton.YesNo, MessageBoxResult.No) == MessageBoxResult.Yes)
+        if (ThemedMessageBox.Show(Window.GetWindow(this), Tr.Format("companion.clear_name_confirm", ("name", row.Record.Name)), Tr.Text("companion.clear_name"), MessageBoxButton.YesNo, MessageBoxResult.No) == MessageBoxResult.Yes)
             await Model.RenameCompanionsAsync([row.Record], null);
     }
     private Companion[] Named() => Model.Companions?.Where(c => InTab(c) && InGroup(c, Tab) && c.Name is not null).ToArray() ?? [];
     private async void OnClearAll(object sender, RoutedEventArgs e)
     {
         var rows = Named();
-        if (rows.Length > 0 && ThemedMessageBox.Show(Window.GetWindow(this), Tr.Format("merc.clear_all_confirm", ("count", rows.Length)), Tr.Text("merc.reset_all"), MessageBoxButton.YesNo, MessageBoxResult.No) == MessageBoxResult.Yes)
+        if (rows.Length > 0 && ThemedMessageBox.Show(Window.GetWindow(this), Tr.Format("companion.clear_all_names_confirm", ("count", rows.Length)), Tr.Text("companion.clear_all_names"), MessageBoxButton.YesNo, MessageBoxResult.No) == MessageBoxResult.Yes)
             await Model.RenameCompanionsAsync(rows, null);
     }
 }

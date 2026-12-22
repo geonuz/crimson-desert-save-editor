@@ -74,7 +74,7 @@ public partial class MainViewModel
             string warning = await Task.Run(() => MirrorBackups(made));
             savedInSession = true;
             Refresh(collectionChanged: false); ReadBackups();
-            Status = Tr.Format("port.saved", ("path", document!.SourcePath)) + warning;
+            Status = Tr.Format("ui.saved_to", ("path", document!.SourcePath)) + warning;
         });
     }
 
@@ -95,7 +95,7 @@ public partial class MainViewModel
     private async Task RestoreBackupAsync()
     {
         string path = document!.SourcePath, backup = SelectedBackup!.Path;
-        if (ThemedMessageBox.Show(Tr.Format("port.restore_prompt", ("backup", backup), ("path", path)),
+        if (ThemedMessageBox.Show(Tr.Format("backup.restore_prompt", ("backup", backup), ("path", path)),
             Tr.Text("Restore Backup"), MessageBoxButton.YesNo, MessageBoxResult.No) != MessageBoxResult.Yes || !await ConfirmLeaveAsync()) return;
         await RunAsync(Tr.Text("Validating and restoring backup…"), async () =>
         {
@@ -118,7 +118,7 @@ public partial class MainViewModel
     private async Task DeleteBackupAsync()
     {
         string path = SelectedBackup!.Path;
-        if (ThemedMessageBox.Show(Tr.Format("port.delete_backup", ("name", Path.GetFileName(path))), Tr.Text("Delete Backup"),
+        if (ThemedMessageBox.Show(Tr.Format("backup.delete_prompt", ("name", Path.GetFileName(path))), Tr.Text("Delete Backup"),
             MessageBoxButton.YesNo, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         await RunAsync(Tr.Text("Deleting backup…"), () => { File.Delete(path); ReadBackups(); Status = Tr.Text("Selected backup deleted."); return Task.CompletedTask; });
     }

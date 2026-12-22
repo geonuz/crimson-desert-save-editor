@@ -131,7 +131,7 @@ public partial class MainViewModel : ObservableObject
         storage = StorageFilters[0];
         owner = OwnerFilters[0];
         itemsView = CollectionViewSource.GetDefaultView(Array.Empty<ItemRow>());
-        if (document is not null) { Refresh(); Status = Tr.Format("port.inventory_loaded", ("count", document.Items.Count.ToString("N0"))); }
+        if (document is not null) { Refresh(); Status = Tr.Format("items.loaded", ("count", document.Items.Count.ToString("N0"))); }
     }
 
     private bool CanWork() => !Busy;
@@ -191,7 +191,7 @@ public partial class MainViewModel : ObservableObject
             Search = "";
             Storage = StorageFilters[0]; Owner = OwnerFilters[0];
             Refresh(resetSelection: true);
-            Status = Tr.Format("port.inventory_loaded", ("count", document.Items.Count.ToString("N0"))) + await ReadPagesAsync(loaded);
+            Status = Tr.Format("items.loaded", ("count", document.Items.Count.ToString("N0"))) + await ReadPagesAsync(loaded);
             if (createPristine)
             {
                 try

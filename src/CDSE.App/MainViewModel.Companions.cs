@@ -10,7 +10,7 @@ public partial class MainViewModel
     public bool IsPets => CurrentPage == AppPage.Pets;
     [ObservableProperty] private Companion[]? companions;
     [RelayCommand(CanExecute = nameof(CanSave))]
-    private Task LoadCompanionsAsync() => LoadPageAsync(doc => doc.ReadCompanions(), value => Companions = value, "mercenary.scanning");
+    private Task LoadCompanionsAsync() => LoadPageAsync(doc => doc.ReadCompanions(), value => Companions = value, "companion.loading");
     public Dictionary<ulong, CompanionDetail> CompanionDetails() => document?.ReadCompanionDetails() ?? [];
     public HashSet<ulong> FactionWorkers() => document?.FactionWorkers() ?? [];
     public async Task EditWorkersAsync(uint add, Companion? remove, bool allowOverLimit = false)

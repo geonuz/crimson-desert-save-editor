@@ -40,7 +40,7 @@ public partial class MainViewModel
     public async Task ActivateMapEntriesAsync(IReadOnlyCollection<MapEntry> entries)
     {
         if (!CanSave() || Map is null || entries.Count == 0) return;
-        await EditPageAsync("map.activate_selected", () => Tr.Format("port.selected", ("count", entries.Count.ToString("N0"))),
+        await EditPageAsync("map.activate_selected", () => Tr.Format("ui.selected_count", ("count", entries.Count.ToString("N0"))),
             doc => doc.ActivateMapEntries(entries), result => ShowActivation(result.Map, result.Skills), Tr.Text("Map activation applied. Save the file to apply."));
     }
     private void ShowActivation(MapState activated, SkillState skills)

@@ -15,7 +15,7 @@ public partial class MainViewModel
     public async Task CompleteChallengesAsync(uint[] roots, uint[]? checkpoints = null)
     {
         if (!CanSave() || Challenges is null) return;
-        await EditAsync(Tr.Text("challenge.completing"), () => Tr.Text("challenge.complete_all"), () => Tr.Format("port.selected", ("count", (roots.Length + (checkpoints?.Length ?? 0)).ToString("N0"))), async () =>
+        await EditAsync(Tr.Text("challenge.completing"), () => Tr.Text("challenge.complete_all"), () => Tr.Format("ui.selected_count", ("count", (roots.Length + (checkpoints?.Length ?? 0)).ToString("N0"))), async () =>
         {
             var result = await Task.Run(() => document!.CompleteChallenges(roots, checkpoints));
             Challenges = result.State;

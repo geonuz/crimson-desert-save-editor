@@ -8,7 +8,7 @@ internal sealed record CharacterText(string Name, string Title, string Area, str
 {
     private static Lazy<Dictionary<uint, CharacterText>> texts = new(Load);
     internal static void Reset() => texts = new(Load);
-    internal static CharacterText Get(uint key) => texts.Value.GetValueOrDefault(key) ?? new(Tr.Format("mercenary.unknown", ("character_key", key)), "", "", "");
+    internal static CharacterText Get(uint key) => texts.Value.GetValueOrDefault(key) ?? new(Tr.Format("character.unknown", ("character_key", key)), "", "", "");
     internal static (string Description, System.Windows.Media.ImageSource? Picture) Profile(uint key) => (Description(key), Picture(key, 280));
     internal static string Description(uint key) => CDSE.Core.Saves.KnowledgeCatalog.Shared.Characters.TryGetValue(key, out uint knowledge)
         ? KnowledgeText.Find(knowledge)?.Description ?? "" : "";

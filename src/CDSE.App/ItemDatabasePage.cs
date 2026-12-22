@@ -99,7 +99,7 @@ public sealed class ItemDatabasePage : UserControl
     private void UpdateSelection()
     {
         var row = Rows.SelectedItems.Count == 1 ? Rows.SelectedItem as Row : null;
-        title.Text = row?.Name ?? (Rows.SelectedItems.Count > 1 ? Tr.Format("port.selected", ("count", Rows.SelectedItems.Count.ToString("N0"))) : Tr.Text("ui.select_item"));
+        title.Text = row?.Name ?? (Rows.SelectedItems.Count > 1 ? Tr.Format("ui.selected_count", ("count", Rows.SelectedItems.Count.ToString("N0"))) : Tr.Text("ui.select_item"));
         picture.Source = row is null ? null : ItemImages.Get(row.Key, 180);
         description.Text = row is null ? "" : ItemCatalog.Shared.Description(row.Key);
         UpdateAdd();

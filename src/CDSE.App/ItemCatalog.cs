@@ -121,9 +121,9 @@ public sealed partial class ItemCatalog
     }
     public string Stats(InventoryItem item)
     {
-        if (!data.Details.TryGetValue(item.Key.ToString(), out var row)) return item.EnchantLevel is ushort e ? Tr.Format("port.enchant", ("level", e), ("max", "?")) : "";
+        if (!data.Details.TryGetValue(item.Key.ToString(), out var row)) return item.EnchantLevel is ushort e ? Tr.Format("equipment.enchant", ("level", e), ("max", "?")) : "";
         var lines = new List<string>();
-        if (item.EnchantLevel is ushort enchant) lines.Add(Tr.Format("port.enchant", ("level", enchant), ("max", row.TryGetProperty("maxEnchant", out var max) ? max.ToString() : "?")));
+        if (item.EnchantLevel is ushort enchant) lines.Add(Tr.Format("equipment.enchant", ("level", enchant), ("max", row.TryGetProperty("maxEnchant", out var max) ? max.ToString() : "?")));
         if (row.TryGetProperty("levels", out var levels))
             foreach (var level in levels.EnumerateArray().Where(l => l.GetProperty("level").GetInt32() == (item.EnchantLevel ?? 0)))
                 foreach (var stat in level.GetProperty("stats").EnumerateArray())

@@ -22,6 +22,6 @@ public sealed record ItemRow(InventoryItem Item, string Name, string Category = 
     {
         1 => Tr.Text("Money"), 2 => Tr.Text("tab.inventory"), 4 => Tr.Text("Special Items"), 5 => Tr.Text("quest.type_quest"), 8 => Tr.Text("Personal Storage"), 9 => Tr.Text("Trade Storage"), 10 => Tr.Text("Bank"),
         13 => Tr.Text("Kuku Pot"), 14 => Tr.Text("Default Equipment"), 15 => Tr.Text("Wardrobe"), 16 => Tr.Text("Food Storage"), 18 => Tr.Text("Collectibles Storage"),
-        19 => Tr.Text("Gathering Storage"), 20 => Tr.Text("Bird Feeder"), _ => Tr.Format("port.bag", ("id", Item.Bag))
+        19 => Tr.Text("Gathering Storage"), 20 => Tr.Text("Bird Feeder"), _ => Tr.Format("items.bag", ("id", Item.Bag))
     };
 }

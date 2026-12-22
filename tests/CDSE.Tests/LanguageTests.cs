@@ -53,7 +53,7 @@ public sealed partial class LanguageTests
                 Assert.AreEqual(Tr.Text("tab.inventory"), storage.Name);
                 Assert.AreEqual(4294967294u, socket.SelectedKey);
                 Assert.IsTrue(socket.Choices().Any(c => c.Key == socket.SelectedKey));
-                Assert.AreEqual(Tr.Format("port.socket", ("number", 1)), socket.Label);
+                Assert.AreEqual(Tr.Format("socket.number", ("number", 1)), socket.Label);
                 if (language == "en")
                 {
                     var name = SkillCatalog.Shared.Names.First();
