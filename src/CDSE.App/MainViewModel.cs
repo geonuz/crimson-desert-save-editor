@@ -713,10 +713,10 @@ public partial class MainViewModel : ObservableObject
     public void RefreshAppearance(bool settingsChanged = false)
     {
         if (settingsChanged) { gameFolder = DetectDlc(SaveLocations.GameFolder(SettingsStore.Current)); SyncGameDataCommand.NotifyCanExecuteChanged(); }
-        foreach (string property in new[] { nameof(LoadedPath), nameof(HasDocument), nameof(HasUnsavedChanges), nameof(FileName), nameof(TitleBarText), nameof(FileState), nameof(FileTone), nameof(SaveFolderText), nameof(GameFolderText), nameof(ItemHelpTopic),
-            nameof(QuestRecoveryUnlocked), nameof(WorkerLimitUnlocked), nameof(UniqueCompanionsUnlocked), nameof(ResidentLimitsUnlocked), nameof(BagLimitsUnlocked) }) OnPropertyChanged(property);
-        // A Limit Unlock switch changes what the quantity box allows on the open page.
-        if (settingsChanged) { OnPropertyChanged(nameof(QuantityHint)); ApplyCommand.NotifyCanExecuteChanged(); }
+        foreach (string property in new[] { nameof(LoadedPath), nameof(HasDocument), nameof(HasUnsavedChanges), nameof(FileName), nameof(TitleBarText), nameof(FileState), nameof(FileTone), nameof(SaveFolderText), nameof(GameFolderText), nameof(ItemHelpTopic) }) OnPropertyChanged(property);
+        if (!settingsChanged) return;
+        foreach (string limit in new[] { nameof(QuestRecoveryUnlocked), nameof(WorkerLimitUnlocked), nameof(UniqueCompanionsUnlocked), nameof(ResidentLimitsUnlocked), nameof(BagLimitsUnlocked), nameof(QuantityHint) }) OnPropertyChanged(limit);
+        ApplyCommand.NotifyCanExecuteChanged();
     }
     public void RefreshLanguage()
     {

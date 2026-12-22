@@ -238,6 +238,12 @@ public sealed class SettingsTests
                 "settings.resident_limits_group", "settings.bag_limits_group" })
                 StringAssert.Contains((string)badge.ToolTip, Tr.Text(group));
             Assert.IsTrue(session.Model.QuestRecoveryUnlocked);
+            string[] limits = [nameof(MainViewModel.QuestRecoveryUnlocked), nameof(MainViewModel.WorkerLimitUnlocked), nameof(MainViewModel.UniqueCompanionsUnlocked),
+                nameof(MainViewModel.ResidentLimitsUnlocked), nameof(MainViewModel.BagLimitsUnlocked)];
+            var raised = new List<string>();
+            session.Model.PropertyChanged += (_, e) => { if (limits.Contains(e.PropertyName)) raised.Add(e.PropertyName!); };
+            session.Model.CurrentPage = AppPage.Backups;
+            Assert.AreEqual(0, raised.Count, "A page switch leaves the pages that follow the limits alone.");
             SettingsStore.Save(SettingsStore.Current with { UnlockHousingLimits = false });
             Appearance.Apply(SettingsStore.Current);
             Assert.AreEqual(Visibility.Visible, badge.Visibility);
@@ -246,6 +252,7 @@ public sealed class SettingsTests
             Appearance.Apply(SettingsStore.Current);
             Assert.AreEqual(Visibility.Collapsed, badge.Visibility);
             Assert.IsFalse(session.Model.QuestRecoveryUnlocked);
+            CollectionAssert.IsSubsetOf(limits, raised, "Applied settings reach every page that follows a limit.");
         }
         finally
         {
