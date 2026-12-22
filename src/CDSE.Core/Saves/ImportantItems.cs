@@ -64,7 +64,7 @@ public sealed partial class SaveDocument
             ?? throw new InvalidDataException($"The save has no bag {key}.");
         SaveField toBag = BagRecord(InventoryBag), from = BagRecord(QuestBag).ChildFields.Named("_itemList"), to = toBag.ChildFields.Named("_itemList");
         if (!from.Present) throw new InvalidDataException($"Bag {QuestBag} has no item list.");
-        var fromRows = from.Elements("ItemSaveData"); var toRows = to.Present ? to.Elements("ItemSaveData") : [];
+        var fromRows = from.Elements("ItemSaveData"); var toRows = to.Elements("ItemSaveData");
         var rows = chosen.Select(i => fromRows.Single(r => r.StartOffset == i.RecordOffset)).OrderBy(r => r.StartOffset).ToArray();
         if (fromRows[^1].EndOffset != from.EndOffset || to.Present && (toRows.Length > 0 ? toRows[^1].EndOffset : to.StartOffset + ParcReader.ListHeaderSize) != to.EndOffset)
             throw new InvalidDataException("Item list does not end with its last row.");

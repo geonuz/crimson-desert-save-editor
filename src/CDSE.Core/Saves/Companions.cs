@@ -56,13 +56,13 @@ public sealed partial class SaveDocument
                     var number = entry.ChildFields.FirstOrDefault(c => c.Name == "_mercenaryNo");
                     var key = entry.ChildFields.FirstOrDefault(c => c.Name == "_characterKey");
                     if (number is not { Present: true } || number.TypeName != "MercenaryNo" || number.MetaSize != 8) continue;
-                    links.Add((number.StartOffset, key is { Present: true } ? (uint)key.Scalar(raw, "CharacterKey", 4) : 0, number.Scalar(raw, "MercenaryNo", 8), stage));
+                    links.Add((number.StartOffset, (uint)(key?.ScalarOrZero(raw, "CharacterKey", 4) ?? 0), number.Scalar(raw, "MercenaryNo", 8), stage));
                 }
             if (field.ChildFields.FirstOrDefault(c => c.Name == "_key") is { Present: true, MetaSize: 4 } own) stage = (uint)own.Scalar(raw, own.TypeName, 4);
             foreach (var child in field.ChildFields) Walk(child, stage);
             foreach (var element in field.ListElements) Walk(element, stage);
         }
-        if (layout.Blocks.Any(b => b.Name == QuestBlock))
+        if (layout.Has(QuestBlock))
             foreach (var field in SaveRecords.Read(raw, layout, QuestBlock).Fields) Walk(field, 0);
         return links.ToArray();
     }
@@ -123,7 +123,7 @@ public sealed partial class SaveDocument
 
     private CompanionDetail Detail(SaveField[] row)
     {
-        ulong? Value(string name, string type, int size) => row.Named(name) is { Present: true } f ? f.Scalar(blob, type, size) : null;
+        ulong? Value(string name, string type, int size) => row.Named(name).ScalarOrNull(blob, type, size);
         var level = row.Named("_levelData");
         var levels = level.Present ? level.ChildFields : [];
         return new(levels.FirstOrDefault(f => f.Name == "_level" && f.Present)?.Scalar(blob, "TLevel", 4) is ulong l ? (uint)l : null,
@@ -158,7 +158,7 @@ public sealed partial class SaveDocument
             foreach (var c in f.ChildFields) Visit(c);
             foreach (var e in f.ListElements) Visit(e);
         }
-        foreach (var block in blocks.Where(b => Layout.Blocks.Any(l => l.Name == b)))
+        foreach (var block in blocks.Where(b => Layout.Has(b)))
             foreach (var f in SaveRecords.ReadObjects(blob, Layout, block).SelectMany(o => o.Fields)) Visit(f);
         return found;
     }
@@ -214,7 +214,7 @@ public sealed partial class SaveDocument
         [("_characterKey", "CharacterKey", 0, 4), ("_mercenaryNo", "MercenaryNo", 0, 8), ("_levelData", "ReflectObject", 4, 8),
          ("_lastPaidTime", "uint64", 0, 8), ("_lastBreedingTime", "uint64", 0, 8), ("_isInitialize", "bool", 0, 1)];
     /// <summary>Saves from before the first companion may lack a type a worker record needs.</summary>
-    public bool CanAddWorkers => Layout.Blocks.Any(b => b.Name == "MercenaryClanSaveData") && WorkerRecord(0, 0, 0) is not null;
+    public bool CanAddWorkers => Layout.Has("MercenaryClanSaveData") && WorkerRecord(0, 0, 0) is not null;
 
     // As the game writes a recruit: key, number, empty daily counters, and pay and breeding times at the recruitment.
     private RecordLists.Nested? WorkerRecord(uint key, ulong number, ulong time)

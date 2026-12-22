@@ -20,13 +20,12 @@ public sealed record SocketState(int Capacity, int Unlocked, IReadOnlyList<ItemS
         try
         {
             var fields = item.ChildFields;
-            int Count(string name) { var f = fields.Named(name); return f.Present ? (int)f.Scalar(raw, "TSocketSlotNo", 1) : 0; }
+            int Count(string name) => (int)fields.Named(name).ScalarOrZero(raw, "TSocketSlotNo", 1);
             var slots = fields.Named("_socketSaveDataList").Elements("ItemSocketSaveData").Select(record =>
             {
                 var key = record.ChildFields.Named("_itemKey");
-                var endurance = record.ChildFields.Named("_currentEndurance");
-                return new ItemSocket(key.Present ? (uint)key.Scalar(raw, "ItemKey", 4) : 0,
-                    endurance.Present ? (ushort)endurance.Scalar(raw, "TEndurance", 2) : (ushort)0, key.Present) { Record = record };
+                return new ItemSocket((uint)key.ScalarOrZero(raw, "ItemKey", 4),
+                    (ushort)record.ChildFields.Named("_currentEndurance").ScalarOrZero(raw, "TEndurance", 2), key.Present) { Record = record };
             }).ToArray();
             int capacity = Count("_maxSocketCount"), unlocked = Count("_validSocketCount");
             if (unlocked > capacity || capacity > slots.Length) throw new InvalidDataException("Socket counts exceed decoded records.");

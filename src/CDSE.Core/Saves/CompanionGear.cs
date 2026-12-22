@@ -67,7 +67,7 @@ public sealed partial class SaveDocument
     {
         if (!AddableGroups.Contains(companion.Group)) return "kind";
         var fields = CompanionRow(companion).ChildFields;
-        bool Flag(string name) => fields.Named(name) is { Present: true } f && f.Scalar(blob, "bool", 1) != 0;
+        bool Flag(string name) => fields.Named(name).ScalarOrZero(blob, "bool", 1) != 0;
         return Flag("_isMainMercenary") ? "main" : companion.Key == StoryShip || (questLinked ?? QuestLinked()).Contains(companion.Number) ? "quest"
             : fields.Named("_inventoryItemList").Present || fields.Named("_sealedDropResultSubSaveItemList").Present ? "cargo" : null;
     }

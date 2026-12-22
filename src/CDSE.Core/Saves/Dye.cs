@@ -34,7 +34,7 @@ public sealed partial class SaveDocument
     private Dictionary<int, SaveField> GearRecords()
     {
         var records = OwnedRecords();
-        if (Layout.Blocks.Any(b => b.Name == "MercenaryClanSaveData"))
+        if (Layout.Has("MercenaryClanSaveData"))
             foreach (var row in MercenaryList(blob, Layout).Elements("MercenarySaveData").SelectMany(m => m.ChildFields.Named("_equipItemList").Elements("ItemSaveData")))
                 records[row.StartOffset] = row;
         return records;
@@ -45,7 +45,7 @@ public sealed partial class SaveDocument
         byte? Byte(string name) => row.ChildFields.Named(name) is { Present: true } f ? (byte)f.Scalar(raw, f.TypeName, 1) : null;
         ulong Value(string name, int size) => row.ChildFields.Named(name) is { Present: true } f ? f.Scalar(raw, f.TypeName, size) : 0;
         var slot = row.ChildFields.Single(f => f.Name is LegacyDyeSlot or PaletteDyeSlot);
-        int part = slot.Present ? (byte)slot.Scalar(raw, slot.TypeName, 1) : 0;
+        int part = (byte)slot.ScalarOrZero(raw, slot.TypeName, 1);
         return new DyePart(part, (Byte("_dyeColorA") ?? 0) != 0, Byte("_dyeColorR") ?? 0, Byte("_dyeColorG") ?? 0, Byte("_dyeColorB") ?? 0,
             (uint)Value("_dyeColorGroupInfoKey", 4), (ushort)Value("_texturePalleteKey", 2), Byte("_grimeOpacity"), (Byte("_disableSymbol") ?? 0) != 0);
     }).ToArray();
@@ -133,7 +133,7 @@ public sealed partial class SaveDocument
     }
 
     private static (string Block, ILookup<(ulong, uint), SaveField> Items)[] OwnedItems(byte[] raw, ParcLayout layout) =>
-        OwnedBlocks.Where(b => layout.Blocks.Any(l => l.Name == b)).Select(b => (b, SaveRecords.ItemReferences(raw, layout, b))).ToArray();
+        OwnedBlocks.Where(b => layout.Has(b)).Select(b => (b, SaveRecords.ItemReferences(raw, layout, b))).ToArray();
 
     private (int Start, int End, Func<int, byte[]> Encode)[] ListRegions(SaveField record, SaveField list, RecordLists.Nested[] rows)
     {

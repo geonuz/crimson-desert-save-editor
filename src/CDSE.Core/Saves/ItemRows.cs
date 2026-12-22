@@ -104,7 +104,7 @@ public sealed partial class SaveDocument
         if (inventoryLimit is not { } known || known.Snapshot != snapshot)
         {
             var grown = Bag(bag)?.ChildFields.Named("_varyExpandSlotCount");
-            inventoryLimit = known = new(snapshot, Math.Min(most, InventorySlots + (grown is { Present: true } ? (int)grown.Scalar(blob, "TInventorySlotNo", 2) : 0)));
+            inventoryLimit = known = new(snapshot, Math.Min(most, InventorySlots + ((int)(grown?.ScalarOrZero(blob, "TInventorySlotNo", 2) ?? 0))));
         }
         return known.Slots;
     }
@@ -117,14 +117,14 @@ public sealed partial class SaveDocument
     }
 
     // The game leaves out a field that is 0, so a row without one is in slot 0.
-    private ulong SlotOf(SaveField item) => item.ChildFields.Named("_slotNo") is { Present: true } f ? f.Scalar(blob, "TItemSlotNo", 2) : 0;
+    private ulong SlotOf(SaveField item) => item.ChildFields.Named("_slotNo").ScalarOrZero(blob, "TItemSlotNo", 2);
 
     private SaveField? Bag(ushort key) => SaveRecords.Read(blob, Layout, "InventorySaveData").Fields.Named("_inventorylist").Elements("InventoryElementSaveData")
         .SingleOrDefault(b => b.ChildFields.Named("_inventoryKey").Scalar(blob, "InventoryKey", 2) == key);
     private Dictionary<int, SaveField> OwnedRecords()
     {
         var bags = SaveRecords.Read(blob, Layout, "InventorySaveData").Fields.Named("_inventorylist").Elements("InventoryElementSaveData")
-            .SelectMany(b => b.ChildFields.Named("_itemList") is { Present: true } list ? list.Elements("ItemSaveData") : []);
+            .SelectMany(b => b.ChildFields.Named("_itemList").Elements("ItemSaveData"));
         var worn = SaveRecords.Read(blob, Layout, "EquipmentSaveData").Fields.Named("_list").Elements("EquipSlotElementSaveData").Select(s => s.ChildFields.Named("_item")).Where(i => i.Present);
         return bags.Concat(worn).ToDictionary(r => r.StartOffset);
     }
@@ -190,7 +190,7 @@ public sealed partial class SaveDocument
     {
         var bag = Bag(bagKey) ?? throw new InvalidOperationException("This save does not have that bag yet.");
         var list = bag.ChildFields.Named("_itemList");
-        var present = list.Present ? list.Elements("ItemSaveData") : [];
+        var present = list.Elements("ItemSaveData");
         var used = present.Select(SlotOf).ToHashSet();
         ulong[] slots = Enumerable.Range(0, ushort.MaxValue).Select(i => (ulong)i).Where(s => !used.Contains(s)).Take(rows.Length).ToArray();
         if (slots.Length != rows.Length) throw new InvalidOperationException("The bag does not have enough empty slots.");

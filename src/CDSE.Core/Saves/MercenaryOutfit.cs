@@ -48,7 +48,7 @@ public sealed partial class SaveDocument
             !list.Present && (list.EndOffset != list.StartOffset + 1 || blob[list.StartOffset] != 1))
             throw new InvalidDataException("Unsupported mercenary record.");
         ulong NumberOf(SaveField r) => r.ChildFields.Named("_itemNo").Scalar(blob, "ItemNo", 8);
-        var present = list.Present ? list.Elements("ItemSaveData") : [];
+        var present = list.Elements("ItemSaveData");
         var rows = present.Select(r => (Slot: SlotOf(r), Look: NumberOf(r) == Unnumbered, Row: Movable(r))).ToList();
         var owned = changes.Any(c => c.Source is not null) ? OwnedRecords() : [];
         foreach (var (slot, key, source) in changes)

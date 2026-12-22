@@ -34,14 +34,10 @@ public sealed partial class SaveDocument
     {
         var fields = SaveRecords.Read(blob, Layout, "TransformSaveData").Fields;
         var list = fields.Named("_fieldSaveDataList");
-        var last = fields.Named("_lastfieldInfoKey");
-        uint? current = last.Present ? (uint)last.Scalar(blob, "FieldInfoKey", 4) : null;
+        uint? current = (uint?)fields.Named("_lastfieldInfoKey").ScalarOrNull(blob, "FieldInfoKey", 4);
         var rows = list.Elements("TransformFieldSaveData").Select(r =>
-        {
-            var key = r.ChildFields.Named("_fieldInfoKey");
-            var time = r.ChildFields.Named("_fieldTimeRaw");
-            return (Key: key.Present ? (uint?)key.Scalar(blob, "FieldInfoKey", 4) : null, Time: time);
-        }).Where(r => r.Time.Present).Select(r => (r.Key, r.Time, Value: r.Time.Scalar(blob, "uint64", 8))).ToArray();
+            (Key: (uint?)r.ChildFields.Named("_fieldInfoKey").ScalarOrNull(blob, "FieldInfoKey", 4), Time: r.ChildFields.Named("_fieldTimeRaw")))
+            .Where(r => r.Time.Present).Select(r => (r.Key, r.Time, Value: r.Time.Scalar(blob, "uint64", 8))).ToArray();
         if (rows.Length == 0) throw new InvalidDataException("The save holds no field time.");
         var now = rows.FirstOrDefault(r => r.Key == current);
         if (now.Time is null) now = rows.MaxBy(r => r.Value);

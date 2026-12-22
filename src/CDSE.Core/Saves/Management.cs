@@ -23,7 +23,7 @@ public sealed partial class SaveDocument
     private static (SaveField Row, ManagementState State)[] ManagementRows(byte[] blob, ParcLayout Layout)
     {
         var found = new List<(SaveField, ManagementState)>();
-        if (Layout.Blocks.Any(b => b.Name == FactionBlock))
+        if (Layout.Has(FactionBlock))
         {
             var factions = SaveRecords.Read(blob, Layout, FactionBlock).Fields.Named("_factionElementSaveDataList");
             foreach (var faction in factions.Elements("FactionElementSaveData"))
@@ -42,14 +42,14 @@ public sealed partial class SaveDocument
                     var name = c.Named("_managementName");
                     var customers = c.Named("_visitedCustomerCount");
                     found.Add((row, new(shop, true, Value32(blob, c.Named("_level")), Value32(blob, c.Named("_highLevel")), Value32(blob, c.Named("_managementScore")),
-                        rewards.GetValueOrDefault(key), name.Present ? name.Text(blob) : null, customers.Present ? customers.Scalar(blob, "TStackCount", 8) : null)));
+                        rewards.GetValueOrDefault(key), name.Present ? name.Text(blob) : null, customers.ScalarOrNull(blob, "TStackCount", 8))));
                 }
             }
         }
         if (found.Select(f => f.Item2.Shop.Key).Distinct().Count() != found.Count) throw new InvalidDataException("A business appears twice.");
         return found.ToArray();
     }
-    private static uint? Value32(byte[] blob, SaveField field) => field.Present ? (uint)field.Scalar(blob, field.TypeName, 4) : null;
+    private static uint? Value32(byte[] blob, SaveField field) => (uint?)field.ScalarOrNull(blob, field.TypeName, 4);
 
 
 

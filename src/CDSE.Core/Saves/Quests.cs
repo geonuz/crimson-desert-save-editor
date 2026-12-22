@@ -78,13 +78,13 @@ public sealed record QuestJournalState(IReadOnlyDictionary<uint, JournalRecord> 
         {
             uint key = checked((uint)row.ChildFields.Named("_key").Scalar(raw, "StageKey", 4));
             if (!known.Contains(key)) continue;
-            ulong? Value(string name, string typeName, int size) => row.ChildFields.Named(name) is { Present: true } field ? field.Scalar(raw, typeName, size) : null;
+            ulong? Value(string name, string typeName, int size) => row.ChildFields.Named(name).ScalarOrNull(raw, typeName, size);
             if (!stages.TryAdd(key, new((byte?)Value("_state", "QuestStateType", 1), Value("_completedTime", "uint64", 8), Value("_branchedTime", "uint64", 8),
                 (uint?)Value("_completedCount", "uint16", 2))))
                 throw new InvalidDataException("Duplicate journal identity.");
             if (row.ChildFields.Named("_connectCharacterList") is { Present: true, ListElements.Length: > 0 }) connected.Add(key);
         }
-        uint? Key(string name, string typeName) => block.Fields.Named(name) is { Present: true } field ? checked((uint)field.Scalar(raw, typeName, 4)) : null;
+        uint? Key(string name, string typeName) => (uint?)block.Fields.Named(name).ScalarOrNull(raw, typeName, 4);
         return new(rows.Quest, rows.Mission, stages, connected, damaged, Key("_savedTraceMissionKey", "MissionKey"), Key("_lastCompletedMainQuestKey", "QuestKey"));
     }
 }

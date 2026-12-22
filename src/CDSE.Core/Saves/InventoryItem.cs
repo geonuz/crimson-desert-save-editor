@@ -127,7 +127,7 @@ internal static class Inventory
                     throw new InvalidDataException("Invalid or duplicated physical item.");
                 var enchant = fields.Named("_enchantLevel");
                 ushort level = enchant.Present ? checked((ushort)enchant.Scalar(raw, "TEnchantLevel", 2)) : ushort.MaxValue;
-                ushort Value(string name, string type) { var field = fields.Named(name); return field.Present ? checked((ushort)field.Scalar(raw, type, 2)) : (ushort)0; }
+                ushort Value(string name, string type) => (ushort)fields.Named(name).ScalarOrZero(raw, type, 2);
                 items.Add(new(itemNumber, itemKey, quantity, bagKey, source, stack.StartOffset, key.StartOffset, snapshot)
                 {
                     StoreKey = storeKey, OwnerNumber = ownerNumber, OwnerCharacter = ownerCharacter,

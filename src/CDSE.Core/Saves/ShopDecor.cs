@@ -38,10 +38,10 @@ public sealed partial class SaveDocument
 
     private static (uint Field, SaveField List)[] GimmickLists(byte[] raw, ParcLayout layout) => GimmickLists(raw, FieldObjects(raw, layout));
     private static (uint Field, SaveField List)[] GimmickLists(byte[] raw, SaveObject[] field) => field
-        .Select(o => (Field: o.Fields.Named("_fieldInfoKey") is { Present: true } f ? (uint)f.Scalar(raw, "FieldInfoKey", 4) : 0u, List: o.Fields.Named(GimmickList)))
+        .Select(o => (Field: (uint)o.Fields.Named("_fieldInfoKey").ScalarOrZero(raw, "FieldInfoKey", 4), List: o.Fields.Named(GimmickList)))
         .Where(p => p.List.Present).ToArray();
     private static SaveObject[] FieldObjects(byte[] raw, ParcLayout layout) =>
-        layout.Blocks.Any(b => b.Name == FieldBlock) ? SaveRecords.ReadObjects(raw, layout, FieldBlock) : [];
+        layout.Has(FieldBlock) ? SaveRecords.ReadObjects(raw, layout, FieldBlock) : [];
     private SaveObject[]? FieldObjects(SharedReads? shared) => shared?.Objects(this, FieldBlock, FieldObjects);
 
     public sealed class SharedReads

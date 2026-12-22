@@ -63,11 +63,7 @@ public sealed record ChallengeState(IReadOnlyDictionary<uint, JournalRecord> Que
             var result = new Dictionary<uint, JournalRecord>();
             foreach (var row in list.Elements(mission ? "MissionStateData" : "QuestStateData"))
             {
-                ulong? Value(string name, string type, int size)
-                {
-                    var field = row.ChildFields.Named(name);
-                    return field.Present ? field.Scalar(raw, type, size) : null;
-                }
+                ulong? Value(string name, string type, int size) => row.ChildFields.Named(name).ScalarOrNull(raw, type, size);
                 uint key = checked((uint)row.ChildFields.Named(mission ? "_key" : "_questKey").Scalar(raw, mission ? "MissionKey" : "QuestKey", 4));
                 if (!result.TryAdd(key, new((byte?)Value("_state", "QuestStateType", 1),
                     Value("_completedTime", "uint64", 8), Value("_branchedTime", "uint64", 8),

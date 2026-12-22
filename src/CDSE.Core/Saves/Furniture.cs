@@ -25,7 +25,7 @@ public sealed partial class SaveDocument
     public bool HasFurnitureBook => HasFurnitureList(Layout);
 
     private static bool HasFurnitureList(ParcLayout layout)
-        => layout.Blocks.Any(b => b.Name == MiscBlock) && layout.Types.Any(t => t.Name == MiscBlock && t.Fields.Any(f => f.Name == FurnitureList));
+        => layout.Has(MiscBlock) && layout.Types.Any(t => t.Name == MiscBlock && t.Fields.Any(f => f.Name == FurnitureList));
     private static SaveField? FurnitureField(byte[] raw, ParcLayout layout)
         => HasFurnitureList(layout) ? SaveRecords.Read(raw, layout, MiscBlock).Fields.Named(FurnitureList) : null;
 

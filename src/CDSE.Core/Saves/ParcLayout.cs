@@ -13,6 +13,7 @@ public sealed record ParcType(string Name, IReadOnlyList<ParcField> Fields)
 public sealed record ParcBlock(int Index, int TypeIndex, string Name, int Offset, int Size);
 public sealed record ParcLayout(IReadOnlyList<ParcType> Types, IReadOnlyList<ParcBlock> Blocks, int SchemaEnd)
 {
+    internal bool Has(string block) => Blocks.Any(b => b.Name == block);
     internal int TypeIndex(string name)
     {
         for (int i = 0; i < Types.Count; i++)

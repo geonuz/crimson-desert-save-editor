@@ -33,7 +33,7 @@ public sealed record SkillState(IReadOnlyDictionary<uint, uint> Levels, IReadOnl
             {
                 var field = element.ChildFields.Named(name);
                 if (field.TypeName != type || field.MetaSize != size || field.MetaKind is not 0 and not 2) throw new InvalidDataException("Unsupported skill record format.");
-                return field.Present ? field.Scalar(raw, type, size) : 0;
+                return field.ScalarOrZero(raw, type, size);
             }
             uint key = checked((uint)Value("_knowledgeKey", "KnowledgeKey", 4));
             if (key == 0 || !follow.TryAdd(key, (uint)Value("_learnFromTypeRaw", "uint8", 1))) throw new InvalidDataException("Duplicate or invalid skill record.");

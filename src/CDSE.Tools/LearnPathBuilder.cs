@@ -20,8 +20,8 @@ public static class LearnPathBuilder
             var follow = document.ReadSkills().Follow;
             var rows = block.Fields.Named("_list").Elements("KnowledgeElementSaveData").Select(r => (
                 Key: checked((uint)r.ChildFields.Named("_key").Scalar(document.blob, "KnowledgeKey", 4)),
-                Level: r.ChildFields.Named("_level") is { Present: true } level ? level.Scalar(document.blob, "TLevel", 4) : 0,
-                Time: r.ChildFields.Named("_learnedFieldTime") is { Present: true } time ? time.Scalar(document.blob, "uint64", 8) : 0))
+                Level: r.ChildFields.Named("_level").ScalarOrZero(document.blob, "TLevel", 4),
+                Time: r.ChildFields.Named("_learnedFieldTime").ScalarOrZero(document.blob, "uint64", 8)))
                 .Where(r => r.Level > 0).ToArray();
             var bulk = rows.GroupBy(r => r.Time).Where(g => g.Count() > BulkRows).Select(g => g.Key).ToHashSet();
             var natural = rows.Where(r => r.Time != 0 && !bulk.Contains(r.Time)).ToArray();

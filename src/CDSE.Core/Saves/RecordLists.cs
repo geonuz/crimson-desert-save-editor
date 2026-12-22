@@ -271,7 +271,7 @@ internal static class RecordLists
     internal static byte[] AddBlock(byte[] raw, string name, string before, Func<int, byte[]> encode)
     {
         var layout = ParcLayout.Parse(raw);
-        if (layout.Blocks.Any(b => b.Name == name)) throw new InvalidDataException($"The save already has a {name} block.");
+        if (layout.Has(name)) throw new InvalidDataException($"The save already has a {name} block.");
         int type = layout.TypeIndex(name);
         var next = layout.Blocks.FirstOrDefault(b => b.Name == before) ?? throw new InvalidDataException($"The save has no {before} block.");
         var (pointers, _, _) = ParcReader.Validate(raw, layout);

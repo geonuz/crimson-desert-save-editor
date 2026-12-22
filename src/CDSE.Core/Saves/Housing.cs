@@ -110,7 +110,7 @@ public sealed partial class SaveDocument
 
     private static SaveField? HouseRow(byte[] raw, ParcLayout layout, uint plot)
     {
-        if (!layout.Blocks.Any(b => b.Name == HouseBlock)) return null;
+        if (!layout.Has(HouseBlock)) return null;
         var rows = SaveRecords.Read(raw, layout, HouseBlock).Fields.Named(HouseRows);
         var found = rows.Present ? rows.ListElements.Where(e => e.ChildFields.Named(HouseOwner).Scalar(raw, "GamePlayTriggerInfoKey", 4) == plot).ToArray() : [];
         return found.Length switch { 0 => null, 1 => found[0], _ => throw new InvalidDataException("A plot has two house rows.") };
@@ -125,11 +125,11 @@ public sealed partial class SaveDocument
             {
                 var c = h.ChildFields;
                 owned[(uint)c.Named("_gamePlayTriggerInfoKey").Scalar(blob, "GamePlayTriggerInfoKey", 4)] =
-                    c.Named("_houseKey") is { Present: true } k ? (ushort)k.Scalar(blob, "HouseKey", 2) : (ushort)0;
+                    (ushort)c.Named("_houseKey").ScalarOrZero(blob, "HouseKey", 2);
             }
         var built = new Dictionary<uint, HouseCounts>();
         var tabs = new Dictionary<uint, (ushort, int)[]>();
-        if (Layout.Blocks.Any(b => b.Name == HouseBlock) && SaveRecords.Read(blob, Layout, HouseBlock).Fields.Named(HouseRows) is { Present: true } rows)
+        if (Layout.Has(HouseBlock) && SaveRecords.Read(blob, Layout, HouseBlock).Fields.Named(HouseRows) is { Present: true } rows)
             foreach (var row in rows.ListElements)
             {
                 uint plot = (uint)row.ChildFields.Named(HouseOwner).Scalar(blob, "GamePlayTriggerInfoKey", 4);
@@ -232,7 +232,7 @@ public sealed partial class SaveDocument
             foreach (var e in f.ListElements) Count(e, name, type);
         }
         foreach (var (block, name) in new[] { (FieldBlock, PlacedTrigger), ("HousingPlacedPathSaveData", "_placedGamePlayTriggerInfoKey") })
-            if (layout.Blocks.Any(b => b.Name == block))
+            if (layout.Has(block))
                 foreach (var o in block == FieldBlock && field is not null ? field : SaveRecords.ReadObjects(raw, layout, block))
                     foreach (var f in o.Fields) Count(f, name, "GamePlayTriggerInfoKey");
         return placed;
@@ -243,7 +243,7 @@ public sealed partial class SaveDocument
     private const ushort FirstHouse = 16967;
 
     private static SaveField? HouseList(byte[] raw, ParcLayout layout)
-        => layout.Blocks.Any(b => b.Name == MiscBlock) && layout.Types.Any(t => t.Name == "PlayerHouseSaveData") &&
+        => layout.Has(MiscBlock) && layout.Types.Any(t => t.Name == "PlayerHouseSaveData") &&
            SaveRecords.Read(raw, layout, MiscBlock).Fields.FirstOrDefault(f => f.Name == "_playerHouseList") is { Present: true } list ? list : null;
 
     private static uint[] PhaseKeys(byte[] raw, SaveField field)
@@ -257,7 +257,7 @@ public sealed partial class SaveDocument
 
     private static Dictionary<uint, bool> Variables(byte[] raw, SaveField list)
         => list.Elements("GamePlayVariableElementSaveData").ToDictionary(r => (uint)r.ChildFields.Named("_gamePlayVariableKey").Scalar(raw, "GamePlayVariableKey", 4),
-            r => r.ChildFields.Named("_currentVariable") is { Present: true } v && v.Scalar(raw, "bool", 1) != 0);
+            r => r.ChildFields.Named("_currentVariable").ScalarOrZero(raw, "bool", 1) != 0);
 
     /// <summary>As the game does when the construction work ends. Switching to free construction stays in the game.</summary>
     public HousingPlot[] ActivatePlots(IEnumerable<uint> plots)
@@ -314,7 +314,7 @@ public sealed partial class SaveDocument
         {
             var after = HouseList(candidate, written)!.ListElements;
             var owned = after.ToDictionary(h => (uint)h.ChildFields.Named("_gamePlayTriggerInfoKey").Scalar(candidate, "GamePlayTriggerInfoKey", 4),
-                h => h.ChildFields.Named("_houseKey") is { Present: true } k ? k.Scalar(candidate, "HouseKey", 2) : 0);
+                h => h.ChildFields.Named("_houseKey").ScalarOrZero(candidate, "HouseKey", 2));
             var vars = Variables(candidate, SaveRecords.Read(candidate, written, VariableBlock).Fields.Named("_gamePlayVariableElementSaveData"));
             var known = KnowledgeLevels(candidate, SaveRecords.Read(candidate, written, KnowledgeBlock));
             if (after.Length != houses.ListElements.Length + sites.Length || sites.Any(p => owned.GetValueOrDefault(p.Key) != FirstHouse || !vars.GetValueOrDefault(p.Variable) || known.GetValueOrDefault(p.Knowledge) == 0) ||
@@ -346,7 +346,7 @@ public sealed partial class SaveDocument
         var wanted = JsonNode.Parse(layout.House.ToJsonString())!;
         var row = HouseRow(blob, Layout, plot);
         if (row is not null && JsonNode.DeepEquals(HouseJson(blob, row), wanted) && target.HouseKey is null or HousingPlot.FreeHouse) return ReadHousing();
-        bool hadBlock = Layout.Blocks.Any(b => b.Name == HouseBlock);
+        bool hadBlock = Layout.Has(HouseBlock);
         int plots = hadBlock && SaveRecords.Read(blob, Layout, HouseBlock).Fields.Named(HouseRows) is { Present: true } before ? before.ListElements.Length : 0;
 
         byte[] grown = RecordLists.AddTypes(blob, added);
@@ -394,7 +394,7 @@ public sealed partial class SaveDocument
                 throw new InvalidDataException("House import changed the schema unexpectedly.");
             var houses = HouseList(candidate, written)?.ListElements ?? [];
             if (target.Owned && !houses.Any(h => h.ChildFields.Named("_gamePlayTriggerInfoKey").Scalar(candidate, "GamePlayTriggerInfoKey", 4) == plot &&
-                h.ChildFields.Named("_houseKey") is { Present: true } k && k.Scalar(candidate, "HouseKey", 2) == HousingPlot.FreeHouse))
+                h.ChildFields.Named("_houseKey").ScalarOrZero(candidate, "HouseKey", 2) == HousingPlot.FreeHouse))
                 throw new InvalidDataException("House import left the plot out of free construction.");
         }, addsTypes: added.Length > 0, addsBlock: hadBlock ? null : HouseBlock);
         return ReadHousing();

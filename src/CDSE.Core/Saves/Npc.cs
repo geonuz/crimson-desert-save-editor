@@ -27,9 +27,9 @@ public sealed partial class SaveDocument
         {
             if (!parent.Present || parent.ChildTypeName != "ExperienceLevelSaveData")
                 throw new InvalidDataException("Unsupported friendship level.");
-            var level = parent.ChildFields.Named("_level"); var exp = parent.ChildFields.Named("_exp");
-            return new(level.Present ? (uint)level.Scalar(raw, "TLevel", 4) : null,
-                exp.Present ? exp.Scalar(raw, "TExperience", 8) : null, exp.StartOffset);
+            var exp = parent.ChildFields.Named("_exp");
+            return new((uint?)parent.ChildFields.Named("_level").ScalarOrNull(raw, "TLevel", 4),
+                exp.ScalarOrNull(raw, "TExperience", 8), exp.StartOffset);
         }
         static Dictionary<uint, FriendshipValue> Rows(byte[] raw, IEnumerable<SaveField> rows)
         {
@@ -43,16 +43,16 @@ public sealed partial class SaveDocument
         var list = block.Named("_friendlyDataList");
         if (!list.Present) return [];
         // Wanted criminals keep an entry only for the threat reward; it holds no friendship.
-        var rows = Rows(raw, list.Elements("FriendlyElementSaveData").Where(r => !(r.ChildFields.Named("_threatRewarded") is { Present: true } threat &&
-            threat.Scalar(raw, "bool", 1) != 0 && !r.ChildFields.Named("_levelData").ChildFields.Named("_exp").Present)));
+        var rows = Rows(raw, list.Elements("FriendlyElementSaveData").Where(r => !(r.ChildFields.Named("_threatRewarded").ScalarOrZero(raw, "bool", 1) != 0 &&
+            !r.ChildFields.Named("_levelData").ChildFields.Named("_exp").Present)));
         var affinityList = block.FirstOrDefault(f => f.Name == "_playAbleAffinityDataList");
         var global = affinityList is { Present: true } ? affinityList.Elements("AffinityElementSaveData")
-            .Select(e => e.ChildFields.Named("_affinityDataList") is { Present: true } inner ? Rows(raw, inner.Elements("FriendlyElementSaveData")) : []).ToArray() : [];
+            .Select(e => Rows(raw, e.ChildFields.Named("_affinityDataList").Elements("FriendlyElementSaveData"))).ToArray() : [];
         if (global.Length is not 0 && global.Length != Playables.Length) throw new InvalidDataException("Unsupported affinity list.");
         var local = new Dictionary<uint, List<FriendshipValue>>();
         var localAffinity = new Dictionary<(uint, int), List<FriendshipValue>>();
         var marital = new Dictionary<(uint, int), byte>();
-        if (layout.Blocks.Any(b => b.Name == "FieldNPCSaveData"))
+        if (layout.Has("FieldNPCSaveData"))
             foreach (var npc in SaveRecords.ReadObjects(raw, layout, "FieldNPCSaveData"))
             {
                 uint key = (uint)npc.Fields.Named("_characterKey").Scalar(raw, "CharacterKey", 4);

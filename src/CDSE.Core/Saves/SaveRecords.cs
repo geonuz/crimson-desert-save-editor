@@ -36,6 +36,9 @@ internal sealed class SaveField
         };
     }
 
+    public ulong ScalarOrZero(byte[] raw, string type, int size) => Present ? Scalar(raw, type, size) : 0;
+    public ulong? ScalarOrNull(byte[] raw, string type, int size) => Present ? Scalar(raw, type, size) : null;
+
     public SaveField[] Elements(string type)
     {
         if (!Present) return [];

@@ -134,7 +134,7 @@ public sealed partial class SaveDocument
     internal static uint SavedGameVersion(byte[] raw, ParcLayout layout)
     {
         const string block = "InventoryItemContentsSaveData";
-        return layout.Blocks.Any(b => b.Name == block) && SaveRecords.Read(raw, layout, block).Fields.Named("_savedGameVersion") is { Present: true } version
+        return layout.Has(block) && SaveRecords.Read(raw, layout, block).Fields.Named("_savedGameVersion") is { Present: true } version
             ? (uint)version.Scalar(raw, version.TypeName, 4) : 0;
     }
 
@@ -187,7 +187,7 @@ public sealed partial class SaveDocument
             "InventoryItemContentsSaveData", "GameEventSaveData", "FieldSaveData", "FriendlySaveData"];
         var offsets = new HashSet<int>();
         var identities = new HashSet<int>();
-        foreach (string name in blocks.Where(name => Layout.Blocks.Any(b => b.Name == name)))
+        foreach (string name in blocks.Where(name => Layout.Has(name)))
             foreach (var record in SaveRecords.ItemReferences(blob, Layout, name)[(item.Number, item.Key)])
             {
                 var fields = record.ChildFields;
@@ -266,7 +266,7 @@ public sealed partial class SaveDocument
             var kept = layout.Blocks.ToList();
             if (addsBlock is not null)
             {
-                if (!changed.Contains(addsBlock) || Layout.Blocks.Any(b => b.Name == addsBlock) || kept.Count(b => b.Name == addsBlock) != 1)
+                if (!changed.Contains(addsBlock) || Layout.Has(addsBlock) || kept.Count(b => b.Name == addsBlock) != 1)
                     throw new InvalidDataException("Edit changed the save schema.");
                 kept.RemoveAll(b => b.Name == addsBlock);
             }
