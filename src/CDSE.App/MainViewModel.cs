@@ -148,7 +148,7 @@ public partial class MainViewModel : ObservableObject
         RefreshUpdateCommands();
         RefreshBackupCommands();
         NotifySelectionCommands();
-        Notify(OpenCommand, SaveCommand, ReloadCommand, RevertCommand, UndoCommand, RedoCommand, SocketsCommand, UnlockSocketsCommand, SyncGameDataCommand,
+        Notify(OpenCommand, SaveCommand, ReloadCommand, RevertCommand, UndoCommand, RedoCommand, SetSocketsCommand, UnlockSocketsCommand, SyncGameDataCommand,
             LoadSkillsCommand, LoadKnowledgeCommand, LoadChallengesCommand, LoadQuestJournalCommand, LoadFishingCommand, LoadMapCommand, RevealMapCommand,
             LoadCompanionsCommand, LoadFriendshipCommand, LoadShopsCommand, LoadHousingCommand, LoadFurnitureCommand, LoadClockCommand, LoadCollectionCommand);
     }
@@ -358,7 +358,7 @@ public partial class MainViewModel : ObservableObject
         foreach (string property in new[] { nameof(LoadedPath), nameof(HasDocument), nameof(HasUnsavedChanges), nameof(FileName), nameof(TitleBarText), nameof(FileState), nameof(FileTone), nameof(SaveFolderText), nameof(GameFolderText), nameof(ItemHelpTopic) }) OnPropertyChanged(property);
         if (!settingsChanged) return;
         foreach (string limit in new[] { nameof(QuestRecoveryUnlocked), nameof(WorkerLimitUnlocked), nameof(UniqueCompanionsUnlocked), nameof(ResidentLimitsUnlocked), nameof(BagLimitsUnlocked), nameof(QuantityHint) }) OnPropertyChanged(limit);
-        ApplyCommand.NotifyCanExecuteChanged();
+        SetQuantityCommand.NotifyCanExecuteChanged();
     }
     public void RefreshLanguage()
     {

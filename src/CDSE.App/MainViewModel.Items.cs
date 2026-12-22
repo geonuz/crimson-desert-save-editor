@@ -39,7 +39,7 @@ public partial class MainViewModel
     [ObservableProperty] private StorageFilter owner;
     [ObservableProperty] private StorageFilter storage;
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(QuantityHint))] private string quantityText = "1";
-    partial void OnQuantityTextChanged(string value) => ApplyCommand.NotifyCanExecuteChanged();
+    partial void OnQuantityTextChanged(string value) => SetQuantityCommand.NotifyCanExecuteChanged();
     internal static ulong? Quantity(string text) => ulong.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out ulong value) && value is > 0 and <= SaveDocument.MaxQuantity ? value : null;
     public string QuantityHint
     {
@@ -91,11 +91,11 @@ public partial class MainViewModel
     public string SelectionText => Tr.Format("port.selected", ("count", selection.Length.ToString("N0"))) + (selection.Any(r => !r.Item.CanEditQuantity)
         ? Tr.Format("port.restricted", ("count", selection.Count(r => !r.Item.CanEditQuantity).ToString("N0"))) : "");
 
-    private bool CanApply() => !Busy && HasQuantityEditor && QuantityTargets().Length > 0;
+    private bool CanSetQuantity() => !Busy && HasQuantityEditor && QuantityTargets().Length > 0;
     private bool CanEnchant() => !Busy && IsEquipment && (selection.Length == 0 ? Selected?.Item.EnchantLevel.HasValue == true : selection.Any(r => r.Item.EnchantLevel.HasValue));
-    private bool CanSockets() => !Busy && IsEquipment && socketTarget is not null && SocketRows.Any(r => r.IsEditable);
-    private bool CanSwap() => !Busy && IsRepurchase && SelectedItems() is { Length: > 0 } items && items.All(i => i.Source == ItemSource.Vendor);
-    private bool CanDelete() => !Busy && IsInventory && SelectedItems().Any(i => i.CanEditQuantity);
+    private bool CanSetSockets() => !Busy && IsEquipment && socketTarget is not null && SocketRows.Any(r => r.IsEditable);
+    private bool CanSwapVendorItem() => !Busy && IsRepurchase && SelectedItems() is { Length: > 0 } items && items.All(i => i.Source == ItemSource.Vendor);
+    private bool CanDeleteItems() => !Busy && IsInventory && SelectedItems().Any(i => i.CanEditQuantity);
     // Read on the first selection after an edit, not on every edit: it parses the whole inventory block.
     private IReadOnlySet<uint>? releasable;
     private InventoryItem[] Releasable()
@@ -107,7 +107,7 @@ public partial class MainViewModel
         catch (InvalidDataException) { releasable = new HashSet<uint>(); }
         return quest.Where(i => releasable.Contains(i.Key)).DistinctBy(i => i.Key).ToArray();
     }
-    private bool CanRelease() => !Busy && IsInventory && Releasable().Length > 0;
+    private bool CanReleaseQuestItems() => !Busy && IsInventory && Releasable().Length > 0;
     private bool CanUnlockSockets() => !Busy && IsEquipment && socketTarget is not null && SocketCounts.Contains(UnlockedSockets);
     partial void OnUnlockedSocketsChanged(int value) { UnlockSocketsCommand.NotifyCanExecuteChanged(); OnPropertyChanged(nameof(SocketPreview)); }
     partial void OnSelectedChanged(ItemRow? value)
@@ -141,9 +141,9 @@ public partial class MainViewModel
         RefreshSockets();
         NotifySelectionCommands();
     }
-    private void NotifySelectionCommands() => Notify(ApplyCommand, DeleteCommand, ReleaseCommand, EnchantCommand, SwapCommand);
-    [RelayCommand(CanExecute = nameof(CanApply))]
-    private async Task ApplyAsync()
+    private void NotifySelectionCommands() => Notify(SetQuantityCommand, DeleteItemsCommand, ReleaseQuestItemsCommand, EnchantCommand, SwapVendorItemCommand);
+    [RelayCommand(CanExecute = nameof(CanSetQuantity))]
+    private async Task SetQuantityAsync()
     {
         if (Quantity(QuantityText) is not ulong quantity) { Status = Tr.Text("Enter a whole quantity from 1 to 999,999,999."); return; }
         var selectedItems = QuantityTargets();
@@ -170,8 +170,8 @@ public partial class MainViewModel
             doc => doc.AddItems(keys, quantity, allowOverLimit), Tr.Format("items.added", ("count", keys.Length.ToString("N0")), ("quantity", quantity.ToString("N0"))));
     }
 
-    [RelayCommand(CanExecute = nameof(CanSwap))]
-    private async Task SwapAsync()
+    [RelayCommand(CanExecute = nameof(CanSwapVendorItem))]
+    private async Task SwapVendorItemAsync()
     {
         var item = SelectedItems()[0];
         var dialog = new ItemSearchWindow(item) { Owner = Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive) };
@@ -207,7 +207,7 @@ public partial class MainViewModel
             }
             else if (state.Error is null) SocketInfo += Tr.Text("\nCannot edit: no supported limit or equipped sockets exceed the limit.");
         }
-        Notify(SocketsCommand, UnlockSocketsCommand);
+        Notify(SetSocketsCommand, UnlockSocketsCommand);
     }
 
     [RelayCommand(CanExecute = nameof(CanUnlockSockets))]
@@ -219,8 +219,8 @@ public partial class MainViewModel
             doc => doc.SetUnlockedSockets(target, count), Tr.Text("Unlocked socket count changed. Save the file to apply."));
     }
 
-    [RelayCommand(CanExecute = nameof(CanSockets))]
-    private async Task SocketsAsync()
+    [RelayCommand(CanExecute = nameof(CanSetSockets))]
+    private async Task SetSocketsAsync()
     {
         var target = socketTarget!;
         uint[] keys = SocketRows.Where(row => row.IsEditable).Select(row => row.SelectedKey).ToArray();
@@ -239,8 +239,8 @@ public partial class MainViewModel
             doc => doc.SetEnchant(selectedItems, level), Tr.Format("port.enchanted", ("count", eligible.ToString("N0")), ("level", level), ("skipped", (selectedItems.Length - eligible).ToString("N0"))));
     }
 
-    [RelayCommand(CanExecute = nameof(CanDelete))]
-    private async Task DeleteAsync()
+    [RelayCommand(CanExecute = nameof(CanDeleteItems))]
+    private async Task DeleteItemsAsync()
     {
         var selectedItems = SelectedItems().Where(i => i.CanEditQuantity).ToArray();
         if (Busy || selectedItems.Length == 0) return;
@@ -253,8 +253,8 @@ public partial class MainViewModel
             doc => doc.Delete(selectedItems), Tr.Format("port.deleted", ("count", selectedItems.Length.ToString("N0")), ("skipped", skipped.ToString("N0"))));
     }
 
-    [RelayCommand(CanExecute = nameof(CanRelease))]
-    private async Task ReleaseAsync()
+    [RelayCommand(CanExecute = nameof(CanReleaseQuestItems))]
+    private async Task ReleaseQuestItemsAsync()
     {
         var items = Releasable();
         string names = string.Join("\n", items.Take(10).Select(i => ItemCatalog.Shared.Name(i.Key)));

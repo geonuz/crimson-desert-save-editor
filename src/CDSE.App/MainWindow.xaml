@@ -262,11 +262,11 @@
      <TextBox x:Name="QuantityBox" Text="{Binding QuantityText, UpdateSourceTrigger=PropertyChanged}" PreviewKeyDown="OnQuantityKey" AutomationProperties.Name="{local:Tr 'New quantity'}"/>
     </DockPanel>
     <TextBlock x:Name="QuantityHint" Text="{Binding QuantityHint}" Style="{StaticResource SecondaryText}" TextWrapping="Wrap" Margin="0,8,0,0"/>
-    <Button Style="{StaticResource AccentButton}" Margin="0,8,0,0" Content="{local:Tr 'Set Stack'}" Command="{Binding ApplyCommand}"/>
-    <Button Visibility="{Binding IsInventory, Converter={StaticResource BooleanVisibility}}" Style="{StaticResource DangerButton}" Content="{local:Tr 'Delete Item'}" Command="{Binding DeleteCommand}" Margin="0,10,0,0"/>
-    <Button x:Name="ReleaseButton" Visibility="{Binding IsInventory, Converter={StaticResource BooleanVisibility}}" Content="{local:Tr port.release}" Command="{Binding ReleaseCommand}" Margin="0,10,0,0" ToolTip="{local:Tr port.release_hint}" ToolTipService.ShowOnDisabled="True"/>
+    <Button Style="{StaticResource AccentButton}" Margin="0,8,0,0" Content="{local:Tr 'Set Stack'}" Command="{Binding SetQuantityCommand}"/>
+    <Button Visibility="{Binding IsInventory, Converter={StaticResource BooleanVisibility}}" Style="{StaticResource DangerButton}" Content="{local:Tr 'Delete Item'}" Command="{Binding DeleteItemsCommand}" Margin="0,10,0,0"/>
+    <Button x:Name="ReleaseButton" Visibility="{Binding IsInventory, Converter={StaticResource BooleanVisibility}}" Content="{local:Tr port.release}" Command="{Binding ReleaseQuestItemsCommand}" Margin="0,10,0,0" ToolTip="{local:Tr port.release_hint}" ToolTipService.ShowOnDisabled="True"/>
     <StackPanel Visibility="{Binding IsRepurchase, Converter={StaticResource BooleanVisibility}}">
-     <Button x:Name="VendorSwap" Style="{StaticResource AccentButton}" Content="{local:Tr 'Swap Selected Item'}" Command="{Binding SwapCommand}" Margin="0,10,0,0"/>
+     <Button x:Name="VendorSwap" Style="{StaticResource AccentButton}" Content="{local:Tr 'Swap Selected Item'}" Command="{Binding SwapVendorItemCommand}" Margin="0,10,0,0"/>
     </StackPanel>
     </StackPanel>
     <StackPanel x:Name="EnchantActions" Visibility="{Binding IsEquipment, Converter={StaticResource BooleanVisibility}}">
@@ -295,7 +295,7 @@
       <StackPanel VerticalAlignment="Center" ToolTip="{Binding Detail}" ToolTipService.ShowDuration="60000"><TextBlock Text="{Binding Label}" Style="{StaticResource SecondaryText}" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Effect}" Style="{StaticResource GearEffectText}"/></StackPanel>
      </DockPanel></DataTemplate></ItemsControl.ItemTemplate>
     </ItemsControl>
-    <Button Style="{StaticResource AccentButton}" Content="{local:Tr 'Apply sockets'}" Command="{Binding SocketsCommand}"/>
+    <Button Style="{StaticResource AccentButton}" Content="{local:Tr 'Apply sockets'}" Command="{Binding SetSocketsCommand}"/>
     </StackPanel>
     </StackPanel>
     </Grid>

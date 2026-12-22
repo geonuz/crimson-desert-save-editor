@@ -495,7 +495,7 @@ public partial class MainWindow : Window
         {
             InventoryGrid.SelectedItems.Clear();
             InventoryGrid.SelectedItem = row.Item;
-            if (model.SwapCommand.CanExecute(null)) model.SwapCommand.Execute(null);
+            if (model.SwapVendorItemCommand.CanExecute(null)) model.SwapVendorItemCommand.Execute(null);
         }
     }
 }
