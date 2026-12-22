@@ -26,7 +26,7 @@ public partial class MainViewModel
     private async Task RevealMapAsync()
     {
         if (Map is null) return;
-        await EditAsync("map.reveal", null, async () => { var fog = await Task.Run(() => document!.RevealMap()); Map = Map with { Fog = fog }; Refresh(); Status = Tr.Text("map.fog_full"); });
+        await EditPageAsync("map.reveal", null, doc => doc.RevealMap(), result => Map = Map with { Fog = result }, Tr.Text("map.fog_full"));
     }
     public async Task ActivateMapAsync(int index)
     {
@@ -42,9 +42,7 @@ public partial class MainViewModel
             else
             {
                 var result = await Task.Run(() => document!.ActivateMap(index));
-                Map = result.Map; UpdateKnowledgeViews(result.Map.Knowledge);
-                if (Skills is not null) Skills = result.Skills;
-                if (Challenges is not null) Challenges = result.Map.Progress;
+                ShowActivation(result.Map, result.Skills);
             }
             Refresh(); Status = Tr.Text("Map activation applied. Save the file to apply.");
         });
@@ -52,14 +50,15 @@ public partial class MainViewModel
     public async Task ActivateMapEntriesAsync(IReadOnlyCollection<MapEntry> entries)
     {
         if (!CanSave() || Map is null || entries.Count == 0) return;
-        await EditAsync("map.activate_selected", () => Tr.Format("port.selected", ("count", entries.Count.ToString("N0"))), async () =>
-        {
-            var result = await Task.Run(() => document!.ActivateMapEntries(entries));
-            Map = result.Map; UpdateKnowledgeViews(result.Map.Knowledge);
-            if (Skills is not null) Skills = result.Skills;
-            if (Challenges is not null) Challenges = result.Map.Progress;
-            Refresh(); Status = Tr.Text("Map activation applied. Save the file to apply.");
-        });
+        await EditPageAsync("map.activate_selected", () => Tr.Format("port.selected", ("count", entries.Count.ToString("N0"))),
+            doc => doc.ActivateMapEntries(entries), result => ShowActivation(result.Map, result.Skills), Tr.Text("Map activation applied. Save the file to apply."));
+    }
+    private void ShowActivation(MapState activated, SkillState skills)
+    {
+        Map = activated;
+        UpdateKnowledgeViews(activated.Knowledge);
+        if (Skills is not null) Skills = skills;
+        if (Challenges is not null) Challenges = activated.Progress;
     }
     private void UpdateKnowledgeViews(IReadOnlyDictionary<uint, uint> levels)
     {
@@ -71,12 +70,14 @@ public partial class MainViewModel
     public async Task SetFriendshipAsync(uint key, ulong expected, int value)
     {
         if (!CanSave() || Friendship is null) return;
-        await EditAsync(Tr.Text("npc.apply"), () => Join(Tr.Text("npc.apply"), value.ToString("N0")), () => CharacterText.Get(key).Name, async () => { Friendship = await Task.Run(() => document!.SetFriendship(key, expected, value)); Refresh(); Status = Tr.Text("NPC affinity changed."); });
+        await EditPageAsync(Tr.Text("npc.apply"), () => Join(Tr.Text("npc.apply"), value.ToString("N0")), () => CharacterText.Get(key).Name,
+            doc => doc.SetFriendship(key, expected, value), result => Friendship = result, Tr.Text("NPC affinity changed."));
     }
     public async Task SetAffinityAsync(uint key, uint playable, ulong expected, int value)
     {
         if (!CanSave() || Friendship is null) return;
-        await EditAsync(Tr.Text("npc.apply"), () => Join(Tr.Text("npc.affinity_apply"), value.ToString("N0")), () => CharacterText.Get(key).Name, async () => { Friendship = await Task.Run(() => document!.SetAffinity(key, playable, expected, value)); Refresh(); Status = Tr.Text("npc.affinity_changed"); });
+        await EditPageAsync(Tr.Text("npc.apply"), () => Join(Tr.Text("npc.affinity_apply"), value.ToString("N0")), () => CharacterText.Get(key).Name,
+            doc => doc.SetAffinity(key, playable, expected, value), result => Friendship = result, Tr.Text("npc.affinity_changed"));
     }
     public Dictionary<ulong, CompanionDetail> CompanionDetails() => document?.ReadCompanionDetails() ?? [];
     public HashSet<ulong> FactionWorkers() => document?.FactionWorkers() ?? [];
@@ -85,11 +86,8 @@ public partial class MainViewModel
         if (!CanSave() || Companions is null) return;
         string key = remove is null ? "companion.robot_add" : "companion.robot_remove";
         uint character = remove?.Key ?? add;
-        await EditAsync(Tr.Text(key), () => Caption(key), () => CharacterText.Get(character).Name, async () =>
-        {
-            Companions = await Task.Run(() => remove is null ? document!.AddWorker(add, allowOverLimit) : document!.RemoveWorker(remove));
-            Refresh(); Status = Tr.Text("companion.robot_changed");
-        });
+        await EditPageAsync(Tr.Text(key), () => Caption(key), () => CharacterText.Get(character).Name,
+            doc => remove is null ? doc.AddWorker(add, allowOverLimit) : doc.RemoveWorker(remove), result => Companions = result, Tr.Text("companion.robot_changed"));
     }
     public bool CanAddTo(string group) => document?.CanAddTo(group) == true;
     public HashSet<ulong> QuestLinked() => document?.QuestLinked() ?? [];
@@ -102,50 +100,40 @@ public partial class MainViewModel
     public async Task SetOutfitAsync(Companion companion, int slot, uint key, InventoryItem? source = null, bool reset = false)
     {
         if (!CanSave() || Companions is null) return;
-        await EditAsync(reset ? "companion.outfit_reset" : "companion.outfit", () => Join(CompanionName(companion), reset ? Tr.Text("companion.outfit_reset")
-            : key == 0 ? Tr.Text("companion.outfit_off") : ItemCatalog.Shared.Name(key)), async () =>
-        {
-            Companions = await Task.Run(() => reset ? document!.ResetOutfit(companion) : document!.SetOutfit(companion, slot, key, source));
-            Refresh(); Status = Tr.Text("companion.outfit_changed");
-        });
+        await EditPageAsync(reset ? "companion.outfit_reset" : "companion.outfit", () => Join(CompanionName(companion), reset ? Tr.Text("companion.outfit_reset")
+            : key == 0 ? Tr.Text("companion.outfit_off") : ItemCatalog.Shared.Name(key)),
+            doc => reset ? doc.ResetOutfit(companion) : doc.SetOutfit(companion, slot, key, source), result => Companions = result, Tr.Text("companion.outfit_changed"));
     }
     public async Task AddCompanionAsync(uint key, bool allowOverLimit = false)
     {
         if (!CanSave() || Companions is null) return;
-        await EditAsync(Tr.Text("companion.add"), () => Caption("companion.add"), () => CharacterText.Get(key).Name, async () =>
-        {
-            Companions = await Task.Run(() => document!.AddCompanion(key, allowOverLimit));
-            Refresh(); Status = Tr.Text("companion.added");
-        });
+        await EditPageAsync(Tr.Text("companion.add"), () => Caption("companion.add"), () => CharacterText.Get(key).Name,
+            doc => doc.AddCompanion(key, allowOverLimit), result => Companions = result, Tr.Text("companion.added"));
     }
     public async Task RemoveCompanionAsync(Companion companion)
     {
         if (!CanSave() || Companions is null) return;
-        await EditAsync("companion.remove", () => CompanionName(companion), async () =>
-        {
-            Companions = await Task.Run(() => document!.RemoveCompanion(companion));
-            Refresh(); Status = Tr.Text("companion.removed");
-        });
+        await EditPageAsync("companion.remove", () => CompanionName(companion),
+            doc => doc.RemoveCompanion(companion), result => Companions = result, Tr.Text("companion.removed"));
     }
     public async Task SetGearAsync(Companion companion, int slot, uint key)
     {
         if (!CanSave() || Companions is null) return;
-        await EditAsync("companion.gear_change", () => Join(CompanionName(companion), key == 0 ? Tr.Text("companion.gear_off") : ItemCatalog.Shared.Name(key)), async () =>
-        {
-            Companions = await Task.Run(() => document!.SetGear(companion, slot, key));
-            Refresh(); Status = Tr.Text("companion.gear_changed");
-        });
+        await EditPageAsync("companion.gear_change", () => Join(CompanionName(companion), key == 0 ? Tr.Text("companion.gear_off") : ItemCatalog.Shared.Name(key)),
+            doc => doc.SetGear(companion, slot, key), result => Companions = result, Tr.Text("companion.gear_changed"));
     }
     public async Task SwapCompanionsAsync(Companion first, Companion second)
     {
         if (!CanSave() || Companions is null) return;
-        await EditAsync("companion.move", () => CompanionName(first), async () => { Companions = await Task.Run(() => document!.SwapCompanions(first, second)); Refresh(); Status = Tr.Text("companion.moved"); });
+        await EditPageAsync("companion.move", () => CompanionName(first),
+            doc => doc.SwapCompanions(first, second), result => Companions = result, Tr.Text("companion.moved"));
     }
     private static string CompanionName(Companion c) => string.IsNullOrEmpty(c.Name) ? CharacterText.Get(c.Key).Name : c.Name;
     public async Task RenameCompanionsAsync(Companion[] selected, string? name)
     {
         if (!CanSave() || Companions is null) return;
-        await EditAsync(Tr.Text("Rename Selected"), () => Tr.Text(name is null ? "Clear Name" : "Rename Selected"),
-            () => Some(selected.Take(1).Select(CompanionName), selected.Length) + (name is null ? "" : " → " + name), async () => { Companions = await Task.Run(() => document!.RenameCompanions(selected, name)); Refresh(); Status = Tr.Text("Companion name changed."); });
+        await EditPageAsync(Tr.Text("Rename Selected"), () => Tr.Text(name is null ? "Clear Name" : "Rename Selected"),
+            () => Some(selected.Take(1).Select(CompanionName), selected.Length) + (name is null ? "" : " → " + name),
+            doc => doc.RenameCompanions(selected, name), result => Companions = result, Tr.Text("Companion name changed."));
     }
 }

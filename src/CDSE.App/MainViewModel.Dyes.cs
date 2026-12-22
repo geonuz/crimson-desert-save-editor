@@ -51,10 +51,7 @@ public partial class MainViewModel
         if (!CanSave() || targets.Length == 0) return;
         uint[] keys = targets.Select(t => t.Entry.Item).ToArray();
         int created = targets.Count(t => t.Item is null);
-        await EditAsync(Tr.Text("dye.import"), () => Caption("dye.import"), () => ItemNames(keys), async () =>
-        {
-            await Task.Run(() => document!.ApplyDyes(targets));
-            Refresh(); Status = Tr.Format("dye.imported", ("count", (targets.Length - created).ToString("N0")), ("added", created.ToString("N0")));
-        });
+        await EditItemsAsync(Tr.Text("dye.import"), () => Caption("dye.import"), () => ItemNames(keys),
+            doc => doc.ApplyDyes(targets), Tr.Format("dye.imported", ("count", (targets.Length - created).ToString("N0")), ("added", created.ToString("N0"))));
     }
 }

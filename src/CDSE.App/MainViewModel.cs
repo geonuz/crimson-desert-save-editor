@@ -294,12 +294,9 @@ public partial class MainViewModel : ObservableObject
     {
         if (value is not null) QuantityText = value.Item.Quantity.ToString(CultureInfo.InvariantCulture);
         if (value?.Item.EnchantLevel is ushort level) EnchantLevel = (ushort)Math.Clamp((int)level, 1, 10);
-        EnchantCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(QuantityHint));
-        ApplyCommand.NotifyCanExecuteChanged();
-        DeleteCommand.NotifyCanExecuteChanged(); ReleaseCommand.NotifyCanExecuteChanged();
         RefreshSockets();
-        SwapCommand.NotifyCanExecuteChanged();
+        NotifySelectionCommands();
     }
     partial void OnSearchChanged(string value) { searchQuery = value.Trim(); RefreshFilter(); }
     partial void OnStorageChanged(StorageFilter value) => RefreshFilter();
@@ -321,31 +318,23 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(SelectionText)); OnPropertyChanged(nameof(SelectionTitle));
         OnPropertyChanged(nameof(EnchantHint)); OnPropertyChanged(nameof(QuantityHint));
         OnPropertyChanged(nameof(Detail));
-        ApplyCommand.NotifyCanExecuteChanged(); DeleteCommand.NotifyCanExecuteChanged(); ReleaseCommand.NotifyCanExecuteChanged();
-        EnchantCommand.NotifyCanExecuteChanged();
         RefreshSockets();
-        SwapCommand.NotifyCanExecuteChanged();
+        NotifySelectionCommands();
     }
+    private static void Notify(params ReadOnlySpan<IRelayCommand> commands)
+    {
+        foreach (var command in commands) command.NotifyCanExecuteChanged();
+    }
+    private void NotifySelectionCommands() => Notify(ApplyCommand, DeleteCommand, ReleaseCommand, EnchantCommand, SwapCommand);
     partial void RefreshUpdateCommands();
     private void RefreshCommands()
     {
         RefreshUpdateCommands();
-        RevertCommand.NotifyCanExecuteChanged();
-        LoadSkillsCommand.NotifyCanExecuteChanged();
-        LoadKnowledgeCommand.NotifyCanExecuteChanged();
-        LoadChallengesCommand.NotifyCanExecuteChanged(); LoadQuestJournalCommand.NotifyCanExecuteChanged();
-        LoadFishingCommand.NotifyCanExecuteChanged();
-        LoadMapCommand.NotifyCanExecuteChanged(); LoadCompanionsCommand.NotifyCanExecuteChanged(); LoadFriendshipCommand.NotifyCanExecuteChanged(); RevealMapCommand.NotifyCanExecuteChanged();
-        LoadManagementCommand.NotifyCanExecuteChanged(); LoadHousingCommand.NotifyCanExecuteChanged(); LoadFurnitureCommand.NotifyCanExecuteChanged(); LoadClockCommand.NotifyCanExecuteChanged();
-        LoadCollectionCommand.NotifyCanExecuteChanged();
         RefreshBackupCommands();
-        OpenCommand.NotifyCanExecuteChanged(); SaveCommand.NotifyCanExecuteChanged(); ReloadCommand.NotifyCanExecuteChanged();
-        SwapCommand.NotifyCanExecuteChanged();
-        UndoCommand.NotifyCanExecuteChanged(); RedoCommand.NotifyCanExecuteChanged(); ApplyCommand.NotifyCanExecuteChanged(); DeleteCommand.NotifyCanExecuteChanged(); ReleaseCommand.NotifyCanExecuteChanged();
-        EnchantCommand.NotifyCanExecuteChanged();
-        SocketsCommand.NotifyCanExecuteChanged();
-        UnlockSocketsCommand.NotifyCanExecuteChanged();
-        SyncGameDataCommand.NotifyCanExecuteChanged();
+        NotifySelectionCommands();
+        Notify(OpenCommand, SaveCommand, ReloadCommand, RevertCommand, UndoCommand, RedoCommand, SocketsCommand, UnlockSocketsCommand, SyncGameDataCommand,
+            LoadSkillsCommand, LoadKnowledgeCommand, LoadChallengesCommand, LoadQuestJournalCommand, LoadFishingCommand, LoadMapCommand, RevealMapCommand,
+            LoadCompanionsCommand, LoadFriendshipCommand, LoadManagementCommand, LoadHousingCommand, LoadFurnitureCommand, LoadClockCommand, LoadCollectionCommand);
     }
 
     public async Task<bool> ConfirmLeaveAsync()
@@ -439,14 +428,10 @@ public partial class MainViewModel : ObservableObject
         if (selectedItems.Length == 0) { Status = QuantityHint; return; }
         decimal copies = selectedItems.Count(i => SaveDocument.EffectOf(i, quantity) == QuantityEffect.Split) * (decimal)(quantity - 1);
         uint[] keys = selectedItems.Select(i => i.Key).ToArray();
-        await EditAsync(Tr.Text("Validating changes…"), () => Join(Tr.Text("Set Stack"), quantity.ToString("N0")), () => ItemNames(keys), async () =>
-        {
-            bool allowOverLimit = BagLimitsUnlocked;
-            await Task.Run(() => document!.SetQuantity(selectedItems, quantity, allowOverLimit));
-            Refresh();
-            Status = Tr.Format("port.quantity_applied", ("count", selectedItems.Length.ToString("N0")), ("quantity", quantity.ToString("N0")), ("skipped", skipped.ToString("N0"))) +
-                (copies > 0 ? " " + Tr.Format("quantity.copied", ("count", copies.ToString("N0"))) : "");
-        });
+        bool allowOverLimit = BagLimitsUnlocked;
+        await EditItemsAsync(Tr.Text("Validating changes…"), () => Join(Tr.Text("Set Stack"), quantity.ToString("N0")), () => ItemNames(keys),
+            doc => doc.SetQuantity(selectedItems, quantity, allowOverLimit), Tr.Format("port.quantity_applied", ("count", selectedItems.Length.ToString("N0")), ("quantity", quantity.ToString("N0")), ("skipped", skipped.ToString("N0"))) +
+                (copies > 0 ? " " + Tr.Format("quantity.copied", ("count", copies.ToString("N0"))) : ""));
     }
 
     private InventoryItem[] SelectedItems() => selection.Length == 0 ? Selected is null ? [] : [Selected.Item] : selection.Select(row => row.Item).ToArray();
@@ -457,13 +442,9 @@ public partial class MainViewModel : ObservableObject
     public async Task AddItemsAsync(uint[] keys, ulong quantity)
     {
         if (!CanSave() || keys.Length == 0) return;
-        await EditAsync(Tr.Text("items.add"), () => Join(Tr.Text("items.add"), quantity.ToString("N0")), () => ItemNames(keys), async () =>
-        {
-            bool allowOverLimit = BagLimitsUnlocked;
-            await Task.Run(() => document!.AddItems(keys, quantity, allowOverLimit));
-            Refresh();
-            Status = Tr.Format("items.added", ("count", keys.Length.ToString("N0")), ("quantity", quantity.ToString("N0")));
-        });
+        bool allowOverLimit = BagLimitsUnlocked;
+        await EditItemsAsync(Tr.Text("items.add"), () => Join(Tr.Text("items.add"), quantity.ToString("N0")), () => ItemNames(keys),
+            doc => doc.AddItems(keys, quantity, allowOverLimit), Tr.Format("items.added", ("count", keys.Length.ToString("N0")), ("quantity", quantity.ToString("N0"))));
     }
 
     [RelayCommand(CanExecute = nameof(CanSwap))]
@@ -472,12 +453,9 @@ public partial class MainViewModel : ObservableObject
         var item = SelectedItems()[0];
         var dialog = new ItemSearchWindow(item) { Owner = Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive) };
         if (dialog.ShowDialog() != true || dialog.SelectedKey is not uint key) return;
-        await EditAsync(Tr.Text("Validating items and linked references…"), () => Tr.Text("Swap Selected Item"),
-            () => $"{ItemCatalog.Shared.Name(item.Key)} → {ItemCatalog.Shared.Name(key)}", async () =>
-        {
-            await Task.Run(() => document!.SwapVendorItem(item, key));
-            Refresh(); Status = Tr.Text("Sold item replaced. Save the file, then repurchase it in the game.");
-        });
+        await EditItemsAsync(Tr.Text("Validating items and linked references…"), () => Tr.Text("Swap Selected Item"),
+            () => $"{ItemCatalog.Shared.Name(item.Key)} → {ItemCatalog.Shared.Name(key)}",
+            doc => doc.SwapVendorItem(item, key), Tr.Text("Sold item replaced. Save the file, then repurchase it in the game."));
     }
 
     private void RefreshSockets()
@@ -506,8 +484,7 @@ public partial class MainViewModel : ObservableObject
             }
             else if (state.Error is null) SocketInfo += Tr.Text("\nCannot edit: no supported limit or equipped sockets exceed the limit.");
         }
-        SocketsCommand.NotifyCanExecuteChanged();
-        UnlockSocketsCommand.NotifyCanExecuteChanged();
+        Notify(SocketsCommand, UnlockSocketsCommand);
     }
 
     [RelayCommand(CanExecute = nameof(CanUnlockSockets))]
@@ -515,11 +492,8 @@ public partial class MainViewModel : ObservableObject
     {
         var target = socketTarget!;
         int count = UnlockedSockets;
-        await EditAsync(Tr.Text("Validating unlocked sockets and structure…"), () => Join(Tr.Text("Unlocked sockets"), count.ToString()), () => ItemCatalog.Shared.Name(target.Key), async () =>
-        {
-            await Task.Run(() => document!.SetUnlockedSockets(target, count));
-            Refresh(); Status = Tr.Text("Unlocked socket count changed. Save the file to apply.");
-        });
+        await EditItemsAsync(Tr.Text("Validating unlocked sockets and structure…"), () => Join(Tr.Text("Unlocked sockets"), count.ToString()), () => ItemCatalog.Shared.Name(target.Key),
+            doc => doc.SetUnlockedSockets(target, count), Tr.Text("Unlocked socket count changed. Save the file to apply."));
     }
 
     [RelayCommand(CanExecute = nameof(CanSockets))]
@@ -527,11 +501,8 @@ public partial class MainViewModel : ObservableObject
     {
         var target = socketTarget!;
         uint[] keys = SocketRows.Where(row => row.IsEditable).Select(row => row.SelectedKey).ToArray();
-        await EditAsync(Tr.Text("Validating socket structure and changes…"), () => Tr.Text("Apply sockets"), () => ItemCatalog.Shared.Name(target.Key), async () =>
-        {
-            await Task.Run(() => document!.SetSockets(target, keys));
-            Refresh(); Status = Tr.Text("Socket changes validated. Save the file to apply.");
-        });
+        await EditItemsAsync(Tr.Text("Validating socket structure and changes…"), () => Tr.Text("Apply sockets"), () => ItemCatalog.Shared.Name(target.Key),
+            doc => doc.SetSockets(target, keys), Tr.Text("Socket changes validated. Save the file to apply."));
     }
 
     [RelayCommand(CanExecute = nameof(CanEnchant))]
@@ -541,12 +512,8 @@ public partial class MainViewModel : ObservableObject
         ushort level = EnchantLevel;
         int eligible = selectedItems.Count(i => i.EnchantLevel.HasValue);
         uint[] keys = selectedItems.Where(i => i.EnchantLevel.HasValue).Select(i => i.Key).ToArray();
-        await EditAsync(Tr.Text("Validating enchant limits and changes…"), () => Join(Tr.Text("Set Enchant"), $"+{level}"), () => ItemNames(keys), async () =>
-        {
-            await Task.Run(() => document!.SetEnchant(selectedItems, level));
-            Refresh();
-            Status = Tr.Format("port.enchanted", ("count", eligible.ToString("N0")), ("level", level), ("skipped", (selectedItems.Length - eligible).ToString("N0")));
-        });
+        await EditItemsAsync(Tr.Text("Validating enchant limits and changes…"), () => Join(Tr.Text("Set Enchant"), $"+{level}"), () => ItemNames(keys),
+            doc => doc.SetEnchant(selectedItems, level), Tr.Format("port.enchanted", ("count", eligible.ToString("N0")), ("level", level), ("skipped", (selectedItems.Length - eligible).ToString("N0"))));
     }
 
     [RelayCommand(CanExecute = nameof(CanDelete))]
@@ -559,11 +526,8 @@ public partial class MainViewModel : ObservableObject
         if (ThemedMessageBox.Show(Tr.Format("port.delete_prompt", ("count", selectedItems.Length.ToString("N0")), ("skipped", skipped.ToString("N0")), ("names", names)),
             Tr.Text("Delete Items"), MessageBoxButton.YesNo, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         uint[] keys = selectedItems.Select(i => i.Key).ToArray();
-        await EditAsync(Tr.Text("Validating deletion…"), () => Tr.Text("Delete Item"), () => ItemNames(keys), async () =>
-        {
-            await Task.Run(() => document!.Delete(selectedItems));
-            Refresh(); Status = Tr.Format("port.deleted", ("count", selectedItems.Length.ToString("N0")), ("skipped", skipped.ToString("N0")));
-        });
+        await EditItemsAsync(Tr.Text("Validating deletion…"), () => Tr.Text("Delete Item"), () => ItemNames(keys),
+            doc => doc.Delete(selectedItems), Tr.Format("port.deleted", ("count", selectedItems.Length.ToString("N0")), ("skipped", skipped.ToString("N0"))));
     }
 
     [RelayCommand(CanExecute = nameof(CanRelease))]
@@ -574,11 +538,8 @@ public partial class MainViewModel : ObservableObject
         if (ThemedMessageBox.Show(Tr.Format("port.release_prompt", ("count", items.Length.ToString("N0")), ("names", names)),
             Tr.Text("port.release"), MessageBoxButton.YesNo, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         uint[] keys = items.Select(i => i.Key).ToArray();
-        await EditAsync("port.release", () => ItemNames(keys), async () =>
-        {
-            await Task.Run(() => document!.ReleaseQuestItems(items));
-            Refresh(); Status = Tr.Format("port.released", ("count", items.Length.ToString("N0")));
-        });
+        await EditItemsAsync(Tr.Text("port.release"), () => Tr.Text("port.release"), () => ItemNames(keys),
+            doc => doc.ReleaseQuestItems(items), Tr.Format("port.released", ("count", items.Length.ToString("N0"))));
     }
 
     [RelayCommand(CanExecute = nameof(CanSave))]

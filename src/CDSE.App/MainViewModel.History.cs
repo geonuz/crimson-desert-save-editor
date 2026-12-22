@@ -50,6 +50,17 @@ public partial class MainViewModel
         }
     });
     private Task EditAsync(string key, Func<string>? target, Func<Task> edit) => EditAsync(Tr.Text(key), () => Tr.Text(key), target, edit);
+    private Task EditPageAsync<T>(string message, Func<string> action, Func<string>? target, Func<SaveDocument, T> edit, Action<T> show, string done) =>
+        EditAsync(message, action, target, async () =>
+        {
+            var doc = document!;
+            show(await Task.Run(() => edit(doc)));
+            Refresh(); Status = done;
+        });
+    private Task EditPageAsync<T>(string key, Func<string>? target, Func<SaveDocument, T> edit, Action<T> show, string done) =>
+        EditPageAsync(Tr.Text(key), () => Tr.Text(key), target, edit, show, done);
+    private Task EditItemsAsync(string message, Func<string> action, Func<string> target, Action<SaveDocument> edit, string done) =>
+        EditPageAsync(message, action, target, doc => { edit(doc); return true; }, _ => { }, done);
     private static string Caption(string key) => Tr.Text(key).TrimEnd('…', '.');
     private static string Some(IEnumerable<string> names, int count) => names.FirstOrDefault() is { } first ? count > 1 ? $"{first} +{count - 1:N0}" : first : "";
     private static string ItemNames(uint[] keys) => Some(keys.Take(1).Select(ItemCatalog.Shared.Name), keys.Length);

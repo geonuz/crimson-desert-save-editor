@@ -25,11 +25,7 @@ public partial class MainViewModel
         catch (Exception error) when (error is not OutOfMemoryException) { }
     }
 
-    partial void RefreshUpdateCommands()
-    {
-        CheckForUpdateCommand.NotifyCanExecuteChanged();
-        InstallUpdateCommand.NotifyCanExecuteChanged();
-    }
+    partial void RefreshUpdateCommands() => Notify(CheckForUpdateCommand, InstallUpdateCommand);
 
     [RelayCommand(CanExecute = nameof(CanWork))]
     private async Task CheckForUpdateAsync()

@@ -30,13 +30,10 @@ public partial class MainViewModel
             KnowledgeAction.AllMaximum => () => Tr.Text("Learn All Knowledge && Apply Maximum Levels").Replace("&&", "&"),
             _ => () => Tr.Text("Learn Selected")
         };
-        await EditAsync(Tr.Text("Validating knowledge changes…"), name, () => KnowledgeNames(keys), async () =>
+        await EditPageAsync(Tr.Text("Validating knowledge changes…"), name, () => KnowledgeNames(keys), doc => doc.EditKnowledge(keys, action, level), result =>
         {
-            var state = await Task.Run(() => document!.EditKnowledge(keys, action, level));
-            UpdateKnowledgeViews(state.Levels);
-            if (Skills is not null) Skills = state.Skills;
-            Refresh();
-            Status = Tr.Text("Knowledge changed. Save the file to apply.");
-        });
+            UpdateKnowledgeViews(result.Levels);
+            if (Skills is not null) Skills = result.Skills;
+        }, Tr.Text("Knowledge changed. Save the file to apply."));
     }
 }

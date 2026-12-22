@@ -29,11 +29,8 @@ public partial class MainViewModel
     {
         if (!CanSave() || Management is null) return;
         var shop = Management.FirstOrDefault(r => r.Shop.Key == key);
-        await EditAsync(Tr.Text("management.apply"), () => Join(Tr.Text("management.apply"), level.ToString()), shop is null ? null : () => new ManagementRow(shop).Name, async () =>
-        {
-            Management = await Task.Run(() => document!.SetManagementLevel(key, level));
-            Refresh(); Status = Tr.Text("management.changed");
-        });
+        await EditPageAsync(Tr.Text("management.apply"), () => Join(Tr.Text("management.apply"), level.ToString()), shop is null ? null : () => new ManagementRow(shop).Name,
+            doc => doc.SetManagementLevel(key, level), result => Management = result, Tr.Text("management.changed"));
     }
 
     public async Task ExportShopAsync(ushort shop, string path)
@@ -63,11 +60,8 @@ public partial class MainViewModel
     {
         if (!CanSave()) return;
         var state = Management?.FirstOrDefault(r => r.Shop.Key == shop);
-        await EditAsync(Tr.Text("management.import"), () => Caption("management.import"), state is null ? null : () => new ManagementRow(state).Name, async () =>
-        {
-            Management = await Task.Run(() => document!.ImportShop(shop, layout));
-            Refresh(); Status = Tr.Text("management.imported");
-        });
+        await EditPageAsync(Tr.Text("management.import"), () => Caption("management.import"), state is null ? null : () => new ManagementRow(state).Name,
+            doc => doc.ImportShop(shop, layout), result => Management = result, Tr.Text("management.imported"));
     }
 
     public async Task ExportHouseAsync(uint plot, string path)
@@ -92,43 +86,31 @@ public partial class MainViewModel
     {
         if (!CanSave()) return;
         var info = Housing?.FirstOrDefault(r => r.Info.Key == plot)?.Info;
-        await EditAsync(Tr.Text("housing.import"), () => Caption("housing.import"), info is null ? null : () => HousingText.PlotName(info), async () =>
-        {
-            Housing = await Task.Run(() => document!.ImportHouse(plot, layout, allowOverLimit));
-            Refresh(); Status = Tr.Text("housing.imported");
-        });
+        await EditPageAsync(Tr.Text("housing.import"), () => Caption("housing.import"), info is null ? null : () => HousingText.PlotName(info),
+            doc => doc.ImportHouse(plot, layout, allowOverLimit), result => Housing = result, Tr.Text("housing.imported"));
     }
 
     public async Task RotateHouseAsync(uint plot, bool allowOverLimit = false)
     {
         if (!CanSave()) return;
         var info = Housing?.FirstOrDefault(r => r.Info.Key == plot)?.Info;
-        await EditAsync("housing.rotate", info is null ? null : () => HousingText.PlotName(info), async () =>
-        {
-            Housing = await Task.Run(() => document!.RotateHouse(plot, allowOverLimit));
-            Refresh(); Status = Tr.Text("housing.rotated");
-        });
+        await EditPageAsync("housing.rotate", info is null ? null : () => HousingText.PlotName(info),
+            doc => doc.RotateHouse(plot, allowOverLimit), result => Housing = result, Tr.Text("housing.rotated"));
     }
 
     public async Task ActivatePlotsAsync(uint[] plots)
     {
         if (!CanSave() || plots.Length == 0) return;
         var info = Housing?.FirstOrDefault(r => r.Info.Key == plots[0])?.Info;
-        await EditAsync("housing.activate", info is null ? null : () => Some([HousingText.PlotName(info)], plots.Length), async () =>
-        {
-            Housing = await Task.Run(() => document!.ActivatePlots(plots));
-            UpdateKnowledgeViews(document!.ReadKnowledge());
-            Refresh(); Status = Tr.Format("housing.activated", ("count", plots.Length.ToString("N0")));
-        });
+        await EditPageAsync("housing.activate", info is null ? null : () => Some([HousingText.PlotName(info)], plots.Length),
+            doc => doc.ActivatePlots(plots), result => { Housing = result; UpdateKnowledgeViews(document!.ReadKnowledge()); },
+            Tr.Format("housing.activated", ("count", plots.Length.ToString("N0"))));
     }
 
     public async Task AdvanceClockAsync(FieldClock target)
     {
         if (!CanSave() || Clock is null) return;
-        await EditAsync("fieldtime.apply", () => FieldTimePage.Describe(target), async () =>
-        {
-            Clock = await Task.Run(() => document!.AdvanceFieldTime(target));
-            Refresh(); Status = Tr.Text("fieldtime.changed");
-        });
+        await EditPageAsync("fieldtime.apply", () => FieldTimePage.Describe(target),
+            doc => doc.AdvanceFieldTime(target), result => Clock = result, Tr.Text("fieldtime.changed"));
     }
 }

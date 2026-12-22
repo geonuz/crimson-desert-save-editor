@@ -23,12 +23,8 @@ public partial class MainViewModel
     partial void OnBackupsChanged(BackupRow[] value) => OnPropertyChanged(nameof(BackupCount));
     partial void OnSelectedBackupChanged(BackupRow? value) => RefreshBackupCommands();
     private bool CanUseBackup() => CanSave() && SelectedBackup is not null;
-    private void RefreshBackupCommands()
-    {
-        SaveAsCommand.NotifyCanExecuteChanged(); RefreshBackupsCommand.NotifyCanExecuteChanged();
-        RestoreBackupCommand.NotifyCanExecuteChanged(); DeleteBackupCommand.NotifyCanExecuteChanged();
-        LocalBackupCommand.NotifyCanExecuteChanged(); PristineCommand.NotifyCanExecuteChanged(); OpenBackupFolderCommand.NotifyCanExecuteChanged();
-    }
+    private void RefreshBackupCommands() =>
+        Notify(SaveAsCommand, RefreshBackupsCommand, RestoreBackupCommand, DeleteBackupCommand, LocalBackupCommand, PristineCommand, OpenBackupFolderCommand);
 
     [RelayCommand(CanExecute = nameof(CanSave))]
     private async Task RefreshBackupsAsync() => await RunAsync(Tr.Text("Reading backups…"), () =>
