@@ -12,6 +12,7 @@
 - La ventana para renombrar de la página **Mascotas y monturas** ya no habla de un mercenario.
 - La ayuda de la página **Desafíos** indica ahora bien qué desafíos son solo de consulta: únicamente los cuatro de «Sea Legends». Todos los demás se pueden completar.
 - La página **Tienda** ya no muestra como abierta una tienda cerrada. Ahora distingue entre abiertas, cerradas y las que no tienes.
+- En la página **Casa**, una casa importada de un archivo `.shimport` podía quedar con los datos de colocación de sus decoraciones alterados cuando el juego volvía a guardar. Para reparar una casa ya importada, importa de nuevo el mismo archivo.
 
 ### Otros
 

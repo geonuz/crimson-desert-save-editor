@@ -12,6 +12,7 @@
 - A janela de renomear da página **Mascotes e montarias** não fala mais em mercenário.
 - A ajuda da página **Desafios** agora informa corretamente quais desafios são só para consulta: apenas os quatro de "Sea Legends". Todos os outros podem ser concluídos.
 - A página **Loja** não mostra mais uma loja fechada como aberta. Cada loja agora aparece como aberta, fechada ou não possuída.
+- Na página **Casa**, uma casa importada de um arquivo `.shimport` podia ficar com os dados de posicionamento das decorações corrompidos quando o jogo salvava de novo. Para reparar uma casa já importada, importe o mesmo arquivo outra vez.
 
 ### Outros
 

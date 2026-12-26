@@ -12,6 +12,7 @@
 - La fenêtre de renommage de la page **Familiers et montures** ne parle plus de mercenaire.
 - L’aide de la page **Défis** indique désormais correctement les défis en lecture seule : uniquement les quatre de « Sea Legends ». Tous les autres peuvent être terminés.
 - La page **Boutique** n’affiche plus un magasin fermé comme ouvert. Chaque magasin est désormais ouvert, fermé ou non possédé.
+- Page **Maison** : les données de placement des décorations d’une maison importée d’un fichier `.shimport` pouvaient être altérées quand le jeu enregistrait à nouveau. Pour réparer une maison déjà importée, importez de nouveau le même fichier.
 
 ### Divers
 

@@ -12,6 +12,7 @@
 - The rename window on the **Pets & Mounts** page no longer calls your pet or mount a mercenary.
 - The help for the **Challenges** page now says which challenges are view-only: only the four under Sea Legends. All others can be completed.
 - The **Shop** page no longer shows a closed shop as open. Each shop is now open, closed or not owned.
+- On the **House** page, a house imported from a `.shimport` file could have the placement data of its decorations garbled when the game saved it again. Import the same file again to repair a house you imported before.
 
 ### Other
 

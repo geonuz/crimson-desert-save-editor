@@ -301,7 +301,7 @@ internal static class LayoutFile
         Put(part, "_rotationStep", stair ? (int)(((long)step + turns) % 4 + 4) % 4 : step);
         int placement = p.GetProperty("placementType").GetInt32();
         if (turns % 2 == 1) placement = placement switch { 1 => 2, 2 => 1, 3 => 4, 4 => 3, _ => placement };
-        Put(part, "_placementType", placement);
+        part["_placementType"] = placement;
         int[] min = Ints(p.GetProperty("minGrid"), 3), max = Ints(p.GetProperty("maxGrid"), 3);
         var (ax, az) = Turn(min[0], min[2], turns); var (bx, bz) = Turn(max[0], max[2], turns);
         int[] low = [Math.Min(ax, bx), min[1], Math.Min(az, bz)], high = [Math.Max(ax, bx), max[1], Math.Max(az, bz)];

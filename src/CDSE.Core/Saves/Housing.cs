@@ -11,6 +11,7 @@ public sealed partial class SaveDocument
     // system_boundingbox_cube256 (28 x 20 x 24 m), in half meters about the plot origin.
     internal const int BoxHalfX = 28, BoxHalfZ = 24;
     internal const int BoxMargin = 1;
+    private const int LastPlacement = 5;
 
     private static SaveField? HouseRow(byte[] raw, ParcLayout layout, uint plot)
     {
@@ -109,7 +110,7 @@ public sealed partial class SaveDocument
         {
             int key = UInt(raw, part, "_housingObjectKey");
             if (key > LastHousingObject) newer++;
-            if (UInt(raw, part, "_placementType") == 0)
+            if (Placement(UInt(raw, part, "_placementType")) == 0)
             {
                 decorations++;
                 ushort tab = topByPart.GetValueOrDefault(key);
@@ -154,7 +155,7 @@ public sealed partial class SaveDocument
         return count;
     }
 
-    private static bool IsDecoration(JsonObject objectRow) => OptionalInt(objectRow, "_placementType") == 0;
+    private static bool IsDecoration(JsonObject objectRow) => Placement(OptionalInt(objectRow, "_placementType")) == 0;
 
     internal static HouseCounts CountHouse(JsonObject house)
     {

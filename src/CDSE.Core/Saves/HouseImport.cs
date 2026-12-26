@@ -54,9 +54,9 @@ public sealed partial class SaveDocument
         if (unknown.Length > 0) throw new InvalidDataException("The house uses part types this editor does not know: " + string.Join(", ", unknown) + ".");
         if (!allowOverLimit && layout.BeyondBox > 0) throw new InvalidDataException("A structure stands outside the plot's build area.");
         if (!allowOverLimit && layout.Counts.OverLimit) throw new InvalidDataException("The house exceeds the game's placed item limit.");
-        var wanted = JsonNode.Parse(layout.House.ToJsonString())!;
+        var house = WithPlacements(layout.House);
         var row = HouseRow(blob, Layout, plot);
-        if (row is not null && JsonNode.DeepEquals(HouseJson(blob, row), wanted) && target.HouseKey is null or HousingPlot.FreeHouse) return ReadHousing();
+        if (row is not null && added.Length == 0 && HouseRowBytes(Layout, plot, house, row.StartOffset).AsSpan().SequenceEqual(blob.AsSpan(row.StartOffset, row.EndOffset - row.StartOffset)) && target.HouseKey is null or HousingPlot.FreeHouse) return ReadHousing();
         bool hadBlock = Layout.Has(HouseBlock);
         int plots = hadBlock && SaveRecords.Read(blob, Layout, HouseBlock).Fields.Named(HouseRows) is { Present: true } before ? before.ListElements.Length : 0;
 
@@ -80,7 +80,7 @@ public sealed partial class SaveDocument
                 regions.AddRange(gone.Select(r => (r.StartOffset, r.EndOffset, (Func<int, byte[]>)(_ => []))));
             }
         if (HouseRow(grown, grownLayout, plot) is { } existing)
-            regions.Add((existing.StartOffset, existing.EndOffset, start => HouseRowBytes(grownLayout, plot, layout.House, start)));
+            regions.Add((existing.StartOffset, existing.EndOffset, start => HouseRowBytes(grownLayout, plot, house, start)));
         else if (hadBlock)
         {
             var houseBlock = grownLayout.Blocks.Single(b => b.Name == HouseBlock);
@@ -88,13 +88,13 @@ public sealed partial class SaveDocument
             if (list.Present)
             {
                 regions.Add((list.StartOffset + 1, list.StartOffset + 5, _ => BitConverter.GetBytes(list.ListElements.Length + 1)));
-                regions.Add((list.EndOffset, list.EndOffset, start => HouseRowBytes(grownLayout, plot, layout.House, start)));
+                regions.Add((list.EndOffset, list.EndOffset, start => HouseRowBytes(grownLayout, plot, house, start)));
             }
             else
             {
                 int bit = houseBlock.Offset + 2 + list.FieldIndex / 8;
                 regions.Add((bit, bit + 1, _ => [(byte)(grown[bit] | (1 << (list.FieldIndex % 8)))]));
-                regions.Add((list.StartOffset, list.EndOffset, start => HouseListBytes(grownLayout, plot, layout.House, start)));
+                regions.Add((list.StartOffset, list.EndOffset, start => HouseListBytes(grownLayout, plot, house, start)));
             }
         }
         byte[] candidate = RecordLists.RewriteRegions(grown, EditBuffer, regions);
@@ -103,14 +103,14 @@ public sealed partial class SaveDocument
             var type = grownLayout.Types[grownLayout.TypeIndex(HouseBlock)];
             if (!type.Is((HouseRows, "ReflectObject", 6, 0))) throw new InvalidDataException("Unsupported house block layout.");
             // u16 mask size, the mask, u32 0, then the list.
-            candidate = RecordLists.AddBlock(candidate, HouseBlock, "FactionSaveData", start => [1, 0, 1, 0, 0, 0, 0, .. HouseListBytes(grownLayout, plot, layout.House, start + 7)]);
+            candidate = RecordLists.AddBlock(candidate, HouseBlock, "FactionSaveData", start => [1, 0, 1, 0, 0, 0, 0, .. HouseListBytes(grownLayout, plot, house, start + 7)]);
         }
         var kept = clears ? GimmickRows(blob, Layout).Where(r => r.Trigger != plot).ToArray() : [];
         Transact(candidate, [HouseBlock, .. switches ? [MiscBlock] : Array.Empty<string>(), .. clears ? [FieldBlock] : Array.Empty<string>()], (written, _) =>
         {
             if (clears && !GimmickRows(candidate, written).SequenceEqual(kept)) throw new InvalidDataException("House import changed other placed objects.");
             var back = HouseRow(candidate, written, plot) ?? throw new InvalidDataException("The house row went missing.");
-            if (!JsonNode.DeepEquals(HouseJson(candidate, back), wanted)) throw new InvalidDataException("House import verification failed.");
+            if (!JsonNode.DeepEquals(HouseJson(candidate, back), house)) throw new InvalidDataException("House import verification failed.");
             if (SaveRecords.Read(candidate, written, HouseBlock).Fields.Named(HouseRows).ListElements.Length != plots + (row is null ? 1 : 0)) throw new InvalidDataException("House import changed the plot count.");
             if (written.Types.Count != Layout.Types.Count + added.Length || !written.Types.Skip(Layout.Types.Count).Zip(added).All(p => SameType(p.First, p.Second)))
                 throw new InvalidDataException("House import changed the schema unexpectedly.");
@@ -152,8 +152,26 @@ public sealed partial class SaveDocument
         var house = ObjectJson(raw, row, "house", texts: false);
         house.Remove("$type");
         house.Remove(HouseOwner);
-        return (JsonObject)JsonNode.Parse(house.ToJsonString())!;
+        return WithPlacements(house);
     }
+
+    // The game always writes _placementType. It does not reset one that is missing and saves whatever was in memory, 19 for one.
+    private static JsonObject WithPlacements(JsonObject house)
+    {
+        static JsonObject Copy(JsonObject o) => (JsonObject)JsonNode.Parse(o.ToJsonString())!;
+        static void Set(JsonNode? node)
+        {
+            if (node is JsonArray rows)
+                foreach (var row in rows) Set(row);
+            if (node is not JsonObject o) return;
+            foreach (var (_, value) in o) Set(value);
+            if (o["$type"]?.GetValue<string>() == "HousingObjectSaveData") o["_placementType"] = Placement(OptionalInt(o, "_placementType"));
+        }
+        var copy = Copy(house);
+        Set(copy);
+        return Copy(copy);
+    }
+    private static int Placement(int value) => value is >= 0 and <= LastPlacement ? value : 0;
 
     private static byte[] HouseRowBytes(ParcLayout layout, uint plot, JsonObject house, int start)
     {
