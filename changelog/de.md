@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Neu
+
+- Auf der Seite **Haustiere und Transportmittel** lassen sich Rad, Laterne, Frachtraum und Fahrersitz eines Wagens wechseln oder abnehmen.
+
 ### Behoben
 
 - Das Fenster zum Umbenennen auf der Seite **Haustiere und Transportmittel** spricht nicht mehr von einem Söldner.

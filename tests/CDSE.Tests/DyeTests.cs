@@ -28,6 +28,9 @@ public sealed class DyeTests
             Assert.AreEqual(gear.Length, gear.SelectMany(k => Enumerable.Range(0, catalog.SlotsOf(character).Length).Where(s => catalog.CanWear(character, s, k))).Distinct().Count(), $"{character}");
         Assert.IsTrue(catalog.Addable["ship"].All(catalog.Comes.ContainsKey));
         Assert.IsTrue(catalog.Addable["wagon"].Length > 0 && catalog.Services.Count > 0 && catalog.Parts.Keys.All(catalog.Wearables.ContainsKey) && catalog.Parts.Values.All(c => c > 0));
+        foreach (uint wagon in catalog.Addable["wagon"])
+            for (int slot = 0; slot < catalog.SlotsOf(wagon).Length; slot++)
+                Assert.IsTrue(catalog.Parts.Keys.Any(k => catalog.CanWear(wagon, slot, k)), $"{wagon} {slot}");
         // A mercenary's look comes only from what the player can wear: the Demeniss council robe, not broken Noble Cloth Armor
         // ("it cannot be worn") or QA gloves, which have the armor and gloves types too.
         Assert.AreEqual(38, catalog.Outfits.Characters.Count);

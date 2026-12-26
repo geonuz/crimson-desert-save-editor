@@ -145,7 +145,7 @@ The editor checks the structure of your save before and after editing. Keep a se
 
 - **Rename & Reorder**: Rename them, and change the order of pets, special mounts, and ships, which the game does not offer.
 - **Add & Remove**: Add pets, horses, special mounts, wagons, and ships, a kind as often as you like except the ones the game has only one of (such as the legendary horses Royler, Rokade, and Camora, Phoenix, or Flagship of the East), or remove them. A ship comes with the sail and cannon it has in the game. The main one, one named by a quest, or one carrying cargo cannot be removed; neither can Blackstar, the A.T.A.G., or the first ship of the story.
-- **Gear**: Change or take off what they wear, ship cannons and A.T.A.G. parts included. The gear is made new and what was worn is gone, so of what you try on, only the last stays. Removing a companion deletes what it wears too.
+- **Gear**: Change or take off what they wear, ship cannons, A.T.A.G. parts and wagon parts (wheel, lantern, cargo hold and driver’s seat) included. The gear is made new and what was worn is gone, so of what you try on, only the last stays. Removing a companion deletes what it wears too.
 
 </details>
 

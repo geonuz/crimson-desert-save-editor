@@ -17,7 +17,7 @@ public static partial class GearCatalogBuilder
     private static partial Regex Owned();
     [GeneratedRegex(@"^(Shop_\w+_(Ship|Carriage|Stable)|\w+Store_(\w*Fence|Stable\w*)|BaseCamp_(Pailune_)?Func_\w+_(Carriage|Stable))$")]
     private static partial Regex Service();
-    private static bool PartSet(uint set) => set is 203 or 750 or >= 205 and <= 209;
+    private static bool PartSet(uint set) => set is 202 or 203 or 750 or >= 205 and <= 209;
     [GeneratedRegex("^[a-z0-9_]+_(none|male|female)$")]
     private static partial Regex Tribe();
     [GeneratedRegex(@"[A-Za-z0-9_/]+\.pac")]

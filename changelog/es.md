@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Novedades
+
+- En la página **Mascotas y monturas** puedes cambiar o quitar la rueda, el farol, la bodega de carga y el asiento del conductor de un carro.
+
 ### Correcciones
 
 - La ventana para renombrar de la página **Mascotas y monturas** ya no habla de un mercenario.

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Nouveautés
+
+- La page **Familiers et montures** permet de changer ou de retirer la roue, la lanterne, la soute et le siège conducteur d’une carriole.
+
 ### Corrections
 
 - La fenêtre de renommage de la page **Familiers et montures** ne parle plus de mercenaire.

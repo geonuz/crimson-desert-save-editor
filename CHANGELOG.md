@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### New
+
+- On the **Pets & Mounts** page you can change or take off a wagon’s wheel, lantern, cargo hold and driver’s seat.
+
 ### Fixed
 
 - The rename window on the **Pets & Mounts** page no longer calls your pet or mount a mercenary.

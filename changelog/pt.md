@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Novidades
+
+- Na página **Mascotes e montarias** dá para trocar ou tirar a roda, a lanterna, o compartimento de carga e o lugar do condutor de uma carroça.
+
 ### Correções
 
 - A janela de renomear da página **Mascotes e montarias** não fala mais em mercenário.
