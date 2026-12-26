@@ -5,6 +5,7 @@
 ### Fixed
 
 - The rename window on the **Pets & Mounts** page no longer calls your pet or mount a mercenary.
+- The help for the **Challenges** page now says which challenges are view-only: only the four under Sea Legends. All others can be completed.
 
 ### Other
 
