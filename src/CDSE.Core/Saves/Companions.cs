@@ -170,6 +170,7 @@ public sealed partial class SaveDocument
     public Companion[] RemoveWorker(Companion worker) => EditWorkers(0, worker);
 
     // A new pet, pond fish or enclosure insect stands where a registered one does. No other block names their numbers.
+    private const string NextFeedTime = "_nextFeedFromCampStrawTime";
     private static readonly string[] SpawnFields = ["_spawnPosition", "_spawnYaw", "_spawnFieldInfoKey"];
     public static string[] Residents { get; } = ["pet", "fish", "insect"];
     private SaveField? Home(string group) => MercenaryList(blob, Layout).Elements("MercenarySaveData").LastOrDefault(r =>
@@ -207,6 +208,9 @@ public sealed partial class SaveDocument
         var record = WorkerRecord(key, number, FieldTime())!;
         var values = new Dictionary<string, object>(record.Values);
         foreach (string name in SpawnFields) { var f = home.ChildFields.Named(name); values[name] = blob[f.StartOffset..f.EndOffset]; }
+        if (group == "fish" && !CompanionTypes.Shared.Residents[key].Unique &&
+            Layout.Types[Layout.TypeIndex("MercenarySaveData")].Fields.Any(f => (f.Name, f.TypeName, f.Kind, f.Size) == (NextFeedTime, "uint64", 0, 8)))
+            values[NextFeedTime] = values["_lastPaidTime"];
         return AppendCompanion(before, record with { Values = values }, "Companion verification failed.");
     }
 
