@@ -5,6 +5,7 @@
 ### New
 
 - On the **Pets & Mounts** page you can change or take off a wagon’s wheel, lantern, cargo hold and driver’s seat.
+- On the **House** page you can import straight into a ready-built house that holds only furniture placed from the furniture catalog. That furniture disappears, as when you switch to free construction in the game.
 
 ### Fixed
 

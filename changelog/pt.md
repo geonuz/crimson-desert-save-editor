@@ -5,6 +5,7 @@
 ### Novidades
 
 - Na página **Mascotes e montarias** dá para trocar ou tirar a roda, a lanterna, o compartimento de carga e o lugar do condutor de uma carroça.
+- Na página **Casa** já dá para importar direto em uma casa já construída que só tenha móveis colocados pelo catálogo. Esses móveis somem, como ao mudar para Construção Livre no jogo.
 
 ### Correções
 

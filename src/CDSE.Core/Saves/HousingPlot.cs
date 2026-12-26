@@ -36,17 +36,18 @@ public sealed record HouseCounts(int Parts, int Fences, int Roofs, int Stairs, i
     public bool OverLimit => Placed > PlacedLimit;
 }
 
-public sealed record HousingPlot(HousingPlotInfo Info, bool Owned, ushort? HouseKey, bool FreeBuild, HouseCounts Counts, int Placed = 0)
+/// <summary>Held are the placed pieces an import refuses to remove: all but those placed from the furniture catalog.</summary>
+public sealed record HousingPlot(HousingPlotInfo Info, bool Owned, ushort? HouseKey, bool FreeBuild, HouseCounts Counts, int Placed = 0, int Held = 0)
 {
     public (ushort Tab, int Count)[] Tabs { get; init; } = [];
-    public bool Equals(HousingPlot? other) => other is not null && (Info, Owned, HouseKey, FreeBuild, Counts, Placed) == (other.Info, other.Owned, other.HouseKey, other.FreeBuild, other.Counts, other.Placed) &&
+    public bool Equals(HousingPlot? other) => other is not null && (Info, Owned, HouseKey, FreeBuild, Counts, Placed, Held) == (other.Info, other.Owned, other.HouseKey, other.FreeBuild, other.Counts, other.Placed, other.Held) &&
         Tabs.SequenceEqual(other.Tabs);
-    public override int GetHashCode() => HashCode.Combine(Info, Owned, HouseKey, FreeBuild, Counts, Placed);
+    public override int GetHashCode() => HashCode.Combine(Info, Owned, HouseKey, FreeBuild, Counts, Placed, Held);
     public const ushort FreeHouse = 16971;
     public uint Key => Info.Key;
     public bool Active => Owned || FreeBuild;
     public bool CanActivate => !Active && Info.Variable != 0;
-    public bool CanImport => FreeBuild || (Owned && Placed == 0);
+    public bool CanImport => FreeBuild || (Owned && Held == 0);
     public HouseKind Kind => FreeBuild || HouseKey == FreeHouse ? HouseKind.Free : HouseKey switch
     {
         16967 => HouseKind.Small, 16968 => HouseKind.Medium, 16969 or 16970 => HouseKind.Large, _ => HouseKind.None,

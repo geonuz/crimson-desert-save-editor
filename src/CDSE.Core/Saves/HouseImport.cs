@@ -45,12 +45,12 @@ public sealed partial class SaveDocument
         return new(house, plot, GameVersionText(SavedGameVersion(blob, Layout)), "cdse", types);
     }
 
-    /// <summary>A ready-built house becomes free construction by its house key alone; furniture standing on it is the game's to remove.</summary>
+    /// <summary>A ready-built house becomes free construction as in the game: by its house key, with the catalog furniture on it gone.</summary>
     public HousingPlot[] ImportHouse(uint plot, HouseLayout layout, bool allowOverLimit = false)
     {
         var target = ReadHousing().FirstOrDefault(p => p.Key == plot);
         if (target is not { Active: true }) throw new InvalidOperationException("Activate this plot first.");
-        if (!target.CanImport) throw new InvalidOperationException("Furniture still stands on this house; take it in or switch to free construction in the game first.");
+        if (!target.CanImport) throw new InvalidOperationException("Furniture placed from the inventory stands on this house; recall it or switch to free construction in the game first.");
         var (added, unknown) = HouseTypes(layout);
         if (unknown.Length > 0) throw new InvalidDataException("The house uses part types this editor does not know: " + string.Join(", ", unknown) + ".");
         if (!allowOverLimit && layout.BeyondBox > 0) throw new InvalidDataException("A structure stands outside the plot's build area.");
@@ -71,6 +71,15 @@ public sealed partial class SaveDocument
             if (!key.Present || key.EndOffset - key.StartOffset != 2) throw new InvalidDataException("Unsupported house key.");
             regions.Add((key.StartOffset, key.EndOffset, _ => BitConverter.GetBytes(HousingPlot.FreeHouse)));
         }
+        bool clears = !target.FreeBuild && target.Placed > 0;
+        if (clears)
+            foreach (var (_, list) in GimmickLists(grown, grownLayout))
+            {
+                var gone = list.ListElements.Where(r => RowTrigger(grown, r) == plot).ToArray();
+                if (gone.Length == 0) continue;
+                regions.Add((list.StartOffset + 1, list.StartOffset + 5, _ => BitConverter.GetBytes(list.ListElements.Length - gone.Length)));
+                regions.AddRange(gone.Select(r => (r.StartOffset, r.EndOffset, (Func<int, byte[]>)(_ => []))));
+            }
         if (HouseRow(grown, grownLayout, plot) is { } existing)
             regions.Add((existing.StartOffset, existing.EndOffset, start => HouseRowBytes(grownLayout, plot, layout.House, start)));
         else if (hadBlock)
@@ -97,8 +106,10 @@ public sealed partial class SaveDocument
             // u16 mask size, the mask, u32 0, then the list.
             candidate = RecordLists.AddBlock(candidate, HouseBlock, "FactionSaveData", start => [1, 0, 1, 0, 0, 0, 0, .. HouseListBytes(grownLayout, plot, layout.House, start + 7)]);
         }
-        Transact(candidate, switches ? [HouseBlock, MiscBlock] : [HouseBlock], (written, _) =>
+        var kept = clears ? GimmickRows(blob, Layout).Where(r => r.Trigger != plot).ToArray() : [];
+        Transact(candidate, [HouseBlock, .. switches ? [MiscBlock] : Array.Empty<string>(), .. clears ? [FieldBlock] : Array.Empty<string>()], (written, _) =>
         {
+            if (clears && !GimmickRows(candidate, written).SequenceEqual(kept)) throw new InvalidDataException("House import changed other placed objects.");
             var back = HouseRow(candidate, written, plot) ?? throw new InvalidDataException("The house row went missing.");
             if (!JsonNode.DeepEquals(HouseJson(candidate, back), wanted)) throw new InvalidDataException("House import verification failed.");
             if (SaveRecords.Read(candidate, written, HouseBlock).Fields.Named(HouseRows).ListElements.Length != plots + (row is null ? 1 : 0)) throw new InvalidDataException("House import changed the plot count.");
@@ -111,6 +122,9 @@ public sealed partial class SaveDocument
         }, addsTypes: added.Length > 0, addsBlock: hadBlock ? null : HouseBlock);
         return ReadHousing();
     }
+
+    private static IEnumerable<(uint Field, uint Key, uint? Trigger, int Size)> GimmickRows(byte[] raw, ParcLayout layout) =>
+        GimmickLists(raw, layout).SelectMany(l => l.List.ListElements.Select(r => (l.Field, RowKey(raw, r), RowTrigger(raw, r), r.EndOffset - r.StartOffset)));
 
     // 00, u32 count, 13 zero bytes, then the row.
     private static byte[] HouseListBytes(ParcLayout layout, uint plot, JsonObject house, int start)

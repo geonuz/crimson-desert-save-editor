@@ -5,6 +5,7 @@
 ### Novedades
 
 - En la página **Mascotas y monturas** puedes cambiar o quitar la rueda, el farol, la bodega de carga y el asiento del conductor de un carro.
+- En la página **Casa** ya puedes importar directamente en una casa ya construida que solo tenga muebles colocados desde el catálogo. Esos muebles desaparecen, igual que al cambiar a construcción libre en el juego.
 
 ### Correcciones
 

@@ -107,7 +107,7 @@ public partial class HousePage : UserControl
         string? block = row is { Record.FreeBuild: true } ? SaveDocument.RotationBlock(row.Record) : null;
         bool activate = block is null && row is { Record.CanImport: false, Record.Active: false };
         Hint.Show(row is null ? "" : block is not null ? Tr.Text("housing.rotate_block." + block) : row.Record.CanImport ? "" : activate ? Tr.Text("housing.activate_first")
-            : Tr.Format("housing.furnished", ("count", row.Record.Placed.ToString("N0"))), info: activate);
+            : Tr.Format("housing.furnished", ("count", row.Record.Held.ToString("N0"))), info: activate);
         ActivateSelected.IsEnabled = rows.Any(r => r.Record.CanActivate);
         // A page is disabled while an edit runs, and its buttons then read as disabled whatever they were set to.
         bool built = row is { Record.FreeBuild: true } && row.Record.Counts.Total > 0;

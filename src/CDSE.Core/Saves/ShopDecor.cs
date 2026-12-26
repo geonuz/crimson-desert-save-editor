@@ -58,8 +58,10 @@ public sealed partial class SaveDocument
 
     private static IEnumerable<ulong> PlacedItemNumbers(byte[] raw, ParcLayout layout) => GimmickLists(raw, layout)
         .SelectMany(l => l.List.ListElements).Where(r => RowTrigger(raw, r) is not null)
-        .Select(r => r.ChildFields.FirstOrDefault(c => c.Name == "_item") is { Present: true } item && item.ChildFields.FirstOrDefault(c => c.Name == "_itemNo") is { Present: true, MetaSize: 8 } n
-            ? n.Scalar(raw, n.TypeName, 8) : ulong.MaxValue);
+        .Select(r => PlacedItemNumber(raw, r) ?? ulong.MaxValue);
+    private static ulong? PlacedItemNumber(byte[] raw, SaveField row) =>
+        row.ChildFields.FirstOrDefault(c => c.Name == "_item") is { Present: true } item && item.ChildFields.FirstOrDefault(c => c.Name == "_itemNo") is { Present: true, MetaSize: 8 } n
+            ? n.Scalar(raw, n.TypeName, 8) : null;
 
     private static Dictionary<uint, int> Decorations(byte[] raw, ParcLayout layout, SaveObject[]? field = null)
     {
