@@ -6,6 +6,7 @@
 
 - Das Fenster zum Umbenennen auf der Seite **Haustiere und Transportmittel** spricht nicht mehr von einem Söldner.
 - Die Hilfe zur Seite **Herausforderungen** nennt jetzt richtig, welche Herausforderungen nur zum Ansehen sind: nur die vier unter „Sea Legends“. Alle anderen lassen sich abschließen.
+- Die Seite **Laden** zeigt einen geschlossenen Laden nicht mehr als geöffnet an. Jeder Laden ist jetzt geöffnet, geschlossen oder nicht im Besitz.
 
 ### Sonstiges
 

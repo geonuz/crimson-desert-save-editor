@@ -6,6 +6,7 @@
 
 - A janela de renomear da página **Mascotes e montarias** não fala mais em mercenário.
 - A ajuda da página **Desafios** agora informa corretamente quais desafios são só para consulta: apenas os quatro de "Sea Legends". Todos os outros podem ser concluídos.
+- A página **Loja** não mostra mais uma loja fechada como aberta. Cada loja agora aparece como aberta, fechada ou não possuída.
 
 ### Outros
 

@@ -6,6 +6,7 @@
 
 - La ventana para renombrar de la página **Mascotas y monturas** ya no habla de un mercenario.
 - La ayuda de la página **Desafíos** indica ahora bien qué desafíos son solo de consulta: únicamente los cuatro de «Sea Legends». Todos los demás se pueden completar.
+- La página **Tienda** ya no muestra como abierta una tienda cerrada. Ahora distingue entre abiertas, cerradas y las que no tienes.
 
 ### Otros
 

@@ -10,7 +10,7 @@ public sealed record ShopCatalog(Dictionary<string, Dictionary<string, string>> 
         ? names.GetValueOrDefault(language) ?? names.GetValueOrDefault("en") ?? region : region;
 }
 
-public sealed record ShopState(ShopInfo Shop, bool InSave, uint? Level, uint? HighLevel, uint? Score, uint? RewardedLevel, string? CustomName, ulong? Customers, int Decorations = 0)
+public sealed record ShopState(ShopInfo Shop, bool InSave, uint? Level, uint? HighLevel, uint? Score, uint? RewardedLevel, string? CustomName, ulong? Customers, bool Open = false, int Decorations = 0)
 {
     public bool Operating => Level is not null;
     public bool Editable => Operating && Shop.MaxLevel > 0;
@@ -42,7 +42,7 @@ public sealed partial class SaveDocument
                     var name = c.Named("_managementName");
                     var customers = c.Named("_visitedCustomerCount");
                     found.Add((row, new(shop, true, Value32(blob, c.Named("_level")), Value32(blob, c.Named("_highLevel")), Value32(blob, c.Named("_managementScore")),
-                        rewards.GetValueOrDefault(key), name.Present ? name.Text(blob) : null, customers.ScalarOrNull(blob, "TStackCount", 8))));
+                        rewards.GetValueOrDefault(key), name.Present ? name.Text(blob) : null, customers.ScalarOrNull(blob, "TStackCount", 8), c.Named("_isOpen").ScalarOrZero(blob, "bool", 1) != 0)));
                 }
             }
         }

@@ -14,9 +14,9 @@ public sealed class ShopRow(ShopState record) : ObservableObject
     public string Kind => Tr.Text("shop.kind." + Record.Shop.Kind);
     public string Place => KnowledgeText.Find(Record.Shop.PlaceKnowledge)?.Name ?? "";
     public string Name => Record.CustomName is { Length: > 0 } name ? name : $"{Region} {Kind}".Trim();
-    public string Running => Tr.Text(Record.InSave ? "shop.open" : "shop.not_open");
+    public string Running => Tr.Text(!Record.InSave ? "shop.not_owned" : Record.Open ? "shop.open" : "shop.closed");
     public string Editing => Tr.Text(Record.Editable ? "shop.editable" : "shop.read_only");
-    public bool Done => Record.InSave;
+    public bool Done => Record.Open;
     public bool Dim => !Record.InSave;
     public string Hint => Record.Editable ? "" : Tr.Text(!Record.InSave ? "shop.open_first" : !Record.Operating ? "shop.no_renown" : "shop.no_levels");
     public string Level => Record.Operating ? Record.Shop.MaxLevel > 0 ? $"{Record.Level} / {Record.Shop.MaxLevel}" : $"{Record.Level}" : "—";
@@ -40,7 +40,7 @@ public partial class ShopPage : UserControl
             foreach (var record in records) old[record.Shop.Key].Update(record);
         else Rows.ItemsSource = records.Select(r => new ShopRow(r)).ToArray();
         Count.Text = Model.Shops is null ? Tr.Text("ui.load_prompt")
-            : Tr.Count(records.Length, records.Length, "shop.count", records.Count(r => r.InSave));
+            : Tr.Count(records.Length, records.Length, "shop.count", records.Count(r => r.Open));
         Select();
     }
     private void Select()
