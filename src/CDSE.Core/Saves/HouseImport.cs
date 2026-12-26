@@ -45,12 +45,11 @@ public sealed partial class SaveDocument
         return new(house, plot, GameVersionText(SavedGameVersion(blob, Layout)), "cdse", types);
     }
 
-    /// <summary>A ready-built house becomes free construction as in the game: by its house key, with the catalog furniture on it gone.</summary>
+    /// <summary>A ready-built house becomes free construction as in the game: by its house key, with the furniture on it gone. Furniture from the inventory gives no item back.</summary>
     public HousingPlot[] ImportHouse(uint plot, HouseLayout layout, bool allowOverLimit = false)
     {
         var target = ReadHousing().FirstOrDefault(p => p.Key == plot);
         if (target is not { Active: true }) throw new InvalidOperationException("Activate this plot first.");
-        if (!target.CanImport) throw new InvalidOperationException("Furniture placed from the inventory stands on this house; recall it or switch to free construction in the game first.");
         var (added, unknown) = HouseTypes(layout);
         if (unknown.Length > 0) throw new InvalidDataException("The house uses part types this editor does not know: " + string.Join(", ", unknown) + ".");
         if (!allowOverLimit && layout.BeyondBox > 0) throw new InvalidDataException("A structure stands outside the plot's build area.");

@@ -41,9 +41,13 @@ public sealed partial class SaveDocument
             }
         var sites = houses is null || DlcContent.Hidden ? [] : HousingPlotInfo.All.Where(p => p.Variable != 0).Select(p => p.Key);
         var keys = owned.Keys.Union(built.Keys).Union(sites).OrderBy(k => Array.FindIndex(HousingPlotInfo.All, p => p.Key == k) is >= 0 and var i ? i : int.MaxValue).ThenBy(k => k);
-        var placed = owned.Keys.Any(k => !built.ContainsKey(k)) ? PlacedOnPlots(blob, Layout, FieldObjects(shared) ?? FieldObjects(blob, Layout)) : [];
-        return keys.Select(k => new HousingPlot(HousingPlotInfo.Find(k), owned.ContainsKey(k), owned.TryGetValue(k, out var house) ? house : null,
-            built.ContainsKey(k), built.GetValueOrDefault(k) ?? new(0, 0, 0, 0, 0, 0, 0, 0), placed.GetValueOrDefault(k).Placed, placed.GetValueOrDefault(k).Held) { Tabs = tabs.GetValueOrDefault(k) ?? [] }).ToArray();
+        var placed = owned.Keys.Any(k => !built.ContainsKey(k)) ? PlacedOnPlots(blob, FieldObjects(shared) ?? FieldObjects(blob, Layout)) : [];
+        return keys.Select(k =>
+        {
+            var (count, fromInventory) = placed.GetValueOrDefault(k);
+            return new HousingPlot(HousingPlotInfo.Find(k), owned.ContainsKey(k), owned.TryGetValue(k, out var house) ? house : null,
+                built.ContainsKey(k), built.GetValueOrDefault(k) ?? new(0, 0, 0, 0, 0, 0, 0, 0), count, fromInventory) { Tabs = tabs.GetValueOrDefault(k) ?? [] };
+        }).ToArray();
     }
 
     private static readonly Lazy<(Dictionary<int, ushort> TopByPart, ushort[] Order)> FurnitureTabs = new(() =>
@@ -124,25 +128,9 @@ public sealed partial class SaveDocument
         return (counts, tabs);
     }
 
-    // FieldGimmickSaveData rows name their plot; HousingPlacedPathSaveData holds path tiles outside a house row (2.04).
-    private static Dictionary<uint, (int Placed, int Held)> PlacedOnPlots(byte[] raw, ParcLayout layout, SaveObject[] field)
-    {
-        var placed = new Dictionary<uint, int>();
-        void Count(SaveField f, string name, string type)
-        {
-            if (f.Name == name && f.Present && f.MetaKind == 0 && f.MetaSize == 4 && f.TypeName == type)
-                placed[(uint)f.Scalar(raw, type, 4)] = placed.GetValueOrDefault((uint)f.Scalar(raw, type, 4)) + 1;
-            foreach (var c in f.ChildFields) Count(c, name, type);
-            foreach (var e in f.ListElements) Count(e, name, type);
-        }
-        foreach (var (block, name) in new[] { (FieldBlock, PlacedTrigger), ("HousingPlacedPathSaveData", "_placedGamePlayTriggerInfoKey") })
-            if (layout.Has(block))
-                foreach (var o in block == FieldBlock ? field : SaveRecords.ReadObjects(raw, layout, block))
-                    foreach (var f in o.Fields) Count(f, name, "GamePlayTriggerInfoKey");
-        var fromCatalog = GimmickLists(raw, field).SelectMany(l => l.List.ListElements).Where(r => PlacedItemNumber(raw, r) == ulong.MaxValue)
-            .Select(r => RowTrigger(raw, r)).OfType<uint>().CountBy(t => t).ToDictionary();
-        return placed.ToDictionary(p => p.Key, p => (p.Value, p.Value - fromCatalog.GetValueOrDefault(p.Key)));
-    }
+    private static Dictionary<uint, (int Placed, int FromInventory)> PlacedOnPlots(byte[] raw, SaveObject[] field) => GimmickLists(raw, field)
+        .SelectMany(l => l.List.ListElements).Where(r => RowTrigger(raw, r) is not null).GroupBy(r => RowTrigger(raw, r)!.Value)
+        .ToDictionary(g => g.Key, g => (g.Count(), g.Count(r => PlacedItemNumber(raw, r) != ulong.MaxValue)));
 
     // Decorations, fences and path tiles may reach the yard.
     internal static int CountBeyondBox(JsonObject house)

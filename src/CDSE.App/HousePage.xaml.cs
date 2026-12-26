@@ -105,15 +105,14 @@ public partial class HousePage : UserControl
         Summary.Text = about;
         Ui.HideEmpty(Summary);
         string? block = row is { Record.FreeBuild: true } ? SaveDocument.RotationBlock(row.Record) : null;
-        bool activate = block is null && row is { Record.CanImport: false, Record.Active: false };
-        Hint.Show(row is null ? "" : block is not null ? Tr.Text("housing.rotate_block." + block) : row.Record.CanImport ? "" : activate ? Tr.Text("housing.activate_first")
-            : Tr.Format("housing.furnished", ("count", row.Record.Held.ToString("N0"))), info: activate);
+        bool activate = block is null && row is { Record.Active: false };
+        Hint.Show(row is null ? "" : block is not null ? Tr.Text("housing.rotate_block." + block) : activate ? Tr.Text("housing.activate_first") : "", info: activate);
         ActivateSelected.IsEnabled = rows.Any(r => r.Record.CanActivate);
         // A page is disabled while an edit runs, and its buttons then read as disabled whatever they were set to.
         bool built = row is { Record.FreeBuild: true } && row.Record.Counts.Total > 0;
         ShowCounts(row is { Record.FreeBuild: true } ? row.Record : null);
         Export.IsEnabled = built;
-        Import.IsEnabled = row is { Record.CanImport: true };
+        Import.IsEnabled = row is { Record.Active: true };
         Rotate.IsEnabled = built && block is null;
     }
 
@@ -146,7 +145,7 @@ public partial class HousePage : UserControl
 
     private async void OnImport(object sender, RoutedEventArgs e)
     {
-        if (Single is not { Record.CanImport: true } row) return;
+        if (Single is not { Record.Active: true } row) return;
         var dialog = new OpenFileDialog { Filter = Tr.Text("housing.import_filter"), CheckFileExists = true };
         if (dialog.ShowDialog() != true) return;
         var layout = Model.ReadHouseFile(dialog.FileName, out string problem);
@@ -173,7 +172,9 @@ public partial class HousePage : UserControl
         if (layout.LeftOut is { Holes: true }) leftOut.Add(Tr.Text("housing.left_out_holes"));
         static string Section(string heading, List<string> lines, string footer = "") => lines.Count == 0 ? ""
             : "\n\n" + Tr.Text(heading) + string.Concat(lines.Select(l => "\n• " + l)) + footer;
-        string sections = Section("housing.import_warnings", warnings, "\n" + Tr.Text("housing.mod_built")) + Section("housing.import_left_out", leftOut);
+        var lost = new List<string>();
+        if (row.Record.FromInventory > 0) lost.Add(Tr.Format("housing.import_lost_items", ("count", row.Record.FromInventory.ToString("N0"))));
+        string sections = Section("housing.import_lost", lost) + Section("housing.import_warnings", warnings, "\n" + Tr.Text("housing.mod_built")) + Section("housing.import_left_out", leftOut);
         string prompt = Tr.Format("housing.import_prompt", ("file", Path.GetFileName(dialog.FileName)), ("plot", row.Name), ("source", source),
             ("counts", HousingText.Counts(layout.Counts)), ("sections", sections));
         if (ThemedMessageBox.Show(prompt, Tr.Text("housing.import"), MessageBoxButton.YesNo, MessageBoxResult.No) != MessageBoxResult.Yes) return;

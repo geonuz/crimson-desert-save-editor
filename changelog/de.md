@@ -5,7 +5,7 @@
 ### Neu
 
 - Auf der Seite **Haustiere und Transportmittel** lassen sich Rad, Laterne, Frachtraum und Fahrersitz eines Wagens wechseln oder abnehmen.
-- Auf der Seite **Haus** lässt sich jetzt direkt in ein fertiges Haus importieren, in dem nur über den Möbelkatalog platzierte Möbel stehen. Diese Möbel verschwinden, wie beim Wechsel zu Freiem Bauen im Spiel.
+- Auf der Seite **Haus** lässt sich jetzt direkt in ein fertiges Haus mit Möbeln importieren. Die Möbel verschwinden; die Rückfrage nennt, wie viele aus dem Inventar platzierte Möbel nicht als Gegenstände zurückkommen.
 
 ### Behoben
 

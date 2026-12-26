@@ -26,17 +26,15 @@ public sealed class HousingTests
         CollectionAssert.AreEqual(Enumerable.Range(1000095, 15).Select(v => (uint)v).ToArray(), sites.Select(p => p.Variable).ToArray());
         CollectionAssert.AreEquivalent(Enumerable.Range(1006843, 15).Select(v => (uint)v).ToArray(), sites.Select(p => p.Knowledge).ToArray());
         Assert.IsTrue(sites.All(p => !p.Kliff && p.Region.Length > 0 && DlcContent.Shared.Knowledge.Contains(p.Knowledge)));
-        // Any active plot takes an import unless furniture from the inventory stands in its ready-built house; DefaultHouse_Lv4 without a row is free construction too.
+        // DefaultHouse_Lv4 without a row is free construction too.
         var empty = new HouseCounts(0, 0, 0, 0, 0, 0, 0, 0);
         var small = new HousingPlot(sites[0], true, 16967, false, empty);
-        Assert.IsTrue(small.Active && small.CanImport && !small.CanActivate);
+        Assert.IsTrue(small.Active && !small.CanActivate);
         Assert.AreEqual(HouseKind.Small, small.Kind);
-        Assert.IsTrue((small with { Placed = 2 }).CanImport);
-        Assert.IsFalse((small with { Placed = 2, Held = 1 }).CanImport);
         Assert.AreEqual(HouseKind.Free, new HousingPlot(sites[0], true, HousingPlot.FreeHouse, false, empty).Kind);
         Assert.AreEqual(HouseKind.Large, new HousingPlot(plots[1], true, 16970, false, empty).Kind);
         var inactive = new HousingPlot(sites[0], false, null, false, empty);
-        Assert.IsTrue(inactive.CanActivate && !inactive.CanImport && inactive.Kind == HouseKind.None);
+        Assert.IsTrue(inactive.CanActivate && !inactive.Active && inactive.Kind == HouseKind.None);
         // The Ocean plots are named by their islands' knowledge.
         Assert.AreEqual(1006364u, HousingPlotInfo.Find(1000485).NameKnowledge);
     }

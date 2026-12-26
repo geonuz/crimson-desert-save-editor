@@ -5,7 +5,7 @@
 ### Nouveautés
 
 - La page **Familiers et montures** permet de changer ou de retirer la roue, la lanterne, la soute et le siège conducteur d’une carriole.
-- La page **Maison** permet d’importer directement dans une maison déjà construite qui ne contient que des meubles placés depuis le catalogue. Ces meubles disparaissent, comme lors du passage en construction libre dans le jeu.
+- La page **Maison** permet d’importer directement dans une maison déjà construite et meublée. Les meubles disparaissent, et la confirmation indique combien de ceux placés depuis l’inventaire ne reviendront pas en objets.
 
 ### Corrections
 
