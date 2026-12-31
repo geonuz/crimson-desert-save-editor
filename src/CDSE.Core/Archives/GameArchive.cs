@@ -10,10 +10,11 @@ public sealed class GameArchive
     public string Root => directory;
     public PamtIndex Index { get; }
     // keep: which files to index, by folder and extension; a character group lists hundreds of thousands.
-    public GameArchive(string groupDirectory, Func<string, string, bool>? keep = null)
+    // keepPath: the same by path, for what is left; slower, as it needs the names.
+    public GameArchive(string groupDirectory, Func<string, string, bool>? keep = null, Func<string, bool>? keepPath = null)
     {
         directory = Path.GetFullPath(groupDirectory);
-        Index = PamtIndex.Parse(File.ReadAllBytes(Path.Combine(directory, "0.pamt")), keep);
+        Index = PamtIndex.Parse(File.ReadAllBytes(Path.Combine(directory, "0.pamt")), keep, keepPath);
     }
 
     public byte[] Extract(string virtualPath)

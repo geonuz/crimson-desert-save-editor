@@ -7,7 +7,7 @@ namespace CDSE.Core.Characters;
 // The models, textures and materials of characters. Unlike the tables of GameFiles, a DLC's version of a file has the same path.
 public sealed class CharacterFiles
 {
-    private const string Group = "0009";
+    private const string Group = "0009", Clip = ".paa", CalmFaces = "/99_facial/99_emotion";
     private const int Parted = 1;
     private readonly GameArchive[] archives;
     private readonly ConcurrentDictionary<string, CharacterSkeleton> skeletons = new(StringComparer.Ordinal);
@@ -17,11 +17,18 @@ public sealed class CharacterFiles
         string?[] layers = [.. new GameFiles(game).Dlcs.Reverse(), null];
         archives = [.. layers.Select(dlc => GameFiles.GroupDirectory(game, dlc, Group))
             .Where((directory, i) => layers[i] is null || File.Exists(Path.Combine(directory, "0.pamt")))
-            .AsParallel().AsOrdered().Select(directory => new GameArchive(directory, Keep))];
+            .AsParallel().AsOrdered().Select(directory => new GameArchive(directory, Keep, KeepPath))];
     }
 
-    // Most of the group is animation clips and physics.
-    private static bool Keep(string folder, string extension) => extension is ".pac" or ".pac_xml" or ".dds" or ".pab" or ".prefab" or ".prefabdata_xml" or ".app_xml" or ".xml";
+    // Most of the group is animation clips and physics. Of the clips only how a figure stands and the calm faces are needed.
+    private static bool Keep(string folder, string extension) => extension switch
+    {
+        ".pac" or ".pac_xml" or ".dds" or ".pab" or ".pabc" or ".prefab" or ".prefabdata_xml" or ".app_xml" or ".xml" => true,
+        ".paccd" or ".paccd_xml" => folder.EndsWith("/cd_pc", StringComparison.Ordinal),
+        Clip => folder.StartsWith("character/motion/1_pc/", StringComparison.Ordinal) && folder.EndsWith(CalmFaces, StringComparison.Ordinal) || CharacterFigure.Clips.Any(c => c.LastIndexOf('/') == folder.Length && c.StartsWith(folder, StringComparison.Ordinal)),
+        _ => false,
+    };
+    private static bool KeepPath(string path) => !path.EndsWith(Clip, StringComparison.Ordinal) || path.Contains(CalmFaces, StringComparison.Ordinal) || CharacterFigure.Clips.Contains(path);
 
     public IEnumerable<string> Paths => archives.SelectMany(a => a.Index.Entries.Keys).Distinct(StringComparer.Ordinal);
     public bool Contains(string path) => Find(path) is not null;

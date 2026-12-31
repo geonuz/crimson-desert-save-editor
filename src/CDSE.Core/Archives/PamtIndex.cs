@@ -17,7 +17,7 @@ public sealed class PamtIndex
         => (EncryptionInfo, Entries) = (encryptionInfo, entries);
 
     // Format derived from pinned crimson-rs binary/pamt.rs and binary/trie.rs (MIT).
-    public static PamtIndex Parse(ReadOnlySpan<byte> data, Func<string, string, bool>? keep = null)
+    public static PamtIndex Parse(ReadOnlySpan<byte> data, Func<string, string, bool>? keep = null, Func<string, bool>? keepPath = null)
     {
         var reader = new ByteReader(data);
         uint checksum = reader.U32();
@@ -67,6 +67,7 @@ public sealed class PamtIndex
                 if (!kept[file.Extension]) continue;
                 string name = filenames.Resolve(ByteReader.ToInt(file.Name)) + extensions[file.Extension];
                 string fullPath = path.Length == 0 ? name : path + "/" + name;
+                if (keepPath?.Invoke(fullPath) == false) continue;
                 if (!entries.TryAdd(fullPath, new(fullPath, file.Chunk, file.Offset, file.Packed, file.Expanded, file.Flags)))
                     throw new InvalidDataException("Duplicate archive path.");
             }

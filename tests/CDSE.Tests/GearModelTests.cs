@@ -16,7 +16,7 @@ public sealed class GearModelTests
     private static byte[] Counted(string text) => [.. BitConverter.GetBytes(text.Length), .. Text(text)];
 
     // Bones in a row, each a metre above its parent.
-    private static byte[] Skeleton(params string[] names)
+    internal static byte[] Skeleton(params string[] names)
     {
         using var data = new MemoryStream();
         using var writer = new BinaryWriter(data);

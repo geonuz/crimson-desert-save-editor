@@ -130,6 +130,28 @@ internal static class SyntheticSave
         ]);
     }
 
+    // The clan and what the barbershop did: to the first character in a block of its own, to the others with their row. Someone in the clan never went.
+    internal static byte[] Faces(byte[] own, uint other, byte[] others)
+    {
+        const ushort clanRow = 9, face = 10;
+        var blob = new BlobWriter([0, 4, 5, 6, 7, face], [.. Types,
+            ("MercenarySaveData", [("_mercenaryNo", "MercenaryNo", 0, 8), ("_equipItemList", "ItemSaveData", 6, 0), ("_inventoryItemList", "ItemSaveData", 6, 0), ("_mercenaryName", "string", 1, 1),
+                ("_characterKey", "CharacterKey", 0, 4), ("_customizationSaveData", "CustomizationSaveData", 5, 0)]),
+            ("CustomizationSaveData", [("_meshData", "uint8", 3, 1), ("_decorationData", "uint8", 3, 1)])]);
+        void Values(byte[] values) => blob.Bytes(0).U32((uint)values.Length).Bytes(values);
+        foreach (int _ in new[] { 0, 4, 5 }) blob.Block([1], () => blob.List(0));
+        blob.Block([1], () =>
+        {
+            blob.List(2);
+            blob.Object(clanRow, [0b11_0001], () => { blob.U64(1).Bytes(1, 1).U32(other).Bytes(1); blob.Object(face, [0b11], () => { Values(others); Values(own); }); });
+            blob.Object(clanRow, [0b01_0001], () => blob.U64(2).Bytes(1, 1).U32(other + 1));
+        });
+        blob.Block([1], () => blob.List(0));
+        // Without models: the marker of an absent array.
+        blob.Block([0b10], () => { blob.Bytes(1); Values(own); });
+        return blob.Finish();
+    }
+
     internal static byte[] Header(ushort version = 2)
     {
         byte[] header = new byte[128];
