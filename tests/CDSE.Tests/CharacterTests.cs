@@ -13,13 +13,13 @@ public sealed class CharacterTests
 {
     private const uint End = uint.MaxValue;
 
-    private static byte[] Pack(byte[] data)
+    internal static byte[] Pack(byte[] data)
     {
         byte[] packed = new byte[LZ4Codec.MaximumOutputSize(data.Length)];
         return packed[..LZ4Codec.Encode(data, packed)];
     }
 
-    private static byte[] Texture(string format, int side, int mips, uint[] stored, params byte[][] body)
+    internal static byte[] Texture(string format, int side, int mips, uint[] stored, params byte[][] body)
     {
         byte[] header = new byte[128];
         "DDS "u8.CopyTo(header);
@@ -54,7 +54,7 @@ public sealed class CharacterTests
     }
 
     // One triangle on one bone, a cut of one plane, a body point and, on request, a bone of its own and a mesh to press with.
-    private static byte[] Model(bool own = false, bool press = false, uint bone = 0, string end = "")
+    internal static byte[] Model(bool own = false, bool press = false, uint bone = 0, string end = "")
     {
         using var section = new MemoryStream();
         using var writer = new BinaryWriter(section);
@@ -191,14 +191,14 @@ public sealed class CharacterTests
     public void TheLatestDlcHasTheFile()
     {
         using var temp = new TempFolder();
-        string Group(string? dlc, string content, string kind = ".txt")
+        string Group(string? dlc, string content, string kind = ".xml")
         {
             string folder = Directory.CreateDirectory(GameFiles.GroupDirectory(temp.Root, dlc, "0009")).FullName;
             File.WriteAllBytes(Path.Combine(folder, "0.pamt"), ArchiveTests.Index(extension: 1, kind: kind));
             File.WriteAllText(Path.Combine(folder, "0.paz"), content);
             return folder;
         }
-        string Read() => Encoding.UTF8.GetString(new CharacterFiles(temp.Root).Extract("AB.txt"));
+        string Read() => Encoding.UTF8.GetString(new CharacterFiles(temp.Root).Extract("AB.xml"));
         Group(null, "old");
         Assert.AreEqual("old", Read());
         Directory.CreateDirectory(Path.Combine(temp.Root, "dlc", "dlc_03"));

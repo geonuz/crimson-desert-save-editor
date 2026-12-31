@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using CDSE.Core.Archives;
 using CDSE.Core.Binary;
 
@@ -9,6 +10,7 @@ public sealed class CharacterFiles
     private const string Group = "0009";
     private const int Parted = 1;
     private readonly GameArchive[] archives;
+    private readonly ConcurrentDictionary<string, CharacterSkeleton> skeletons = new(StringComparer.Ordinal);
 
     public CharacterFiles(string game)
     {
@@ -18,8 +20,8 @@ public sealed class CharacterFiles
             .AsParallel().AsOrdered().Select(directory => new GameArchive(directory, Keep))];
     }
 
-    // Two thirds of the group are animation clips.
-    private static bool Keep(string folder, string extension) => extension != ".paa";
+    // Most of the group is animation clips and physics.
+    private static bool Keep(string folder, string extension) => extension is ".pac" or ".pac_xml" or ".dds" or ".pab" or ".prefab" or ".prefabdata_xml" or ".app_xml" or ".xml";
 
     public IEnumerable<string> Paths => archives.SelectMany(a => a.Index.Entries.Keys).Distinct(StringComparer.Ordinal);
     public bool Contains(string path) => Find(path) is not null;
@@ -30,6 +32,8 @@ public sealed class CharacterFiles
         var (entry, data) = Stored(path);
         return GameTexture.Parse(entry.Compression == Parted ? data : Whole(entry, data));
     }
+
+    public CharacterSkeleton Skeleton(CharacterBuild build) => skeletons.GetOrAdd(build.Skeleton, path => CharacterSkeleton.Parse(Extract(path)));
 
     // skeleton: checksums of the bone names of the skeletons the model may hang on
     public CharacterMesh Mesh(string path, IReadOnlySet<uint> skeleton, int level = 0)

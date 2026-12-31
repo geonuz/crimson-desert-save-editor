@@ -46,6 +46,68 @@ public sealed record GameTexture(TextureFormat Format, int Width, int Height, IR
         _ => (width + 3) / 4 * ((height + 3) / 4) * 16,
     };
 
+    // Whether part of the picture is cut out: clear in places, but neither nearly everywhere nor nearly nowhere.
+    public bool HasHoles()
+    {
+        const int enough = 512;
+        const double clear = 0.3, fewest = 0.01, most = 0.996;
+        if (Format is TextureFormat.Bc4 or TextureFormat.Bc5) return false;
+        int mip = 0;
+        while (mip < Mips.Count - 1 && Math.Max(Width, Height) >> mip > enough) mip++;
+        var (least, mean) = Alpha(Mips[mip].Span, Math.Max(1, Width >> mip), Math.Max(1, Height >> mip));
+        return least < clear && mean is > fewest and < most;
+    }
+
+    private (double Least, double Mean) Alpha(ReadOnlySpan<byte> data, int width, int height)
+    {
+        int least = byte.MaxValue;
+        long sum = 0;
+        void Count(int alpha) { least = Math.Min(least, alpha); sum += alpha; }
+        if (Format is TextureFormat.Rgba8 or TextureFormat.Bgra8)
+            for (int i = 3; i < data.Length; i += 4) Count(data[i]);
+        else
+        {
+            if (Format is not (TextureFormat.Bc1 or TextureFormat.Bc3)) throw new NotSupportedException($"Transparency of {Format} is unsupported.");
+            int block = Format == TextureFormat.Bc1 ? 8 : 16;
+            Span<int> alphas = stackalloc int[16];
+            for (int y = 0; y < height; y += 4)
+                for (int x = 0; x < width; x += 4)
+                {
+                    BlockAlpha(data[((y / 4 * ((width + 3) / 4) + x / 4) * block)..], alphas);
+                    for (int i = 0; i < 16; i++)
+                        if (x + i % 4 < width && y + i / 4 < height) Count(alphas[i]);
+                }
+        }
+        return (least / 255.0, sum / 255.0 / ((long)width * height));
+    }
+
+    private void BlockAlpha(ReadOnlySpan<byte> block, Span<int> alphas)
+    {
+        if (Format == TextureFormat.Bc1)
+        {
+            // With the first colour not above the second, the fourth choice is clear.
+            bool clear = BinaryPrimitives.ReadUInt16LittleEndian(block) <= BinaryPrimitives.ReadUInt16LittleEndian(block[2..]);
+            uint choices = U32(block, 4);
+            for (int i = 0; i < 16; i++) alphas[i] = clear && (choices >> 2 * i & 3) == 3 ? 0 : 255;
+            return;
+        }
+        int a = block[0], b = block[1];
+        ulong picks = BinaryPrimitives.ReadUInt64LittleEndian(block) >> 16;
+        for (int i = 0; i < 16; i++)
+        {
+            int pick = (int)(picks >> 3 * i) & 7;
+            alphas[i] = pick switch
+            {
+                0 => a,
+                1 => b,
+                _ when a > b => ((8 - pick) * a + (pick - 1) * b) / 7,
+                6 => 0,
+                7 => 255,
+                _ => ((6 - pick) * a + (pick - 1) * b) / 5,
+            };
+        }
+    }
+
     private static uint U32(ReadOnlySpan<byte> data, int at) => BinaryPrimitives.ReadUInt32LittleEndian(data[at..]);
     private static int Side(ReadOnlySpan<byte> data, int at) => U32(data, at) is > 0 and <= MaxSide and var side ? (int)side : throw new InvalidDataException("Invalid texture size.");
     private static TextureFormat Dxgi(uint code) => code switch
