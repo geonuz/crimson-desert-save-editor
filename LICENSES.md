@@ -13,6 +13,7 @@ Distribute binaries together with their matching MPL-covered source and build in
 | Material | Terms |
 |---|---|
 | Archive format/checksum implementation derived from crimson-rs commit `61889474936bf38b10d7d3bf4954e3998b84a444` | MIT; `licenses/crimson-rs-MIT.txt` |
+| Character model and texture reading (`src/CDSE.Core/Characters/`) | Original code, MIT |
 | LZ4, ported by K4os.Compression.LZ4 | BSD 2-Clause; `licenses/LZ4-native-BSD-2-Clause.txt` |
 | K4os.Compression.LZ4 1.3.8 | MIT; `licenses/K4os-LZ4-MIT.txt` |
 | CommunityToolkit.Mvvm 8.4.2 | MIT; package license and third-party notices copied by build script |

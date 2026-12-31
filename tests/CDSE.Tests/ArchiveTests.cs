@@ -8,7 +8,7 @@ namespace CDSE.Tests;
 [TestClass]
 public sealed class ArchiveTests
 {
-    private static byte[] Index(uint offset = 0, byte extension = 0, byte distance = 3, bool table = true)
+    internal static byte[] Index(uint offset = 0, byte extension = 0, byte distance = 3, bool table = true, string kind = ".txt")
     {
         using var data = new MemoryStream();
         using var writer = new BinaryWriter(data);
@@ -20,7 +20,7 @@ public sealed class ArchiveTests
         writer.Write(1u); writer.Write(GameChecksum.Calculate([])); writer.Write(-1); writer.Write(0u); writer.Write(1u);
         writer.Write(1u); writer.Write(3u); writer.Write(offset); writer.Write(3u); writer.Write(3u);
         writer.Write((ushort)0); writer.Write((byte)0); writer.Write(extension);
-        if (table) { writer.Write(6u); writer.Write("\0.txt\0"u8); }
+        if (table) { writer.Write((uint)kind.Length + 2); writer.Write(Encoding.UTF8.GetBytes($"\0{kind}\0")); }
         var bytes = data.ToArray();
         BinaryPrimitives.WriteUInt32LittleEndian(bytes, GameChecksum.Calculate(bytes.AsSpan(12)));
         return bytes;

@@ -17,7 +17,7 @@ public sealed class PamtIndex
         => (EncryptionInfo, Entries) = (encryptionInfo, entries);
 
     // Format derived from pinned crimson-rs binary/pamt.rs and binary/trie.rs (MIT).
-    public static PamtIndex Parse(ReadOnlySpan<byte> data)
+    public static PamtIndex Parse(ReadOnlySpan<byte> data, Func<string, string, bool>? keep = null)
     {
         var reader = new ByteReader(data);
         uint checksum = reader.U32();
@@ -58,11 +58,13 @@ public sealed class PamtIndex
             string path = directories.Resolve(dir.Name);
             if (GameChecksum.Calculate(Encoding.UTF8.GetBytes(path)) != dir.Hash || (ulong)dir.Start + dir.Count > (ulong)files.Count)
                 throw new InvalidDataException("Invalid PAMT directory hash or file range.");
+            bool[] kept = [.. extensions.Select(e => keep?.Invoke(path, e) ?? true)];
             for (uint i = 0; i < dir.Count; i++)
             {
                 var file = files[checked((int)(dir.Start + i))];
                 if (!chunks.TryGetValue(file.Chunk, out uint size) || (ulong)file.Offset + file.Packed > size)
                     throw new InvalidDataException("PAMT entry lies outside its chunk.");
+                if (!kept[file.Extension]) continue;
                 string name = filenames.Resolve(ByteReader.ToInt(file.Name)) + extensions[file.Extension];
                 string fullPath = path.Length == 0 ? name : path + "/" + name;
                 if (!entries.TryAdd(fullPath, new(fullPath, file.Chunk, file.Offset, file.Packed, file.Expanded, file.Flags)))

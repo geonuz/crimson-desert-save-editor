@@ -9,24 +9,16 @@ public sealed class GameArchive
     private readonly string directory;
     public string Root => directory;
     public PamtIndex Index { get; }
-    public GameArchive(string groupDirectory)
+    // keep: which files to index, by folder and extension; a character group lists hundreds of thousands.
+    public GameArchive(string groupDirectory, Func<string, string, bool>? keep = null)
     {
         directory = Path.GetFullPath(groupDirectory);
-        Index = PamtIndex.Parse(File.ReadAllBytes(Path.Combine(directory, "0.pamt")));
+        Index = PamtIndex.Parse(File.ReadAllBytes(Path.Combine(directory, "0.pamt")), keep);
     }
 
     public byte[] Extract(string virtualPath)
     {
-        if (!Index.Entries.TryGetValue(virtualPath, out var entry))
-            throw new FileNotFoundException("Archive entry not found.", virtualPath);
-        using var stream = File.OpenRead(Path.Combine(directory, $"{entry.ChunkId}.paz"));
-        if ((ulong)entry.Offset + entry.CompressedSize > (ulong)stream.Length)
-            throw new InvalidDataException("Archive entry exceeds physical chunk size.");
-        stream.Position = entry.Offset;
-        byte[] data = new byte[ByteReader.ToInt(entry.CompressedSize)];
-        stream.ReadExactly(data);
-        if (entry.Crypto == 3) data = Decrypt(data, Index.EncryptionInfo, virtualPath);
-        else if (entry.Crypto != 0) throw new NotSupportedException($"Archive crypto {entry.Crypto} is unsupported.");
+        var (entry, data) = ReadStored(virtualPath);
         if (entry.Compression == 0)
         {
             if (data.Length != entry.UncompressedSize) throw new InvalidDataException("Uncompressed length mismatch.");
@@ -38,6 +30,22 @@ public sealed class GameArchive
             return RestorePartialDds(data, ByteReader.ToInt(entry.UncompressedSize));
         }
         return Compression.Decode(data, entry.Compression, ByteReader.ToInt(entry.UncompressedSize));
+    }
+
+    // Decrypted, but as compressed as the archive has it: textures and models are compressed in parts of their own.
+    public (ArchiveEntry Entry, byte[] Data) ReadStored(string virtualPath)
+    {
+        if (!Index.Entries.TryGetValue(virtualPath, out var entry))
+            throw new FileNotFoundException("Archive entry not found.", virtualPath);
+        using var stream = File.OpenRead(Path.Combine(directory, $"{entry.ChunkId}.paz"));
+        if ((ulong)entry.Offset + entry.CompressedSize > (ulong)stream.Length)
+            throw new InvalidDataException("Archive entry exceeds physical chunk size.");
+        stream.Position = entry.Offset;
+        byte[] data = new byte[ByteReader.ToInt(entry.CompressedSize)];
+        stream.ReadExactly(data);
+        if (entry.Crypto == 3) data = Decrypt(data, Index.EncryptionInfo, virtualPath);
+        else if (entry.Crypto != 0) throw new NotSupportedException($"Archive crypto {entry.Crypto} is unsupported.");
+        return (entry, data);
     }
 
     public static byte[] Decrypt(ReadOnlySpan<byte> data, ReadOnlySpan<byte> encryptionInfo, string path)
