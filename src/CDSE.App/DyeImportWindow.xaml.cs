@@ -38,7 +38,7 @@ public partial class DyeImportWindow : Window
         this.model = model;
         var owned = model.DyeCandidates().ToLookup(i => i.Key);
         var plan = model.PlanDyes(entries, true);
-        var dyes = model.ReadDyes().DistinctBy(d => (d.Item.Number, d.Item.Key)).ToDictionary(d => (d.Item.Number, d.Item.Key), d => d.Parts);
+        var dyes = model.DyesByItem();
         Option[] Options(DyeEntry entry) =>
         [
             .. owned[entry.Item].Select(i => new Option(i, DyeText.Where(i), i.EnchantLevel is ushort level ? $"+{level}" : "",

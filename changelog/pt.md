@@ -4,6 +4,7 @@
 
 ### Novidades
 
+- A nova página **Visual** em **Personagem** mostra Kliff, Oongka e Damiane em 3D com o rosto, o equipamento e as tinturas do seu save. Dá para experimentar qualquer equipamento que eles possam usar sem alterar o save, e **Ver em 3D** na página **Tingimento** abre um item ali. É preciso ter o jogo instalado.
 - Na página **Mascotes e montarias** dá para trocar ou tirar a roda, a lanterna, o compartimento de carga e o lugar do condutor de uma carroça.
 - Na página **Casa** já dá para importar direto em uma casa já construída com móveis. Os móveis somem, e a confirmação informa quantos colocados a partir do inventário não voltarão como itens.
 

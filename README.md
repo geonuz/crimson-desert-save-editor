@@ -85,7 +85,7 @@ The editor checks the structure of your save before and after editing. Keep a se
 | Category | Highlights |
 | --- | --- |
 | **Items** | Inventory quantities & copies, vendor repurchase swap, collection box, item database with item add |
-| **Character** | Equipment enchantments, Abyss Gear sockets with effects, Watch-and-Learn skills, dyes with `.cdse` file & code sharing |
+| **Character** | Equipment enchantments, Abyss Gear sockets with effects, Watch-and-Learn skills, dyes with `.cdse` file & code sharing, 3D look preview |
 | **Adventure Journal** | Main and faction quests, checkpoint recovery, knowledge entries & levels, challenge completion, fishing records |
 | **Map** | Nodes & places, memory fragments, full map reveal, Abyss points, crafting stations, chests & ore deposits |
 | **NPC** | Mercenary looks, Grey-0 & festival recruits, trust & DLC bonds |
@@ -104,12 +104,13 @@ The editor checks the structure of your save before and after editing. Keep a se
 </details>
 
 <details>
-<summary><b>Character</b> — Equipment, Sockets, Skills, Dyes</summary>
+<summary><b>Character</b> — Equipment, Sockets, Skills, Dyes, Look</summary>
 
 - **Equipment**: Set enchantment levels up to each item's game limit, including mercenary gear, with owner filtering.
 - **Sockets**: Unlock slots up to the equipment's limit and insert, replace, or remove Abyss Gear. Only gears the game lets that equipment hold are listed, each with what it does: the amount of a stat gear (Attack +2, Move Speed +4%) or the effect of a skill gear.
 - **Skills**: Learn Watch-and-Learn skills for Kliff, Oongka, and Damiane — one, several, or all at once — using the record the game writes when you watch them (level investments stay in-game).
-- **Dyes**: See the color, dye, material, and grime of each dye part of your gear. Export checked items, or the set Kliff, Oongka, or Damiane wears, to a `.cdse` file or as a code to paste in a message (`CDSE-DYE:…`), and import either: owned items are dyed, missing ones are made in the inventory already dyed. Importing needs a save in which the game has dyed one item; no dye is used up.
+- **Dyes**: See the color, dye, material, and grime of each dye part of your gear. Export checked items, or the set Kliff, Oongka, or Damiane wears, to a `.cdse` file or as a code to paste in a message (`CDSE-DYE:…`), and import either: owned items are dyed, missing ones are made in the inventory already dyed. Importing needs a save in which the game has dyed one item; no dye is used up. **Show in 3D** opens an item on the Look page.
+- **Look**: See Kliff, Oongka, or Damiane in 3D with the face, gear, and dyes of your save, try on any other gear they can wear, and turn and zoom the figure. This is a preview only and never changes the save. The models come from your installed game; rings, earrings, and bags are not shown, cloth does not move, and light and colors differ a little from the game. A build you make from this repository leaves this page out (see [LICENSES.md](LICENSES.md)).
 
 </details>
 
@@ -208,7 +209,7 @@ Copyright in *Crimson Desert* and all game assets and data belongs to **Pearl Ab
 - **potter4208467 / Potter420 & crimson_rs contributors** — Rust parsing and archive tools (archive reader derived from `crimson-rs`; MIT notice credits Tommy Tran).
 - **Pretendard** — Kil Hyung-jin (orioncactus). **Rajdhani** — Indian Type Foundry. Both fonts are under the SIL Open Font License 1.1.
 
-Built with **.NET / WPF**, **CommunityToolkit.Mvvm**, **K4os.Compression.LZ4**, **Magick.NET**, and **LZ4**. Third-party notices are included in `licenses/` and **Help → About**.
+Built with **.NET / WPF**, **CommunityToolkit.Mvvm**, **K4os.Compression.LZ4**, **Magick.NET**, **Vortice.Windows**, and **LZ4**. Third-party notices are included in `licenses/` and **Help → About**.
 
 ## Support
 

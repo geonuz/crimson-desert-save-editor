@@ -12,7 +12,7 @@ public partial class MainWindow : Window
 {
     private sealed record TableState(ItemRow[] Selection, ItemRow? Current, SortDescription[] Sorts,
         double Horizontal, double Vertical, double EditorOffset, DataGridLength[] Widths);
-    private readonly TableState?[] tables = new TableState?[AppPages.All.Length];
+    private readonly TableState?[] tables = new TableState?[AppPages.Count];
     private bool restoringSelection;
     private bool? detailBelow;
     private int scrollRevision;
@@ -21,6 +21,7 @@ public partial class MainWindow : Window
     public MainWindow(MainViewModel model)
     {
         InitializeComponent();
+        if (!AppPages.HasLook) CharacterTabs.Items.Remove(LookTab);
         Appearance.BindIconColumn(InventoryGrid.Columns[0]);
         DataContext = model;
         AddUpdateControls(model);

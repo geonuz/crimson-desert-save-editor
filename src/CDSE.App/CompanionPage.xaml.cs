@@ -174,8 +174,8 @@ public partial class CompanionPage : UserControl
         if (Rows.SelectedItem is not CompanionRow row || (sender as FrameworkElement)?.DataContext is not GearRow gear) return;
         if (gear.Look)
         {
-            var dyes = Model.ReadDyes().DistinctBy(d => (d.Item.Number, d.Item.Key)).ToDictionary(d => (d.Item.Number, d.Item.Key), d => d.Parts);
-            var picker = new OutfitPickerWindow(gear.ChangeLabel, Model.OutfitChoices(row.Record, gear.Slot.Number), Model.OutfitSources(), dyes) { Owner = Window.GetWindow(this) };
+            var picker = new OutfitPickerWindow(gear.ChangeLabel, "companion.outfit_pick_hint", "companion.outfit", Model.OutfitChoices(row.Record, gear.Slot.Number),
+                k => GearRow.TypeName(CDSE.Core.Catalogs.GearCatalog.Shared.Wearables[k][0]), Model.OutfitSources(), Model.DyesByItem()) { Owner = Window.GetWindow(this) };
             if (picker.ShowDialog() == true && picker.Picked is var (look, source)) await Model.SetOutfitAsync(row.Record, gear.Slot.Number, look, source);
             return;
         }

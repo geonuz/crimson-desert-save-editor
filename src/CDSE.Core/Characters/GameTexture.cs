@@ -8,11 +8,12 @@ public enum TextureFormat { Rgba8, Bgra8, Bc1, Bc2, Bc3, Bc4, Bc5, Bc7 }
 // A texture as the graphics card takes it: every mip in the format of the file, the largest first.
 public sealed record GameTexture(TextureFormat Format, int Width, int Height, IReadOnlyList<ReadOnlyMemory<byte>> Mips)
 {
-    private const int HeaderSize = 128, ExtendedHeaderSize = 148, StoredSizes = 32, PackedMips = 4, MaxSide = 16384;
+    private const int HeaderSize = 128, ExtendedHeaderSize = 148, StoredSizes = 32, PackedMips = 4, BlockSide = 4, MaxSide = 16384;
 
+    // largest: mips with a longer side are left out, without unpacking them.
     // Bytes 32 to 47 of the header hold the stored sizes of the first four mips. One smaller than the mip is an LZ4 block of its own;
     // everything after those four is never compressed.
-    public static GameTexture Parse(ReadOnlyMemory<byte> file)
+    public static GameTexture Parse(ReadOnlyMemory<byte> file, int largest = MaxSide)
     {
         var data = file.Span;
         if (data.Length < HeaderSize || !data[..4].SequenceEqual("DDS "u8)) throw new InvalidDataException("Not a DDS texture.");
@@ -25,18 +26,20 @@ public sealed record GameTexture(TextureFormat Format, int Width, int Height, IR
 
         int[] sizes = [.. Enumerable.Range(0, count).Select(k => Size(format, Math.Max(1, width >> k), Math.Max(1, height >> k)))];
         bool packed = data.Length - at < sizes.Sum(s => (long)s);
-        var mips = new ReadOnlyMemory<byte>[count];
+        int first = 0;
+        while (first < count - 1 && Math.Max(width, height) >> first > largest && (width >> first + 1) % BlockSide == 0 && (height >> first + 1) % BlockSide == 0) first++;
+        var mips = new ReadOnlyMemory<byte>[count - first];
         for (int k = 0; k < count; k++)
         {
             uint stored = packed && k < PackedMips ? U32(data, StoredSizes + k * 4) : 0;
             bool compressed = stored > 0 && stored < sizes[k];
             int length = compressed ? (int)stored : sizes[k];
             if (length > data.Length - at) throw new InvalidDataException("Truncated texture.");
-            mips[k] = compressed ? Compression.Decode(data.Slice(at, length), 2, sizes[k]) : file.Slice(at, length);
+            if (k >= first) mips[k - first] = compressed ? Compression.Decode(data.Slice(at, length), 2, sizes[k]) : file.Slice(at, length);
             at += length;
         }
         if (at != data.Length) throw new InvalidDataException("Texture length mismatch.");
-        return new(format, width, height, mips);
+        return new(format, width >> first, height >> first, mips);
     }
 
     public static int Size(TextureFormat format, int width, int height) => format switch
@@ -46,14 +49,14 @@ public sealed record GameTexture(TextureFormat Format, int Width, int Height, IR
         _ => (width + 3) / 4 * ((height + 3) / 4) * 16,
     };
 
+    public const int EnoughForHoles = 512;
     // Whether part of the picture is cut out: clear in places, but neither nearly everywhere nor nearly nowhere.
     public bool HasHoles()
     {
-        const int enough = 512;
         const double clear = 0.3, fewest = 0.01, most = 0.996;
         if (Format is TextureFormat.Bc4 or TextureFormat.Bc5) return false;
         int mip = 0;
-        while (mip < Mips.Count - 1 && Math.Max(Width, Height) >> mip > enough) mip++;
+        while (mip < Mips.Count - 1 && Math.Max(Width, Height) >> mip > EnoughForHoles) mip++;
         var (least, mean) = Alpha(Mips[mip].Span, Math.Max(1, Width >> mip), Math.Max(1, Height >> mip));
         return least < clear && mean is > fewest and < most;
     }

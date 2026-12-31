@@ -139,6 +139,9 @@ public partial class DyePage : UserControl
     {
         var row = Rows.SelectedItem as DyeRow;
         SelectedTitle.Text = row?.Name ?? Tr.Text("ui.select_item");
+        Ui.Show(AppPages.HasLook && row is not null, ShowLook);
+        ShowLook.IsEnabled = Model.HasGame;
+        LookNotice.Show(AppPages.HasLook && row is not null && !Model.HasGame ? Tr.Text("look.no_game") : "");
         Picture.Source = row is null ? null : ItemImages.Get(row.Dyed.Item.Key, 180);
         Parts.ItemsSource = row is null ? null : GearCatalog.Shared.PartsOf(row.Dyed.Item.Key)
             .Select(i => new DyePartRow(row.Dyed.Item.Key, i, row.Dyed.Parts.FirstOrDefault(p => p.Part == i))).ToArray();
@@ -152,6 +155,16 @@ public partial class DyePage : UserControl
     }
     private void OnFilter(object sender, RoutedEventArgs e) { if (DataContext is MainViewModel && IsLoaded) Filter(); }
     private void OnSelect(object sender, SelectionChangedEventArgs e) => Select();
+    private async void OnShowLook(object sender, RoutedEventArgs e)
+    {
+        if (Rows.SelectedItem is not DyeRow row) return;
+        ShowLook.IsEnabled = false;
+        string problem = "";
+        try { if (!await Model.ShowLookAsync(row.Dyed.Item, row.Dyed.Parts)) problem = Tr.Text("look.nobody"); }
+        catch (Exception error) when (error is not OutOfMemoryException) { problem = Tr.Format("look.failed", ("reason", ErrorCodes.Describe(error))); }
+        ShowLook.IsEnabled = true;
+        if (Rows.SelectedItem == row) LookNotice.Show(problem);
+    }
     private void OnCheck(object sender, RoutedEventArgs e) => CountChecked();
     private void OnCheckAll(object sender, RoutedEventArgs e)
     {

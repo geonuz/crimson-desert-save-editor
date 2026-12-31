@@ -63,7 +63,7 @@ jobs:
           $tag = "v$version-$($env:GITHUB_SHA.Substring(0, 12))"
           "version=$version" >> $env:GITHUB_OUTPUT
           "tag=$tag" >> $env:GITHUB_OUTPUT
-          $private = git ls-files -- docs artifacts releases game_data '*.save' '*.bak' 'resources/**/*.png' 'resources/**/*.webp' 'resources/**/*.dds' shaders '*.hlsl' '*.hlsli' '*.cso'
+          $private = git ls-files -- docs artifacts releases game_data '*.save' '*.bak' 'resources/**/*.png' 'resources/**/*.webp' 'resources/**/*.dds' shaders '*.hlsl' '*.hlsli' '*.cso' '*.table'
           if ($private) { throw "Private data or build output is tracked: $($private -join ', ')" }
           $releases = gh api --paginate "repos/$env:GITHUB_REPOSITORY/releases" --jq '.[] | [.tag_name, .draft, .target_commitish] | @tsv'
           if ($LASTEXITCODE) { throw 'Could not check existing releases' }

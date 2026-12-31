@@ -32,6 +32,7 @@ public static class ErrorCodes
             InvalidDataException => Coded("CDSE-301"),
             InvalidOperationException when error.TargetSite?.DeclaringType?.Namespace?.StartsWith("CDSE", StringComparison.Ordinal) == true => Coded("CDSE-303"),
             OutOfMemoryException => Coded("CDSE-401"),
+            SharpGen.Runtime.SharpGenException => Coded("CDSE-501"),
             _ => Coded("CDSE-901"),
         };
     }

@@ -4,6 +4,7 @@
 
 ### Novedades
 
+- La nueva página **Aspecto** de **Personaje** muestra a Kliff, Oongka y Damiane en 3D con la cara, el equipo y los tintes de tu partida. Puedes probarles cualquier equipo que puedan llevar sin cambiar la partida, y **Ver en 3D** en la página **Tinte** abre allí un objeto. Requiere el juego instalado.
 - En la página **Mascotas y monturas** puedes cambiar o quitar la rueda, el farol, la bodega de carga y el asiento del conductor de un carro.
 - En la página **Casa** ya puedes importar directamente en una casa ya construida con muebles. Los muebles desaparecen y la confirmación indica cuántos colocados desde el inventario no volverán como objetos.
 

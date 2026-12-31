@@ -10,6 +10,7 @@ public partial class MainViewModel
         try { return document?.ReadDyes() ?? []; }
         catch (InvalidDataException error) { Status = ErrorCodes.Describe(error); return []; }
     }
+    public Dictionary<(ulong Number, uint Key), DyePart[]> DyesByItem() => ReadDyes().DistinctBy(d => (d.Item.Number, d.Item.Key)).ToDictionary(d => (d.Item.Number, d.Item.Key), d => d.Parts);
     public bool CanDye => document?.CanDye == true;
     public DyeTarget[] PlanDyes(IReadOnlyList<DyeEntry> entries, bool useOwned) => document?.PlanDyes(entries, useOwned) ?? [];
     public InventoryItem[] DyeCandidates() => document?.DyeCandidates() ?? [];

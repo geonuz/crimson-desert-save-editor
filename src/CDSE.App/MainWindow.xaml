@@ -166,7 +166,7 @@
    <TabItem Header="{local:Tr tab.database}"/>
   </TabControl>
   <TabControl x:Name="CharacterTabs" Grid.Row="1" SelectedIndex="{Binding CharacterPageIndex}" Visibility="{Binding IsCharacter, Converter={StaticResource BooleanVisibility}}" IsEnabled="{Binding CanEditSelection}" Margin="20,0,0,0">
-   <TabItem Header="{local:Tr 'tab.equipment'}"/><TabItem Header="{local:Tr skills.title}"/><TabItem Header="{local:Tr dye.title}"/>
+   <TabItem Header="{local:Tr 'tab.equipment'}"/><TabItem Header="{local:Tr skills.title}"/><TabItem Header="{local:Tr dye.title}"/><TabItem x:Name="LookTab" Header="{local:Tr look.title}"/>
   </TabControl>
   <TabControl x:Name="JournalTabs" SelectedIndex="{Binding JournalPageIndex}" Grid.Row="1" Visibility="{Binding IsJournal, Converter={StaticResource BooleanVisibility}}" IsEnabled="{Binding CanEditSelection}" Margin="20,0,0,0">
    <TabItem Header="{local:Tr 'tab.knowledge'}"/><TabItem Header="{local:Tr quest.main_title}"/><TabItem Header="{local:Tr quest.faction_title}"/>
@@ -206,6 +206,7 @@
   <local:CollectionPage x:Name="CollectionArea" Grid.Row="3" Visibility="{Binding IsCollection, Converter={StaticResource BooleanVisibility}}"/>
   <local:ItemDatabasePage x:Name="DatabaseArea" Grid.Row="3" Visibility="{Binding IsDatabase, Converter={StaticResource BooleanVisibility}}"/>
   <local:DyePage x:Name="DyeArea" Grid.Row="3" Visibility="{Binding IsDyes, Converter={StaticResource BooleanVisibility}}"/>
+  <local:LookPage x:Name="LookArea" Grid.Row="3" Visibility="{Binding IsLook, Converter={StaticResource BooleanVisibility}}"/>
   <local:SkillPage x:Name="SkillArea" Grid.Row="3" Visibility="{Binding IsSkills, Converter={StaticResource BooleanVisibility}}"/>
   <StackPanel Grid.Row="2" Visibility="{Binding IsItemEditor, Converter={StaticResource BooleanVisibility}}" Margin="20,16,20,12">
    <local:PageHeader LoadCommand="{Binding ReloadCommand}" LoadedState="{Binding HasDocument}" HelpTopic="{Binding ItemHelpTopic}">

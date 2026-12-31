@@ -11,6 +11,7 @@ public sealed class CharacterFiles
     private const int Parted = 1;
     private readonly GameArchive[] archives;
     private readonly ConcurrentDictionary<string, CharacterSkeleton> skeletons = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, bool> holes = new(StringComparer.Ordinal);
 
     public CharacterFiles(string game)
     {
@@ -34,20 +35,23 @@ public sealed class CharacterFiles
     public bool Contains(string path) => Find(path) is not null;
     public byte[] Extract(string path) => Owner(path).Extract(Normal(path));
 
-    public GameTexture Texture(string path)
+    // largest: no mip with a longer side than that.
+    public GameTexture Texture(string path, int largest = int.MaxValue)
     {
         var (entry, data) = Stored(path);
-        return GameTexture.Parse(entry.Compression == Parted ? data : Whole(entry, data));
+        return GameTexture.Parse(entry.Compression == Parted ? data : Whole(entry, data), largest);
     }
+
+    public bool HasHoles(string texture) => holes.GetOrAdd(texture, path => Texture(path, GameTexture.EnoughForHoles).HasHoles());
 
     public CharacterSkeleton Skeleton(CharacterBuild build) => skeletons.GetOrAdd(build.Skeleton, path => CharacterSkeleton.Parse(Extract(path)));
 
     // skeleton: checksums of the bone names of the skeletons the model may hang on
-    public CharacterMesh Mesh(string path, IReadOnlySet<uint> skeleton, int level = 0)
+    public CharacterMesh Mesh(string path, IReadOnlySet<uint> skeleton)
     {
         var (entry, data) = Stored(path);
         byte[] model = entry.Compression == Parted ? CharacterMesh.Unpack(data, ByteReader.ToInt(entry.UncompressedSize)) : Whole(entry, data);
-        return CharacterMesh.Parse(model, skeleton, Normal(path).Contains("/head/", StringComparison.Ordinal), level);
+        return CharacterMesh.Parse(model, skeleton, Normal(path).Contains("/head/", StringComparison.Ordinal));
     }
 
     private (ArchiveEntry Entry, byte[] Data) Stored(string path) => Owner(path).ReadStored(Normal(path));

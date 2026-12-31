@@ -21,7 +21,7 @@
     <AssemblyMetadata Include="GameVersion" Value="$(GameVersion)" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="Vortice.Direct3D11" />
-    <ShaderSource Include="$(ShaderDirectory)Build.ps1;$(ShaderDirectory)*.hlsl;$(ShaderDirectory)*.hlsli" />
+    <ShaderSource Include="$(ShaderDirectory)Build.ps1;$(ShaderDirectory)*.table;$(ShaderDirectory)*.hlsl;$(ShaderDirectory)*.hlsli" />
     <Using Include="CDSE.Core" />
     <ProjectReference Include="../CDSE.Core/CDSE.Core.csproj" />
     <Content Include="../../resources/data/knowledge_keys_all.json;../../resources/data/knowledge_details.json;../../resources/data/item_names.json;../../resources/data/item_details.json;../../resources/data/character_names.json;../../resources/data/store_names.json;../../resources/data/socket_gems.json" Link="resources/data/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
@@ -41,7 +41,7 @@
   </Target>
   <Target Name="EmbedShaders" DependsOnTargets="CompileShaders" BeforeTargets="AssignTargetPaths" Condition="Exists('$(ShaderDirectory)Build.ps1')">
     <ItemGroup>
-      <Shader Include="$(IntermediateOutputPath)shaders/*.cso" />
+      <Shader Include="$(IntermediateOutputPath)shaders/*.cso;$(IntermediateOutputPath)shaders/*.table" />
       <EmbeddedResource Include="@(Shader)" LogicalName="%(Shader.Filename)%(Shader.Extension)" WithCulture="false" />
     </ItemGroup>
   </Target>

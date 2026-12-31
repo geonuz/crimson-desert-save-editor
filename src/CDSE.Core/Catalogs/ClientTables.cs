@@ -134,6 +134,23 @@ internal static class ClientTables
     public const int ItemEquipable = 34;
     public static uint ItemU32(ClientRecord record, int offset) => new ClientReader(record.Bytes, record.Prefix + offset).U32();
     public static ushort PickupBag(ClientRecord record) => new ClientReader(record.Bytes, record.Bytes.Length - ItemPickupBagFromEnd).U16();
+    // For each slot the types it takes, as EquipSlotInfo lists them: [count][types][hash][slot].
+    public static uint[][] EquipSlots(ClientRecord record, Dictionary<uint, ClientRecord> types)
+    {
+        var span = record.Bytes.Span;
+        var slots = new SortedDictionary<int, uint[]>();
+        for (int i = record.Prefix; i + 10 <= span.Length; i++)
+        {
+            uint count = BitConverter.ToUInt32(span[i..]);
+            if (count is 0 or > 20 || i + 10 + 4 * (int)count > span.Length) continue;
+            uint[] run = new uint[count];
+            for (int j = 0; j < count; j++) run[j] = BitConverter.ToUInt32(span[(i + 4 + 4 * j)..]);
+            if (!run.All(types.ContainsKey)) continue;
+            slots.Add(BitConverter.ToUInt16(span[(i + 8 + 4 * (int)count)..]), run);
+            i += 3 + 4 * (int)count;
+        }
+        return Enumerable.Range(0, slots.Count == 0 ? 0 : slots.Keys.Max() + 1).Select(i => slots.GetValueOrDefault(i, [])).ToArray();
+    }
     // EquipTypeInfo holds the tags 51 bytes in, right before the type's name.
     public static Dictionary<uint, uint[]> EquipTags(Dictionary<uint, ClientRecord> types) => types.ToDictionary(p => p.Key, p =>
     {

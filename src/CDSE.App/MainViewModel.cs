@@ -43,7 +43,7 @@ public partial class MainViewModel : ObservableObject
     }
 
     private readonly Section itemTabs = new(nameof(ItemPageIndex), AppPage.Inventory, AppPage.Repurchase, AppPage.Collection, AppPage.Database);
-    private readonly Section characterTabs = new(nameof(CharacterPageIndex), AppPage.Equipment, AppPage.Skills, AppPage.Dyes);
+    private readonly Section characterTabs = new(nameof(CharacterPageIndex), [AppPage.Equipment, AppPage.Skills, AppPage.Dyes, .. AppPages.HasLook ? new[] { AppPage.Look } : []]);
     private readonly Section journalTabs = new(nameof(JournalPageIndex), AppPage.Knowledge, AppPage.MainQuests, AppPage.FactionQuests, AppPage.Challenges, AppPage.Fishing);
     private readonly Section mapTabs = new(nameof(MapPageIndex), AppPage.MapPlaces, AppPage.MapFragments, AppPage.MapEnvironment);
     private readonly Section npcTabs = new(nameof(NpcPageIndex), AppPage.Companions, AppPage.Friendship);
@@ -84,7 +84,7 @@ public partial class MainViewModel : ObservableObject
     private static readonly string[] PageProperties = typeof(MainViewModel).GetProperties()
         .Where(p => p.PropertyType == typeof(bool) && p.Name.StartsWith("Is", StringComparison.Ordinal)).Select(p => p.Name)
         .Concat([nameof(HasQuantityEditor), nameof(CountText), nameof(Detail)]).ToArray();
-    private readonly string[] pageSearches = Enumerable.Repeat("", AppPages.All.Length).ToArray();
+    private readonly string[] pageSearches = Enumerable.Repeat("", AppPages.Count).ToArray();
     public bool IsDyes => CurrentPage == AppPage.Dyes;
     public bool IsDoctor => CurrentPage == AppPage.Doctor;
     public bool IsDatabase => CurrentPage == AppPage.Database;

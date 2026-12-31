@@ -111,6 +111,11 @@ public sealed record EyeLook(string? Ball, string? Iris, string? Pupil, string? 
 public sealed record HairLook(string? Colour, string? Surface, string? Mask, string? Flow, Vector4 Dye, Vector4 Inner, float InnerReach, Vector4 Tail, float TailReach,
     float Opacity, float Roughness, float Brightness, Vector3 Lengths)
 {
+    private const int FurFlag = 2;
+    // How much it looks like a solid thing instead of single strands. Fur lies as the surface under it does.
+    public float Thickness { get; private init; }
+    public bool Fur { get; private init; }
+
     public static HairLook From(CharacterMaterial material, FaceValues? values, Func<string, bool> exists)
     {
         const string property = "_hairDyeingProperty", ends = "_hairInnerTailProperty.";
@@ -122,6 +127,23 @@ public sealed record HairLook(string? Colour, string? Surface, string? Mask, str
             values.Colours.ContainsKey("_hairDyeingColor") ? values.Colour("_hairDyeingColor") : material.Colour("_hairDyeingColor"),
             End("Inner"), values.Number(ends + "InnerArea", 0.5f), End("Tail"), values.Number(ends + "TailArea", 0.5f),
             own.Y * values.Number(property + ".AlphaScale", 1), values.Number(property + ".Roughness", own.X), values.Number("_hairBrightness", 0.5f),
-            new(values.Number("_hairLengthRatio0", 1), values.Number("_hairLengthRatio1", 1), values.Number("_hairLengthRatio2", 1)));
+            new(values.Number("_hairLengthRatio0", 1), values.Number("_hairLengthRatio1", 1), values.Number("_hairLengthRatio2", 1)))
+        {
+            Fur = ((int)material.Number("_hairFlag") & FurFlag) != 0, Thickness = ((int)material.Number("_hairFlag") & FurFlag) != 0 ? 1 : material.Number("_hairThickness"),
+        };
+    }
+}
+
+// The shade that the lids throw on an eye. Strength: what is left of it where the texture has nothing.
+public sealed record LidLook(string? Shade, float Strength)
+{
+    // Some heads do not name the texture that all others name.
+    private const string Common = "character/texture/phw_00_eyecovermaterial_0001_sp.dds";
+    private const float Full = 127.5f;
+
+    public static LidLook From(CharacterMaterial material, Func<string, bool> exists)
+    {
+        string path = material.Textures.GetValueOrDefault("_materialTexture", Common);
+        return new(exists(path) ? path : null, material.Values.TryGetValue("_eyeCoverDiffuseParameter", out var strength) ? strength.X / Full : 1);
     }
 }

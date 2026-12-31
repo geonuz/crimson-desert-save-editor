@@ -8,6 +8,9 @@ namespace CDSE.Core.Characters;
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
 public readonly record struct MeshBox(Vector3 Min, Vector3 Size);
 
+[StructLayout(LayoutKind.Sequential, Pack = 1)]
+public readonly record struct MeshBounds(Vector3 Least, Vector3 Most);
+
 // Two nodes in a row are the corners of a box, or of a triangle whose third corner is the next node.
 // Link of the first: its triangle's index, -1 for a box; of the second: where to go on, -1 at the end.
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
@@ -72,7 +75,6 @@ public sealed class CharacterMesh
     private const uint HasOwnBones = 1, NeverPressed = 0x10, Presses = 0x2000;
 
     public required IReadOnlyList<MeshPart> Parts { get; init; }
-    public required int Levels { get; init; }
     // Checksums of bone names; vertices refer to bones by their place here.
     public required IReadOnlyList<uint> Palette { get; init; }
     // Bones that only this model has, with their matrices at rest (row vectors).
@@ -82,7 +84,7 @@ public sealed class CharacterMesh
     // Points on the skin below which clothes are not pressed.
     public required IReadOnlyList<MeshNode[]> Points { get; init; }
     // The simple mesh that presses on other models, empty if this one does not.
-    public required MeshBox PressBox { get; init; }
+    public required MeshBounds PressBox { get; init; }
     public required MeshNode[] Press { get; init; }
     public required bool Firm { get; init; }
 
@@ -110,9 +112,8 @@ public sealed class CharacterMesh
     }
 
     // bones: checksums of the bone names of the skeletons this model may hang on. head: heads carry more after their physics.
-    public static CharacterMesh Parse(ReadOnlySpan<byte> model, IReadOnlySet<uint> bones, bool head, int level = 0)
+    public static CharacterMesh Parse(ReadOnlySpan<byte> model, IReadOnlySet<uint> bones, bool head)
     {
-        ArgumentOutOfRangeException.ThrowIfNegative(level);
         var file = new ByteReader(model);
         file.Take(SectionTable + 4);
         int length = file.Count();
@@ -123,12 +124,11 @@ public sealed class CharacterMesh
         uint flags = reader.U32();
         int levels = reader.U8();
         if (levels == 0) throw new InvalidDataException("A model without levels of detail.");
-        level = Math.Min(level, levels - 1);
         var vertexStarts = new int[levels];
         var indexStarts = new int[levels];
         for (int i = 0; i < levels; i++) vertexStarts[i] = reader.Count();
         for (int i = 0; i < levels; i++) indexStarts[i] = reader.Count();
-        var parts = ReadParts(model, ref reader, level, vertexStarts[level], indexStarts[level]);
+        var parts = ReadParts(model, ref reader, vertexStarts[0], indexStarts[0]);
 
         int body = reader.Position, bonesAt = -1, after = body;
         var own = new Dictionary<string, Matrix4x4>(StringComparer.Ordinal);
@@ -139,7 +139,7 @@ public sealed class CharacterMesh
         var (box, press) = (flags & Presses) != 0 ? FindPress(section, body, bonesAt < 0 ? paletteAt : bonesAt) : (default, []);
         return new()
         {
-            Parts = parts, Levels = levels, Palette = palette, OwnBones = own, Cuts = cuts, Points = points,
+            Parts = parts, Palette = palette, OwnBones = own, Cuts = cuts, Points = points,
             PressBox = box, Press = press, Firm = (flags & NeverPressed) != 0,
         };
     }
@@ -158,7 +158,7 @@ public sealed class CharacterMesh
         return true;
     }
 
-    private static List<MeshPart> ReadParts(ReadOnlySpan<byte> model, ref ByteReader reader, int level, int vertexAt, int indexAt)
+    private static List<MeshPart> ReadParts(ReadOnlySpan<byte> model, ref ByteReader reader, int vertexAt, int indexAt)
     {
         var parts = new List<MeshPart>();
         int count = reader.U16();
@@ -172,9 +172,9 @@ public sealed class CharacterMesh
             reader.Take(4);
             var vertexCounts = MemoryMarshal.Cast<byte, ushort>(reader.Take(levels * sizeof(ushort)));
             var indexCounts = MemoryMarshal.Cast<byte, uint>(reader.Take(levels * sizeof(uint)));
-            if (level >= levels) continue;
-            var vertices = Slice<MeshVertex>(model, vertexAt, vertexCounts[level], VertexSize);
-            var indices = Slice<ushort>(model, indexAt, indexCounts[level], sizeof(ushort));
+            if (levels == 0) continue;
+            var vertices = Slice<MeshVertex>(model, vertexAt, vertexCounts[0], VertexSize);
+            var indices = Slice<ushort>(model, indexAt, indexCounts[0], sizeof(ushort));
             if (indices.Length % 3 != 0) throw new InvalidDataException("Incomplete model triangle.");
             foreach (ushort index in indices)
                 if (index >= vertices.Length) throw new InvalidDataException("Model triangle outside its part.");
@@ -293,7 +293,7 @@ public sealed class CharacterMesh
     }
 
     // A box, nodes and a box for every part, ending where the bones begin.
-    private static (MeshBox Box, MeshNode[] Nodes) FindPress(ReadOnlySpan<byte> section, int from, int end)
+    private static (MeshBounds Box, MeshNode[] Nodes) FindPress(ReadOnlySpan<byte> section, int from, int end)
     {
         for (int start = from; start < end - 28; start++)
         {
@@ -301,7 +301,7 @@ public sealed class CharacterMesh
             int count = rest[0] | rest[1] << 8, after = 2 + count * NodeSize;
             if (count == 0 || after + 2 > rest.Length || after + 2 + BoxSize * (rest[after] | rest[after + 1] << 8) != rest.Length) continue;
             var nodes = MemoryMarshal.Cast<byte, MeshNode>(rest.Slice(2, count * NodeSize));
-            if (IsWhole(nodes)) return (MemoryMarshal.Read<MeshBox>(section[start..]), nodes.ToArray());
+            if (IsWhole(nodes)) return (MemoryMarshal.Read<MeshBounds>(section[start..]), nodes.ToArray());
         }
         throw new InvalidDataException("The mesh the model presses with was not found.");
     }

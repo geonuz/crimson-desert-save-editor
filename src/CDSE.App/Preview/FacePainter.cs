@@ -23,17 +23,15 @@ public sealed class FacePainter : IDisposable
     private record struct Layer(Vector4 Colour, Vector2 Size, Vector2 Shift, float Turn, float Opacity, float Roughness, float Brightness, float Softness);
 
     private readonly PreviewDevice device;
-    // By path and whether it is a colour; null when the game has no such texture. The caller owns it.
-    private readonly Func<string, bool, ID3D11ShaderResourceView?> texture;
     private readonly ID3D11VertexShader cover;
     private readonly Dictionary<string, ID3D11PixelShader> shaders;
     private readonly ID3D11SamplerState smooth, bordered;
     private readonly ID3D11RasterizerState flat;
     private readonly ID3D11ShaderResourceView white, grey, black, level;
 
-    public FacePainter(PreviewDevice device, Func<string, bool, ID3D11ShaderResourceView?> texture)
+    public FacePainter(PreviewDevice device)
     {
-        (this.device, this.texture) = (device, texture);
+        this.device = device;
         cover = device.Device.CreateVertexShader(PreviewDevice.Shader("Whole"));
         shaders = ((string[])["Start", "Base", "Drawing", "Ink", "Makeup", "Lips", "Finish", "Relief", "Bumps", "Eye"]).ToDictionary(n => n, n => device.Device.CreatePixelShader(PreviewDevice.Shader(n)));
         ID3D11SamplerState Sampler(TextureAddressMode edge) => device.Device.CreateSamplerState(new SamplerDescription(Filter.MinMagMipLinear, edge) { BorderColor = default });
@@ -43,19 +41,20 @@ public sealed class FacePainter : IDisposable
         (white, grey, black, level) = (Pixel(255, 255, 255), Pixel(128, 128, 128), Pixel(0, 0, 0), Pixel(128, 128, 255));
     }
 
-    public PaintedSkin Paint(SkinLook look)
+    // textures: by path and whether it is a colour; null when the game has no such texture. The caller owns them.
+    public PaintedSkin Paint(SkinLook look, Func<string, bool, ID3D11ShaderResourceView?> textures)
     {
-        var skin = Texture(look.Colour, true, grey);
+        var skin = Texture(textures, look.Colour, true, grey);
         uint side = Math.Min(look.Place == SkinPlace.Face ? LargestFace : LargestOther, Side(skin));
-        using var sheet = new Canvas(device.Device, side, Format.R8G8B8A8_UNorm_SRgb, Format.R8G8B8A8_UNorm);
+        using var sheet = new Canvas(device, side, Format.R8G8B8A8_UNorm_SRgb, Format.R8G8B8A8_UNorm);
         Canvas? normal = null;
         try
         {
-            Draw("Start", sheet, default, skin, Texture(look.Surface, false, black));
+            Draw("Start", sheet, default, skin, Texture(textures, look.Surface, false, black));
             foreach (var layer in look.Layers.Where(l => l.InSkin)) Lay(layer);
             Draw("Base", sheet, new Layer { Colour = look.Tint, Roughness = look.Roughness, Softness = look.Softness });
             foreach (var layer in look.Layers.Where(l => !l.InSkin)) Lay(layer);
-            Draw("Finish", sheet, new Layer { Brightness = look.Brightness }, Texture(look.Shadow, false, white));
+            Draw("Finish", sheet, new Layer { Brightness = look.Brightness }, Texture(textures, look.Shadow, false, white));
             var painted = sheet.Finish(device.Context);
             return new(painted[0], painted[1], normal?.Finish(device.Context)[0]);
         }
@@ -64,29 +63,29 @@ public sealed class FacePainter : IDisposable
         void Lay(SkinLayer layer)
         {
             var values = new Layer(layer.Colour, layer.Size, layer.Shift, layer.Turn, layer.Opacity, layer.Roughness, 0, 0);
-            var picture = Texture(layer.Picture.Colour, !layer.Makeup, null);
+            var picture = Texture(textures, layer.Picture.Colour, !layer.Makeup, null);
             if (picture is null) return;
             Draw(layer switch { { Wet: true } => "Lips", { Makeup: true } => "Makeup", { Ink: true } => "Ink", _ => "Drawing" }, sheet, values, picture);
-            if (layer.Makeup || layer.Picture.Normal is null || Texture(layer.Picture.Normal, false, null) is not { } bumps) return;
+            if (layer.Makeup || layer.Picture.Normal is null || Texture(textures, layer.Picture.Normal, false, null) is not { } bumps) return;
             if (normal is null)
             {
-                normal = new(device.Device, side, Format.R8G8_UNorm);
-                Draw("Relief", normal, default, Texture(look.Normal, false, level));
+                normal = new(device, side, Format.R8G8_UNorm);
+                Draw("Relief", normal, default, Texture(textures, look.Normal, false, level));
             }
             Draw("Bumps", normal, values, bumps, picture);
         }
     }
 
-    public ID3D11ShaderResourceView Paint(EyeLook look)
+    public ID3D11ShaderResourceView Paint(EyeLook look, Func<string, bool, ID3D11ShaderResourceView?> textures)
     {
-        using var canvas = new Canvas(device.Device, EyeSide, Format.R8G8B8A8_UNorm_SRgb);
+        using var canvas = new Canvas(device, EyeSide, Format.R8G8B8A8_UNorm_SRgb);
         Draw("Eye", canvas, new Layer { Colour = look.PupilColour, Size = new(look.IrisSize, look.PupilSize), Opacity = look.Contrast, Brightness = look.Brightness },
-            Texture(look.Iris, true, null), Texture(look.Pupil, false, null), Texture(look.Ball, true, white));
+            Texture(textures, look.Iris, true, null), Texture(textures, look.Pupil, false, null), Texture(textures, look.Ball, true, white));
         return canvas.Finish(device.Context)[0];
     }
 
     [return: NotNullIfNotNull(nameof(otherwise))]
-    private ID3D11ShaderResourceView? Texture(string? path, bool colour, ID3D11ShaderResourceView? otherwise) => path is null ? otherwise : texture(path, colour) ?? otherwise;
+    private static ID3D11ShaderResourceView? Texture(Func<string, bool, ID3D11ShaderResourceView?> textures, string? path, bool colour, ID3D11ShaderResourceView? otherwise) => path is null ? otherwise : textures(path, colour) ?? otherwise;
     private static uint Side(ID3D11ShaderResourceView view)
     {
         using var resource = view.Resource;
@@ -100,17 +99,20 @@ public sealed class FacePainter : IDisposable
         var context = device.Context;
         using var constants = device.Constants(layer);
         canvas.Turn();
-        context.OMSetRenderTargets(canvas.Targets);
-        context.RSSetViewport(0, 0, canvas.Side, canvas.Side);
-        context.RSSetState(flat);
-        context.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
-        context.VSSetShader(cover);
-        context.PSSetShader(shaders[shader]);
-        context.PSSetConstantBuffer(0, constants);
-        context.PSSetSamplers(0, [smooth, bordered]);
-        context.PSSetShaderResources(0, [before ?? canvas.Before[0], canvas.Before.ElementAtOrDefault(1)!, picture!, other!]);
-        context.Draw(3, 0);
-        context.ClearState();
+        lock (context)
+        {
+            context.OMSetRenderTargets(canvas.Targets);
+            context.RSSetViewport(0, 0, canvas.Side, canvas.Side);
+            context.RSSetState(flat);
+            context.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
+            context.VSSetShader(cover);
+            context.PSSetShader(shaders[shader]);
+            context.PSSetConstantBuffer(0, constants);
+            context.PSSetSamplers(0, [smooth, bordered]);
+            context.PSSetShaderResources(0, [before ?? canvas.Before[0], canvas.Before.ElementAtOrDefault(1)!, picture!, other!]);
+            context.Draw(3, 0);
+            context.ClearState();
+        }
     }
 
     // Two sets of sheets that take turns, since a shader cannot read what it writes on.
@@ -122,9 +124,12 @@ public sealed class FacePainter : IDisposable
         private int current;
         private bool finished;
 
-        public Canvas(ID3D11Device device, uint side, params Format[] formats)
+        public Canvas(PreviewDevice on, uint side, params Format[] formats)
         {
+            const long mostOfPixel = 4;
+            var device = on.Device;
             Side = side;
+            on.Sending(2 * formats.Length * side * side * mostOfPixel);
             sheets = [Set(), Set()];
             targets = [.. sheets.Select(set => set.Select(s => device.CreateRenderTargetView(s, new RenderTargetViewDescription(s, RenderTargetViewDimension.Texture2D, mipSlice: 0))).ToArray())];
             views = [.. sheets.Select(set => set.Select(s => device.CreateShaderResourceView(s)).ToArray())];
@@ -140,7 +145,7 @@ public sealed class FacePainter : IDisposable
         public ID3D11ShaderResourceView[] Finish(ID3D11DeviceContext context)
         {
             finished = true;
-            foreach (var view in views[current]) context.GenerateMips(view);
+            lock (context) foreach (var view in views[current]) context.GenerateMips(view);
             return views[current];
         }
 

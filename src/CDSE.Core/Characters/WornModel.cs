@@ -40,43 +40,63 @@ public sealed class WornModel
     // The shapes that cut and press other models, and the points clothes keep above.
     public required CharacterMesh Mesh { get; init; }
 
-    // allHair: every strand instead of the lighter version the game shows from a little farther away.
-    public static WornModel Load(CharacterFiles files, DyeParts dyes, Piece piece, CharacterBuild build, bool allHair = false)
+    public static WornModel Load(CharacterFiles files, DyeParts dyes, Piece piece, CharacterBuild build)
     {
         var skeleton = files.Skeleton(build);
         // Women also wear pieces made on the bones of men.
         var bones = new HashSet<uint>(skeleton.Checksums);
         bones.UnionWith(files.Skeleton(CharacterBuild.Man).Checksums);
         bones.Add(Hash(EnemyWeaponBone));
-        bool hair = piece.Model.Contains("/head/hair/", StringComparison.Ordinal) || piece.Model.Contains("/head/beard/", StringComparison.Ordinal);
-        var mesh = files.Mesh(piece.Model, bones, hair && !allHair ? 1 : 0);
+        var mesh = files.Mesh(piece.Model, bones);
         string properties = piece.Model.Replace("character/model/", "character/modelproperty/", StringComparison.Ordinal) + "_xml";
         var materials = files.Contains(properties) ? CharacterMaterial.Parse(files.Extract(properties), piece.Variant) : [];
         var layers = dyes.Of(piece.Model, piece.Variant);
 
         ushort[] places = Places(mesh, skeleton);
-        var vertices = new List<WornVertex>();
-        var indices = new List<uint>();
+        MeshPart[] seen = [.. mesh.Parts.Where(p => p.Indices.Length > 0 && !p.Name.Contains(Unseen, StringComparison.OrdinalIgnoreCase))];
+        var vertices = new WornVertex[seen.Sum(p => p.Vertices.Length)];
+        uint[] indices = new uint[seen.Sum(p => p.Indices.Length)];
+        int vertexAt = 0, indexAt = 0;
         var parts = new List<WornPart>();
-        foreach (var part in mesh.Parts)
+        foreach (var part in seen)
         {
             string name = part.Name.ToLowerInvariant();
-            if (part.Indices.Length == 0 || name.Contains(Unseen, StringComparison.Ordinal)) continue;
             var material = materials.GetValueOrDefault(name) ?? CharacterMaterial.Plain;
             var cloth = material.Kind == MaterialKind.Cloth ? ClothMaterial.From(material, files.Contains) : null;
-            bool cut = cloth?.Own[0] is { } picture && files.Texture(picture).HasHoles();
-            parts.Add(new(name, material, cloth, material.Kind is MaterialKind.Cloth or MaterialKind.Hair ? layers.GetValueOrDefault(name) : null, cut, indices.Count, part.Indices.Length));
-            uint first = (uint)vertices.Count;
-            foreach (ushort index in part.Indices) indices.Add(first + index);
-            foreach (var vertex in part.Vertices) vertices.Add(Convert(vertex, part.Box, places, material.Kind == MaterialKind.Hair));
+            bool cut = cloth?.Own[0] is { } picture && files.HasHoles(picture);
+            parts.Add(new(name, material, cloth, material.Kind is MaterialKind.Cloth or MaterialKind.Hair ? layers.GetValueOrDefault(name) : null, cut, indexAt, part.Indices.Length));
+            uint first = (uint)vertexAt;
+            foreach (ushort index in part.Indices) indices[indexAt++] = first + index;
+            foreach (ref readonly var vertex in part.Vertices.AsSpan()) vertices[vertexAt++] = Convert(vertex, part.Box, places, material.Kind == MaterialKind.Hair);
         }
         if (parts.Count == 0) throw new InvalidDataException("A model without anything to draw.");
         return new()
         {
-            Vertices = [.. vertices], Indices = [.. indices], Parts = parts, Mesh = mesh,
+            Vertices = vertices, Indices = indices, Parts = parts, Mesh = mesh,
             Rigid = !mesh.Palette.Any(skeleton.Checksums.Contains) && !piece.Model.Contains("/nude/", StringComparison.Ordinal) && !piece.Model.Contains("/head/", StringComparison.Ordinal),
             Sockets = piece.Sockets.Length > 0 && files.Contains(piece.Sockets) ? OwnSockets(mesh, files.Extract(piece.Sockets)) : new Dictionary<string, Matrix4x4>(),
         };
+    }
+
+    // How much the surface bends at each vertex, in 1/m: along every edge, how far the normal turns.
+    public float[] Bends()
+    {
+        const float shortest = 1e-10f;
+        var sum = new float[Vertices.Length];
+        var edges = new int[Vertices.Length];
+        for (int i = 0; i < Indices.Length; i++)
+        {
+            uint a = Indices[i], b = Indices[i % 3 == 2 ? i - 2 : i + 1];
+            var (from, to) = (Vertices[a], Vertices[b]);
+            var edge = to.Position - from.Position;
+            float length = edge.LengthSquared();
+            if (length < shortest) continue;
+            float turn = MathF.Abs(Vector3.Dot(edge, new(to.NormalX - from.NormalX, to.NormalY - from.NormalY, to.NormalZ - from.NormalZ))) / sbyte.MaxValue / length;
+            sum[a] += turn; sum[b] += turn;
+            edges[a]++; edges[b]++;
+        }
+        for (int i = 0; i < sum.Length; i++) sum[i] /= Math.Max(1, edges[i]);
+        return sum;
     }
 
     private static uint Hash(string name) => GameChecksum.Calculate(System.Text.Encoding.UTF8.GetBytes(name));
@@ -111,11 +131,13 @@ public sealed class WornModel
         var (x, y, z) = vertex.Position(box);
         var (nx, ny, nz) = vertex.Normal;
         double pale = 1 - vertex.Red / 255.0;
+        byte strand = 0;
+        while (hair && strand < StrandSteps.Length && pale >= StrandSteps[strand]) strand++;
         return new()
         {
             Position = new((float)x, (float)y, (float)z), Uv = new((float)vertex.U, (float)vertex.V),
             NormalX = (sbyte)Math.Round(nx * 127), NormalY = (sbyte)Math.Round(ny * 127), NormalZ = (sbyte)Math.Round(nz * 127),
-            Strand = hair ? (byte)StrandSteps.Count(step => pale >= step) : (byte)0,
+            Strand = strand,
             Bone0 = followed[0], Bone1 = followed[1], Bone2 = followed[2], Bone3 = followed[3],
             Weight0 = (byte)weights[0], Weight1 = (byte)weights[1], Weight2 = (byte)weights[2], Weight3 = (byte)weights[3],
         };

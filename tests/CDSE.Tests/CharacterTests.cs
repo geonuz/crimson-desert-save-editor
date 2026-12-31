@@ -42,6 +42,15 @@ public sealed class CharacterTests
         CollectionAssert.AreEqual(large, texture.Mips[0].ToArray());
         CollectionAssert.AreEqual(small, texture.Mips[1].ToArray());
 
+        // What is too large is left out, down to the last mip there is.
+        foreach (int largest in (int[])[32, 63, 1])
+        {
+            var less = GameTexture.Parse(file, largest);
+            Assert.AreEqual((32, 32, 1), (less.Width, less.Height, less.Mips.Count));
+            CollectionAssert.AreEqual(small, less.Mips[0].ToArray());
+        }
+        Assert.HasCount(2, GameTexture.Parse(file, 64).Mips);
+
         // Without compression the sizes in the header mean nothing.
         CollectionAssert.AreEqual(large, GameTexture.Parse(Texture("DXT1", 64, 2, [1, 1], large, small)).Mips[0].ToArray());
 
@@ -118,7 +127,7 @@ public sealed class CharacterTests
     public void ModelGivesGeometrySkinAndPhysics()
     {
         const uint bone = 0x12345678;
-        var mesh = CharacterMesh.Parse(Unpacked(Model(press: true, bone: bone)), new HashSet<uint> { bone }, false, level: 3);
+        var mesh = CharacterMesh.Parse(Unpacked(Model(press: true, bone: bone)), new HashSet<uint> { bone }, false);
         var part = mesh.Parts.Single();
         Assert.AreEqual("part", part.Name);
         CollectionAssert.AreEqual((ushort[])[0, 1, 2], part.Indices);
@@ -136,7 +145,7 @@ public sealed class CharacterTests
         CollectionAssert.AreEqual((uint[])[bone], mesh.Palette.ToArray());
         Assert.AreEqual(new Vector4(4, 0, 1, 0), mesh.Cuts.Single().Single());
         Assert.AreEqual(new Vector3(1, 2, 3), mesh.Points.Single().Single().Corner);
-        Assert.AreEqual(new MeshBox(new(1, 2, 3), new(4, 5, 6)), mesh.PressBox);
+        Assert.AreEqual(new MeshBounds(new(1, 2, 3), new(4, 5, 6)), mesh.PressBox);
         Assert.HasCount(2, mesh.Press);
         Assert.IsFalse(mesh.Firm);
     }

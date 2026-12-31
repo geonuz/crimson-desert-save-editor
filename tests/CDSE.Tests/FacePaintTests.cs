@@ -70,7 +70,7 @@ public sealed class FacePaintTests
     }
 
     // Only a build with the shaders can paint.
-    private static PreviewDevice Software()
+    internal static PreviewDevice Software()
     {
         if (!PreviewDevice.HasShaders) Assert.Inconclusive("Built without the shaders of the preview.");
         return new(software: true);
@@ -109,9 +109,10 @@ public sealed class FacePaintTests
         };
         using var gpu = Software();
         var held = new Dictionary<(string, bool), ID3D11ShaderResourceView>();
-        using var painter = new FacePainter(gpu, (path, colour) => held.TryGetValue((path, colour), out var view) ? view : textures.TryGetValue(path, out var texture) ? held[(path, colour)] = gpu.Load(texture, colour) : null);
+        using var painter = new FacePainter(gpu);
+        ID3D11ShaderResourceView? Held(string path, bool colour) => held.TryGetValue((path, colour), out var view) ? view : textures.TryGetValue(path, out var texture) ? held[(path, colour)] = gpu.Load(texture, colour) : null;
         void IsRough(PaintedSkin skin, byte roughness, float x = 0.5f, float y = 0.5f) => AreClose(Pixel(gpu, skin.Surface, x, y), 0, roughness, 0, 255);
-        PaintedSkin Paint(FaceValues values, string? shadow = null) => painter.Paint(SkinLook.From(Material(SkinTextures), HeadModel, "head", values, (shadow, null), _ => true));
+        PaintedSkin Paint(FaceValues values, string? shadow = null) => painter.Paint(SkinLook.From(Material(SkinTextures), HeadModel, "head", values, (shadow, null), _ => true), Held);
 
         using (var tinted = Paint(Shop(v => { v.Colours["_skinBaseColor"] = new(200, 100, 50, 255); v.Numbers["_skinBaseProperty.Roughness"] = 0.6f; })))
         {
@@ -170,8 +171,8 @@ public sealed class FacePaintTests
         // The pupil fills a tenth of its picture, across.
         var dot = Enumerable.Range(0, Side * Side).SelectMany(i => new byte[] { 0, 0, 0, (byte)(Math.Abs(i % Side - Side / 2) < Side / 20 && Math.Abs(i / Side - Side / 2) < Side / 20 ? 255 : 0) }).ToArray();
         using ID3D11ShaderResourceView ball = gpu.Load(Plain(200, 200, 200, 255), true), iris = gpu.Load(Plain(0, 0, 100, 255), true), pupil = gpu.Load(new(TextureFormat.Rgba8, Side, Side, [dot]), false);
-        using var painter = new FacePainter(gpu, (path, _) => path switch { "ball" => ball, "iris" => iris, "pupil" => pupil, _ => null });
-        using var eye = painter.Paint(new EyeLook("ball", "iris", "pupil", null, 0.25f, 0.1f, 0.5f, 0, new(1, 0, 0, 1)));
+        using var painter = new FacePainter(gpu);
+        using var eye = painter.Paint(new EyeLook("ball", "iris", "pupil", null, 0.25f, 0.1f, 0.5f, 0, new(1, 0, 0, 1)), (path, _) => path switch { "ball" => ball, "iris" => iris, "pupil" => pupil, _ => null });
         AreClose(Pixel(gpu, eye, 0.5f, 0.5f), 255, 0, 0, 255);
         AreClose(Pixel(gpu, eye, 0.3f, 0.5f), 0, 0, 100, 255);
         AreClose(Pixel(gpu, eye, 0.1f, 0.5f), 200, 200, 200, 255);
@@ -191,13 +192,14 @@ public sealed class FacePaintTests
             var figure = new CharacterFigure(character, files, prefabs, rules);
             var values = figure.Shop.Values(null);
             var held = new List<ID3D11ShaderResourceView>();
-            using var painter = new FacePainter(gpu, (path, colour) => { var view = gpu.Load(files.Texture(path), colour); held.Add(view); return view; });
+            using var painter = new FacePainter(gpu);
+            ID3D11ShaderResourceView Held(string path, bool colour) { var view = gpu.Load(files.Texture(path), colour); held.Add(view); return view; }
             var materials = figure.Body.Values.Where(p => p.Name is "Head" or "EyeLeft").SelectMany(piece => CharacterMaterial.Parse(files.Extract(piece.Model.Replace("/model/", "/modelproperty/", StringComparison.Ordinal) + "_xml"), piece.Variant).Select(m => (Piece: piece, Part: m.Key, Material: m.Value))).ToList();
             var (head, part, material) = materials.Single(m => m.Material.Kind == MaterialKind.Skin);
             var look = SkinLook.From(material, head.Model, part, values[head.Name], shadows.Of(figure.Body["Hair"]), files.Contains);
             Assert.IsTrue(look is { Place: SkinPlace.Face, Painted: true, Colour: not null, Normal: not null, Shadow: not null }, $"{character} {look.Place} {look.Colour} {look.Normal} {look.Shadow}");
-            using var skin = painter.Paint(look);
-            using var eye = painter.Paint(EyeLook.From(materials.Single(m => m.Material.Kind == MaterialKind.Eye).Material, values["EyeLeft"], files.Contains));
+            using var skin = painter.Paint(look, Held);
+            using var eye = painter.Paint(EyeLook.From(materials.Single(m => m.Material.Kind == MaterialKind.Eye).Material, values["EyeLeft"], files.Contains), Held);
             // The middle of a face is not dark, that of an eye is.
             Assert.IsGreaterThan(30, Pixel(gpu, skin.Colour, 0.5f, 0.5f)[0]);
             Assert.IsLessThan(30, Pixel(gpu, eye, 0.5f, 0.5f)[0]);

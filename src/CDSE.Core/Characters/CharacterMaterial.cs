@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Globalization;
 using System.Numerics;
 using System.Xml.Linq;
+using CDSE.Core.Saves;
 
 namespace CDSE.Core.Characters;
 
@@ -26,6 +27,37 @@ public sealed record CharacterMaterial(string Shader, IReadOnlyDictionary<string
     // The newer material mixes its layers from textures only; the older one lays them over a painted picture.
     public bool Layered => Shader.EndsWith("_Ver2", StringComparison.Ordinal);
 
+    // As a dyer changes it. layers: what the dyes of the item can change of this part. fabrics: the materials a dyer offers.
+    public CharacterMaterial Dyed(DyeLayers layers, IReadOnlyList<DyePart> dyes, IReadOnlyDictionary<uint, IReadOnlyDictionary<string, string>> fabrics)
+    {
+        const int greyBit = 1 << 16;
+        const string strengths = "_dyeingGlobalOpacity";
+        var textures = new Dictionary<string, string>(Textures, StringComparer.Ordinal);
+        var values = new Dictionary<string, Vector4>(Values, StringComparer.Ordinal);
+        // Plumes and fur take one colour and nothing else.
+        if (Kind == MaterialKind.Hair)
+        {
+            if (dyes.FirstOrDefault(d => d.Part == layers.Slots[0]) is { Colored: true } plume) values["_hairDyeingColor"] = new(plume.R, plume.G, plume.B, byte.MaxValue);
+            return this with { Values = values };
+        }
+        for (int i = 0; i < layers.Slots.Count; i++)
+        {
+            if (layers.Slots[i] is not { } slot || dyes.FirstOrDefault(d => d.Part == slot) is not { } dye) continue;
+            char layer = "RGB"[i];
+            if (dye.Colored)
+                foreach (string name in (string[])["_dyeingColorMask", "_dyeingDetailLayerColorMask", "_tintColor"]) values[name + layer] = new(dye.R, dye.G, dye.B, byte.MaxValue);
+            string? fabric = fabrics.TryGetValue(dye.Texture, out var offered) ? offered.GetValueOrDefault(layers.Materials[i]) : null;
+            if (fabric is not null)
+                foreach (var (name, ending) in ((string, string)[])[("_detailDiffuseMask", ".dds"), ("_detailNormalMask", "_n.dds"), ("_detailMaterialMask", "_sp.dds")]) textures[name + layer] = fabric.Replace(".dds", ending, StringComparison.Ordinal);
+            // Colours of its own would shine through the dye.
+            if (dye.Colored || fabric is not null) values["_dyeingCustomPropertyMask" + layer] = new((int)Number("_dyeingCustomPropertyMask" + layer) | greyBit, 0, 0, 0);
+            if (dye.Grime is { } grime && layers.Dirt[i]) values["_dyeingCustomGrimeOpacityMask" + layer] = new(grime / (float)sbyte.MaxValue, 0, 0, 0);
+        }
+        // The emblem's.
+        if (dyes.Any(d => d.HideSymbol) && values.TryGetValue(strengths, out var strength)) values[strengths] = strength with { W = 0 };
+        return this with { Textures = textures, Values = values };
+    }
+
     // The materials of a model (.pac_xml) by part. variant: which of its colourings; one that is missing gives the first.
     public static Dictionary<string, CharacterMaterial> Parse(byte[] data, int variant)
     {
@@ -33,9 +65,15 @@ public sealed record CharacterMaterial(string Shader, IReadOnlyDictionary<string
         var variants = GameXml.Parse(data).Elements("ModelPropertyList").Elements("ModelProperty").ToList();
         string index = variant.ToString(CultureInfo.InvariantCulture);
         var chosen = variants.Find(v => (string?)v.Attribute("Index") == index) ?? variants.FirstOrDefault();
-        foreach (var part in chosen?.Descendants("SkinnedMeshMaterialWrapper") ?? [])
-            if (part.Descendants("Material").FirstOrDefault(m => (string?)m.Attribute("Name") == "_resourceMaterial") is { } material)
-                result[((string?)part.Attribute("_subMeshName") ?? "").ToLowerInvariant()] = Read(material);
+        foreach (var colouring in (XElement?[])[variants.FirstOrDefault(), chosen])
+            foreach (var part in colouring?.Descendants("SkinnedMeshMaterialWrapper") ?? [])
+                if (part.Descendants("Material").FirstOrDefault(m => (string?)m.Attribute("Name") == "_resourceMaterial") is { } material)
+                {
+                    string name = ((string?)part.Attribute("_subMeshName") ?? "").ToLowerInvariant();
+                    var read = Read(material);
+                    // Some colourings leave a part without anything to look like.
+                    if (read.Textures.Count > 0 || !result.ContainsKey(name)) result[name] = read;
+                }
         return result;
     }
 

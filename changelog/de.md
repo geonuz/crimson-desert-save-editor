@@ -4,6 +4,7 @@
 
 ### Neu
 
+- Die neue Seite **Aussehen** unter **Charakter** zeigt Kliff, Oongka und Damiane in 3D mit Gesicht, Ausrüstung und Färbung aus deinem Spielstand. Du kannst jede passende Ausrüstung anprobieren, ohne den Spielstand zu ändern, und **In 3D zeigen** auf der Seite **Färbung** öffnet einen Gegenstand direkt dort. Das installierte Spiel wird benötigt.
 - Auf der Seite **Haustiere und Transportmittel** lassen sich Rad, Laterne, Frachtraum und Fahrersitz eines Wagens wechseln oder abnehmen.
 - Auf der Seite **Haus** lässt sich jetzt direkt in ein fertiges Haus mit Möbeln importieren. Die Möbel verschwinden; die Rückfrage nennt, wie viele aus dem Inventar platzierte Möbel nicht als Gegenstände zurückkommen.
 

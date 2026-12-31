@@ -62,7 +62,7 @@ public static partial class GearCatalogBuilder
             dye[key.ToString(CultureInfo.InvariantCulture)] = string.Concat(found.Select(s => s.Count == 0 ? '-' : s.Count == 1 ? s.First() : s.Count == 2 && s.Remove('n') ? s.First() : 'x'));
         }
 
-        var sets = ClientTables.Records(source.Tables("equipslotinfo")).ToDictionary(p => p.Key, p => Slots(p.Value, types));
+        var sets = ClientTables.Records(source.Tables("equipslotinfo")).ToDictionary(p => p.Key, p => ClientTables.EquipSlots(p.Value, types));
         var mounts = new JsonObject();
         var usedSets = new SortedSet<uint>();
         foreach (uint key in companions.Order())
@@ -178,22 +178,5 @@ public static partial class GearCatalogBuilder
                 if (!result.TryAdd(name, found)) result[name] = [.. result[name], .. found];
         }
         return result;
-    }
-
-    private static uint[][] Slots(ClientRecord record, Dictionary<uint, ClientRecord> types)
-    {
-        var span = record.Bytes.Span;
-        var slots = new SortedDictionary<int, uint[]>();
-        for (int i = record.Prefix; i + 10 <= span.Length; i++)
-        {
-            uint count = BitConverter.ToUInt32(span[i..]);
-            if (count is 0 or > 20 || i + 10 + 4 * (int)count > span.Length) continue;
-            uint[] run = new uint[count];
-            for (int j = 0; j < count; j++) run[j] = BitConverter.ToUInt32(span[(i + 4 + 4 * j)..]);
-            if (!run.All(types.ContainsKey)) continue;
-            slots.Add(BitConverter.ToUInt16(span[(i + 8 + 4 * (int)count)..]), run);
-            i += 3 + 4 * (int)count;
-        }
-        return Enumerable.Range(0, slots.Count == 0 ? 0 : slots.Keys.Max() + 1).Select(i => slots.GetValueOrDefault(i, [])).ToArray();
     }
 }

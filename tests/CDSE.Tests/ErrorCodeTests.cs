@@ -20,6 +20,7 @@ public sealed class ErrorCodeTests
         Assert.AreEqual("CDSE-205", ErrorCodes.Classify(new PathTooLongException("x")).Code);
         Assert.AreEqual("CDSE-209", ErrorCodes.Classify(new IOException("x")).Code);
         Assert.AreEqual("CDSE-401", ErrorCodes.Classify(new OutOfMemoryException()).Code);
+        Assert.AreEqual("CDSE-501", ErrorCodes.Classify(new SharpGen.Runtime.SharpGenException("x")).Code);
         Assert.AreEqual("CDSE-901", ErrorCodes.Classify(new FormatException("x")).Code);
         // InvalidOperationException from the runtime, not from CDSE code, is unexpected rather than a refused edit.
         Assert.AreEqual("CDSE-901", ErrorCodes.Classify(Thrown(() => new List<int>().First())).Code);
