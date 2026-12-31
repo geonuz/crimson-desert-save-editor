@@ -50,7 +50,7 @@ try {
             $sourceNotice = Join-Path (Split-Path $dotnet) $notice
             if (Test-Path -LiteralPath $sourceNotice) { Copy-Item -LiteralPath $sourceNotice -Destination (Join-Path $output "licenses/dotnet-$notice") }
         }
-        foreach ($name in 'Upstream-MPL-2.0.txt','crimson-rs-MIT.txt','K4os-LZ4-MIT.txt','LZ4-native-BSD-2-Clause.txt') {
+        foreach ($name in 'Upstream-MPL-2.0.txt','crimson-rs-MIT.txt','K4os-LZ4-MIT.txt','LZ4-native-BSD-2-Clause.txt','Vortice-MIT.txt') {
             Copy-Item -LiteralPath (Join-Path $root "licenses/$name") -Destination (Join-Path $output 'licenses')
         }
         $assets = Get-Content -Raw src/CDSE.App/obj/project.assets.json | ConvertFrom-Json

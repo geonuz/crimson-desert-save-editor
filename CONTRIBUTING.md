@@ -31,6 +31,11 @@ tests.
 Keep `packages.lock.json` files in sync with
 `Directory.Packages.props`; restore with `--force-evaluate` after changing a package.
 
+The shaders of the appearance preview are not public (see [LICENSES.md](LICENSES.md)). Without them everything
+builds and runs except the preview (`PreviewDevice.HasShaders` is false), and the tests that paint report
+Inconclusive. With them in `shaders/`, which Git ignores, or in the folder named by `-p:ShaderDirectory=`, the
+build of `CDSE.App` compiles them into the program. Never commit shader files here.
+
 Warnings fail the build. `.editorconfig` lists the analyzer rules raised to warnings (unused code, slow patterns,
 culture-dependent text); fix a finding rather than suppressing it. Patterns known at compile time use
 `[GeneratedRegex]` with a name that says what they match, and case-insensitive ones add

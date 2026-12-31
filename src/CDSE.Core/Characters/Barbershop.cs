@@ -15,6 +15,10 @@ public sealed class FaceValues
     public Dictionary<string, float> Numbers { get; } = new(StringComparer.Ordinal);
     public Dictionary<string, Vector4> Colours { get; } = new(StringComparer.Ordinal);
     public Dictionary<string, FacePicture?> Pictures { get; } = new(StringComparer.Ordinal);
+
+    public float Number(string name, float otherwise = 0) => Numbers.GetValueOrDefault(name, otherwise);
+    // 0 to 1.
+    public Vector4 Colour(string name) => Colours.GetValueOrDefault(name) / byte.MaxValue;
 }
 
 // What the game's barbershop can change of a character.

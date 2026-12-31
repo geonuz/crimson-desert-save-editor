@@ -20,6 +20,9 @@ public sealed record CharacterMaterial(string Shader, IReadOnlyDictionary<string
         var s when s.Replace("skinned", "", StringComparison.Ordinal).Contains("skin", StringComparison.Ordinal) => MaterialKind.Skin,
         _ => MaterialKind.Cloth,
     };
+    public float Number(string name) => Values.GetValueOrDefault(name).X;
+    // 0 to 1.
+    public Vector4 Colour(string name) => Values.GetValueOrDefault(name) / byte.MaxValue;
     // The newer material mixes its layers from textures only; the older one lays them over a painted picture.
     public bool Layered => Shader.EndsWith("_Ver2", StringComparison.Ordinal);
 
@@ -51,7 +54,7 @@ public sealed record CharacterMaterial(string Shader, IReadOnlyDictionary<string
                     if (path.Length > 0 && !path.Contains("nonetexture", StringComparison.Ordinal)) textures[name] = path;
                     break;
                 case "MaterialParameterColor":
-                    if (value.Length > 0) values[name] = Colour(value);
+                    if (value.Length > 0) values[name] = Hex(value);
                     break;
                 case "MaterialParameterByte4":
                     values[name] = Bytes(Whole(value));
@@ -73,6 +76,6 @@ public sealed record CharacterMaterial(string Shader, IReadOnlyDictionary<string
         : throw new InvalidDataException("Invalid material value.");
     private static Vector4 Bytes(uint value) => new((byte)value, (byte)(value >> 8), (byte)(value >> 16), (byte)(value >> 24));
     // #RRGGBBAA
-    private static Vector4 Colour(string value) => value.Length == 9 && uint.TryParse(value.AsSpan(1), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint colour)
+    private static Vector4 Hex(string value) => value.Length == 9 && uint.TryParse(value.AsSpan(1), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint colour)
         ? Bytes(BinaryPrimitives.ReverseEndianness(colour)) : throw new InvalidDataException("Invalid material colour.");
 }

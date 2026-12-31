@@ -5,18 +5,23 @@
     <AssemblyName>CDSE</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>../../resources/assets/app_icon.ico</ApplicationIcon>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <PublishSingleFile>true</PublishSingleFile>
     <!-- The analyzer pulls ILLink.Tasks into the locked restore; the app does not use Assembly.Location. -->
     <EnableSingleFileAnalyzer>false</EnableSingleFileAnalyzer>
     <PublishReadyToRun>true</PublishReadyToRun>
     <PublishTrimmed>false</PublishTrimmed>
     <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
+    <!-- The shaders of the appearance preview are kept in a private repository; without them the editor builds without the preview. -->
+    <ShaderDirectory Condition="'$(ShaderDirectory)' == ''">$(MSBuildThisFileDirectory)../../shaders/</ShaderDirectory>
   </PropertyGroup>
   <ItemGroup>
     <!-- Compacts the large-object heap that holds save and Undo buffers. -->
     <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
     <AssemblyMetadata Include="GameVersion" Value="$(GameVersion)" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Vortice.Direct3D11" />
+    <ShaderSource Include="$(ShaderDirectory)Build.ps1;$(ShaderDirectory)*.hlsl;$(ShaderDirectory)*.hlsli" />
     <Using Include="CDSE.Core" />
     <ProjectReference Include="../CDSE.Core/CDSE.Core.csproj" />
     <Content Include="../../resources/data/knowledge_keys_all.json;../../resources/data/knowledge_details.json;../../resources/data/item_names.json;../../resources/data/item_details.json;../../resources/data/character_names.json;../../resources/data/store_names.json;../../resources/data/socket_gems.json" Link="resources/data/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
@@ -30,4 +35,14 @@
   <ItemGroup Condition="'$(OnlineUpdate)' != 'true'">
     <Compile Remove="Updates/**" />
   </ItemGroup>
+  <Target Name="CompileShaders" Condition="Exists('$(ShaderDirectory)Build.ps1')" Inputs="@(ShaderSource)" Outputs="$(IntermediateOutputPath)shaders/compiled">
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(ShaderDirectory)Build.ps1&quot; -Output &quot;$(IntermediateOutputPath)shaders&quot;" />
+    <Touch Files="$(IntermediateOutputPath)shaders/compiled" AlwaysCreate="true" />
+  </Target>
+  <Target Name="EmbedShaders" DependsOnTargets="CompileShaders" BeforeTargets="AssignTargetPaths" Condition="Exists('$(ShaderDirectory)Build.ps1')">
+    <ItemGroup>
+      <Shader Include="$(IntermediateOutputPath)shaders/*.cso" />
+      <EmbeddedResource Include="@(Shader)" LogicalName="%(Shader.Filename)%(Shader.Extension)" WithCulture="false" />
+    </ItemGroup>
+  </Target>
 </Project>
