@@ -146,31 +146,61 @@ public sealed class SaveDocumentTests
 
     [TestMethod]
     [TestCategory("Unit")]
-    public void FailedMoveToDoesNotCommitAnIntermediateQuantityUndo()
+    [DataRow(false)]
+    [DataRow(true)]
+    public void ADamagedSnapshotStopsAMoveBeforeAnythingChanges(bool redo)
     {
         using var temp = new TempFolder();
         var document = SyntheticSave.Open(temp, (Stone, 120));
-        string opened = document.BlobSha256;
+        var states = new List<string> { document.BlobSha256 };
+        document.SetQuantity(Row(document, Stone), 30);
+        states.Add(document.BlobSha256);
         document.AddItems([Sword], 1);
+        states.Add(document.BlobSha256);
         document.SetQuantity(Row(document, Stone), 10);
-        string edited = document.BlobSha256;
-        Assert.IsNotNull(document.History[1].Patches);
-        var before = document.History[0].Before;
-        Assert.IsNotNull(before);
+        states.Add(document.BlobSha256);
+        Assert.IsTrue(document.History[0].Patches is not null && document.History[2].Patches is not null, "The damaged step lies between two quantity steps.");
+        var (from, to) = redo ? (0, 3) : (3, 0);
+        document.MoveTo(from);
+        ulong quantity = Row(document, Stone).Quantity;
+        byte[] packed = (redo ? document.History[1].After : document.History[1].Before)!.Packed;
 
-        // Break only the zlib header reached after undoing the quantity patch.
-        byte header = before.Packed[0];
-        before.Packed[0] = 0;
-        Assert.ThrowsExactly<InvalidDataException>(() => document.MoveTo(0));
-        Assert.AreEqual((edited, 10UL, true), (document.BlobSha256, Row(document, Stone).Quantity, document.IsDirty));
-        Assert.AreEqual((2, 2, 0, true, false),
-            (document.History.Count, document.Position, document.SavedPosition, document.CanUndo, document.CanRedo));
+        // The header fails at once, the checksum at the end only after every byte is out.
+        foreach (Index at in new Index[] { 0, ^1 })
+        {
+            packed[at] ^= 0xFF;
+            Assert.ThrowsExactly<InvalidDataException>(() => document.MoveTo(to));
+            Assert.AreEqual((states[from], quantity, from, 3, 0), (document.BlobSha256, Row(document, Stone).Quantity, document.Position, document.History.Count, document.SavedPosition));
+            Assert.AreEqual((!redo, !redo, redo), (document.IsDirty, document.CanUndo, document.CanRedo));
+            packed[at] ^= 0xFF;
+        }
+        document.MoveTo(to);
+        Assert.AreEqual(states[to], document.BlobSha256);
+        document.MoveTo(from);
+        Assert.AreEqual(states[from], document.BlobSha256);
+    }
 
-        before.Packed[0] = header;
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void HistoryLimitCountsSnapshotsAndKeepsWhatIsLeftWhole()
+    {
+        using var temp = new TempFolder();
+        var document = SyntheticSave.Open(temp, (Stone, 120));
+        document.AddItems([Sword], 1);
+        document.HistoryLimit = document.HistorySize() * 2;
+        var states = new List<string> { document.BlobSha256 };
+        while (!document.HistoryTrimmed && states.Count < 20)
+        {
+            document.AddItems([Sword], 1);
+            states.Add(document.BlobSha256);
+        }
+        Assert.IsTrue(document.HistoryTrimmed);
+        Assert.IsTrue(document.History.Count > 1 && document.HistorySize() <= document.HistoryLimit, $"{document.History.Count}: {document.HistorySize()}");
+        Assert.AreEqual(-1, document.SavedPosition);
         document.MoveTo(0);
-        Assert.AreEqual((opened, false), (document.BlobSha256, document.IsDirty));
-        document.MoveTo(2);
-        Assert.AreEqual(edited, document.BlobSha256);
+        Assert.AreEqual(states[^(document.History.Count + 1)], document.BlobSha256);
+        document.MoveTo(document.History.Count);
+        Assert.AreEqual(states[^1], document.BlobSha256);
     }
 
     [TestMethod]
@@ -296,5 +326,89 @@ public sealed class SaveDocumentTests
         var fresh = SyntheticSave.Open(temp, (Sword, 1));
         fresh.AddItems([Stone], 70);
         Assert.AreEqual(70UL, Row(fresh, Stone).Quantity, "A stacking item takes one row, whatever the number.");
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void HugeQuantitiesAreRefusedBeforeAnyRowIsMade()
+    {
+        using var temp = new TempFolder();
+        var doc = SaveDocument.Open(SyntheticSave.Write(temp, "sword.save", (SyntheticSave.Sword, 1)));
+        string before = doc.BlobSha256;
+        var sword = doc.Items.Single(i => i.Key == SyntheticSave.Sword);
+        Assert.AreEqual(QuantityEffect.Split, SaveDocument.EffectOf(sword, SaveDocument.MaxQuantity));
+        // Past the limit as well, a bag numbers at most 65,535 slots: 999,999,998 copies are refused without building them.
+        StringAssert.Contains(Assert.ThrowsExactly<InvalidOperationException>(() => doc.SetQuantity(sword, SaveDocument.MaxQuantity, allowOverLimit: true)).Message, "empty slots");
+        StringAssert.Contains(Assert.ThrowsExactly<InvalidOperationException>(() => doc.AddItems([SyntheticSave.Sword], SaveDocument.MaxQuantity, allowOverLimit: true)).Message, "empty slots");
+        Assert.AreEqual(before, doc.BlobSha256);
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => doc.BagSpace(99), "A bag new items never go to.");
+
+        // A stack already at the top of a ulong: adding wraps neither the quantity nor the slot count.
+        var full = SaveDocument.Open(SyntheticSave.Write(temp, "full.save", (SyntheticSave.Stone, ulong.MaxValue)));
+        ulong stack = ItemRules.Stack(SyntheticSave.Stone);
+        Assert.AreEqual(ulong.MaxValue / stack + 1, SaveDocument.SlotsFor(SyntheticSave.Stone, ulong.MaxValue));
+        Assert.AreEqual(0m, full.SlotsToAdd([SyntheticSave.Stone], SaveDocument.MaxQuantity));
+        StringAssert.Contains(Assert.ThrowsExactly<InvalidOperationException>(() => full.AddItems([SyntheticSave.Stone], 1, allowOverLimit: true)).Message, "Quantity");
+        var near = SaveDocument.Open(SyntheticSave.Write(temp, "near.save", (SyntheticSave.Stone, SaveDocument.MaxQuantity)));
+        Assert.ThrowsExactly<InvalidOperationException>(() => near.AddItems([SyntheticSave.Stone], 1, allowOverLimit: true));
+    }
+
+    // One quest document in the quest bag (5) and an inventory (2) that is empty, or was never used and holds no list.
+    private static byte[] QuestBagSave(uint document, bool inventoryList)
+    {
+        var blob = SyntheticSave.InventoryWriter(withMovedItems: true);
+        blob.Block([0b11], () =>
+        {
+            blob.List(2);
+            if (inventoryList) blob.Object(1, [0b101], () => { blob.U16(2); blob.List(0); });
+            else blob.Object(1, [0b001], () => { blob.U16(2); blob.Bytes(1); });
+            blob.Object(1, [0b101], () =>
+            {
+                blob.U16(5);
+                blob.List(1);
+                blob.Object(2, [0b1011_1111, 0, 0], () =>
+                {
+                    blob.U32(1).U64(SyntheticSave.FirstNumber).U32(document).U16(0).U64(1).U16(ushort.MaxValue);
+                    blob.List(0);
+                    blob.Bytes(1).Bytes(1);
+                });
+            });
+            blob.List(0);
+        });
+        foreach (int _ in new[] { 4, 5, 6 }) blob.Block([1], () => blob.List(0));
+        blob.Block([1], () => { blob.List(1); blob.Object(8, [0b1011], () => blob.U32(77).Bytes(5, 1, 0)); });
+        return blob.Finish();
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void QuestDocumentsReleaseIntoAnEmptyOrUnusedInventory()
+    {
+        uint document = CollectionCatalog.Shared.Items.First(e => e.Quest && e.Base).Key;
+        using var temp = new TempFolder();
+        foreach (bool inventoryList in new[] { true, false })
+        {
+            string path = temp.Named($"release-{inventoryList}.save");
+            File.WriteAllBytes(path, SaveContainer.Encode(SyntheticSave.Header(), QuestBagSave(document, inventoryList)));
+            var doc = SaveDocument.Open(path);
+            var held = doc.Items.Single(i => i.Key == document);
+            Assert.IsTrue(SaveDocument.InQuestBag(held));
+            Assert.IsTrue(doc.ReleasableKeys().Contains(document));
+            doc.ReleaseQuestItems([held]);
+            var moved = doc.Items.Single(i => i.Number == SyntheticSave.FirstNumber);
+            Assert.AreEqual((SyntheticSave.InventoryBag, document, 1UL, 0UL), (moved.Bag, moved.Key, moved.Quantity, moved.Slot), inventoryList ? "empty list" : "no list");
+            Assert.IsFalse(doc.ReleasableKeys().Contains(document), "The key is listed as moved.");
+            doc.Undo();
+            Assert.IsTrue(SaveDocument.InQuestBag(doc.Items.Single(i => i.Key == document)));
+        }
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void GameVersionsAreThreeNumbersOfAByteEach()
+    {
+        Assert.AreEqual(2u << 16 | 6u << 8 | 1u, SaveDocument.ParseGameVersion("2.06.01"));
+        foreach (string version in new[] { "2.06", "2.06.01.1", "2.256.0", "2.x.0", "-1.0.0", "" })
+            Assert.ThrowsExactly<FormatException>(() => SaveDocument.ParseGameVersion(version), version);
     }
 }

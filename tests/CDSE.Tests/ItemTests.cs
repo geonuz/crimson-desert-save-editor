@@ -8,53 +8,85 @@ namespace CDSE.Tests;
 [TestClass]
 public sealed class ItemTests
 {
+    private static uint[] Gears(ItemCatalog catalog) => [.. catalog.Gems.Where(g => g.Key != 0).Select(g => g.Key)];
+
     [TestMethod]
     [TestCategory("Unit")]
-    [DoNotParallelize]
-    public void AbyssGearPickerListsFittingAndSelectedAndCatalogRulesMatch()
+    public void EverySocketedItemTakesSomeAbyssGearsButNotAll()
     {
         var catalog = ItemCatalog.Shared;
-        Assert.AreEqual(210, catalog.Gems.Length, "Clear and every item the game groups as an Abyss gear.");
-        Assert.AreEqual(Tr.Text("Special Effects"), catalog.Gems.Single(g => g.Key == 1006108).Category, "A DLC gear is listed.");
-        DlcContent.Hidden = true; ItemCatalog.Reset();
-        try { Assert.IsFalse(ItemCatalog.Shared.Gems.Any(g => DlcContent.Shared.Items.Contains(g.Key)), "Hidden DLC hides its gears."); }
-        finally { DlcContent.Hidden = false; ItemCatalog.Reset(); }
-        catalog = ItemCatalog.Shared;
+        uint[] gears = Gears(catalog), socketed = [.. catalog.Choices.Select(c => c.Key).Where(k => ItemRules.Sockets(k) > 0)];
+        Assert.IsNotEmpty(socketed);
+        foreach (uint equipment in socketed)
+        {
+            int fits = gears.Count(g => ItemRules.Fits(equipment, g));
+            Assert.IsTrue(fits > 0 && fits < gears.Length, $"{equipment}: {fits}");
+        }
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void TheSocketPickerOffersFittingGearsAndKeepsAnUnknownOne()
+    {
+        var catalog = ItemCatalog.Shared;
+        uint equipment = catalog.Choices.First(c => ItemRules.Sockets(c.Key) > 0).Key;
+        uint[] fits = [.. Gears(catalog).Where(g => ItemRules.Fits(equipment, g))];
+        var socket = new SocketRow(equipment, 0, 0, true, false);
+        CollectionAssert.AreEquivalent(fits, socket.Choices().Select(c => c.Key).ToArray());
+        Assert.IsTrue(socket.Choices().All(c => c.Category.Length > 0 && c.Effect.Length > 0), "The picker shows each gear's category and effect.");
+        Assert.IsFalse(socket.CanClear, "An empty socket has nothing to take out.");
+        socket.SelectedKey = fits[0];
+        Assert.IsTrue(socket.CanClear && socket.Name == catalog.Name(fits[0]));
+
         var unknown = new SocketRow(0, 1, uint.MaxValue, false, true);
         Assert.IsFalse(unknown.IsEditable || unknown.CanClear);
         Assert.IsTrue(unknown.Label.Contains("잠김"));
         Assert.IsTrue(unknown.Choices().Any(g => g.Key == uint.MaxValue));
-        uint[] gears = catalog.Gems.Where(g => g.Key != 0).Select(g => g.Key).ToArray();
-        foreach (uint equipment in catalog.Choices.Select(c => c.Key).Where(k => ItemRules.Sockets(k) > 0))
-            Assert.IsTrue(gears.Count(g => ItemRules.Fits(equipment, g)) is > 0 and < 209, equipment.ToString());
-        uint first = catalog.Choices.First(c => ItemRules.Sockets(c.Key) > 0).Key;
-        var fitting = new SocketRow(first, 0, 0, true, false);
-        CollectionAssert.AreEquivalent(gears.Where(g => ItemRules.Fits(first, g)).ToArray(), fitting.Choices().Select(c => c.Key).ToArray());
-        Assert.IsTrue(fitting.Choices().All(c => c.Category.Length > 0), "The picker shows each gear's category.");
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    [DoNotParallelize]
+    public void HiddenDlcHidesItsAbyssGears()
+    {
+        Assert.AreEqual(Tr.Text("Special Effects"), ItemCatalog.Shared.Gems.Single(g => g.Key == 1006108).Category, "A DLC gear is listed.");
+        DlcContent.Hidden = true; ItemCatalog.Reset();
+        try { Assert.IsFalse(ItemCatalog.Shared.Gems.Any(g => DlcContent.Shared.Items.Contains(g.Key))); }
+        finally { DlcContent.Hidden = false; ItemCatalog.Reset(); }
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void AbyssGearEffectsReadAsInTheGame()
+    {
+        var catalog = ItemCatalog.Shared;
         Assert.IsTrue(catalog.Gems.Where(g => g.Key != 0).All(g => g.Effect.Length > 0 && g.Detail.Length > 0), "Every gear says what it does.");
         Assert.AreEqual(Tr.Text("Damage") + " +2", catalog.GemEffect(1002786), "Destruction II");
         Assert.AreEqual(Tr.Text("Crit Rate") + " +" + 2.9.ToString(System.Globalization.CultureInfo.CurrentCulture) + "%", catalog.GemEffect(1002791), "Insight I");
         Assert.AreEqual(Tr.Text("Fire Resist") + " Lv.3", catalog.GemEffect(1001426), "Flameward III");
         Assert.IsTrue(catalog.GemEffect(1002578).StartsWith("벼락이", StringComparison.Ordinal) && catalog.GemDetail(1002578).Contains("천둥의 송곳니"), catalog.GemEffect(1002578));
-        Assert.IsTrue(catalog.GemDetail(1002786).StartsWith(catalog.GemEffect(1002786) + "\n\n", StringComparison.Ordinal), "The detail starts with the amount.");
         // A skill gear with an effect line of its own shows the game's tooltip line for its level, not the knowledge text.
         Assert.AreEqual("반려동물 친밀도 획득 시 2 추가", catalog.GemEffect(1000861), "Companionship II");
         Assert.AreEqual("100% 확률로 화살 미소모", catalog.GemEffect(1002982), "Greater Infinite Arrows");
-        Assert.IsTrue(catalog.GemDetail(1000861).StartsWith(catalog.GemEffect(1000861) + "\n\n", StringComparison.Ordinal));
-        Assert.IsTrue(fitting.Choices().All(c => c.Effect.Length > 0), "The picker shows each gear's effect.");
-        Assert.IsFalse(fitting.CanClear, "An empty socket has nothing to take out.");
-        fitting.SelectedKey = gears.First(g => ItemRules.Fits(first, g));
-        Assert.IsTrue(fitting.CanClear && fitting.Name == catalog.Name(fitting.SelectedKey));
-        Assert.IsTrue(catalog.Choices.Count(c => ItemRules.CanAdd(c.Key)) > 3000);
+        foreach (uint gear in new uint[] { 1002786, 1000861 })
+            Assert.IsTrue(catalog.GemDetail(gear).StartsWith(catalog.GemEffect(gear) + "\n\n", StringComparison.Ordinal), "The detail starts with the amount.");
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void ItemsThatCanBeAddedHaveANameAndAStackAndNoneIsACollectionItem()
+    {
+        var addable = ItemCatalog.Shared.Choices.Where(c => ItemRules.CanAdd(c.Key)).ToArray();
+        Assert.IsNotEmpty(addable);
+        Assert.IsTrue(addable.All(c => c.Name.Length > 0 && ItemRules.Stack(c.Key) > 0));
         Assert.IsFalse(CollectionCatalog.Shared.Items.Any(i => ItemRules.CanAdd(i.Key)));
-        Assert.IsTrue(catalog.Choices.Where(c => ItemRules.CanAdd(c.Key)).All(c => c.Name.Length > 0 && ItemRules.Stack(c.Key) > 0));
-        Assert.IsNull(ItemImages.Get(uint.MaxValue, 32), "Items without a game image show no placeholder.");
-        using (var temp = new TempFolder())
-        {
-            string corrupt = temp.Named("corrupt.webp");
-            File.WriteAllText(corrupt, "invalid image");
-            Assert.IsNull(ItemImages.GetFile(corrupt, 32), "A corrupt image shows nothing without breaking selection.");
-        }
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void StoresAndCategoriesHaveTheGamesNames()
+    {
+        var catalog = ItemCatalog.Shared;
         Assert.AreEqual("화폐", catalog.Category(1));
         Assert.AreEqual("에르난드 장비상점", catalog.Store(1));
         Assert.AreEqual("캠프 의상점", catalog.Store(6700));
@@ -66,7 +98,7 @@ public sealed class ItemTests
     [TestMethod]
     [TestCategory("Unit")]
     [DoNotParallelize]
-    public void ItemImagesDecodesPixelsAndHandlesEmptyTrim()
+    public void ItemImagesDecodeOnceAndShowNothingForMissingOrDamagedOnes()
     {
         using var temp = new TempFolder();
         try
@@ -80,6 +112,10 @@ public sealed class ItemTests
             Assert.AreEqual((4, 4), (loaded.PixelWidth, loaded.PixelHeight));
             Assert.AreSame(loaded, ItemImages.GetFile(icon, 4), "A cached icon comes back without decoding again.");
             _ = ItemImages.GetFile(blank, 4, trim: true);
+            Assert.IsNull(ItemImages.Get(uint.MaxValue, 32), "Items without a game image show no placeholder.");
+            string corrupt = temp.Named("corrupt.webp");
+            File.WriteAllText(corrupt, "invalid image");
+            Assert.IsNull(ItemImages.GetFile(corrupt, 32), "A corrupt image shows nothing without breaking selection.");
         }
         finally { CatalogFiles.Reload(); } // Clears the icon cache with the catalogs it belongs to.
     }

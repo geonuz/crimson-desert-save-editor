@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using CDSE.App;
 using CDSE.App.Preview;
+using CDSE.Core.Archives;
 using CDSE.Core.Catalogs;
 using CDSE.Core.Characters;
 using CDSE.Core.Saves;
@@ -340,12 +341,15 @@ public sealed class DressingTests
     [TestCategory("Game")]
     public void OnlyProperEquipmentIsOffered()
     {
-        var slots = new WearSlots(new(SyncTests.InstalledGame()));
-        var offered = MainViewModel.DressingCharacters.SelectMany(c => slots.Of(c).SelectMany(s => slots.Items(c, s))).ToHashSet();
-        Assert.IsTrue(offered.Count > 900, offered.Count.ToString());
-        // The weapons and the shield of duels, and a cloak without a name.
-        uint[] others = [1000462, 1003244, 1003245, 1003246, 1003247, 1002492];
-        CollectionAssert.AreEqual(Array.Empty<uint>(), others.Where(offered.Contains).ToArray());
+        var game = new GameFiles(SyncTests.InstalledGame());
+        var equipment = ClientTables.ItemGroups(game.Tables("itemgroupinfo")).Values.Where(g => g.Internal == "ItemGroup_Equip").SelectMany(g => g.Items).ToHashSet();
+        var slots = new WearSlots(game);
+        foreach (var character in MainViewModel.DressingCharacters)
+        {
+            uint[] offered = [.. slots.Of(character).SelectMany(s => slots.Items(character, s)).Distinct()];
+            Assert.IsNotEmpty(offered, character.ToString());
+            Assert.AreEqual("", string.Join(", ", offered.Where(k => !equipment.Contains(k)).Order()), $"{character} is offered items outside the game's equipment group.");
+        }
     }
 
     [TestMethod]

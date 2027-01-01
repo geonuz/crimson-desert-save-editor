@@ -50,11 +50,37 @@ public sealed class TestRun
         Assert.AreEqual("", string.Join(", ", dialogs), "Tests opened these dialogs.");
     }
 }
+
 internal sealed class TempFolder : IDisposable
 {
     public string Root { get; } = Directory.CreateTempSubdirectory("CDSE-").FullName;
     public string Named(string name) => Path.Combine(Root, name);
     public void Dispose() => Directory.Delete(Root, true);
+}
+
+// A settings file of its own for one test; the settings and the look from before come back with it.
+internal sealed class SettingsScope : IDisposable
+{
+    private readonly TempFolder temp = new();
+    private readonly string path = SettingsStore.FilePath;
+    private readonly EditorSettings settings = SettingsStore.Current, applied = Appearance.Applied;
+
+    public SettingsScope(EditorSettings? start = null)
+    {
+        SettingsStore.FilePath = temp.Named("settings.json");
+        SettingsStore.Save(start ?? settings);
+    }
+
+    // Applying needs the application's resources, which a test without a window does not have.
+    public static void Apply(EditorSettings settings) { SettingsStore.Save(settings); Appearance.Apply(settings); }
+
+    public void Dispose()
+    {
+        SettingsStore.FilePath = path;
+        SettingsStore.Save(settings);
+        if (!ReferenceEquals(Appearance.Applied, applied)) Appearance.Apply(applied);
+        temp.Dispose();
+    }
 }
 
 internal static class TestFiles
@@ -98,13 +124,24 @@ internal static class TestUi
         System.Threading.SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext(dispatcher));
         try
         {
-        var task = action();
-        var frame = new System.Windows.Threading.DispatcherFrame();
-        _ = task.ContinueWith(_ => dispatcher.BeginInvoke(() => frame.Continue = false));
-        System.Windows.Threading.Dispatcher.PushFrame(frame);
-        task.GetAwaiter().GetResult();
+            var task = action();
+            var frame = new System.Windows.Threading.DispatcherFrame();
+            _ = task.ContinueWith(_ => dispatcher.BeginInvoke(() => frame.Continue = false));
+            System.Windows.Threading.Dispatcher.PushFrame(frame);
+            task.GetAwaiter().GetResult();
         }
         finally { System.Threading.SynchronizationContext.SetSynchronizationContext(previous); }
+    }
+
+    /// <summary>Make the target in a method of its own that is not inlined, so no local keeps it.</summary>
+    internal static void AssertFreed(WeakReference target)
+    {
+        for (int i = 0; i < 5 && target.IsAlive; i++)
+        {
+            System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            GC.Collect(); GC.WaitForPendingFinalizers();
+        }
+        Assert.IsFalse(target.IsAlive);
     }
 
     internal static void Capture(Window window, string page)

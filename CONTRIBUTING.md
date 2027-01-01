@@ -69,9 +69,13 @@ so `CDSE_GAME` is needed only for a copy elsewhere; without the game they report
 `TestUi.EnsureApp`, which mirrors the resources in `App.xaml`, and never open a real dialog. A test that opens the main
 window does it with `using var ui = new UiSession(document)`, which takes the document's edits back and closes the window
 even when an assert fails. `TestRun` closes a dialog that opens and fails the run with its title; a Windows file dialog it
-cannot close, so the run stops at the 5-minute limit in `test.runsettings`. Use `TempFolder` for temporary files and
-`SyntheticSave` for a small save that `SaveDocument` opens and edits without a real one. The whole
-suite should stay under 3 minutes.
+cannot close, so the run stops at the 5-minute limit in `test.runsettings`. Use `TempFolder` for temporary files,
+`SettingsScope` when a test changes the settings or the theme, and `SyntheticSave` for a small save that `SaveDocument`
+opens and edits without a real one. The whole suite should stay under 3 minutes.
+
+A test has one subject and sits in the file named after it; `BoundaryTests` is for damaged or crafted files. Check a rule
+(every quest is in one chapter, every theme has the same colors), not how many there are today: a count changes with the
+game without anything being wrong. When something is removed, remove its checks too instead of checking that it is gone.
 
 Edits are also tested on real saves. Saves are personal data, so those tests and the saves stay outside the repository.
 

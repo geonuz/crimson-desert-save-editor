@@ -14,7 +14,8 @@ public sealed class GitHubTests
     public void AStarIsGivenFromHereOrInTheBrowser()
     {
         TestUi.EnsureApp();
-        var (old, send, open) = (SettingsStore.Current, GitHub.Send, GitHub.Open);
+        using var scope = new SettingsScope(SettingsStore.Current with { Starred = null });
+        var (send, open) = (GitHub.Send, GitHub.Open);
         int sent = 0, opened = 0;
         bool works = false;
         GitHub.Send = () => { sent++; return Task.FromResult(works); };
@@ -23,7 +24,6 @@ public sealed class GitHubTests
         void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
         try
         {
-            SettingsStore.Save(old with { Starred = null });
             Click(card.Bar.PageButton);
             Assert.AreEqual((0, 1, null), (sent, opened, SettingsStore.Current.Starred), "Opening the page asks for nothing.");
             Click(card.Bar.StarButton);
@@ -35,7 +35,7 @@ public sealed class GitHubTests
             Assert.AreEqual((2, 3), (sent, opened), "A given star is not sent again.");
             Assert.IsTrue(card.Bar.StarButton.IsEnabled);
         }
-        finally { (GitHub.Send, GitHub.Open) = (send, open); SettingsStore.Save(old); }
+        finally { (GitHub.Send, GitHub.Open) = (send, open); }
     }
 
     [STATestMethod]
