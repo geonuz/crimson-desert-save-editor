@@ -7,12 +7,11 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
-        // The close button of a dialog's title bar; a running task's window closes itself.
         System.Windows.Input.CommandManager.RegisterClassCommandBinding(typeof(Window), new(SystemCommands.CloseWindowCommand,
             (window, _) => SystemCommands.CloseWindow((Window)window), (window, e) => e.CanExecute = window is not ProgressWindow));
         Appearance.Apply(SettingsStore.Current);
         Appearance.WatchSystemTheme();
-        // The last stop for an error no handler caught: logged with its code and shown, rather than closing the editor and its edits.
+        // The last stop for an error no handler caught: shown rather than closing the editor and its edits.
         bool reporting = false;
         DispatcherUnhandledException += (_, e) =>
         {
@@ -64,6 +63,6 @@ public partial class App : Application
         }
     }
 
-    // Implemented in Updates/App.Updates.cs; without that file (OnlineUpdate=false) the compiler drops the call.
+    // Implemented in Updates/App.Updates.cs, which OnlineUpdate=false leaves out.
     partial void StartUpdates(MainViewModel model);
 }

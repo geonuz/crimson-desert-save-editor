@@ -12,7 +12,6 @@ public sealed record SocketState(int Capacity, int Unlocked, IReadOnlyList<ItemS
 {
     internal static readonly SocketState Empty = new(0, 0, Array.Empty<ItemSocket>());
     private SaveField valid = new();
-    // Whether the record holds _validSocketCount; unlocking a socket on one that omits it inserts the field.
     internal bool StoresUnlocked => valid.Present;
     private int maskOffset, maskLength;
 
@@ -21,13 +20,12 @@ public sealed record SocketState(int Capacity, int Unlocked, IReadOnlyList<ItemS
         try
         {
             var fields = item.ChildFields;
-            int Count(string name) { var f = fields.Named(name); return f.Present ? (int)f.Scalar(raw, "TSocketSlotNo", 1) : 0; }
+            int Count(string name) => (int)fields.Named(name).ScalarOrZero(raw, "TSocketSlotNo", 1);
             var slots = fields.Named("_socketSaveDataList").Elements("ItemSocketSaveData").Select(record =>
             {
                 var key = record.ChildFields.Named("_itemKey");
-                var endurance = record.ChildFields.Named("_currentEndurance");
-                return new ItemSocket(key.Present ? (uint)key.Scalar(raw, "ItemKey", 4) : 0,
-                    endurance.Present ? (ushort)endurance.Scalar(raw, "TEndurance", 2) : (ushort)0, key.Present) { Record = record };
+                return new ItemSocket((uint)key.ScalarOrZero(raw, "ItemKey", 4),
+                    (ushort)record.ChildFields.Named("_currentEndurance").ScalarOrZero(raw, "TEndurance", 2), key.Present) { Record = record };
             }).ToArray();
             int capacity = Count("_maxSocketCount"), unlocked = Count("_validSocketCount");
             if (unlocked > capacity || capacity > slots.Length) throw new InvalidDataException("Socket counts exceed decoded records.");
@@ -49,7 +47,6 @@ public sealed record SocketState(int Capacity, int Unlocked, IReadOnlyList<ItemS
         if (Slots.Skip(count).Any(s => s.HasGem))
             throw new InvalidOperationException("Remove Abyss Gear before locking its socket.");
         if (count == Unlocked) return raw;
-        // An absent count takes no bytes; a present one its one byte.
         if (valid.TypeName != "TSocketSlotNo" || valid.MetaKind is not 0 and not 2 || valid.MetaSize != 1 || valid.FieldIndex / 8 >= maskLength ||
             (valid.Present ? valid.EndOffset - valid.StartOffset != 1 : valid.StartOffset != valid.EndOffset) ||
             BinaryPrimitives.ReadUInt16LittleEndian(raw.AsSpan(maskOffset - 2)) != maskLength)

@@ -6,6 +6,13 @@
 # Local dotnet CLI home used by scripts/Build.ps1.
 /.tools/
 
+# The shaders of the appearance preview: a clone of their private repository. release.yml refuses them too.
+/shaders/
+*.hlsl
+*.hlsli
+*.cso
+*.table
+
 # Build outputs.
 **/bin/
 **/obj/

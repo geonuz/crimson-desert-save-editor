@@ -14,7 +14,6 @@ static FileStream CreateOutput(string path)
     return new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
 }
 
-// Match the shipped resources: readable non-ASCII text, indented unless compact; never overwrites.
 void WriteJson(string path, System.Text.Json.Nodes.JsonNode node, bool compact = false)
 {
     var options = new JsonSerializerOptions { WriteIndented = !compact, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
@@ -161,7 +160,6 @@ catalogs.SetAction(result =>
     if (Path.Exists(target)) throw new IOException("The output folder must be new.");
     var game = new GameFiles(result.GetValue(catalogGame)!);
     var source = new ClientSource(game);
-    // Later builders start from earlier outputs, so the name packs collect every section.
     var outputs = new Dictionary<string, System.Text.Json.Nodes.JsonNode>();
     System.Text.Json.Nodes.JsonNode Load(string name) => outputs.TryGetValue(name, out var built) ? built : System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllBytes(Path.Combine(resources, name)))!;
     foreach (var (name, node) in KnowledgeCatalogBuilder.Build(source.ForCatalog(), Load)) outputs[name] = node;

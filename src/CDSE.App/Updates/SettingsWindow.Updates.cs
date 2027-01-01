@@ -3,7 +3,6 @@ using System.Windows.Controls;
 
 namespace CDSE.App;
 
-// Left out of builds with OnlineUpdate=false (see CDSE.App.csproj).
 public sealed partial class SettingsWindow
 {
     private CheckBox? autoUpdates;
@@ -37,7 +36,7 @@ public sealed partial class SettingsWindow
 
     partial void LoadUpdateSettings(EditorSettings source)
     {
-        if (autoUpdates is not null) autoUpdates.IsChecked = source.AutoCheckUpdates;
+        autoUpdates?.IsChecked = source.AutoCheckUpdates;
     }
 
     partial void ApplyUpdateSettings(ref EditorSettings target)
@@ -47,7 +46,6 @@ public sealed partial class SettingsWindow
 
     partial void RefreshUpdateLabels()
     {
-        if (versionSummary is not null)
-            versionSummary.Text = $"v{AppUpdate.Current} · {Tr.Format("ui.game_version", ("version", Ui.GameVersion))}";
+        versionSummary?.Text = $"v{AppUpdate.Current} · {Tr.Format("ui.game_version", ("version", Ui.GameVersion))}";
     }
 }

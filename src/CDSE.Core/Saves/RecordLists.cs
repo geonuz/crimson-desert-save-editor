@@ -6,7 +6,7 @@ internal sealed record ScalarValue(string Type, int Size, ulong Value, uint[]? E
 {
     internal static ScalarValue Remove { get; } = new("", 0, 0);
 }
-/// <summary>ListEdit changes: this exact dictionary as a row's change takes the row out of the list.</summary>
+/// <summary>This exact dictionary as a row's change takes the row out of the list.</summary>
 internal static class ListRow
 {
     internal static Dictionary<string, ScalarValue> Delete { get; } = [];
@@ -24,7 +24,7 @@ internal static class RecordLists
             if (!field.Present) throw new InvalidDataException("Cannot edit an absent record list.");
             int index = layout.TypeIndex(edit.Type);
             var type = layout.Types[index];
-            // Rewriting nothing must give back the same bytes, or this writer misunderstands the list. Salvaged rows change by design.
+            // Rewriting nothing must give back the same bytes. Salvaged rows change by design.
             if (edit.Salvage is null && !Encode(raw, edit with { Changes = [] }, type, index, field.StartOffset)
                 .AsSpan().SequenceEqual(raw.AsSpan(field.StartOffset, field.EndOffset - field.StartOffset)))
                 throw new InvalidDataException("Record list does not round-trip.");
@@ -32,7 +32,6 @@ internal static class RecordLists
         }
     }
 
-    // start receives where the replacement will land, after the ones before it.
     internal static byte[] RewriteRegions(byte[] raw, Func<int, byte[]> bufferForEdit, IEnumerable<(int Start, int End, Func<int, byte[]> Encode)> regions)
     {
         var replacements = new List<(int Start, int End, byte[] Value)>();
@@ -50,8 +49,6 @@ internal static class RecordLists
     internal static byte[] Rewrite(byte[] raw, ParcLayout layout, Func<int, byte[]> bufferForEdit, params ListEdit[] edits)
         => RewriteRegions(raw, bufferForEdit, Regions(raw, layout, edits));
 
-    // Field bytes by the game's layout, or null when the row does not follow it. An absent array still takes one byte, 1, in its
-    // place; a present one is 0, u32 count and the elements.
     internal static Dictionary<string, ReadOnlyMemory<byte>>? Fields(byte[] raw, ParcType type, SaveField record)
     {
         var values = new Dictionary<string, ReadOnlyMemory<byte>>();
@@ -108,7 +105,7 @@ internal static class RecordLists
     private static byte[] Encode(byte[] raw, ListEdit edit, ParcType type, int typeIndex, int start)
     {
         var field = edit.Field;
-        // Indexed lists hold an id per row and a next id, which rows rebuilt from their fields would lose.
+        // An indexed list's ids would be lost in rows rebuilt from their fields.
         if (field.MetaKind != 6) throw new InvalidDataException("Unsupported record list.");
         var records = new Dictionary<uint, SaveField?>();
         foreach (var row in field.Elements(type.Name))
@@ -133,7 +130,6 @@ internal static class RecordLists
         }));
     }
 
-    // New object lists have a zero marker, little-endian count and zero padding.
     internal static byte[] ListHeader(int count)
     {
         byte[] header = new byte[ParcReader.ListHeaderSize];
@@ -158,7 +154,7 @@ internal static class RecordLists
     private static void WriteU32(MemoryStream output, long value) { Span<byte> b = stackalloc byte[4]; BinaryPrimitives.WriteUInt32LittleEndian(b, checked((uint)value)); output.Write(b); }
     private static void WriteU64(MemoryStream output, ulong value) { Span<byte> b = stackalloc byte[8]; BinaryPrimitives.WriteUInt64LittleEndian(b, value); output.Write(b); }
 
-    // The address points at the zero word that starts the payload. The trailing size includes that word.
+    // The address points at the zero word that starts the payload; the trailing size includes that word.
     internal static long WriteObjectHeader<T>(MemoryStream output, int start, ParcType type, int typeIndex,
         T fields, Func<T, string, bool> present)
     {
@@ -174,7 +170,6 @@ internal static class RecordLists
         return payload;
     }
 
-    // The layout table in ParcReader, written: a row holds its fields in schema order, and a mask bit says which are there.
     private static void WriteRow(MemoryStream output, int start, ParcType type, int typeIndex, IReadOnlyDictionary<string, ReadOnlyMemory<byte>> values)
     {
         long payload = WriteObjectHeader(output, start, type, typeIndex, values, static (fields, name) => fields.ContainsKey(name));
@@ -184,12 +179,10 @@ internal static class RecordLists
         WriteU32(output, output.Position - payload);
     }
 
-    // An object nested in a record (kind 4 field): its type, which the schema field does not name, and its fields.
+    // A kind 4 field. The schema field does not name its type.
     internal sealed record Nested(string Type, IReadOnlyDictionary<string, object> Values);
 
-    // A whole object by the layout table in ParcReader, nested objects included. Values name the present fields: fixed fields
-    // hold their bytes, object fields a Nested, object lists a Nested[]. Absent arrays and lists still take their 01 marker.
-    // start is where it lands.
+    // Values: bytes for fixed fields, a Nested for objects, a Nested[] for object lists. Absent lists keep their 01 marker.
     internal static byte[] ObjectBytes(ParcLayout layout, Nested value, int start)
     {
         using var output = new MemoryStream();
@@ -253,8 +246,7 @@ internal static class RecordLists
         return low;
     }
 
-    // Appends type definitions to the schema. Everything after it moves by their length, so every record address, block offset and
-    // the stream size move with it; record sizes are relative and stay. Existing type indices do not change.
+    // Everything after the schema moves, so every record address, block offset and the stream size move with it.
     internal static byte[] AddTypes(byte[] raw, IReadOnlyList<ParcType> types)
     {
         if (types.Count == 0) return raw;
@@ -275,12 +267,11 @@ internal static class RecordLists
         return result;
     }
 
-    // A block the save has never held, put where the game puts it: its table entry (type, two FFFFFFFF, start, size) and its bytes
-    // go just before the first block named before, and every record address, block start and the stream size move past them.
+    // Table entry: type, two FFFFFFFF, start, size.
     internal static byte[] AddBlock(byte[] raw, string name, string before, Func<int, byte[]> encode)
     {
         var layout = ParcLayout.Parse(raw);
-        if (layout.Blocks.Any(b => b.Name == name)) throw new InvalidDataException($"The save already has a {name} block.");
+        if (layout.Has(name)) throw new InvalidDataException($"The save already has a {name} block.");
         int type = layout.TypeIndex(name);
         var next = layout.Blocks.FirstOrDefault(b => b.Name == before) ?? throw new InvalidDataException($"The save has no {before} block.");
         var (pointers, _, _) = ParcReader.Validate(raw, layout);
@@ -302,8 +293,7 @@ internal static class RecordLists
         return result;
     }
 
-    // Replaces byte ranges, sorted by position, then points every record address, record size, block bound and the stream size
-    // at where their targets moved. What lies inside a replacement is the replacement's own business.
+    // Points every record address, record size, block bound and the stream size at where its target moved.
     internal static byte[] Relocate(byte[] raw, IReadOnlyList<(int Start, int End, byte[] Value)> regions, Func<int, byte[]> bufferForEdit)
     {
         var layout = ParcLayout.Parse(raw);

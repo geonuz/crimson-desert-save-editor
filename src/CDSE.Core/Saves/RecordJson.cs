@@ -4,9 +4,6 @@ using System.Text.Json.Nodes;
 
 namespace CDSE.Core.Saves;
 
-// ---- a save object as JSON and back, for house and shop files. Fixed and array fields follow their schema type; objects carry
-// "$type". What names the file kind in messages ("house", "shop"). Texts adds text (kind 1) and pointed objects (kind 5), which
-// a shop's gimmick rows hold and a house never does.
 public sealed partial class SaveDocument
 {
     internal static JsonObject ObjectJson(byte[] raw, SaveField o, string what, bool texts)
@@ -26,7 +23,7 @@ public sealed partial class SaveDocument
         return json;
     }
 
-    // Names and socket names are ASCII in the game; anything else is kept as hex, which a name never starts with.
+    // The game's names are ASCII; anything else is kept as hex, which a name never starts with.
     private static JsonNode TextJson(ReadOnlySpan<byte> bytes) =>
         bytes.IndexOfAnyExceptInRange((byte)0x20, (byte)0x7E) < 0 && !bytes.StartsWith("hex:"u8) ? Encoding.ASCII.GetString(bytes) : "hex:" + Convert.ToHexString(bytes);
 
@@ -132,7 +129,7 @@ public sealed partial class SaveDocument
         return used;
     }
 
-    // The object layout RecordLists.ObjectBytes writes, with arrays (kind 3) as well: 00, u32 count, the elements.
+    // The layout RecordLists.ObjectBytes writes, with arrays (kind 3) as well.
     private static void WriteObject(MemoryStream s, int start, ParcLayout layout, JsonObject value, string what, bool texts)
     {
         string typeName = value["$type"] is JsonValue typeValue && typeValue.TryGetValue<string>(out var named) ? named : throw new InvalidDataException($"A {what} object has no type.");

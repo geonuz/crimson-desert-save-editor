@@ -1,5 +1,4 @@
 using System.IO;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CDSE.App;
 using CDSE.Core.Saves;
 
@@ -21,13 +20,13 @@ public sealed class ErrorCodeTests
         Assert.AreEqual("CDSE-205", ErrorCodes.Classify(new PathTooLongException("x")).Code);
         Assert.AreEqual("CDSE-209", ErrorCodes.Classify(new IOException("x")).Code);
         Assert.AreEqual("CDSE-401", ErrorCodes.Classify(new OutOfMemoryException()).Code);
+        Assert.AreEqual("CDSE-501", ErrorCodes.Classify(new SharpGen.Runtime.SharpGenException("x")).Code);
         Assert.AreEqual("CDSE-901", ErrorCodes.Classify(new FormatException("x")).Code);
         // InvalidOperationException from the runtime, not from CDSE code, is unexpected rather than a refused edit.
         Assert.AreEqual("CDSE-901", ErrorCodes.Classify(Thrown(() => new List<int>().First())).Code);
         var save = Thrown(() => SaveContainer.Decode(new byte[200]));
         Assert.AreEqual("CDSE-301", ErrorCodes.Classify(save).Code);
         StringAssert.Contains(ErrorCodes.Classify(save).Message, save.Message);
-        // Tests run in Korean; an English Core message with a locale entry is shown translated.
         Assert.AreEqual("ko", Tr.Language);
         StringAssert.Contains(ErrorCodes.Classify(new InvalidOperationException("This save has no free number for a new record.")).Message, "이 세이브에는 새 레코드에 쓸 빈 번호가 없습니다.");
     }

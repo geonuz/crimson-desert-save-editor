@@ -6,20 +6,18 @@ namespace CDSE.App;
 
 public sealed record GemChoice(uint Key, string Name, string Category = "", string CanonicalName = "")
 {
-    // What the gear does, in one line, and the game's fuller text for a tooltip. Read when shown: the knowledge text they
-    // come from reads item names from the catalog that lists the gears.
+    // Read when shown: the knowledge text reads item names from the catalog that lists the gears.
     public string Effect => Key == 0 ? "" : ItemCatalog.Shared.GemEffect(Key);
     public string Detail => Key == 0 ? "" : ItemCatalog.Shared.GemDetail(Key);
 }
 public sealed record UnlockChoice(int Count, bool Enabled);
 
-/// <summary>One socket of the selected equipment and the gear chosen for it, applied with the others by Apply sockets.</summary>
 public partial class SocketRow : ObservableObject
 {
     private readonly int slot;
     private readonly bool locked;
     public uint Equipment { get; }
-    public string Label => Tr.Format("port.socket", ("number", slot + 1)) + (locked ? Tr.Text(" (locked)") : !IsEditable ? Tr.Text(" (empty)") : "");
+    public string Label => Tr.Format("socket.number", ("number", slot + 1)) + (locked ? Tr.Text(" (locked)") : !IsEditable ? Tr.Text(" (empty)") : "");
     public bool IsEditable { get; }
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Name), nameof(Icon), nameof(CanClear), nameof(Effect), nameof(Detail))] private uint selectedKey;
     public string Name => SelectedKey == 0 ? Tr.Text("companion.gear_none") : ItemCatalog.Shared.Name(SelectedKey);
@@ -37,7 +35,6 @@ public partial class SocketRow : ObservableObject
         selectedKey = key;
     }
 
-    /// <summary>What the game lets this equipment hold, and the gear already in the socket whatever it is.</summary>
     public ItemSearchWindow.Choice[] Choices()
     {
         var gears = ItemCatalog.Shared.Gems.Where(g => g.Key != 0 && (g.Key == SelectedKey || ItemRules.Fits(Equipment, g.Key))).ToList();

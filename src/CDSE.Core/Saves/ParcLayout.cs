@@ -7,13 +7,13 @@ public sealed record ParcField(string Name, string TypeName, ushort Kind, ushort
 public sealed record ParcType(string Name, IReadOnlyList<ParcField> Fields)
 {
     public int MaskSize => (Fields.Count + 7) / 8;
-    // Edits that insert rows write every field themselves, so they first check the type is exactly the one they know.
     public bool Is(params (string Name, string Type, int Kind, int Size)[] fields) =>
         Fields.Select(f => (f.Name, f.TypeName, (int)f.Kind, (int)f.Size)).SequenceEqual(fields);
 }
 public sealed record ParcBlock(int Index, int TypeIndex, string Name, int Offset, int Size);
 public sealed record ParcLayout(IReadOnlyList<ParcType> Types, IReadOnlyList<ParcBlock> Blocks, int SchemaEnd)
 {
+    internal bool Has(string block) => Blocks.Any(b => b.Name == block);
     internal int TypeIndex(string name)
     {
         for (int i = 0; i < Types.Count; i++)
@@ -44,10 +44,10 @@ public sealed record ParcLayout(IReadOnlyList<ParcType> Types, IReadOnlyList<Par
         return ReadBlocks(blob, types, schemaEnd);
     }
 
-    // The schema header: 14 bytes, two u16, then the u16 type count; the type definitions follow it.
+    // 14 bytes and two u16 come before the u16 type count; the type definitions follow it.
     internal const int TypeCountOffset = 18;
 
-    // A grown schema is the original with types appended: the same bytes but the type count, then new names only.
+    // The same bytes but the type count, then new names only.
     internal static bool Extends(ReadOnlySpan<byte> grown, ParcLayout grownLayout, ReadOnlySpan<byte> original, ParcLayout originalLayout)
     {
         int end = originalLayout.SchemaEnd, start = TypeCountOffset + 2;
@@ -57,7 +57,7 @@ public sealed record ParcLayout(IReadOnlyList<ParcType> Types, IReadOnlyList<Par
         return grownLayout.Types.Skip(originalLayout.Types.Count).All(t => names.Add(t.Name));
     }
 
-    // One type definition as the schema stores it: name, u16 field count, then each field's name, type name, kind, size and auxiliary.
+    // Name, u16 field count, then each field's name, type name, kind, size and auxiliary.
     internal static byte[] TypeBytes(ParcType type)
     {
         using var s = new MemoryStream();

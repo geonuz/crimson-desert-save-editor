@@ -44,6 +44,7 @@
 
 > [!NOTE]
 > - **Game Data Sync** requires an installed game folder of **2.07.00** or later (2.06.00 changed the layout of every game data table, and 2.07.00 that of characters, which the companion pictures come from).
+> - **Dressing Room** reads its 3D models from the same game folder and needs a graphics card with Direct3D 11.
 > - **DLC Detection**: Without `dlc/dlc_01` in the game folder, the header says so, and DLC items, knowledge, fish, skills, challenges, and map places are hidden and cannot be edited.
 > - **Settings** shows the editor version and the game version it was verified with; **Select save file** shows the game version each save was last saved in.
 > - Game names, icons, and descriptions are read directly from your local installation's localization data.
@@ -85,7 +86,7 @@ The editor checks the structure of your save before and after editing. Keep a se
 | Category | Highlights |
 | --- | --- |
 | **Items** | Inventory quantities & copies, vendor repurchase swap, collection box, item database with item add |
-| **Character** | Equipment enchantments, Abyss Gear sockets with effects, Watch-and-Learn skills, dyes with `.cdse` file & code sharing |
+| **Character** | Equipment enchantments, Abyss Gear sockets with effects, Watch-and-Learn skills, a 3D Dressing Room to try on and dye gear, dye sharing by `.cdse` file & code |
 | **Adventure Journal** | Main and faction quests, checkpoint recovery, knowledge entries & levels, challenge completion, fishing records |
 | **Map** | Nodes & places, memory fragments, full map reveal, Abyss points, crafting stations, chests & ore deposits |
 | **NPC** | Mercenary looks, Grey-0 & festival recruits, trust & DLC bonds |
@@ -104,12 +105,17 @@ The editor checks the structure of your save before and after editing. Keep a se
 </details>
 
 <details>
-<summary><b>Character</b> — Equipment, Sockets, Skills, Dyes</summary>
+<summary><b>Character</b> — Equipment, Sockets, Skills, Dressing Room, Dye Sharing</summary>
 
 - **Equipment**: Set enchantment levels up to each item's game limit, including mercenary gear, with owner filtering.
 - **Sockets**: Unlock slots up to the equipment's limit and insert, replace, or remove Abyss Gear. Only gears the game lets that equipment hold are listed, each with what it does: the amount of a stat gear (Attack +2, Move Speed +4%) or the effect of a skill gear.
 - **Skills**: Learn Watch-and-Learn skills for Kliff, Oongka, and Damiane — one, several, or all at once — using the record the game writes when you watch them (level investments stay in-game).
-- **Dyes**: See the color, dye, material, and grime of each dye part of your gear. Export checked items, or the set Kliff, Oongka, or Damiane wears, to a `.cdse` file or as a code to paste in a message (`CDSE-DYE:…`), and import either: owned items are dyed, missing ones are made in the inventory already dyed. Importing needs a save in which the game has dyed one item; no dye is used up.
+- **Dressing Room**: See Kliff, Oongka, or Damiane in 3D with the face, gear, and dyes of your save, lit as on a clear day in the game.
+  - **Try on** a whole armor set at once or any single piece they can wear. Undo and redo each step, take pieces off, or hide a slot with its eye.
+  - **Dye** each part with the colors and materials the game's dyer offers, set its repair level from 0 to 100, or hide the symbol.
+  - **Apply to the save** changes the items you own or makes missing ones in the inventory; nothing touches the save before that. You put them on in the game.
+  - Rings, earrings, and bags are not shown, cloth does not move, and light and colors differ a little from the game.
+- **Dye Sharing**: See the color, dye, material, and repair level of each dye part of your gear. Export checked items, or the set Kliff, Oongka, or Damiane wears, to a `.cdse` file or as a code to paste in a message (`CDSE-DYE:…`), and import either: owned items are dyed, missing ones are made in the inventory already dyed. This also works in a save in which nothing was ever dyed. No dye is used up.
 
 </details>
 
@@ -118,7 +124,7 @@ The editor checks the structure of your save before and after editing. Keep a se
 
 - **Knowledge**: Learn/unlearn selected entries, set the level of a learned entry, or apply maximum levels in bulk. Each entry shows how the save recorded it was learned (the game's code and what it means); unlearning clears that record, so learning the entry again records it anew.
 - **Main Quests and Faction Quests** show progress by chapter, region and faction. For a stuck quest, select a mission or checkpoint, choose **Reset Progress** or **Complete**, then review the changes. Recovery only edits the journal. Skipping events can leave rewards missing or block later quests, especially if the quest has never started.
-- **Challenges**: Complete whole challenges, several at once, or selected checkpoints. Challenges that need a step in the game first, such as using a sealed artifact, are view-only.
+- **Challenges**: Complete whole challenges, several at once, or selected checkpoints. The four under Sea Legends are view-only for now, because no save with them completed has been checked yet.
 - **Fishing**: Learn fish knowledge and set the size of a recorded catch (requires at least one fish caught in-game).
 
 </details>
@@ -145,15 +151,15 @@ The editor checks the structure of your save before and after editing. Keep a se
 
 - **Rename & Reorder**: Rename them, and change the order of pets, special mounts, and ships, which the game does not offer.
 - **Add & Remove**: Add pets, horses, special mounts, wagons, and ships, a kind as often as you like except the ones the game has only one of (such as the legendary horses Royler, Rokade, and Camora, Phoenix, or Flagship of the East), or remove them. A ship comes with the sail and cannon it has in the game. The main one, one named by a quest, or one carrying cargo cannot be removed; neither can Blackstar, the A.T.A.G., or the first ship of the story.
-- **Gear**: Change or take off what they wear, ship cannons and A.T.A.G. parts included. The gear is made new and what was worn is gone, so of what you try on, only the last stays. Removing a companion deletes what it wears too.
+- **Gear**: Change or take off what they wear, ship cannons, A.T.A.G. parts and wagon parts (wheel, lantern, cargo hold and driver’s seat) included. The gear is made new and what was worn is gone, so of what you try on, only the last stays. Removing a companion deletes what it wears too.
 
 </details>
 
 <details>
 <summary><b>Housing</b> — House, Shop, Furniture Catalog, Pond, Insect Enclosure</summary>
 
-- **House**: See each free-construction house's structures and placed items by kind, adding up to the game's Installed count. Activate all 15 DLC plots without finding them or sending mercenaries, export a free-construction house to a `.cdse` file, and import one into any active plot, replacing the house there. A ready-built house is switched to free construction; one with furniture in it needs the furniture recalled in the game first. Every plot has the same 28 × 24 m build area, so a house built on one plot fits another and can be turned by 180° (not 90°). To import or rotate a house outside the normal building area or over the 1,500-object limit, enable the housing override in **Editing & Limits**. The game may be unstable without the corresponding mod. Structures the save has never had and parts you lack the knowledge for go in too; decorations go in without their items, and recalling them in the game gives those items.
-- **Shop**: Inspect every DLC sawmill, restaurant, forge, and clothier; set renown (`1`–`5`) for the shops you run. A shop you have not opened, or one with no renown yet, says what to do in the game first. Export what is placed in a shop to a `.cdse` file and import it into the same shop, in this save or another; it replaces what stands there. Decorations stand where they were placed in the world, so a file fits its own shop only. They go in as placed from the furniture catalog, so taking them in gives no item.
+- **House**: See each free-construction house's structures and placed items by kind, adding up to the game's Installed count. Activate all 15 DLC plots without finding them or sending mercenaries, export a free-construction house to a `.cdse` file, and import one into any active plot, replacing the house there. A ready-built house is switched to free construction; the furniture in it disappears, and the confirmation counts the pieces placed from the inventory, which do not come back as items. Every plot has the same 28 × 24 m build area, so a house built on one plot fits another and can be turned by 180° (not 90°). To import or rotate a house outside the normal building area or over the 1,500-object limit, enable the housing override in **Editing & Limits**. The game may be unstable without the corresponding mod. Structures the save has never had and parts you lack the knowledge for go in too; decorations go in without their items, and recalling them in the game gives those items.
+- **Shop**: Inspect every DLC sawmill, restaurant, forge, and clothier, and whether it is open, closed or not owned yet; set renown (`1`–`5`) for the shops you run. A shop you have not opened, or one with no renown yet, says what to do in the game first. Export what is placed in a shop to a `.cdse` file and import it into the same shop, in this save or another; it replaces what stands there. Decorations stand where they were placed in the world, so a file fits its own shop only. They go in as placed from the furniture catalog, so taking them in gives no item.
 - **Furniture Catalog**: Every piece of furniture in the game's furniture catalog (game 2.06), with its placement cost in camp currencies and the stats it brings (Service, Logging, Smithing, Smelting, Crafting, Cooking, Weaving). Filter by the game's tabs, registration, or a stat (highest first), and check what you have not registered yet to register it together, without needing the item.
 - **Pond** and **Insect Enclosure**: The fish in the camp pond and the insects in the insect enclosure, with the game's count of 30 and of Special Creatures. Add the kinds the game takes as items, as often as you like up to 30 and one of each Special Creature, or remove one. A new one is placed where the last one is, so the game must have put one there first.
 
@@ -188,7 +194,8 @@ Accessible from **Other > Save Doctor** or **File > Save Doctor** without openin
 ## Updates
 
 - **Standard build** by default asks GitHub for the latest release on startup (sending nothing about you or your saves; editing works offline) and shows an **Update** button above Settings when one is available (also via **Help → Check for Updates**). Downloads are checked against the hash GitHub publishes, settings/backups/`game_data/` are kept, and if the new version does not open its window within two minutes, the previous version is put back.
-- **Manual-update build** (`CDSE-<version>-windows-x64_manual-update.zip`, named `-noupdate` up to 1.12.0) never connects to the internet and has no update UI. Update manually by extracting over your existing folder; settings, backups, and `game_data/` stay.
+- **GitHub and star buttons** (sidebar, **Help → About** and, until you press Star once, the update window; standard build only): Star uses the account signed in to [GitHub CLI](https://cli.github.com/) if this PC has it, and otherwise opens this page in the browser. Nothing is sent unless you press it.
+- **Manual-update build** (`CDSE-<version>-windows-x64_manual-update.zip`, named `-noupdate` up to 1.12.0) never connects to the internet and has no update UI or GitHub links. Update manually by extracting over your existing folder; settings, backups, and `game_data/` stay.
 - **Auto re-sync**: Each start compares the synced data with the installed game and this release, and re-syncs automatically if either changed, reusing unchanged images. If that sync fails, the status bar says so and the existing data stays.
 
 > [!NOTE]
@@ -208,7 +215,7 @@ Copyright in *Crimson Desert* and all game assets and data belongs to **Pearl Ab
 - **potter4208467 / Potter420 & crimson_rs contributors** — Rust parsing and archive tools (archive reader derived from `crimson-rs`; MIT notice credits Tommy Tran).
 - **Pretendard** — Kil Hyung-jin (orioncactus). **Rajdhani** — Indian Type Foundry. Both fonts are under the SIL Open Font License 1.1.
 
-Built with **.NET / WPF**, **CommunityToolkit.Mvvm**, **K4os.Compression.LZ4**, **Magick.NET**, and **LZ4**. Third-party notices are included in `licenses/` and **Help → About**.
+Built with **.NET / WPF**, **CommunityToolkit.Mvvm**, **K4os.Compression.LZ4**, **Magick.NET**, **Vortice.Windows**, and **LZ4**. Third-party notices are included in `licenses/` and **Help → About**.
 
 ## Support
 
@@ -221,4 +228,4 @@ When reporting a bug, include your **editor version**, **game version**, **DLC s
 <p align="center">
   <a href="LICENSE">MIT License</a> · <a href="LICENSES.md">License Scope</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="CONTRIBUTING.md">Contributing</a>
 </p>
-<p align="center"><sub>Original CDSE code is MIT-licensed. Inherited MPL-2.0 code, third-party libraries, fonts, and Pearl Abyss game assets remain under their respective terms; the MIT license does not authorize redistribution of Pearl Abyss assets.</sub></p>
+<p align="center"><sub>Original CDSE code is MIT-licensed. Official releases also contain the compiled shaders of the Dressing Room, which are not open source; a build you make from this repository works without that page. Inherited MPL-2.0 code, third-party libraries, fonts, and Pearl Abyss game assets remain under their respective terms; the MIT license does not authorize redistribution of Pearl Abyss assets.</sub></p>

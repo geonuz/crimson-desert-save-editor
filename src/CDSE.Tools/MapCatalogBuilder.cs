@@ -8,10 +8,10 @@ using CDSE.Core.Catalogs;
 
 namespace CDSE.Tools;
 
-// Port of the Python map_exploration scene catalog and map_actions builders, including the DLC scene file.
 public static partial class MapCatalogBuilder
 {
     private static readonly uint[] Travel = [1000000, 1000001, 1000004, 1000008, 1000103, 1000114];
+    private static readonly uint[] AbyssNexusVariants = [1000008, 1000114];
     private static readonly uint[] PlaceGroups = [114, 115, 116, 662, 663, 664, 665, 661];
     private static readonly (string Group, uint[] Keys)[] IconGroups =
     [
@@ -32,7 +32,6 @@ public static partial class MapCatalogBuilder
             if (!types.TryGetValue(key, out var type)) throw new InvalidDataException("Unsupported scene group.");
             for (int i = 0; i < count; i++)
             {
-                // 2.05.00 layout: the attachments and prefab path come first and the type key moved behind the transform.
                 r.Take(checked(r.Count() * 20));  // attachments
                 r.SkipText();  // prefab path (filled for housing)
                 string name = r.Text();
@@ -62,7 +61,6 @@ public static partial class MapCatalogBuilder
         var nodes = ClientTables.Records(source.Tables("factionnode"));
         var icons = ClientTables.Records(source.Tables("uimaptextureinfo"), emptyNames: true);
         var languages = new[] { ("en", "eng"), ("ko", "kor") }.ToDictionary(l => l.Item1, l => (Knowledge: source.Strings(l.Item2, "knowledge"), Ui: source.Strings(l.Item2, "ui")));
-        // Typed references self-identify their owner and member; used only for captions, never for save fields.
         string KnowledgeName(uint key, string language)
         {
             var references = KnowledgeCatalogBuilder.References(knowledge[key]);
@@ -75,8 +73,7 @@ public static partial class MapCatalogBuilder
         var iconInfo = new Dictionary<uint, JsonObject>();
         foreach (var (key, record) in icons)
         {
-            // Icons start with [u32 count][18-byte entries] (one entry only on Actor_* markers, which have no knowledge); the
-            // related knowledge sits 34 bytes after the entries (36 before 2.05.00 and 35 before 2.06, each dropping a byte in front of it).
+            // [u32 count][18-byte entries]; the related knowledge sits 34 bytes after the entries (2.06).
             uint related = U32(record, U32(record, 0) switch { 0 => 38, 1 => 56, _ => throw new InvalidDataException("Unsupported map icon layout.") });
             if (related != 0 && !knowledge.ContainsKey(related)) throw new InvalidDataException("Unresolved map icon knowledge.");
             int caption = ClientTables.Anchor(record, 25, 0x190, key);
@@ -95,7 +92,6 @@ public static partial class MapCatalogBuilder
             if (icon != 0 && !iconInfo.ContainsKey(icon)) throw new InvalidDataException("Unresolved scene map icon.");
             typeInfo[key.ToString(CultureInfo.InvariantCulture)] = iconInfo.TryGetValue(icon, out var info) ? info.DeepClone() : new JsonObject { ["knowledge"] = 0u, ["names"] = new JsonObject() };
         }
-        // Explicit KnowledgeInfo -> FactionNode references, not name matching.
         var nodeKnowledge = new Dictionary<uint, List<uint>>();
         foreach (var (key, record) in knowledge)
         {
@@ -104,7 +100,6 @@ public static partial class MapCatalogBuilder
             if (!nodes.ContainsKey(node)) throw new InvalidDataException("Unresolved knowledge node reference.");
             (nodeKnowledge.TryGetValue(node, out var keys) ? keys : nodeKnowledge[node] = []).Add(key);
         }
-        // DLC scene files add placements and replace base ones with the same identity.
         var scenes = new Dictionary<string, Scene>();
         foreach (var (_, data) in source.Misc("levelgimmicksceneobjectinfo_misc"))
         {
@@ -132,7 +127,6 @@ public static partial class MapCatalogBuilder
         return new() { ["data/map_catalog.json"] = catalog, ["data/map_actions.json"] = Actions(catalog, load, source) };
     }
 
-    // Bulk map actions over node, journal-group and scene-icon knowledge, as in map_actions.py.
     private static JsonArray Actions(JsonObject catalog, Func<string, JsonNode> load, ClientSource source)
     {
         var journal = load("data/knowledge_ui.json");
@@ -165,19 +159,15 @@ public static partial class MapCatalogBuilder
         foreach (var group in groups.Where(g => PlaceGroups.Contains(g["key"]!.GetValue<uint>())))
             if (Add("places", new JsonObject { ["en"] = group["name"]!.DeepClone(), ["ko"] = group["nameKo"]!.DeepClone() }, Members(group["key"]!.GetValue<uint>()), "locations") is { } action)
                 action["label_ref"] = Label("knowledge_groups", group["key"]!.GetValue<uint>());
-        // Knowledge definitions and scene identities are counted separately.
         uint[] ores = types.Where(t => t.Knowledge != 0 && scenes.Any(s => s.Category == "ore" && s.Key == t.Key)).Select(t => t.Knowledge).ToArray();
         foreach (var (group, keys) in IconGroups.Append(("resources", ores)))
             foreach (uint key in keys.Distinct().Order())
             {
                 var info = types.First(t => t.Knowledge == key);
                 var owners = types.Where(t => t.Knowledge == key).Select(t => t.Key).ToHashSet();
-                // Island/quest variants of the Abyss Nexus have no shared-icon reference in the type table.
-                if (key == AbyssNexus) owners.UnionWith([1000008, 1000114]);
+                if (key == AbyssNexus) owners.UnionWith(AbyssNexusVariants);
                 string[] placed = scenes.Where(s => owners.Contains(s.Key)).Select(s => s.Id).ToArray();
                 JsonObject? action;
-                // The user-confirmed complete save holds the Abyss Nexus travel records. A field nexus scene teaches the knowledge
-                // named after it (all 213 2.03 field scenes and both DLC nexuses visited in the 1-2 save), which adds the DLC's 27.
                 if (key == AbyssNexus) action = Add(group, info.Names, load("data/abyss_nexus_knowledge.json")["keys"]!.AsArray().Select(k => k!.GetValue<uint>())
                     .Concat(scenes.Where(s => owners.Contains(s.Key)).Select(s => named.GetValueOrDefault("Knowledge_" + s.Name)).Where(k => k != 0)), "travel", placed);
                 else if (key == MemoryFragments)
@@ -196,7 +186,6 @@ public static partial class MapCatalogBuilder
         return actions;
     }
 
-    // Abyss Cressets need fog pivots captured from a save and the challenge quests that place them.
     private static void Cressets(JsonObject action, string[] placed, Func<string, JsonNode> load, ClientSource source, Dictionary<string, string> sceneNames)
     {
         var records = load("data/abyss_cresset_records.json");
@@ -223,8 +212,7 @@ public static partial class MapCatalogBuilder
         action["scene_roots"] = CressetRoots(placed, roots, quests, source, sceneNames);
     }
 
-    // Each cresset challenge (its root mission or the root's "_0", "_1" sub-missions) references a condition that names
-    // the cresset's level scene, "LevelName(<scene name>)". That pairs every scene with exactly one challenge.
+    // Each cresset challenge references a condition that names its level scene, "LevelName(<scene name>)".
     private static JsonObject CressetRoots(string[] placed, List<uint> roots, JsonNode quests, ClientSource source, Dictionary<string, string> sceneNames)
     {
         var byName = placed.ToDictionary(id => sceneNames[id], id => id);
@@ -253,9 +241,7 @@ public static partial class MapCatalogBuilder
         return new JsonObject(placed.Select(id => KeyValuePair.Create<string, JsonNode?>(id, result[id]!.GetValue<uint>())));
     }
 
-    // Each region's bell scene is named after the mission that rings it (Mission_PororinVillage_Bell_All_<region>), whose
-    // localized title names the bell. One scene name extends its mission's ("..._ScholastoneInstitute" for "..._Scholastone"),
-    // so the longest mission name the scene name starts with is the match; every bell must get its own mission.
+    // A scene is named after the mission that rings its bell, one with a longer name, so the longest match wins.
     private static void BellNames(JsonObject action, string[] placed, ClientSource source, Dictionary<string, string> sceneNames)
     {
         var missions = ClientTables.Records(source.Tables("missioninfo")).Values.GroupBy(r => r.Name).ToDictionary(g => g.Key, g => g.Last());

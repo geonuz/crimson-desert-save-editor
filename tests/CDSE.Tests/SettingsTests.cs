@@ -2,9 +2,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CDSE.App;
-using CDSE.Core.Saves;
 
 namespace CDSE.Tests;
 
@@ -83,7 +81,6 @@ public sealed class SettingsTests
             Assert.IsTrue(read.WindowMaximized);
             Assert.AreEqual(true, read.NavigationCollapsed);
 
-            // Legacy theme presets fall back to dark, and negative retention clamps to 0.
             string legacy = Path.Combine(temp.Root, "legacy.json");
             File.WriteAllText(legacy, """{"theme":"charcoal_gold","backup_retention":-5}""");
             var migrated = SettingsStore.Read(legacy);
@@ -101,14 +98,12 @@ public sealed class SettingsTests
             Assert.IsTrue(migrated.UnlockHousingLimits && migrated.UnlockQuestRecovery, "The master switch keeps each feature's own choice.");
             Assert.IsFalse(migrated.HousingLimitsUnlocked || migrated.QuestRecoveryUnlocked || migrated.AnyLimitUnlocked, "Features stay locked while the master is off.");
 
-            // System theme resolves to light or dark from the OS preference.
             CollectionAssert.AreEquivalent(new[] { "dark", "light" }, Appearance.Themes.Keys.ToArray());
             Assert.AreEqual("light", Appearance.ResolveTheme("system", systemIsLight: true));
             Assert.AreEqual(Appearance.Themes["light"].Colors["bg"], Appearance.Palette(settings, systemIsLight: true)["bg"]);
             Assert.AreEqual("dark", Appearance.ResolveTheme("system", systemIsLight: false));
             Assert.AreEqual(Appearance.Themes["dark"].Colors["bg"], Appearance.Palette(settings, systemIsLight: false)["bg"]);
 
-            // All eight presets stay available to start a custom theme from, and a custom copy of Light is Light, brand marks included.
             CollectionAssert.AreEquivalent(new[] { "dark", "light", "charcoal_gold", "obsidian_blue", "forest_emerald", "royal_purple", "crimson_night", "slate_cyan" },
                 Appearance.Presets.Keys.ToArray());
             var light = Appearance.Palette(new EditorSettings { Theme = "light" });
@@ -155,7 +150,6 @@ public sealed class SettingsTests
                     TestUi.Capture(window, "settings-dark-" + tabs[i]);
                 }
 
-                // The page warns in amber, in one card, with no separate protected-edits card.
                 window.Navigation.SelectedIndex = 1;
                 window.UpdateLayout();
                 var banner = TestUi.Find<NoticeBox>(window).Single(n => n.IsVisible);
@@ -163,7 +157,6 @@ public sealed class SettingsTests
                 Assert.AreEqual(Tr.Text("settings.limits_info"), banner.Text);
                 Assert.IsFalse(TestUi.Find<TextBlock>(window).Any(t => t.Text == Tr.Text("settings.protected_group")));
 
-                // Every feature switch waits for the master; turn it on, then the features, and apply without closing.
                 CheckBox Check(string key) => TestUi.Find<CheckBox>(window).Single(c => Equals(c.Content, Tr.Text(key)));
                 void Click(CheckBox check) { check.IsChecked = true; check.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); }
                 var master = Check("settings.unlock_limits");
@@ -184,7 +177,6 @@ public sealed class SettingsTests
                     applied.UniqueCompanionsUnlocked && applied.ResidentLimitsUnlocked && applied.BagLimitsUnlocked);
                 Assert.IsFalse(apply.IsEnabled, "Apply disables once current edits are saved.");
 
-                // Theme modes are four buttons in one group; Light previews on the whole editor before Apply.
                 window.Navigation.SelectedIndex = 3;
                 window.UpdateLayout();
                 var modes = TestUi.Find<RadioButton>(window).Where(r => r.GroupName == "ThemeMode").ToArray();
@@ -203,7 +195,6 @@ public sealed class SettingsTests
                 Assert.AreEqual("light", SettingsStore.Current.Theme);
                 TestUi.Capture(window, "settings-light-theme");
 
-                // Custom opens the colors card, whose preset list holds all eight presets.
                 modes[3].IsChecked = true;
                 window.UpdateLayout();
                 var presets = TestUi.Find<ComboBox>(window).Single(c => c.IsVisible && c.Items.Cast<object>().FirstOrDefault()?.ToString()?.Contains(Appearance.Presets.First().Value.Name) == true);
@@ -215,7 +206,6 @@ public sealed class SettingsTests
             finally { window.Close(); }
             Assert.AreEqual("light", Appearance.Applied.Theme, "Closing without applying puts the applied theme back.");
 
-            // A preview that is cancelled leaves the saved settings and the shown theme as they were.
             var cancelled = TestUi.Hidden(new SettingsWindow(page: "theme", settings: SettingsStore.Current, onApply: s => { SettingsStore.Save(s); Appearance.Apply(s); }));
             cancelled.Show();
             try
@@ -229,7 +219,6 @@ public sealed class SettingsTests
             Assert.AreEqual("light", Appearance.Applied.Theme, "Cancel reverts the preview.");
             Assert.AreEqual("light", SettingsStore.Current.Theme);
 
-            // MainWindow status bar badge names each unlocked feature, and Limit Unlock off hides it with the features' choices kept.
             using var session = new UiSession();
             var badge = (Button)session.Window.FindName("LimitsBadge");
             Assert.AreEqual(Visibility.Visible, badge.Visibility);
@@ -238,6 +227,12 @@ public sealed class SettingsTests
                 "settings.resident_limits_group", "settings.bag_limits_group" })
                 StringAssert.Contains((string)badge.ToolTip, Tr.Text(group));
             Assert.IsTrue(session.Model.QuestRecoveryUnlocked);
+            string[] limits = [nameof(MainViewModel.QuestRecoveryUnlocked), nameof(MainViewModel.WorkerLimitUnlocked), nameof(MainViewModel.UniqueCompanionsUnlocked),
+                nameof(MainViewModel.ResidentLimitsUnlocked), nameof(MainViewModel.BagLimitsUnlocked)];
+            var raised = new List<string>();
+            session.Model.PropertyChanged += (_, e) => { if (limits.Contains(e.PropertyName)) raised.Add(e.PropertyName!); };
+            session.Model.CurrentPage = AppPage.Backups;
+            Assert.AreEqual(0, raised.Count, "A page switch leaves the pages that follow the limits alone.");
             SettingsStore.Save(SettingsStore.Current with { UnlockHousingLimits = false });
             Appearance.Apply(SettingsStore.Current);
             Assert.AreEqual(Visibility.Visible, badge.Visibility);
@@ -246,6 +241,7 @@ public sealed class SettingsTests
             Appearance.Apply(SettingsStore.Current);
             Assert.AreEqual(Visibility.Collapsed, badge.Visibility);
             Assert.IsFalse(session.Model.QuestRecoveryUnlocked);
+            CollectionAssert.IsSubsetOf(limits, raised, "Applied settings reach every page that follows a limit.");
         }
         finally
         {
@@ -254,7 +250,6 @@ public sealed class SettingsTests
         }
     }
 
-    // General, Backups and Data show the settings they were given and hand back what was changed; nothing is saved by the window.
     [STATestMethod]
     [TestCategory("UI")]
     [DoNotParallelize]
@@ -283,8 +278,31 @@ public sealed class SettingsTests
     [TestCategory("UI")]
     [DoNotParallelize]
     public void SettingsActionsFollowOwnerBusyWithoutLosingPendingChanges()
+        => CheckSettingsActions(synced: false);
+
+    [STATestMethod]
+    [TestCategory("UI")]
+    [DoNotParallelize]
+    public void ClearCacheIsAvailableBeforeAndAfterOwnerWorkWithSyncedData()
+    {
+        string cache = CatalogFiles.Cache;
+        Assert.IsFalse(Directory.Exists(cache), "The test output folder holds no synced data.");
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(cache, "data"));
+            File.WriteAllText(Path.Combine(cache, "data/item_names.json"), """{"items":[]}""");
+            File.WriteAllText(Path.Combine(cache, "data/max_enchant_map.json"), "{}");
+            File.WriteAllText(Path.Combine(cache, "manifest.json"), "{}");
+            CatalogFiles.Reload();
+            CheckSettingsActions(synced: true);
+        }
+        finally { CatalogFiles.ClearCache(); }
+    }
+
+    private static void CheckSettingsActions(bool synced)
     {
         using var session = new UiSession();
+        Assert.AreEqual(synced, CatalogFiles.Synced);
         var model = session.Model;
         var open = (Button)session.Window.FindName("SettingsButton");
         var window = TestUi.Hidden(new SettingsWindow(page: "data") { Owner = session.Window });
@@ -298,7 +316,7 @@ public sealed class SettingsTests
             var sync = Button("Sync Items Local");
             var clear = Button("settings.clear_cache");
             var cancel = Button("Cancel");
-            bool cached = clear.IsEnabled;
+            Assert.AreEqual(synced, clear.IsEnabled);
             Assert.IsFalse(apply.IsEnabled);
             var auto = TestUi.Find<CheckBox>(window).Single(c => Equals(c.Content, Tr.Text("settings.auto_sync_game_data")));
             auto.IsChecked = !auto.IsChecked;
@@ -310,7 +328,7 @@ public sealed class SettingsTests
                 (open.IsEnabled, apply.IsEnabled, ok.IsEnabled, sync.IsEnabled, clear.IsEnabled));
             Assert.IsTrue(cancel.IsEnabled, "An owner task still allows dismissing the settings draft.");
             model.Busy = false;
-            Assert.AreEqual((true, true, true, true, cached),
+            Assert.AreEqual((true, true, true, true, synced),
                 (open.IsEnabled, apply.IsEnabled, ok.IsEnabled, sync.IsEnabled, clear.IsEnabled));
         }
         finally { model.Busy = false; window.Close(); }

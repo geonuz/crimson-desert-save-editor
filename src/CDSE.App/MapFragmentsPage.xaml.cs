@@ -3,7 +3,6 @@ using System.Windows.Controls;
 
 namespace CDSE.App;
 
-/// <summary>The memory fragment tab of the map section: every fragment on its own, activated singly, by selection or all at once.</summary>
 public partial class MapFragmentsPage : UserControl
 {
     private MainViewModel Model => (MainViewModel)DataContext;
@@ -44,12 +43,11 @@ public partial class MapFragmentsPage : UserControl
         var rows = Selected;
         SelectedTitle.Text = rows.Length switch { 0 => Tr.Text("ui.select_item"), 1 => rows[0].Name, _ => Tr.Format("map.selected", ("count", rows.Length)) };
         Summary.Text = rows.Length == 1 && rows[0].Entry.Key is uint key ? KnowledgeText.Find(key)?.Description ?? "" : "";
-        Summary.Visibility = Summary.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        Ui.HideEmpty(Summary);
         ActivateSelected.IsEnabled = rows.Any(r => !r.Done);
     }
     private void OnFilterChanged(object sender, SelectionChangedEventArgs e) { if (DataContext is MainViewModel && IsInitialized) Filter(); }
     private void OnSelectionChanged(object sender, SelectionChangedEventArgs e) { if (!filling) Select(); }
     private async void OnActivateSelected(object sender, RoutedEventArgs e) => await Model.ActivateMapEntriesAsync(Selected.Where(r => !r.Done).Select(r => r.Entry).ToArray());
-    // Every fragment not active yet, whatever the filters show.
     private async void OnActivateAll(object sender, RoutedEventArgs e) => await Model.ActivateMapEntriesAsync(all.Where(r => !r.Done).Select(r => r.Entry).ToArray());
 }

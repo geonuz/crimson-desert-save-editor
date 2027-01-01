@@ -4,7 +4,6 @@ namespace CDSE.Core.Saves;
 public sealed record KnowledgeGroup(uint Key, string Name, string NameKo, uint[] Children, uint[] Members);
 public sealed record KnowledgeCatalog(uint[] Roots, KnowledgeGroup[] Groups, Dictionary<uint, uint[]> ItemPaths, Dictionary<uint, uint> LevelCounts)
 {
-    /// <summary>Character key → the knowledge entry that describes it (description and journal picture).</summary>
     public Dictionary<uint, uint> Characters { get; init; } = [];
     public static KnowledgeCatalog Shared { get; } = Load();
     private static KnowledgeCatalog Load()
@@ -18,13 +17,11 @@ public sealed record KnowledgeCatalog(uint[] Roots, KnowledgeGroup[] Groups, Dic
     }
 }
 
-// LearnMaximum raises learned and unlearned keys to their last level; Maximum raises only learned keys.
 public enum KnowledgeAction { Learn, Unlearn, Level, Maximum, AllMaximum, LearnMaximum }
 
 public sealed partial class SaveDocument
 {
     public IReadOnlyDictionary<uint, uint> ReadKnowledge() => KnowledgeLevels(blob, SaveRecords.Read(blob, Layout, "KnowledgeSaveData"));
-    /// <summary>How the game recorded each knowledge was learned (<see cref="LearnFrom"/> values); see <see cref="SkillState.ReadFollow"/>.</summary>
     public IReadOnlyDictionary<uint, uint> ReadLearnRecords() => SkillState.ReadFollow(blob, SaveRecords.Read(blob, Layout, "KnowledgeSaveData"));
 
     internal static Dictionary<uint, uint> KnowledgeLevels(byte[] raw, SaveObject block)
@@ -75,7 +72,7 @@ public sealed partial class SaveDocument
         var list = block.Fields.Named("_list");
         var recorded = SkillState.Read(blob, block).Follow;
         var paths = NewLearnPaths(block, before, changes, recorded);
-        // Taking a knowledge away takes its learn-from record too, as the game's reset drops some, so learning it again records anew.
+        // The learn-from record goes too, as in the game's reset, so learning again records anew.
         uint[] forgotten = changes.Where(p => p.Value == 0 && recorded.ContainsKey(p.Key)).Select(p => p.Key).ToArray();
         if (paths.Count == 0 && forgotten.Length == 0 && changes.Keys.All(before.ContainsKey))
         {
@@ -84,7 +81,6 @@ public sealed partial class SaveDocument
                     BitConverter.GetBytes(changes[(uint)r.ChildFields.Named("_key").Scalar(blob, "KnowledgeKey", 4)]))).ToArray();
             byte[] fixedCandidate = CopyForEdit();
             foreach (var patch in patches) patch.After.CopyTo(fixedCandidate, patch.Offset);
-            // Validate dependent skills before committing.
             var levels = KnowledgeLevels(fixedCandidate, block);
             var skills = SkillState.Read(fixedCandidate, block);
             Edit(patches);
@@ -109,15 +105,11 @@ public sealed partial class SaveDocument
         });
         return result;
     }
-    // The game records how a knowledge was first learned; newly learned knowledge without a record takes the one most players
-    // hold. A save with no record yet has no list to add to.
     private static Dictionary<uint, uint> NewLearnPaths(SaveObject block, IReadOnlyDictionary<uint, uint> before, Dictionary<uint, uint> changes, IReadOnlyDictionary<uint, uint> recorded)
         => !block.Fields.Named("_learnedFollowLearnKnowledge").Present ? [] : changes
             .Where(p => p.Value > 0 && before.GetValueOrDefault(p.Key) == 0 && !recorded.ContainsKey(p.Key))
             .Select(p => (p.Key, From: LearnPathCatalog.Shared.Choose(p.Key))).Where(p => p.From is not null).ToDictionary(p => p.Key, p => p.From!.Value);
 
-    // Levels of existing rows, new rows as the game writes a knowledge it teaches (the level, the current field time and a new
-    // mark), and the learn-from records written or, for knowledge taken away, removed.
     private List<ListEdit> KnowledgeEdits(SaveObject block, IReadOnlyDictionary<uint, uint> before, Dictionary<uint, uint> changes, Dictionary<uint, uint> paths, uint[]? forgotten = null)
     {
         ulong now = changes.Keys.Any(k => !before.ContainsKey(k)) ? FieldTime() : 0;

@@ -13,7 +13,6 @@
  </Window.InputBindings>
  <WindowChrome.WindowChrome><WindowChrome x:Name="Chrome" CaptionHeight="38" GlassFrameThickness="0,0,0,1" CornerRadius="0" ResizeBorderThickness="6" UseAeroCaptionButtons="False"/></WindowChrome.WindowChrome>
  <DockPanel x:Name="AppShell" LayoutTransform="{DynamicResource UiTransform}">
- <!-- The window's own title bar: brand + menus on the left, document title centered, window controls on the right. -->
  <Grid x:Name="TitleBar" DockPanel.Dock="Top" Height="38" Background="{DynamicResource header}">
   <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
   <StackPanel Grid.Column="0" Orientation="Horizontal">
@@ -78,7 +77,6 @@
  <Border x:Name="HelpPanel" DockPanel.Dock="Right" Width="340" Background="{DynamicResource panel}" BorderBrush="{DynamicResource border}" BorderThickness="1,0,0,0" Visibility="Collapsed">
   <DockPanel><DockPanel DockPanel.Dock="Top" Background="{DynamicResource header}"><Button Content="×" Click="OnCloseHelp" DockPanel.Dock="Right" Padding="8,0" AutomationProperties.Name="{local:Tr 'Close help'}"/><TextBlock x:Name="HelpTitle" Margin="12"/></DockPanel><ScrollViewer x:Name="HelpScroll" VerticalScrollBarVisibility="Auto"/></DockPanel>
  </Border>
- <!-- Every edit, newest first. A click goes to that state, so the list needs no buttons of its own. -->
  <Border x:Name="HistoryPanel" DockPanel.Dock="Right" Width="340" Background="{DynamicResource panel}" BorderBrush="{DynamicResource border}" BorderThickness="1,0,0,0" Visibility="Collapsed">
   <DockPanel>
    <DockPanel DockPanel.Dock="Top" Background="{DynamicResource header}"><Button Content="×" Click="OnCloseHistory" DockPanel.Dock="Right" Padding="8,0" AutomationProperties.Name="{local:Tr history.close}"/><TextBlock Text="{local:Tr history.title}" Margin="12"/></DockPanel>
@@ -104,7 +102,7 @@
  <DockPanel x:Name="Shell" SizeChanged="OnShellSizeChanged">
  <Border x:Name="NavigationRail" DockPanel.Dock="Left" Width="212" Background="{DynamicResource panel}" BorderBrush="{DynamicResource border}" BorderThickness="0,0,1,0" Padding="12,20,12,16">
   <DockPanel>
-   <!-- Updates/MainWindow.Updates.cs adds the Update button above Settings. -->
+   <!-- Updates/MainWindow.Updates.cs adds the Update button above Settings and the GitHub bar below it. -->
    <StackPanel x:Name="NavigationFooter" DockPanel.Dock="Bottom">
     <Button x:Name="SettingsButton" Content="{local:Tr Settings}" IsEnabled="{Binding CanEditSelection}" Click="OnSettings" Margin="0,0,0,12"/>
     <StackPanel x:Name="VersionText" Orientation="Horizontal">
@@ -114,7 +112,6 @@
      </Border>
     </StackPanel>
    </StackPanel>
-   <!-- The compact lockup of the brand kit: emblem, CDSE logotype, the full name and the gradient rule. -->
    <DockPanel DockPanel.Dock="Top"><Button x:Name="NavigationToggle" DockPanel.Dock="Right" Content="‹" Click="OnNavigationToggle" Width="32" Padding="0" VerticalAlignment="Center"/>
     <StackPanel x:Name="NavigationBrand" Orientation="Horizontal" VerticalAlignment="Center" AutomationProperties.Name="CDSE — Crimson Desert Save Editor">
      <Image Source="{StaticResource BrandMark}" Width="40" Height="40" Margin="0,0,10,0"/>
@@ -124,11 +121,11 @@
    <ListBox x:Name="PrimaryNavigation" SelectedValuePath="Tag" BorderThickness="0" Background="Transparent" ItemContainerStyle="{StaticResource NavigationItem}" SelectionChanged="OnNavigationChanged" IsEnabled="{Binding CanEditSelection}" AutomationProperties.Name="{local:Tr 'Main navigation'}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
     <ListBoxItem Tag="Inventory" Content="{local:Tr 'tab.items'}" ToolTip="{local:Tr tab.items}" AutomationProperties.Name="{local:Tr 'tab.items'}" MinHeight="44"/>
     <ListBoxItem Tag="Equipment" Content="{local:Tr 'tab.character'}" ToolTip="{local:Tr tab.character}" MinHeight="44"/>
-    <ListBoxItem Tag="Knowledge" Content="{local:Tr 'tab.knowledge_quest'}" ToolTip="{local:Tr tab.knowledge_quest}" MinHeight="44"/>
-    <ListBoxItem Tag="Map" Content="{local:Tr 'tab.maps'}" ToolTip="{local:Tr tab.maps}" MinHeight="44"/>
-    <ListBoxItem Tag="Companions" Content="{local:Tr 'tab.mercenary'}" ToolTip="{local:Tr tab.mercenary}" MinHeight="44"/>
+    <ListBoxItem Tag="Knowledge" Content="{local:Tr 'tab.journal'}" ToolTip="{local:Tr tab.journal}" MinHeight="44"/>
+    <ListBoxItem Tag="MapPlaces" Content="{local:Tr 'tab.maps'}" ToolTip="{local:Tr tab.maps}" MinHeight="44"/>
+    <ListBoxItem Tag="Companions" Content="{local:Tr 'tab.npc'}" ToolTip="{local:Tr tab.npc}" MinHeight="44"/>
     <ListBoxItem Tag="Pets" Content="{local:Tr companion.pets}" ToolTip="{local:Tr companion.pets}" MinHeight="44"/>
-    <ListBoxItem Tag="Housing" Content="{local:Tr 'tab.life'}" ToolTip="{local:Tr tab.life}" MinHeight="44"/>
+    <ListBoxItem Tag="House" Content="{local:Tr 'tab.housing'}" ToolTip="{local:Tr tab.housing}" MinHeight="44"/>
     <ListBoxItem Tag="FieldTime" Content="{local:Tr 'tab.misc'}" ToolTip="{local:Tr tab.misc}" MinHeight="44"/>
     <ListBoxItem Tag="Backups" Content="{local:Tr 'tab.backup'}" ToolTip="{local:Tr tab.backup}" AutomationProperties.Name="{local:Tr 'tab.backup'}" MinHeight="44"/>
    </ListBox>
@@ -155,7 +152,6 @@
     </StackPanel>
    </DockPanel>
     <DockPanel>
-     <!-- Enabled only once a game installation is detected or set in Settings. -->
      <Button x:Name="SyncButton" DockPanel.Dock="Right" VerticalAlignment="Bottom" Content="{local:Tr 'Sync Items Local'}" Command="{Binding SyncGameDataCommand}"
       ToolTip="{local:Tr ui.game_hint}" ToolTipService.ShowOnDisabled="True" Margin="12,0,0,0"/>
      <StackPanel>
@@ -170,7 +166,7 @@
    <TabItem Header="{local:Tr tab.database}"/>
   </TabControl>
   <TabControl x:Name="CharacterTabs" Grid.Row="1" SelectedIndex="{Binding CharacterPageIndex}" Visibility="{Binding IsCharacter, Converter={StaticResource BooleanVisibility}}" IsEnabled="{Binding CanEditSelection}" Margin="20,0,0,0">
-   <TabItem Header="{local:Tr 'tab.equipment'}"/><TabItem Header="{local:Tr skills.title}"/><TabItem Header="{local:Tr dye.title}"/>
+   <TabItem Header="{local:Tr 'tab.equipment'}"/><TabItem Header="{local:Tr skills.title}"/><TabItem x:Name="DressingRoomTab" Header="{local:Tr dressing.title}"/><TabItem Header="{local:Tr dye.title}"/>
   </TabControl>
   <TabControl x:Name="JournalTabs" SelectedIndex="{Binding JournalPageIndex}" Grid.Row="1" Visibility="{Binding IsJournal, Converter={StaticResource BooleanVisibility}}" IsEnabled="{Binding CanEditSelection}" Margin="20,0,0,0">
    <TabItem Header="{local:Tr 'tab.knowledge'}"/><TabItem Header="{local:Tr quest.main_title}"/><TabItem Header="{local:Tr quest.faction_title}"/>
@@ -187,15 +183,15 @@
   <TabControl x:Name="NpcTabs" SelectedIndex="{Binding NpcPageIndex}" Grid.Row="1" Visibility="{Binding IsNpc, Converter={StaticResource BooleanVisibility}}" IsEnabled="{Binding CanEditSelection}" Margin="20,0,0,0">
    <TabItem Header="{local:Tr companion.title}"/><TabItem Header="{local:Tr npc.title}"/>
   </TabControl>
-  <TabControl x:Name="LifeTabs" SelectedIndex="{Binding LifePageIndex}" Grid.Row="1" Visibility="{Binding IsLife, Converter={StaticResource BooleanVisibility}}" IsEnabled="{Binding CanEditSelection}" Margin="20,0,0,0">
-   <TabItem Header="{local:Tr housing.title}"/><TabItem Header="{local:Tr management.title}"/><TabItem Header="{local:Tr furniture.title}"/>
+  <TabControl x:Name="HousingTabs" SelectedIndex="{Binding HousingPageIndex}" Grid.Row="1" Visibility="{Binding IsHousing, Converter={StaticResource BooleanVisibility}}" IsEnabled="{Binding CanEditSelection}" Margin="20,0,0,0">
+   <TabItem Header="{local:Tr housing.title}"/><TabItem Header="{local:Tr shop.title}"/><TabItem Header="{local:Tr furniture.title}"/>
    <TabItem Header="{local:Tr pond.title}"/><TabItem Header="{local:Tr insect.title}"/>
   </TabControl>
   <TabControl x:Name="MiscTabs" SelectedIndex="{Binding MiscPageIndex}" Grid.Row="1" Visibility="{Binding IsMisc, Converter={StaticResource BooleanVisibility}}" IsEnabled="{Binding CanEditSelection}" Margin="20,0,0,0">
    <TabItem Header="{local:Tr fieldtime.title}"/><TabItem Header="{local:Tr ui.doctor}"/>
   </TabControl>
-  <local:ManagementPage x:Name="ManagementArea" Grid.Row="3" Visibility="{Binding IsManagement, Converter={StaticResource BooleanVisibility}}"/>
-  <local:HousingPage x:Name="HousingArea" Grid.Row="3" Visibility="{Binding IsHousing, Converter={StaticResource BooleanVisibility}}"/>
+  <local:ShopPage x:Name="ShopArea" Grid.Row="3" Visibility="{Binding IsShops, Converter={StaticResource BooleanVisibility}}"/>
+  <local:HousePage x:Name="HouseArea" Grid.Row="3" Visibility="{Binding IsHouse, Converter={StaticResource BooleanVisibility}}"/>
   <local:FurniturePage x:Name="FurnitureArea" Grid.Row="3" Visibility="{Binding IsFurniture, Converter={StaticResource BooleanVisibility}}"/>
   <local:ResidentPage x:Name="PondArea" Group="fish" Grid.Row="3" Visibility="{Binding IsPond, Converter={StaticResource BooleanVisibility}}"/>
   <local:ResidentPage x:Name="InsectArea" Group="insect" Grid.Row="3" Visibility="{Binding IsInsects, Converter={StaticResource BooleanVisibility}}"/>
@@ -203,13 +199,14 @@
   <local:DoctorPage x:Name="DoctorArea" Grid.Row="3" Visibility="{Binding IsDoctor, Converter={StaticResource BooleanVisibility}}"/>
   <local:MapPlacesPage x:Name="MapPlacesArea" Grid.Row="3" Visibility="{Binding IsMapPlaces, Converter={StaticResource BooleanVisibility}}"/>
   <local:MapFragmentsPage x:Name="MapFragmentsArea" Grid.Row="3" Visibility="{Binding IsMapFragments, Converter={StaticResource BooleanVisibility}}"/>
-  <local:MapPage x:Name="MapArea" Grid.Row="3" Visibility="{Binding IsMapEnvironment, Converter={StaticResource BooleanVisibility}}"/>
-  <local:NpcPage x:Name="NpcArea" Grid.Row="3" Visibility="{Binding IsFriendship, Converter={StaticResource BooleanVisibility}}"/>
+  <local:MapEnvironmentPage x:Name="MapEnvironmentArea" Grid.Row="3" Visibility="{Binding IsMapEnvironment, Converter={StaticResource BooleanVisibility}}"/>
+  <local:FriendshipPage x:Name="FriendshipArea" Grid.Row="3" Visibility="{Binding IsFriendship, Converter={StaticResource BooleanVisibility}}"/>
   <local:CompanionPage x:Name="CompanionArea" Grid.Row="3" Visibility="{Binding IsCompanions, Converter={StaticResource BooleanVisibility}}"/>
   <local:CompanionPage x:Name="PetArea" Pets="True" Grid.Row="3" Visibility="{Binding IsPets, Converter={StaticResource BooleanVisibility}}"/>
   <local:CollectionPage x:Name="CollectionArea" Grid.Row="3" Visibility="{Binding IsCollection, Converter={StaticResource BooleanVisibility}}"/>
   <local:ItemDatabasePage x:Name="DatabaseArea" Grid.Row="3" Visibility="{Binding IsDatabase, Converter={StaticResource BooleanVisibility}}"/>
-  <local:DyePage x:Name="DyeArea" Grid.Row="3" Visibility="{Binding IsDyes, Converter={StaticResource BooleanVisibility}}"/>
+  <local:DyeSharingPage x:Name="DyeSharingArea" Grid.Row="3" Visibility="{Binding IsDyeSharing, Converter={StaticResource BooleanVisibility}}"/>
+  <local:DressingRoomPage x:Name="DressingRoomArea" Grid.Row="3" Visibility="{Binding IsDressingRoom, Converter={StaticResource BooleanVisibility}}"/>
   <local:SkillPage x:Name="SkillArea" Grid.Row="3" Visibility="{Binding IsSkills, Converter={StaticResource BooleanVisibility}}"/>
   <StackPanel Grid.Row="2" Visibility="{Binding IsItemEditor, Converter={StaticResource BooleanVisibility}}" Margin="20,16,20,12">
    <local:PageHeader LoadCommand="{Binding ReloadCommand}" LoadedState="{Binding HasDocument}" HelpTopic="{Binding ItemHelpTopic}">
@@ -266,12 +263,11 @@
      <TextBox x:Name="QuantityBox" Text="{Binding QuantityText, UpdateSourceTrigger=PropertyChanged}" PreviewKeyDown="OnQuantityKey" AutomationProperties.Name="{local:Tr 'New quantity'}"/>
     </DockPanel>
     <TextBlock x:Name="QuantityHint" Text="{Binding QuantityHint}" Style="{StaticResource SecondaryText}" TextWrapping="Wrap" Margin="0,8,0,0"/>
-    <Button Style="{StaticResource AccentButton}" Margin="0,8,0,0" Content="{local:Tr 'Set Stack'}" Command="{Binding ApplyCommand}"/>
-    <Button Visibility="{Binding IsInventory, Converter={StaticResource BooleanVisibility}}" Style="{StaticResource DangerButton}" Content="{local:Tr 'Delete Item'}" Command="{Binding DeleteCommand}" Margin="0,10,0,0"/>
-    <!-- For collection documents stuck in the quest bag: moves them to the inventory as reading them in the game would. -->
-    <Button x:Name="ReleaseButton" Visibility="{Binding IsInventory, Converter={StaticResource BooleanVisibility}}" Content="{local:Tr port.release}" Command="{Binding ReleaseCommand}" Margin="0,10,0,0" ToolTip="{local:Tr port.release_hint}" ToolTipService.ShowOnDisabled="True"/>
+    <Button Style="{StaticResource AccentButton}" Margin="0,8,0,0" Content="{local:Tr 'Set Stack'}" Command="{Binding SetQuantityCommand}"/>
+    <Button Visibility="{Binding IsInventory, Converter={StaticResource BooleanVisibility}}" Style="{StaticResource DangerButton}" Content="{local:Tr 'Delete Item'}" Command="{Binding DeleteItemsCommand}" Margin="0,10,0,0"/>
+    <Button x:Name="ReleaseButton" Visibility="{Binding IsInventory, Converter={StaticResource BooleanVisibility}}" Content="{local:Tr items.release}" Command="{Binding ReleaseQuestItemsCommand}" Margin="0,10,0,0" ToolTip="{local:Tr items.release_hint}" ToolTipService.ShowOnDisabled="True"/>
     <StackPanel Visibility="{Binding IsRepurchase, Converter={StaticResource BooleanVisibility}}">
-     <Button x:Name="VendorSwap" Style="{StaticResource AccentButton}" Content="{local:Tr 'Swap Selected Item'}" Command="{Binding SwapCommand}" Margin="0,10,0,0"/>
+     <Button x:Name="VendorSwap" Style="{StaticResource AccentButton}" Content="{local:Tr 'Swap Selected Item'}" Command="{Binding SwapVendorItemCommand}" Margin="0,10,0,0"/>
     </StackPanel>
     </StackPanel>
     <StackPanel x:Name="EnchantActions" Visibility="{Binding IsEquipment, Converter={StaticResource BooleanVisibility}}">
@@ -293,7 +289,6 @@
     <TextBlock Text="{Binding SocketPreview}" Margin="0,6,0,0"/>
     <Button Style="{StaticResource AccentButton}" Content="{local:Tr 'Apply unlocked count'}" Command="{Binding UnlockSocketsCommand}" Margin="0,8,0,12"/>
     <ItemsControl ItemsSource="{Binding SocketRows}">
-     <!-- Laid out like the gear of pets and ships on the companion tab. -->
      <ItemsControl.ItemTemplate><DataTemplate><DockPanel Margin="0,0,0,8">
       <Button DockPanel.Dock="Right" Style="{StaticResource IconAccent}" Click="OnSocketClear" IsEnabled="{Binding CanClear}" Margin="6,0,0,0" ToolTip="{local:Tr socket.clear}" AutomationProperties.Name="{Binding ClearLabel}"><local:ActionGlyph Kind="window_close" Width="16" Height="16"/></Button>
       <Button DockPanel.Dock="Right" Style="{StaticResource IconAccent}" Click="OnSocketPick" IsEnabled="{Binding IsEditable}" Margin="8,0,0,0" ToolTip="{local:Tr socket.change}" AutomationProperties.Name="{Binding ChangeLabel}"><local:ActionGlyph Kind="swap" Width="16" Height="16"/></Button>
@@ -301,7 +296,7 @@
       <StackPanel VerticalAlignment="Center" ToolTip="{Binding Detail}" ToolTipService.ShowDuration="60000"><TextBlock Text="{Binding Label}" Style="{StaticResource SecondaryText}" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Effect}" Style="{StaticResource GearEffectText}"/></StackPanel>
      </DockPanel></DataTemplate></ItemsControl.ItemTemplate>
     </ItemsControl>
-    <Button Style="{StaticResource AccentButton}" Content="{local:Tr 'Apply sockets'}" Command="{Binding SocketsCommand}"/>
+    <Button Style="{StaticResource AccentButton}" Content="{local:Tr 'Apply sockets'}" Command="{Binding SetSocketsCommand}"/>
     </StackPanel>
     </StackPanel>
     </Grid>

@@ -1,15 +1,21 @@
 using System.IO;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CDSE.App;
 using CDSE.Core.Saves;
 
 namespace CDSE.Tests;
 
 [TestClass]
-public sealed class LanguageTests
+public sealed partial class LanguageTests
 {
+    [GeneratedRegex(@"\{\w+\}")]
+    private static partial Regex Placeholder();
+    [GeneratedRegex(@"\{local:Tr (?:'([^']*)'|([^}']+))\}")]
+    private static partial Regex XamlText();
+    [GeneratedRegex(@"Tr\.(?:Text\(""((?:[^""\\]|\\.)*)""\)|Format\(""((?:[^""\\]|\\.)*)"",)|Tr\.Bind\([^;]*?,\s*""((?:[^""\\]|\\.)*)""\)")]
+    private static partial Regex CodeText();
+
     [TestMethod]
     [TestCategory("Unit")]
     [DoNotParallelize]
@@ -17,7 +23,6 @@ public sealed class LanguageTests
     {
         Assert.AreEqual("en", new EditorSettings().Language);
         Assert.AreEqual("en", SettingsStore.Read(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json")).Language);
-        // The settings list and the game language groups must name the same languages.
         CollectionAssert.AreEquivalent(CDSE.Core.Catalogs.ClientMetadata.Languages.Keys.ToArray(), Tr.Languages.Select(l => l.Code).ToArray());
         var packs = Tr.Languages.Select(l => l.Code).ToDictionary(l => l, l =>
             JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "resources/locale", l + ".json")))!);
@@ -29,8 +34,8 @@ public sealed class LanguageTests
             foreach (var (key, value) in packs["en"])
             {
                 Assert.IsTrue(pack.ContainsKey(key), $"{language}: {key}");
-                CollectionAssert.AreEqual(Regex.Matches(value, @"\{\w+\}").Select(m => m.Value).Distinct().Order().ToArray(),
-                    Regex.Matches(pack[key], @"\{\w+\}").Select(m => m.Value).Distinct().Order().ToArray(), $"{language}: {key}");
+                CollectionAssert.AreEqual(Placeholder().Matches(value).Select(m => m.Value).Distinct().Order().ToArray(),
+                    Placeholder().Matches(pack[key]).Select(m => m.Value).Distinct().Order().ToArray(), $"{language}: {key}");
             }
         }
         string previous = Tr.Language;
@@ -48,7 +53,7 @@ public sealed class LanguageTests
                 Assert.AreEqual(Tr.Text("tab.inventory"), storage.Name);
                 Assert.AreEqual(4294967294u, socket.SelectedKey);
                 Assert.IsTrue(socket.Choices().Any(c => c.Key == socket.SelectedKey));
-                Assert.AreEqual(Tr.Format("port.socket", ("number", 1)), socket.Label);
+                Assert.AreEqual(Tr.Format("socket.number", ("number", 1)), socket.Label);
                 if (language == "en")
                 {
                     var name = SkillCatalog.Shared.Names.First();
@@ -63,20 +68,19 @@ public sealed class LanguageTests
     [TestCategory("Unit")]
     public void EveryLiteralCaptionHasALocaleEntry()
     {
-        // A missing key shows the key itself (English) in every language. XAML escapes & as &amp;, so a key scan of the
-        // raw text misses "A && B" captions: the 1.8.2 cleanup dropped one that way.
+        // A key scan of the raw XAML misses "A && B" captions, which it escapes as &amp;: the 1.8.2 cleanup dropped one that way.
         var english = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllBytes(Path.Combine(TestFiles.Resources, "locale/en.json")))!;
         string app = Path.Combine(Path.GetDirectoryName(TestFiles.Resources)!, "src", "CDSE.App");
         var missing = new List<string>();
         foreach (string path in Directory.GetFiles(app, "*.xaml", SearchOption.AllDirectories).Where(p => !p.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")))
-            foreach (Match m in Regex.Matches(File.ReadAllText(path), @"\{local:Tr (?:'([^']*)'|([^}']+))\}"))
+            foreach (Match m in XamlText().Matches(File.ReadAllText(path)))
             {
                 string key = System.Net.WebUtility.HtmlDecode(m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value.Trim());
                 if (!Known(key)) missing.Add($"{Path.GetFileName(path)}: {key}");
             }
         foreach (string path in Directory.GetFiles(app, "*.cs", SearchOption.AllDirectories).Where(p => !p.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")))
             // Whole literals only: Tr.Text("prefix." + name) builds its key at run time.
-            foreach (Match m in Regex.Matches(File.ReadAllText(path), @"Tr\.(?:Text\(""((?:[^""\\]|\\.)*)""\)|Format\(""((?:[^""\\]|\\.)*)"",)|Tr\.Bind\([^;]*?,\s*""((?:[^""\\]|\\.)*)""\)"))
+            foreach (Match m in CodeText().Matches(File.ReadAllText(path)))
             {
                 string key = Regex.Unescape(m.Groups.Values.Skip(1).First(g => g.Success).Value);
                 if (!Known(key)) missing.Add($"{Path.GetFileName(path)}: {key}");

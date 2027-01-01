@@ -1,7 +1,6 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CDSE.App;
 using CDSE.Core.Saves;
 using CDSE.Core.Catalogs;
@@ -323,6 +322,37 @@ public sealed class WindowTests
         return new(column);
     }
 
+    [STATestMethod]
+    [TestCategory("UI")]
+    [DoNotParallelize]
+    public void HiddenPageWaitsForItsModelUntilShown()
+    {
+        TestUi.EnsureApp();
+        var model = new MainViewModel { Clock = FieldClock.FromSeconds(86400) };
+        var page = new FieldTimePage { DataContext = model, Visibility = Visibility.Collapsed };
+        var window = TestUi.Hidden(new Window { Content = page });
+        var day = (TextBox)page.FindName("DayInput");
+        void Set(int days) => model.Clock = FieldClock.FromSeconds((ulong)days * 86400);
+        try
+        {
+            window.Show();
+            Assert.AreEqual("", day.Text, "A page that starts hidden reads nothing.");
+            page.Visibility = Visibility.Visible;
+            Assert.AreEqual("1", day.Text);
+            Set(2);
+            Assert.AreEqual("2", day.Text, "A shown page follows at once.");
+            page.Visibility = Visibility.Collapsed;
+            Set(3); Set(4);
+            Assert.AreEqual("2", day.Text, "A hidden page waits.");
+            page.Visibility = Visibility.Visible;
+            Assert.AreEqual("4", day.Text, "Showing the page catches up.");
+            day.Text = "999";
+            page.Visibility = Visibility.Collapsed; page.Visibility = Visibility.Visible;
+            Assert.AreEqual("999", day.Text, "With nothing new, showing the page again keeps what was typed.");
+        }
+        finally { window.Close(); }
+    }
+
     // Startup must not parse the item catalogs until a save opens or the database tab is shown.
     [STATestMethod]
     [TestCategory("UI")]
@@ -356,7 +386,6 @@ public sealed class WindowTests
     }
 
     // A page left from the previous save would show next to the new one while its pages are read, and stay if reading fails.
-    // A page is what the model shows from a SaveDocument.Read method; each is empty when the view resets, before any is read.
     [STATestMethod]
     [TestCategory("UI")]
     [DoNotParallelize]
@@ -414,7 +443,6 @@ public sealed class WindowTests
                 CollectionAssert.AreEqual(new object[] { fileMenu, viewMenu, helpMenu }, menu.Items.Cast<object>().ToArray());
                 Assert.IsTrue(viewMenu.Items.Count < 15, "ViewMenu must not list all 24 pages.");
                 Assert.IsNull(window.FindName("IconsToggle"));
-                // Reload lives on the toolbar and page help in View, so neither repeats in File or Help.
                 bool Lists(MenuItem parent, string header) => parent.Items.OfType<MenuItem>().Any(m => Equals(m.Header, header));
                 Assert.IsFalse(Lists(fileMenu, "menu.reload") || Lists(fileMenu, Tr.Text("Reload")));
                 Assert.IsFalse(Lists(helpMenu, "menu.page_help"));
@@ -442,7 +470,7 @@ public sealed class WindowTests
                 showIconsItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                 Assert.IsFalse(SettingsStore.Current.ShowIcons);
                 Assert.AreEqual(Visibility.Collapsed, inventoryGrid.Columns[0].Visibility);
-                var npc = (NpcPage)window.FindName("NpcArea");
+                var npc = (FriendshipPage)window.FindName("FriendshipArea");
                 Assert.AreEqual(Visibility.Collapsed, ((DataGrid)npc.FindName("Rows")).Columns[0].Visibility);
                 viewMenu.RaiseEvent(new RoutedEventArgs(MenuItem.SubmenuOpenedEvent));
                 Assert.IsFalse(showIconsItem.IsChecked);

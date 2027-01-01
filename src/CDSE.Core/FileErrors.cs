@@ -2,11 +2,12 @@ namespace CDSE.Core;
 
 public static class FileErrors
 {
-    /// <summary>A file system failure the user can act on: a locked, missing or read-only file, a full disk, no access.</summary>
     public static bool IsFileError(this Exception error) => error is IOException or UnauthorizedAccessException;
+    public static bool IsLocked(this IOException error) => Win32Code(error) is SharingViolation or LockViolation;
+    public static bool IsDiskFull(this IOException error) => Win32Code(error) is HandleDiskFull or DiskFull;
+    private const int SharingViolation = 32, LockViolation = 33, HandleDiskFull = 39, DiskFull = 112;
+    private static int Win32Code(IOException error) => error.HResult & 0xFFFF;
 
-    /// <summary>Removes a temporary file if it is there. A lock (an antivirus scan, Explorer) leaves it behind rather than hiding
-    /// the error or result of the work it was part of.</summary>
     internal static void DeleteQuietly(string path)
     {
         try { if (File.Exists(path)) File.Delete(path); }

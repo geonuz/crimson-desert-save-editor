@@ -1,0 +1,102 @@
+namespace CDSE.Core.Saves;
+
+public sealed record FriendshipValue(uint? Level, ulong? Value, int Offset);
+public abstract record NpcGauge(FriendshipValue Global, FriendshipValue[] Fields)
+{
+    public ulong? Value => Fields.Length > 0 && Fields.Select(f => f.Value).Distinct().Count() == 1 && Fields[0].Value is not null ? Fields[0].Value : Global.Value;
+    public bool NeedsSync => Value != Global.Value;
+    public bool Editable => Global.Level == 0 && Global.Value is not null && Value is <= 100 &&
+        Fields.Select(f => f.Value).Distinct().Count() <= 1 && Fields.All(f => f.Level == 0 && f.Value is not null);
+}
+public sealed record NpcAffinity(uint Playable, byte? MaritalState, FriendshipValue Global, FriendshipValue[] Fields) : NpcGauge(Global, Fields);
+public sealed record NpcFriendship(uint Key, FriendshipValue Global, FriendshipValue[] Fields, NpcAffinity[] Affinity) : NpcGauge(Global, Fields);
+
+public static class Playable
+{
+    public const uint Kliff = 1, Damiane = 4, Oongka = 6;
+}
+public sealed partial class SaveDocument
+{
+    // Affinity lists are positional, one entry per playable in this order.
+    private static readonly uint[] Playables = [Playable.Kliff, Playable.Oongka, Playable.Damiane];
+    // Love-story missions are left alone: the game completes a stage from the bond itself on the next talk.
+
+    private static NpcFriendship[] ReadFriendship(byte[] raw, ParcLayout layout)
+    {
+        static FriendshipValue Value(byte[] raw, SaveField parent)
+        {
+            if (!parent.Present || parent.ChildTypeName != "ExperienceLevelSaveData")
+                throw new InvalidDataException("Unsupported friendship level.");
+            var exp = parent.ChildFields.Named("_exp");
+            return new((uint?)parent.ChildFields.Named("_level").ScalarOrNull(raw, "TLevel", 4),
+                exp.ScalarOrNull(raw, "TExperience", 8), exp.StartOffset);
+        }
+        static Dictionary<uint, FriendshipValue> Rows(byte[] raw, IEnumerable<SaveField> rows)
+        {
+            var result = new Dictionary<uint, FriendshipValue>();
+            foreach (var r in rows)
+                if (!result.TryAdd((uint)r.ChildFields.Named("_characterKey").Scalar(raw, "CharacterKey", 4), Value(raw, r.ChildFields.Named("_levelData"))))
+                    throw new InvalidDataException("Two friendship rows name one NPC.");
+            return result;
+        }
+        var block = SaveRecords.Read(raw, layout, "FriendlySaveData").Fields;
+        var list = block.Named("_friendlyDataList");
+        if (!list.Present) return [];
+        // Wanted criminals keep an entry only for the threat reward; it holds no friendship.
+        var rows = Rows(raw, list.Elements("FriendlyElementSaveData").Where(r => !(r.ChildFields.Named("_threatRewarded").ScalarOrZero(raw, "bool", 1) != 0 &&
+            !r.ChildFields.Named("_levelData").ChildFields.Named("_exp").Present)));
+        var affinityList = block.FirstOrDefault(f => f.Name == "_playAbleAffinityDataList");
+        var global = affinityList is { Present: true } ? affinityList.Elements("AffinityElementSaveData")
+            .Select(e => Rows(raw, e.ChildFields.Named("_affinityDataList").Elements("FriendlyElementSaveData"))).ToArray() : [];
+        if (global.Length is not 0 && global.Length != Playables.Length) throw new InvalidDataException("Unsupported affinity list.");
+        var local = new Dictionary<uint, List<FriendshipValue>>();
+        var localAffinity = new Dictionary<(uint, int), List<FriendshipValue>>();
+        var marital = new Dictionary<(uint, int), byte>();
+        if (layout.Has("FieldNPCSaveData"))
+            foreach (var npc in SaveRecords.ReadObjects(raw, layout, "FieldNPCSaveData"))
+            {
+                uint key = (uint)npc.Fields.Named("_characterKey").Scalar(raw, "CharacterKey", 4);
+                if (!local.TryGetValue(key, out var values)) local[key] = values = [];
+                values.Add(Value(raw, npc.Fields.Named("_friendly")));
+                if (global.Length == 0) continue;
+                var states = npc.Fields.Named("_npcMaritialStateDataList").Elements("FieldNPCMaritialStateSaveData");
+                if (states.Length != 0 && !states.Select(s => (uint)s.ChildFields.Named("_playableCharacterKey").Scalar(raw, "CharacterKey", 4)).SequenceEqual(Playables))
+                    throw new InvalidDataException("Unsupported marital state order.");
+                for (int i = 0; i < states.Length; i++)
+                    if (states[i].ChildFields.Named("_maritalState") is { Present: true } state) marital[(key, i)] = (byte)state.Scalar(raw, "NpcMaritalStateType", 1);
+                var affinity = npc.Fields.Named("_affinityList").Elements("ExperienceLevelSaveData");
+                if (affinity.Length is not 0 && affinity.Length != Playables.Length) throw new InvalidDataException("Unsupported field NPC affinity.");
+                for (int i = 0; i < affinity.Length; i++)
+                    if (affinity[i].ChildFields.Any(f => f.Present))
+                    {
+                        if (!localAffinity.TryGetValue((key, i), out var copies)) localAffinity[(key, i)] = copies = [];
+                        copies.Add(Value(raw, affinity[i]));
+                    }
+            }
+        return rows.Select(p => new NpcFriendship(p.Key, p.Value, local.GetValueOrDefault(p.Key)?.ToArray() ?? [],
+            Enumerable.Range(0, global.Length).Where(i => global[i].TryGetValue(p.Key, out var bond) && bond.Value is not null).Select(i => new NpcAffinity(Playables[i],
+                marital.TryGetValue((p.Key, i), out var m) ? m : null, global[i][p.Key], localAffinity.GetValueOrDefault((p.Key, i))?.ToArray() ?? [])).ToArray())).ToArray();
+    }
+    public NpcFriendship[] ReadFriendship() => ReadFriendship(blob, Layout);
+    public NpcFriendship[] SetFriendship(uint key, ulong expectedValue, int value) => SetGauge(key, null, expectedValue, value);
+    public NpcFriendship[] SetAffinity(uint key, uint playable, ulong expectedValue, int value) => SetGauge(key, playable, expectedValue, value);
+
+    private NpcFriendship[] SetGauge(uint key, uint? playable, ulong expectedValue, int value)
+    {
+        if (value is < 0 or > 100) throw new ArgumentOutOfRangeException(nameof(value));
+        static NpcGauge? Find(NpcFriendship[] rows, uint key, uint? playable)
+            => rows.SingleOrDefault(r => r.Key == key) is not { } row ? null : playable is null ? row : row.Affinity.SingleOrDefault(a => a.Playable == playable);
+        var before = ReadFriendship();
+        var gauge = Find(before, key, playable);
+        if (gauge is null || !gauge.Editable || gauge.Value != expectedValue) throw new InvalidOperationException("This NPC bond is not editable or changed. Load the save again.");
+        // Passed love-story stages stay complete, so a lower bond would leave the quest ahead of it.
+        if (playable is not null && (ulong)value < expectedValue) throw new InvalidOperationException("Bond cannot be lowered below its current value.");
+        var patches = gauge.Fields.Prepend(gauge.Global).Where(v => v.Value != (ulong)value)
+            .Select(v => CreatePatch(v.Offset, BitConverter.GetBytes((ulong)value))).ToList();
+        if (patches.Count == 0) return before;
+        byte[] candidate = CopyForEdit(); foreach (var p in patches) p.After.CopyTo(candidate, p.Offset);
+        var after = ReadFriendship(candidate, Layout);
+        if (Find(after, key, playable) is not { } changed || changed.Value != (ulong)value || changed.NeedsSync) throw new InvalidDataException("NPC synchronization failed.");
+        Edit(patches); return after;
+    }
+}

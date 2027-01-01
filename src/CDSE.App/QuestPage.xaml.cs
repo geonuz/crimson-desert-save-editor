@@ -13,23 +13,18 @@ public partial class QuestNode(string identity, string name, uint? quest, uint[]
     public uint? Quest { get; } = quest;
     public uint[] Quests { get; } = quests;
     public QuestNode[] Children { get; } = children;
-    // Bound both ways to the tree item, so the page can open and select a node the tree has not drawn yet.
     [ObservableProperty] private bool expanded;
     [ObservableProperty] private bool selected;
     [ObservableProperty] private string count = "";
     [ObservableProperty] private string status = "";
     [ObservableProperty] private bool done;
 }
-/// <summary>A mission, or one of its checkpoints (<see cref="IsChild"/>) indented under it. Dim: not started yet.</summary>
 public sealed record QuestRow(uint Key, string Role, string Name, string InternalName, string Status, string Stages, bool Done, bool IsChild = false, bool Dim = false)
 {
     public string DisplayName => IsChild ? "   └  " + Name : Name;
 }
-/// <summary>A quest in the list a chapter, region or faction shows.</summary>
 public sealed record QuestGroupRow(uint Key, string Name, string InternalName, string Progress, string Status, bool Done, bool Dim);
 
-/// <summary>The main quest journal (<see cref="Kind"/> "main", by chapter) or the faction quests ("faction", by region and faction),
-/// with last-resort checkpoint recovery for a quest stuck in progress.</summary>
 public partial class QuestPage : UserControl
 {
     private static QuestCatalog Catalog => QuestCatalog.Shared;
@@ -48,7 +43,7 @@ public partial class QuestPage : UserControl
         TypingDelay.Bind(Search, Populate);
         Loaded += (_, _) => Header.HelpTopic = Main ? "quest.main_title" : "quest.faction_title";
         Ui.Follow(this, nameof(MainViewModel.QuestJournal), Populate);
-        Ui.Follow(this, nameof(MainViewModel.QuestRecoveryUnlocked), UpdateActions, Populate);
+        Ui.Follow(this, nameof(MainViewModel.QuestRecoveryUnlocked), UpdateActions);
     }
     private static IEnumerable<QuestNode> All(IEnumerable<QuestNode> source) => source.SelectMany(n => new[] { n }.Concat(All(n.Children)));
     private bool Done(uint quest) => Journal?.Quest(quest) == QuestStatus.Completed;
@@ -137,8 +132,8 @@ public partial class QuestPage : UserControl
         try
         {
             bool group = selected is { Quest: null } && Journal is not null;
-            Rows.Visibility = ActionButtons.Visibility = group ? Visibility.Collapsed : Visibility.Visible;
-            GroupQuests.Visibility = group ? Visibility.Visible : Visibility.Collapsed;
+            Ui.Show(!group, Rows, ActionButtons);
+            Ui.Show(group, GroupQuests);
             if (group)
             {
                 ShowGroup(selected!);
@@ -169,7 +164,6 @@ public partial class QuestPage : UserControl
         }
         finally { updating = false; UpdateActions(); }
     }
-    // Every quest under a chapter, region or faction that the search and status filter show, as the tree does.
     private void ShowGroup(QuestNode group)
     {
         var quests = All(group.Children).Where(n => n.Quest.HasValue).Select(n => n.Quest!.Value).ToArray();
@@ -186,7 +180,6 @@ public partial class QuestPage : UserControl
         }).ToArray());
         Ui.FitAutoColumns(GroupQuests);
     }
-    /// <summary>Opens a quest of the group list in the tree: its chapter, region and faction expand, and it is selected.</summary>
     public void OpenQuest(uint quest)
     {
         var path = Path(nodes, quest);
@@ -201,7 +194,6 @@ public partial class QuestPage : UserControl
         finally { updating = false; }
         selected = path[^1];
         ShowDetails();
-        // The tree draws the opened item on its next layout; bring it into view then.
         Tree.UpdateLayout();
         if (Container(Tree, path) is { } item) item.BringIntoView();
     }
@@ -236,7 +228,6 @@ public partial class QuestPage : UserControl
         OpenQuest(row.Key);
     }
     private (uint Quest, uint Mission)? Target => selected?.Quest is uint quest && Rows.SelectedItem is QuestRow row ? (quest, row.Key) : null;
-    /// <summary>The reset the selected checkpoint takes (Rollback, else Restart), and whether Complete can run on it.</summary>
     private ((CheckpointPlan? Plan, RecoveryBlock Block) Reset, (CheckpointPlan? Plan, RecoveryBlock Block) Complete)? Plans =>
         Journal is not null && Target is var (quest, mission)
             ? (QuestRecovery.ResolveReset(Journal, quest, mission), QuestRecovery.Plan(Journal, CheckpointAction.Skip, quest, mission)) : null;
@@ -244,14 +235,12 @@ public partial class QuestPage : UserControl
     {
         if (updating || Rows is null || DataContext is not MainViewModel) return;
         bool unlocked = Model.QuestRecoveryUnlocked;
-        // A damaged journal holds back every edit, which the game has to have repaired first; otherwise recovery warns while on.
         if (Journal is { DamagedMissions.Count: > 0 }) Header.Notice.Show(QuestText.Block(RecoveryBlock.DamagedRows));
         else Header.Notice.Show(Journal is not null && unlocked ? Tr.Text("quest.banner") : "", warning: true);
         var plans = Plans;
         foreach (var (button, hint, block) in new[] { (ResetProgress, "quest.reset_progress_hint", plans?.Reset.Block), (Complete, "quest.complete_hint", plans?.Complete.Block) })
         {
             button.IsEnabled = unlocked && block == RecoveryBlock.None;
-            // A disabled button says why in its tooltip.
             button.ToolTip = Journal is null ? Tr.Text(hint) : !unlocked ? Tr.Text("quest.recovery_off") : block is null ? Tr.Text("quest.select_checkpoint")
                 : block == RecoveryBlock.None ? Tr.Text(hint) : QuestText.Block(block.Value);
         }
@@ -287,7 +276,6 @@ public partial class QuestPage : UserControl
     private async void OnRecover(object sender, RoutedEventArgs e)
     {
         if (Target is not var (quest, mission) || Plans is not { } plans) return;
-        // Reset Progress rolls back to the checkpoint when anything follows it, otherwise restarts it; Complete skips it.
         var action = sender == ResetProgress ? plans.Reset.Plan?.Action ?? CheckpointAction.Restart : CheckpointAction.Skip;
         CheckpointPlan plan;
         try { plan = Model.PreviewQuestCheckpoint(action, quest, mission); }
@@ -295,7 +283,7 @@ public partial class QuestPage : UserControl
         string title = Tr.Text(MainViewModel.QuestActionKey(action));
         string message = Tr.Format("quest.confirm", ("action", title), ("name", QuestText.Mission(mission)), ("quest", QuestText.Quest(quest)), ("changes", Describe(plan)));
         if (plan.StartsUnstarted) message = Tr.Text("quest.confirm_unstarted_warning") + "\n\n" + message;
-        if (ThemedMessageBox.Show(Window.GetWindow(this), message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        if (ThemedMessageBox.Show(Window.GetWindow(this), message, title, MessageBoxButton.YesNo, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         await (action switch
         {
             CheckpointAction.Restart => Model.RestartQuestCheckpointAsync(quest, mission),

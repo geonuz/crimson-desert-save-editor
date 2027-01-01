@@ -8,7 +8,6 @@ public partial class MainViewModel
 {
     public bool IsKnowledge => CurrentPage == AppPage.Knowledge;
     [ObservableProperty] private IReadOnlyDictionary<uint, uint>? knowledge;
-    /// <summary>The learn-from record of each knowledge, read with <see cref="Knowledge"/> and set before it.</summary>
     public IReadOnlyDictionary<uint, uint> LearnRecords { get; private set; } = new Dictionary<uint, uint>();
 
     [RelayCommand(CanExecute = nameof(CanSave))]
@@ -31,13 +30,18 @@ public partial class MainViewModel
             KnowledgeAction.AllMaximum => () => Tr.Text("Learn All Knowledge && Apply Maximum Levels").Replace("&&", "&"),
             _ => () => Tr.Text("Learn Selected")
         };
-        await EditAsync(Tr.Text("Validating knowledge changes…"), name, () => KnowledgeNames(keys), async () =>
+        await EditPageAsync(Tr.Text("Validating knowledge changes…"), name, () => KnowledgeNames(keys), doc => doc.EditKnowledge(keys, action, level), result =>
         {
-            var state = await Task.Run(() => document!.EditKnowledge(keys, action, level));
-            UpdateKnowledgeViews(state.Levels);
-            if (Skills is not null) Skills = state.Skills;
-            Refresh();
-            Status = Tr.Text("Knowledge changed. Save the file to apply.");
-        });
+            UpdateKnowledgeViews(result.Levels);
+            if (Skills is not null) Skills = result.Skills;
+        }, Tr.Text("Knowledge changed. Save the file to apply."));
+    }
+
+    private void UpdateKnowledgeViews(IReadOnlyDictionary<uint, uint> levels)
+    {
+        // Edits that teach knowledge also write its learn-from record.
+        if (Knowledge is not null) { LearnRecords = document!.ReadLearnRecords(); Knowledge = levels; }
+        if (Fishing is not null) Fishing = Fishing.Select(r => r with { Level = levels.GetValueOrDefault(r.Fish.Key) }).ToArray();
+        if (Map is not null) Map = Map with { Knowledge = levels };
     }
 }

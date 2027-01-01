@@ -1,0 +1,24 @@
+<Window x:Class="CDSE.App.ArmourSetWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:CDSE.App"
+ Style="{StaticResource DialogWindow}" Width="860" Height="680" MinWidth="640" MinHeight="450" WindowStartupLocation="CenterOwner">
+ <Grid Margin="16"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <TextBlock Text="{local:Tr dressing.set_hint}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+  <DockPanel Grid.Row="1" Margin="0,0,0,10">
+   <CheckBox x:Name="OwnedOnly" DockPanel.Dock="Right" Content="{local:Tr dressing.set_owned_only}" Click="OnOwnedOnly" VerticalAlignment="Center" Margin="12,0,0,0"/>
+   <TextBox x:Name="SearchBox" TextChanged="OnSearch" AutomationProperties.Name="{local:Tr 'Search item name or key'}"/>
+  </DockPanel>
+  <DataGrid x:Name="Rows" Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" SelectionUnit="FullRow" SelectionChanged="OnSelection" MouseDoubleClick="OnDoubleClick">
+   <DataGrid.Columns>
+    <DataGridTextColumn Header="{local:Tr 'quest.col_name'}" Binding="{Binding Name}" Width="*" MinWidth="180"/>
+    <DataGridTemplateColumn x:Name="PictureColumn" Width="Auto" MinWidth="220" CanUserSort="False"><DataGridTemplateColumn.CellTemplate><DataTemplate>
+     <ItemsControl ItemsSource="{Binding Pictures}" Focusable="False"><ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate><DataTemplate><Image Source="{Binding Icon}" ToolTip="{Binding Name}" Opacity="{Binding Opacity}" Width="40" Height="40" Margin="0,0,4,0"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+    </DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+    <DataGridTextColumn Header="{local:Tr dressing.set_owned}" Binding="{Binding OwnedText}" SortMemberPath="Owned" Width="Auto" MinWidth="90"/>
+   </DataGrid.Columns>
+  </DataGrid>
+  <DockPanel Grid.Row="3" Margin="0,12,0,0">
+   <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Button x:Name="Accept" Style="{StaticResource AccentButton}" Content="{local:Tr dressing.put_on}" IsDefault="True" IsEnabled="False" Click="OnAccept"/><Button Content="{local:Tr 'btn.cancel'}" IsCancel="True" Margin="8,0,0,0"/></StackPanel>
+   <TextBlock x:Name="Count" VerticalAlignment="Center"/>
+  </DockPanel>
+ </Grid>
+</Window>

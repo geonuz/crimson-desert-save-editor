@@ -13,11 +13,6 @@ public sealed class PresentConverter : IValueConverter
     public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) => Binding.DoNothing;
 }
 
-/// <summary>
-/// The top row of every page: the page's filters on the left (the last one, usually the search box, fills) and
-/// load state, help and load on the right. When the filters and a usable search box do not fit beside the
-/// buttons, the filters move to a row of their own below them.
-/// </summary>
 [ContentProperty(nameof(Filters))]
 public sealed class PageHeader : Grid
 {
@@ -29,18 +24,15 @@ public sealed class PageHeader : Grid
     public bool LoadedState { get => (bool)GetValue(LoadedStateProperty); set => SetValue(LoadedStateProperty, value); }
     private readonly TextBlock state = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new(8, 0, 8, 0) };
     private readonly FilterPanel filters = new() { VerticalAlignment = VerticalAlignment.Center };
-    // The gap keeps the help button off the search box on pages without a load button (the item database).
     private readonly StackPanel buttons = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new(12, 0, 0, 0) };
     private Button load;
     public UIElementCollection Filters => filters.Children;
-    /// <summary>What holds back the whole tab (the game has to do something first), in a banner under the header.</summary>
     public NoticeBox Notice { get; } = new() { Banner = true, Margin = new(0, 12, 0, 0) };
     public Button LoadButton
     {
         get => load;
         set { buttons.Children.Remove(load); load = value; buttons.Children.Add(load); BindState(); }
     }
-    // Off for a page whose button does not load the save (Save Doctor scans the slots on disk).
     public bool ShowState { get => showState; set { showState = value; BindState(); } }
     private bool showState = true;
     private void BindState()
@@ -76,16 +68,12 @@ public sealed class PageHeader : Grid
     private void UpdateState() => Tr.Bind(state, TextBlock.TextProperty, LoadedState ? "ui.loaded" : "ui.not_loaded");
 }
 
-/// <summary>
-/// Lays the filters out in a row, the last one (the search box) filling the rest. When the search box would get less
-/// than its minimum width, the last two (its label and the box) move to a line of their own.
-/// </summary>
+/// <summary>The last filter fills the rest; below its minimum width it moves to a line of its own with its label.</summary>
 public sealed class FilterPanel : Panel
 {
     internal const double FillMinimum = 240, LineGap = 12;
     private UIElement[] Shown => InternalChildren.Cast<UIElement>().Where(c => c.Visibility != Visibility.Collapsed).ToArray();
     private bool wrapped;
-    /// <summary>The width every filter but the filling one needs on one line.</summary>
     internal double FixedWidth
     {
         get

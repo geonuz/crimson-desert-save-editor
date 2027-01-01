@@ -1,6 +1,4 @@
-using System.ComponentModel;
 using System.Globalization;
-using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -14,7 +12,6 @@ public sealed class FishingRow(FishingRecord record) : ObservableObject
     public FishingRecord Record { get; private set; } = record;
     public uint Key => Record.Fish.Key;
     public string Name => KnowledgeText.Get(Key).Name;
-    // The fish's item has a picture without a background; the two fish without an item show their journal picture.
     public System.Windows.Media.ImageSource? Image(uint size) => ItemImages.Get(ItemCatalog.Shared.KeyNamed(Record.Fish.Name), size) ??
         ItemImages.GetCached("knowledge", $"{Key}.webp", size);
     public System.Windows.Media.ImageSource? Icon => Image(96);
@@ -43,7 +40,6 @@ public partial class FishingPage : UserControl
         if (old.Keys.ToHashSet().SetEquals(records.Select(r => r.Fish.Key)))
             foreach (var record in records) old[record.Fish.Key].Update(record);
         else Rows.ItemsSource = records.Select(r => new FishingRow(r)).ToArray();
-        // A record type the save does not have yet comes with the first catch, so the box says how to get it.
         bool setup = records.Any(r => !r.RecordTypeAvailable);
         Header.Notice.Title = setup ? Tr.Text("fishing.setup_title") : "";
         Header.Notice.Show(setup ? Tr.Text("fishing.setup_steps") : "");
@@ -65,7 +61,7 @@ public partial class FishingPage : UserControl
     }
     private bool SizeValue(out double size) => double.TryParse(SizeInput.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out size) &&
         double.IsFinite(size) && size >= .001 && size <= 1000;
-    private void UpdateApply() { if (Apply is not null) Apply.IsEnabled = Selected is { Record.Level: > 0, Record.RecordTypeAvailable: true } && SizeValue(out _); }
+    private void UpdateApply() { Apply?.IsEnabled = Selected is { Record.Level: > 0, Record.RecordTypeAvailable: true } && SizeValue(out _); }
     private void OnSelectionChanged(object sender, SelectionChangedEventArgs e) => Select();
     private void OnSizeChanged(object sender, TextChangedEventArgs e) => UpdateApply();
     private void OnSizeLostFocus(object sender, RoutedEventArgs e) { if (SizeValue(out double value)) SizeInput.Text = Math.Round(value, 3).ToString("F3", CultureInfo.InvariantCulture); }
@@ -73,7 +69,6 @@ public partial class FishingPage : UserControl
     private void OnStep(object sender, RoutedEventArgs e) => Step(int.Parse((string)((FrameworkElement)sender).Tag, CultureInfo.InvariantCulture));
     private void OnSizeKey(object sender, KeyEventArgs e) { if (e.Key is Key.Up or Key.Down) { Step(e.Key == Key.Up ? 1 : -1); e.Handled = true; } }
     private async void OnApply(object sender, RoutedEventArgs e) { if (Selected is { } row && Apply.IsEnabled && SizeValue(out double size)) await Model.SetFishingRecordAsync(row.Key, Math.Round(size, 3)); }
-    // A fish is learned to its last stage, as Apply Maximum Level would leave it.
     private async void OnLearn(object sender, RoutedEventArgs e) { if (Selected is { } row && Learn.IsEnabled) await Model.EditKnowledgeAsync([row.Key], KnowledgeAction.LearnMaximum); }
 }
 

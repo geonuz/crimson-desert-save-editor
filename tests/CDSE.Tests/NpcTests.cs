@@ -1,6 +1,4 @@
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CDSE.App;
-using CDSE.Core.Catalogs;
 using CDSE.Core.Saves;
 
 namespace CDSE.Tests;
@@ -12,7 +10,6 @@ public sealed class NpcTests
     [TestCategory("Unit")]
     public void EveryCompanionKindIsOfferedAgainButTheOnesTheGameHasOneOf()
     {
-        // Royler, the phoenix, the Flagship of the East ...
         CollectionAssert.IsSubsetOf(new uint[] { 31377, 31378, 31379, 1001618, 1004624 }, CompanionTypes.Shared.Single.ToArray());
         foreach (string group in new[] { "horse", "pet", "special", "ship" })
         {
@@ -42,7 +39,7 @@ public sealed class NpcTests
     [TestCategory("Unit")]
     public void TrustChoicesOfferTheGamesStepsAndRaiseOnlyWhenAsked()
     {
-        CollectionAssert.AreEqual(new[] { 37, 40, 45 }, NpcPage.Choices(37, raiseOnly: true).Take(3).ToArray());
-        CollectionAssert.Contains(NpcPage.Choices(37), 35);
+        CollectionAssert.AreEqual(new[] { 37, 40, 45 }, FriendshipPage.Choices(37, raiseOnly: true).Take(3).ToArray());
+        CollectionAssert.Contains(FriendshipPage.Choices(37), 35);
     }
 }

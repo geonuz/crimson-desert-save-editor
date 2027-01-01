@@ -1,8 +1,6 @@
 using System.Buffers.Binary;
 using System.IO;
-using System.Text;
 using System.Text.Json.Nodes;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CDSE.Core.Saves;
 
 namespace CDSE.Tests;
@@ -280,11 +278,9 @@ public sealed class ParcReaderTests
         Assert.IsTrue(ParcLayout.Extends(original, originalLayout, original, originalLayout));
         Assert.AreSame(original, RecordLists.AddTypes(original, []));
 
-        // Unchanged schema bytes let Reparse reuse the parsed type definitions.
         var reparsedSame = originalLayout.Reparse(original, original);
         Assert.AreSame(originalLayout.Types, reparsedSame.Types);
 
-        // Appending a brand-new type shifts pointers/blocks cleanly and satisfies Extends.
         var extra = new ParcType("ExtraPart", [new("_id", "uint32", 0, 4, 0, 0), new("_pos", "float3", 0, 12, 0, 1)]);
         byte[] grown = RecordLists.AddTypes(original, [extra]);
         var grownLayout = ParcLayout.Parse(grown);
@@ -294,17 +290,14 @@ public sealed class ParcReaderTests
         Assert.IsTrue(ParcLayout.Extends(grown, grownLayout, original, originalLayout));
         Assert.IsFalse(ParcLayout.Extends(original, originalLayout, grown, grownLayout), "Shrinking a schema is not an extension.");
 
-        // Reparse detects the changed schema bytes and parses the new types instead of reusing the old list.
         var reparsedGrown = originalLayout.Reparse(grown, original);
         Assert.AreNotSame(originalLayout.Types, reparsedGrown.Types);
         Assert.AreEqual(grownLayout.Types.Count, reparsedGrown.Types.Count);
         Assert.AreEqual(7ul, ParcReader.Read(grown, grownLayout, grownLayout.Blocks.Single()).Fields.Named("_fixed").Scalar(grown, "uint32", 4));
 
-        // Duplicate appended type name is refused by Extends.
         byte[] duplicate = RecordLists.AddTypes(original, [new("Child", [new("_x", "uint32", 0, 4, 0, 0)])]);
         Assert.IsFalse(ParcLayout.Extends(duplicate, ParcLayout.Parse(duplicate), original, originalLayout));
 
-        // Mutating an existing type's schema bytes is refused by Extends.
         byte[] mutated = (byte[])grown.Clone();
         mutated[0] ^= 1;
         Assert.IsFalse(ParcLayout.Extends(mutated, ParcLayout.Parse(mutated), original, originalLayout));
@@ -329,7 +322,6 @@ public sealed class ParcReaderTests
         var layout = ParcLayout.Parse(raw);
         var list = ParcReader.Read(raw, layout, layout.Blocks.Single()).Fields.Named("_list");
 
-        // Update row 10 (change _level, remove _flag, add _tags), delete row 20, insert row 30 (with absent _tags).
         var changes = new Dictionary<uint, Dictionary<string, ScalarValue>>
         {
             [10] = new() { ["_level"] = new("uint32", 4, 5), ["_flag"] = ScalarValue.Remove, ["_tags"] = new("uint32", 4, 0, [7, 8]) },
@@ -348,7 +340,6 @@ public sealed class ParcReaderTests
         Assert.AreEqual(1, edited[rows[1].ChildFields.Named("_tags").StartOffset], "Inserted row writes the 0x01 marker for its absent array.");
         Assert.AreEqual(0x1234ul, editedFields.Named("_tail").Scalar(edited, "uint16", 2));
 
-        // Salvaging markerless MissionStateData rows fixes DamagedRows to zero while keeping their scalars.
         byte[] damaged = MissionRows();
         var damagedLayout = ParcLayout.Parse(damaged);
         Assert.AreEqual(2, ParcReader.Validate(damaged, damagedLayout).DamagedRows);
@@ -364,7 +355,6 @@ public sealed class ParcReaderTests
         var repairedRows = ParcReader.Read(repaired, repairedLayout, repairedLayout.Blocks.Single()).Fields.Named("_list").Elements("MissionStateData");
         CollectionAssert.AreEqual(new ulong[] { 77, 78, 79 }, repairedRows.Select(r => r.ChildFields.Named("_key").Scalar(repaired, "MissionKey", 4)).ToArray());
 
-        // AddBlock inserts a new block before Root and keeps existing block data intact.
         byte[] withBlock = RecordLists.AddBlock(edited, "AddedBlock", "Root", _ => [1, 0, 1, 0, 0, 0, 0, 42, 0, 0, 0]);
         var withBlockLayout = ParcLayout.Parse(withBlock);
         ParcReader.Validate(withBlock, withBlockLayout);
@@ -433,11 +423,9 @@ public sealed class ParcReaderTests
         Assert.AreEqual(10, ((JsonArray)reparsed["_t"]!).Count);
         Assert.IsFalse(reparsed.ContainsKey("_absentArr"));
 
-        // Exact byte-for-byte round-trip after JSON serialization.
         byte[] encoded = SaveDocument.ObjectBytes(layout, reparsed, rec.StartOffset, "shop", texts: true);
         CollectionAssert.AreEqual(raw[rec.StartOffset..rec.EndOffset], encoded);
 
-        // Refusals: texts=false on text/pointer fields, unknown field, overflow, wrong vector length, bad hex.
         Assert.ThrowsExactly<InvalidDataException>(() => SaveDocument.ObjectJson(raw, rec, "house", texts: false));
         Assert.ThrowsExactly<InvalidDataException>(() => SaveDocument.ObjectBytes(layout, reparsed, rec.StartOffset, "house", texts: false));
         var bad = (JsonObject)reparsed.DeepClone(); bad["_unknown"] = 1;

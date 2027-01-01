@@ -8,10 +8,8 @@ using CDSE.Core.Saves;
 
 namespace CDSE.App;
 
-/// <summary>What a dye file holds and, entry by entry, which owned item it goes to or whether a new one is made.</summary>
 public partial class DyeImportWindow : Window
 {
-    /// <summary>An owned item an entry can dye, with where it is, its enhancement and its dye now; Item is null for a new one.</summary>
     public sealed record Option(InventoryItem? Item, string Text, string Enchant, Brush[] Swatches);
 
     public sealed partial class Row(DyeEntry entry, Option[] options, string? problem, Action<Row, Option?> chosen) : ObservableObject
@@ -20,7 +18,6 @@ public partial class DyeImportWindow : Window
         public Option[] Options { get; } = options;
         public string? Problem { get; } = problem;
         public bool Possible => Problem is null;
-        // Only checked entries are imported: an unchecked one leaves every item as it is, whatever its target says.
         [ObservableProperty, NotifyPropertyChangedFor(nameof(Result))] private bool isChecked;
         [ObservableProperty, NotifyPropertyChangedFor(nameof(Result))] private Option? choice;
         partial void OnChoiceChanged(Option? oldValue, Option? newValue) => chosen(this, oldValue);
@@ -33,22 +30,22 @@ public partial class DyeImportWindow : Window
     }
     private readonly Row[] rows;
     private readonly MainViewModel model;
-    private bool ready;
+    private readonly bool ready;
     public DyeTarget[] Targets => rows.Where(r => r.IsChecked && r.Possible && r.Choice is not null).Select(r => new DyeTarget(r.Entry, r.Choice!.Item, null)).ToArray();
 
-    public DyeImportWindow(MainViewModel model, IReadOnlyList<DyeEntry> entries)
+    // own: for an entry, the item that it is a change of.
+    public DyeImportWindow(MainViewModel model, IReadOnlyList<DyeEntry> entries, string title = "dye.import", string? prompt = null, IReadOnlyDictionary<DyeEntry, InventoryItem>? own = null)
     {
         this.model = model;
         var owned = model.DyeCandidates().ToLookup(i => i.Key);
-        var plan = model.PlanDyes(entries, true);
-        var dyes = model.ReadDyes().DistinctBy(d => (d.Item.Number, d.Item.Key)).ToDictionary(d => (d.Item.Number, d.Item.Key), d => d.Parts);
+        var plan = model.PlanDyes(entries, own);
+        var dyes = model.DyesByItem();
         Option[] Options(DyeEntry entry) =>
         [
             .. owned[entry.Item].Select(i => new Option(i, DyeText.Where(i), i.EnchantLevel is ushort level ? $"+{level}" : "",
                 DyeText.Swatches(dyes.GetValueOrDefault((i.Number, i.Key)) ?? []))),
             .. ItemRules.CanAdd(entry.Item) ? new[] { new Option(null, Tr.Text("dye.target.new"), "", []) } : []
         ];
-        // A previous row can claim the only copy. This row can still take it by hand.
         rows = plan.Select(target =>
         {
             var entry = target.Entry;
@@ -56,24 +53,22 @@ public partial class DyeImportWindow : Window
             return new Row(entry, problem is null ? Options(entry) : [], problem, Chosen);
         }).ToArray();
         InitializeComponent();
+        (Title, Prompt.Text) = (Tr.Text(title), prompt ?? Tr.Text("dye.import_prompt"));
         Appearance.BindIconColumn(PictureColumn);
         Loaded += (_, _) => (Content as FrameworkElement)?.SetResourceReference(LayoutTransformProperty, "UiTransform");
-        // Owned items go to the entries in file order, worn ones first; an entry without dye would take the dye off an item the
-        // player has, so that one is asked for. An entry left without a free item starts unchecked.
+        // An entry without dye would take the dye off an owned item, so the user picks that one.
         foreach (var (row, target) in rows.Zip(plan).Where(p => p.First.Possible))
         {
             row.Choice = target.Problem is null ? row.Options.First(o => o.Item == target.Item) : Free(row);
-            row.IsChecked = target.Problem is null && (row.Entry.Parts.Length > 0 || target.Item is null);
+            row.IsChecked = target.Problem is null && (row.Entry.Parts.Length > 0 || target.Item is null || own?.ContainsKey(row.Entry) == true);
         }
         Rows.ItemsSource = rows; ready = true;
         Plan();
     }
 
     private Row? Holder(InventoryItem item, Row except) => rows.FirstOrDefault(r => r != except && r.IsChecked && r.Choice?.Item == item);
-    // An owned item no other checked entry has, else a new one, else what the row has.
     private Option? Free(Row row) => row.Options.FirstOrDefault(o => o.Item is { } item && Holder(item, row) is null) ?? row.Options.FirstOrDefault(o => o.Item is null) ?? row.Choice;
 
-    // Picking an item another entry has swaps the two. The target can only be picked on a checked entry.
     private bool swapping;
     private void Chosen(Row row, Option? previous)
     {
@@ -97,7 +92,6 @@ public partial class DyeImportWindow : Window
         Accept.IsEnabled = targets.Length > 0 && !shared && space.Used + created <= space.Total;
         Summary.Text = Tr.Format("dye.summary", ("count", (targets.Length - created).ToString("N0")), ("added", created.ToString("N0"))) + (created > 0 ? "\n" + MainViewModel.SpaceText(space, created) : "");
     }
-    // A checked entry whose item another one has takes a free one.
     private void Check(Row row)
     {
         swapping = true;

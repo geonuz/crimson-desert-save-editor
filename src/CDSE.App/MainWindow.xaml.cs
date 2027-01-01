@@ -12,7 +12,7 @@ public partial class MainWindow : Window
 {
     private sealed record TableState(ItemRow[] Selection, ItemRow? Current, SortDescription[] Sorts,
         double Horizontal, double Vertical, double EditorOffset, DataGridLength[] Widths);
-    private readonly TableState?[] tables = new TableState?[AppPages.All.Length];
+    private readonly TableState?[] tables = new TableState?[AppPages.Count];
     private bool restoringSelection;
     private bool? detailBelow;
     private int scrollRevision;
@@ -21,6 +21,7 @@ public partial class MainWindow : Window
     public MainWindow(MainViewModel model)
     {
         InitializeComponent();
+        if (!AppPages.HasDressingRoom) CharacterTabs.Items.Remove(DressingRoomTab);
         Appearance.BindIconColumn(InventoryGrid.Columns[0]);
         DataContext = model;
         AddUpdateControls(model);
@@ -42,7 +43,6 @@ public partial class MainWindow : Window
                 ((FrameworkElement)child).Margin = new(20, 16, 20, 16);
         Appearance.Changed += ApplyAppearance;
         ApplyAppearance();
-        // Open wide enough that two-table pages and the item editor keep their side panels, scaled with the UI but never past the screen.
         RestoreWindowLayout();
         PreviewKeyDown += OnNavigationKey;
         Closed += (_, _) =>
@@ -57,7 +57,7 @@ public partial class MainWindow : Window
         Closing += OnClosing;
     }
 
-    // Implemented in Updates/MainWindow.Updates.cs; without that file (OnlineUpdate=false) the compiler drops the calls.
+    // Implemented in Updates/MainWindow.Updates.cs, which OnlineUpdate=false leaves out.
     partial void AddUpdateControls(MainViewModel model);
     partial void LabelUpdateButton(bool collapsed);
 
@@ -123,7 +123,6 @@ public partial class MainWindow : Window
 
     private void OnItemAreaSizeChanged(object sender, SizeChangedEventArgs e)
     {
-        // The detail panel stays at the side down to a narrow window; the table scrolls sideways before the panel drops below.
         bool below = e.NewSize.Width < 1100;
         if (detailBelow == below) return;
         detailBelow = below;
@@ -158,7 +157,6 @@ public partial class MainWindow : Window
         var model = (MainViewModel)DataContext;
         if (long.TryParse(model.QuantityText, out long value)) model.QuantityText = Math.Clamp(Math.Clamp(value, 1, 999_999_999) + step, 1, 999_999_999).ToString();
     }
-    // The pick is a draft like the unlocked count; Apply sockets writes every socket as one edit.
     private void OnSocketPick(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.DataContext is not SocketRow { IsEditable: true } row) return;
@@ -233,12 +231,11 @@ public partial class MainWindow : Window
     private void SetNavigationCollapsed(bool collapsed)
     {
         navigationCollapsed = collapsed;
-        NavigationBrand.Visibility = collapsed ? Visibility.Collapsed : Visibility.Visible;
-        NavigationSubtitle.Visibility = VersionText.Visibility = NavigationBrand.Visibility;
+        Ui.Show(!collapsed, NavigationBrand, NavigationSubtitle, VersionText);
         NavigationToggle.Content = new ActionGlyph { Kind = collapsed ? "next" : "previous", Width = 16, Height = 16, Foreground = Appearance.Brush("text_dim") };
         NavigationToggle.ToolTip = collapsed ? Tr.Text("Expand navigation") : Tr.Text("Collapse navigation");
         System.Windows.Automation.AutomationProperties.SetName(NavigationToggle, (string)NavigationToggle.ToolTip);
-        string[] names = new[] { "tab.items", "tab.character", "tab.knowledge_quest", "tab.maps", "tab.mercenary", "companion.pets", "tab.life", "tab.misc", "tab.backup" }.Select(Tr.Text).ToArray();
+        string[] names = new[] { "tab.items", "tab.character", "tab.journal", "tab.maps", "tab.npc", "companion.pets", "tab.housing", "tab.misc", "tab.backup" }.Select(Tr.Text).ToArray();
         if (collapsed)
         {
             SettingsButton.Padding = new Thickness(0);
@@ -257,20 +254,17 @@ public partial class MainWindow : Window
         LabelUpdateButton(collapsed);
         GameVersion.Text = Tr.Format("ui.game_version", ("version", Ui.GameVersion));
         System.Windows.Automation.AutomationProperties.SetName(SettingsButton, Tr.Text("Settings"));
-        string[] glyphs = ["items", "character", "journal", "maps", "npcs", "pets", "life", "misc", "backup"];
+        string[] glyphs = ["items", "character", "journal", "maps", "npcs", "pets", "housing", "misc", "backup"];
         for (int i = 0; i < names.Length; i++)
         {
             var item = (ListBoxItem)PrimaryNavigation.Items[i];
             var panel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            // ActionGlyph inherits the ListBoxItem foreground (text_dim / selection_text in Theme.xaml), so switching tabs needs no rebuild.
             panel.Children.Add(new ActionGlyph { Kind = glyphs[i], Width = 20, Height = 20 });
             if (!collapsed) panel.Children.Add(new TextBlock { Text = names[i], Margin = new(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
             item.Content = panel; item.ToolTip = names[i] + $" · F{i + 1}";
             System.Windows.Automation.AutomationProperties.SetName(item, names[i]);
             ToolTipService.SetShowOnDisabled(item, true);
         }
-        // Like the original, widen past 212 for the longest translated label instead of clipping it.
-        // Measure every label at the selected (SemiBold) weight so switching pages does not shift the width.
         var labels = PrimaryNavigation.Items.Cast<ListBoxItem>().Select(i => ((Panel)i.Content).Children.OfType<TextBlock>().FirstOrDefault()).OfType<TextBlock>().ToArray();
         foreach (var label in labels) label.FontWeight = FontWeights.SemiBold;
         NavigationRail.Width = double.NaN;
@@ -295,7 +289,7 @@ public partial class MainWindow : Window
         }
         SetNavigationCollapsed(navigationCollapsed);
         var settings = SettingsStore.Current;
-        LimitsBadge.Visibility = settings.AnyLimitUnlocked ? Visibility.Visible : Visibility.Collapsed;
+        Ui.Show(settings.AnyLimitUnlocked, LimitsBadge);
         string[] unlocked = new (bool On, string Key)[]
         {
             (settings.HousingLimitsUnlocked, "settings.housing_limits_group"), (settings.QuestRecoveryUnlocked, "settings.quest_recovery_group"),
@@ -353,23 +347,19 @@ public partial class MainWindow : Window
         var dialog = new SettingsWindow(model.LoadedPath, page, onApply: SaveAndApply) { Owner = this };
         dialog.ShowDialog();
     }
-    // Game images and names are not bundled; on first run point the user at the sync instead of leaving icons blank.
-    // Done once the sync is: a save opened from the command line waits for it, as the editor takes one task at a time.
+    // A save opened from the command line waits for this, as the editor takes one task at a time.
     public async Task RecommendSyncAsync()
     {
         var model = (MainViewModel)DataContext;
-        // Writing the settings file marks the first run as done, so the prompt is shown once.
         try { SettingsStore.Save(SettingsStore.Current); }
         catch (Exception error) when (error.IsFileError()) { }
         bool ready = model.CanSyncGameData();
         var labels = new Dictionary<MessageBoxResult, string> { [MessageBoxResult.OK] = Tr.Text(ready ? "Sync Items Local" : "Settings"), [MessageBoxResult.Cancel] = Tr.Text("ui.later") };
-        if (ThemedMessageBox.Show(this, Tr.Text(ready ? "sync.first_run" : "sync.first_run_no_game"), Tr.Text("Sync Items Local"), MessageBoxButton.OKCancel,
-            MessageBoxImage.Information, MessageBoxResult.OK, labels) != MessageBoxResult.OK) return;
+        if (ThemedMessageBox.Show(this, Tr.Text(ready ? "sync.first_run" : "sync.first_run_no_game"), Tr.Text("Sync Items Local"), MessageBoxButton.OKCancel, MessageBoxResult.OK, labels) != MessageBoxResult.OK) return;
         if (ready) await model.SyncGameDataCommand.ExecuteAsync(null); else ShowSettings();
     }
     private void OnDoctor(object sender, RoutedEventArgs e)
     {
-        // Save Doctor is a page of the Misc section; the menu entry opens it.
         if (DataContext is MainViewModel { Busy: false } model) model.CurrentPage = AppPage.Doctor;
     }
     private void OnAddItems(object sender, RoutedEventArgs e)
@@ -410,7 +400,7 @@ public partial class MainWindow : Window
 
     private void SaveWindowLayout()
     {
-        // Off-screen windows created by automated UI tests must never overwrite persisted layout.
+        // Off-screen windows of automated UI tests must never overwrite the saved layout.
         if (Left <= -5000 || double.IsNaN(ActualWidth) || ActualWidth <= 0) return;
         bool maximized = WindowState == WindowState.Maximized;
         var bounds = maximized ? RestoreBounds : new Rect(Left, Top, ActualWidth, ActualHeight);
@@ -437,17 +427,15 @@ public partial class MainWindow : Window
         Tr.Bind(MaximizeButton, System.Windows.Automation.AutomationProperties.NameProperty, caption);
     }
     private void OnCloseHelp(object sender, RoutedEventArgs e) => HelpPanel.Visibility = Visibility.Collapsed;
-    // Help and history share the right side; opening one closes the other.
     private void OnHistory(object sender, RoutedEventArgs e) => ShowHistory(HistoryPanel.Visibility != Visibility.Visible);
     private void OnCloseHistory(object sender, RoutedEventArgs e) => ShowHistory(false);
     public void ShowHistory(bool show)
     {
-        HistoryPanel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        Ui.Show(show, HistoryPanel);
         if (show) { HelpPanel.Visibility = Visibility.Collapsed; FillHistory(); }
     }
     private void FillHistory()
     {
-        // Wording every edit again is only worth it while the list is on screen.
         if (HistoryPanel.Visibility != Visibility.Visible) return;
         var rows = ((MainViewModel)DataContext).HistoryRows;
         HistoryList.ItemsSource = rows;
@@ -474,7 +462,7 @@ public partial class MainWindow : Window
 
     private void UpdateColumns(MainViewModel model)
     {
-        SourceColumn.Visibility = model.IsInventory ? Visibility.Visible : Visibility.Collapsed;
+        SourceColumn.Visibility = Ui.Visible(model.IsInventory);
         OwnerColumn.Header = model.IsRepurchase ? Tr.Text("tab.stores") : Tr.Text("Owner");
         OwnerColumn.Binding = new System.Windows.Data.Binding(model.IsRepurchase ? nameof(ItemRow.VendorName) : nameof(ItemRow.OwnerText));
         ((DataGridTextColumn)InventoryGrid.Columns[8]).Binding = new System.Windows.Data.Binding(model.IsEquipment ? nameof(ItemRow.EnchantText) : nameof(ItemRow.EnchantValue));
@@ -508,7 +496,7 @@ public partial class MainWindow : Window
         {
             InventoryGrid.SelectedItems.Clear();
             InventoryGrid.SelectedItem = row.Item;
-            if (model.SwapCommand.CanExecute(null)) model.SwapCommand.Execute(null);
+            if (model.SwapVendorItemCommand.CanExecute(null)) model.SwapVendorItemCommand.Execute(null);
         }
     }
 }

@@ -11,16 +11,12 @@ internal static class ClientMetadata
         ["en"] = ("0020", "eng"), ["ko"] = ("0019", "kor"), ["ja"] = ("0021", "jpn"), ["ru"] = ("0022", "rus"),
         ["fr"] = ("0026", "fre"), ["de"] = ("0027", "ger"), ["es"] = ("0024", "spa-es"), ["pt"] = ("0030", "por-br"),
     };
-    /// <summary>The languages with a game-name pack (locale/names_xx.json): all but English, which the data files hold.</summary>
     internal static IEnumerable<string> Translated => Languages.Keys.Where(c => c != "en");
     private static readonly Dictionary<string, string> BroadNames = new()
     {
         ["ItemGroup_Equip_Weapon"] = "3090942479503982768", ["ItemGroup_Equip_Armor"] = "10295248913040408752",
         ["ItemGroup_Equip_Horse"] = "7737074371868491952"
     };
-    // Item groups never added to a bag: minigame weapons, robot parts, papers and books (the collection box has its own tab),
-    // journey items, treasures, sealed and story Abyss items, keys, bag expansions, Kuku pot items, wagon parts and the loose
-    // goods and clothes of group 18328, most of which no save has been seen holding.
     private static readonly HashSet<uint> NeverAdded = [18279, 18280, 18281, 18282, 18298, 18299, 18300, 18301, 18302, 18303, 18304, 18305,
         18313, 18314, 18315, 18316, 18319, 18321, 18323, 18324, 18328, 18701];
     private const uint GearGroup = 18317;
@@ -72,7 +68,6 @@ internal static class ClientMetadata
                 if (Label(key, code).Length == 0) throw new InvalidDataException("Missing game classification translation.");
             foreach (uint member in group.Items) if (!target.TryAdd(member, key)) throw new InvalidDataException("Ambiguous item classification.");
         }
-        // Items a store purchase or account bonus grants.
         bool Entitled(uint key) { byte[] bytes = BitConverter.GetBytes(key); return entitlements.Any(l => l.Body.AsSpan().IndexOf(bytes) >= 0); }
         string Label(uint key, string code)
         {
@@ -121,11 +116,9 @@ internal static class ClientMetadata
             var next = new JsonObject { ["itemKey"] = key, ["name"] = name.Length > 0 ? name : old?["name"]?.GetValue<string>() ?? item.Name,
                 ["internalName"] = item.Name, ["category"] = old?["category"]?.GetValue<string>() ?? GuessCategory(item.Name),
                 ["maxStack"] = maxStack, ["socketLimit"] = ClientTables.SocketLimit(item, header.End, items), ["gameClassification"] = classification };
-            // Which gears fit which equipment: a gear has one tag, and equipment takes the tags of its type.
             if (d == GearGroup && ClientTables.ItemU32(item, ClientTables.ItemGearTag) is uint tag and not 0) next["gearTag"] = tag;
             if (next["socketLimit"]!.GetValue<int>() > 0 && equipTags.TryGetValue(ClientTables.ItemU32(item, ClientTables.ItemEquipType), out var tags))
                 next["gearTags"] = new JsonArray(tags.Select(t => (JsonNode?)JsonValue.Create(t)).ToArray());
-            // Only what the game puts in the inventory as a plain row: named, classified, one charge, no cooldown of its own.
             if (g != 0 && !NeverAdded.Contains(g) && name.Length > 0 && ClientTables.PickupBag(item) == 2 && ClientTables.ItemU32(item, ClientTables.ItemCharges) == 1 &&
                 !ClientTables.OwnCooldown(item, header.End) && !Entitled(key)) next["addable"] = true;
             if (!JsonNode.DeepEquals(old, next)) changed++;

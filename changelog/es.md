@@ -1,5 +1,25 @@
 # Registro de cambios
 
+## [1.13.0]
+
+### Novedades
+
+- La nueva página **Probador** de **Personaje** muestra a Kliff, Oongka y Damiane en 3D con la cara, el equipo y los tintes de tu partida. Prueba un conjunto entero o una sola pieza, oculta ranuras, deshaz o rehaz lo probado y tiñe cada parte como en el juego, con su material y su deterioro. **Aplicar a la partida** cambia después tus objetos o crea los que faltan en el inventario. La página **Tinte** se llama ahora **Compartir tintes**. Requiere el juego instalado.
+- **Personaje → Compartir tintes:** ahora los tintes se pueden importar también en una partida en la que nunca se ha teñido nada.
+- En la página **Mascotas y monturas** puedes cambiar o quitar la rueda, el farol, la bodega de carga y el asiento del conductor de un carro.
+- En la página **Casa** ya puedes importar directamente en una casa ya construida con muebles. Los muebles desaparecen y la confirmación indica cuántos colocados desde el inventario no volverán como objetos.
+
+### Correcciones
+
+- La ventana para renombrar de la página **Mascotas y monturas** ya no habla de un mercenario.
+- La página **Tienda** ya no muestra como abierta una tienda cerrada. Ahora distingue entre abiertas, cerradas y las que no tienes.
+- En la página **Casa**, una casa importada de un archivo `.shimport` podía quedar con los datos de colocación de sus decoraciones alterados cuando el juego volvía a guardar. Para reparar una casa ya importada, importa de nuevo el mismo archivo.
+
+### Otros
+
+- CDSE se inicia y abre las partidas más rápido, y cambiar de pestaña sigue siendo ágil aunque hayas abierto muchas. La descarga ocupa unos 8 MB más.
+- **Compartir tintes** muestra ahora el **Deterioro** (0–100), como en el juego, en lugar de un porcentaje de suciedad.
+
 ## [1.12.1]
 
 Actualizado para Crimson Desert 2.07.03. Los objetos, muebles, conocimientos y nombres coinciden con el juego, incluidos los muebles del festival de invierno, la Caja de carga a la deriva y las Tiendas del callejón trasero de los contrabandistas, y los compañeros muestran las habilidades de trabajo que añadió la actualización.

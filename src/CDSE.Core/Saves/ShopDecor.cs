@@ -1,21 +1,12 @@
 using System.Buffers.Binary;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace CDSE.Core.Saves;
 
-/// <summary>
-/// The decorations placed in a shop: the field gimmick rows the game files under the shop's gameplay trigger, each with the rows
-/// of its parts (a table's chairs, a shelf's goods), as the save holds them under the game's field names; every object names its
-/// type in "$type". Positions are the world's, so a layout fits only the shop it came from. Types holds the schema of the types
-/// the rows use as the source save had them.
-/// </summary>
+/// <summary>The shop's field gimmick rows and those of their parts. Positions are the world's, so a layout fits only its own shop.</summary>
 public sealed record ShopLayout(ushort Shop, uint Trigger, uint Field, string? GameVersion, JsonArray Rows, IReadOnlyList<ParcType> Types)
 {
-    /// <summary>The decorations themselves; the other rows are their parts.</summary>
     public int Decorations => Rows.OfType<JsonObject>().Count(r => r.ContainsKey(SaveDocument.PlacedTrigger));
-    /// <summary>The items the rows hold: decorations placed from the inventory before 2.06, which give their item back when taken in.
-    /// An import makes them housing book placements.</summary>
     public int Items => SaveDocument.ItemNumbers(Rows).Count(n => n.TryGetValue<ulong>(out ulong v) && v != ulong.MaxValue);
 }
 
@@ -29,14 +20,13 @@ public sealed partial class SaveDocument
     private static uint? RowTrigger(byte[] raw, SaveField row) =>
         row.ChildFields.FirstOrDefault(c => c.Name == PlacedTrigger) is { Present: true, MetaKind: 0, MetaSize: 4 } t ? (uint)t.Scalar(raw, t.TypeName, 4) : null;
 
-    // Every gimmick key a row names besides its own: its parts, the root a part belongs to, the targets of its joints.
     private static IEnumerable<uint> KeyReferences(byte[] raw, SaveField field)
     {
         if (!field.Present) yield break;
         if (field.TypeName == GimmickKeyType && field.MetaKind == 0) yield return (uint)field.Scalar(raw, GimmickKeyType, 4);
         if (field.TypeName == GimmickKeyType && field.MetaKind == 3)
         {
-            // [0][count][keys]: anything else is not a key list this reads, and the edit relying on it stops.
+            // [0][count][keys]
             int count = field.EndOffset - field.StartOffset >= 5 ? BinaryPrimitives.ReadInt32LittleEndian(raw.AsSpan(field.StartOffset + 1)) : -1;
             if (raw[field.StartOffset] != 0 || field.MetaSize != 4 || count < 0 || 5 + 4L * count != field.EndOffset - field.StartOffset)
                 throw new InvalidDataException("Unsupported gimmick key list.");
@@ -46,20 +36,14 @@ public sealed partial class SaveDocument
         foreach (var element in field.ListElements) foreach (uint key in KeyReferences(raw, element)) yield return key;
     }
 
-    // The field gimmick lists, one per field the save keeps (FieldSaveData blocks: the world, and a few others).
     private static (uint Field, SaveField List)[] GimmickLists(byte[] raw, ParcLayout layout) => GimmickLists(raw, FieldObjects(raw, layout));
     private static (uint Field, SaveField List)[] GimmickLists(byte[] raw, SaveObject[] field) => field
-        .Select(o => (Field: o.Fields.Named("_fieldInfoKey") is { Present: true } f ? (uint)f.Scalar(raw, "FieldInfoKey", 4) : 0u, List: o.Fields.Named(GimmickList)))
+        .Select(o => (Field: (uint)o.Fields.Named("_fieldInfoKey").ScalarOrZero(raw, "FieldInfoKey", 4), List: o.Fields.Named(GimmickList)))
         .Where(p => p.List.Present).ToArray();
     private static SaveObject[] FieldObjects(byte[] raw, ParcLayout layout) =>
-        layout.Blocks.Any(b => b.Name == FieldBlock) ? SaveRecords.ReadObjects(raw, layout, FieldBlock) : [];
-    // The field blocks from reads sharing them, or null to read them.
+        layout.Has(FieldBlock) ? SaveRecords.ReadObjects(raw, layout, FieldBlock) : [];
     private SaveObject[]? FieldObjects(SharedReads? shared) => shared?.Objects(this, FieldBlock, FieldObjects);
 
-    /// <summary>
-    /// Blocks that several reads need, read once when the reads run together on one state of the save, as opening it does
-    /// (the field, the largest block, for businesses and plots). Pass the same one to each read and drop it after.
-    /// </summary>
     public sealed class SharedReads
     {
         private readonly Dictionary<string, SaveObject[]> blocks = [];
@@ -67,19 +51,18 @@ public sealed partial class SaveDocument
         private Guid snapshot;
         internal SaveObject[] Objects(SaveDocument from, string name, Func<byte[], ParcLayout, SaveObject[]> read)
         {
-            // Blocks of another save or of an earlier state are never handed out.
             if (!ReferenceEquals(document, from) || snapshot != from.snapshot) { blocks.Clear(); (document, snapshot) = (from, from.snapshot); }
             return blocks.TryGetValue(name, out var found) ? found : blocks[name] = read(from.blob, from.Layout);
         }
     }
 
-    // The items of the decorations placed in any place: numbered from the item counter, unlike the field's drops.
     private static IEnumerable<ulong> PlacedItemNumbers(byte[] raw, ParcLayout layout) => GimmickLists(raw, layout)
         .SelectMany(l => l.List.ListElements).Where(r => RowTrigger(raw, r) is not null)
-        .Select(r => r.ChildFields.FirstOrDefault(c => c.Name == "_item") is { Present: true } item && item.ChildFields.FirstOrDefault(c => c.Name == "_itemNo") is { Present: true, MetaSize: 8 } n
-            ? n.Scalar(raw, n.TypeName, 8) : ulong.MaxValue);
+        .Select(r => PlacedItemNumber(raw, r) ?? ulong.MaxValue);
+    private static ulong? PlacedItemNumber(byte[] raw, SaveField row) =>
+        row.ChildFields.FirstOrDefault(c => c.Name == "_item") is { Present: true } item && item.ChildFields.FirstOrDefault(c => c.Name == "_itemNo") is { Present: true, MetaSize: 8 } n
+            ? n.Scalar(raw, n.TypeName, 8) : null;
 
-    /// <summary>The decorations placed in each place (root rows per trigger).</summary>
     private static Dictionary<uint, int> Decorations(byte[] raw, ParcLayout layout, SaveObject[]? field = null)
     {
         var counts = new Dictionary<uint, int>();
@@ -89,8 +72,7 @@ public sealed partial class SaveDocument
         return counts;
     }
 
-    // A place's decorations with their parts, in list order: the rows naming the trigger and every row they name, all in one list.
-    // Nothing outside them names them (2.06 slot: three shops, 8 to 75 rows), which the edit relies on and checks.
+    // The rows naming the trigger and every row they name. Nothing outside names them, which the edit checks.
     private static (uint Field, SaveField List, SaveField[] Rows)? PlacedRows(byte[] raw, (uint Field, SaveField List)[] lists, uint trigger)
     {
         var holding = lists.Where(l => l.List.ListElements.Any(r => RowTrigger(raw, r) == trigger)).ToArray();
@@ -109,32 +91,24 @@ public sealed partial class SaveDocument
         return (field, list, list.ListElements.Where(r => set.Contains(RowKey(raw, r))).ToArray());
     }
 
-    private static ManagementShop DecoratedShop(ushort shop) =>
-        ManagementCatalog.Shared.Shops.FirstOrDefault(s => s.Key == shop && s.Trigger != 0) ?? throw new InvalidOperationException("This shop cannot be decorated.");
+    private static ShopInfo DecoratedShop(ushort shop) =>
+        ShopCatalog.Shared.Shops.FirstOrDefault(s => s.Key == shop && s.Trigger != 0) ?? throw new InvalidOperationException("This shop cannot be decorated.");
 
-    /// <summary>The shop's decorations with their parts. The save is not changed.</summary>
     public ShopLayout ExportShop(ushort shop)
     {
         var info = DecoratedShop(shop);
         var (field, _, rows) = PlacedRows(blob, GimmickLists(blob, Layout), info.Trigger) ?? throw new InvalidOperationException("Nothing is placed in this shop.");
         var json = new JsonArray(rows.Select(r => (JsonNode)GimmickJson(blob, r)).ToArray());
         json = (JsonArray)JsonNode.Parse(json.ToJsonString())!;
-        // What is written back from this has to give the same bytes, or the writer misunderstands a row.
+        // What is written back must give the same bytes, or the writer misunderstands a row.
         if (!rows.Zip(json).All(p => GimmickBytes(Layout, (JsonObject)p.Second!, p.First.StartOffset).AsSpan().SequenceEqual(blob.AsSpan(p.First.StartOffset, p.First.EndOffset - p.First.StartOffset))))
             throw new InvalidDataException("A shop decoration does not round-trip.");
         var types = UsedTypes(json).Select(t => Layout.Types[Layout.TypeIndex(t)]).ToArray();
         return new(shop, info.Trigger, field, GameVersionText(SavedGameVersion(blob, Layout)), json, types);
     }
 
-    /// <summary>
-    /// Replaces the shop's decorations with the layout's, which must come from the same shop: positions are the world's. The rows
-    /// take new keys after the save's last one (ContentsMiscSaveData._lastFieldGimmickSaveDataKey, which moves on with them), and
-    /// go where the game keeps the place's rows. A decoration placed from the inventory before 2.06 holds its numbered item (the
-    /// slot's shops hold ten such among 30); since 2.06 the game places furniture from the housing book, whose item has no number,
-    /// and an imported decoration becomes such a one, so taking it in makes no item. The decorations it replaces go with their
-    /// items. Shops the player no longer runs keep their decorations (the slot: two of three), so any shop takes one.
-    /// </summary>
-    public ManagementState[] ImportShop(ushort shop, ShopLayout layout)
+    /// <summary>Rows take keys after _lastFieldGimmickSaveDataKey and become housing book placements, whose items have no number.</summary>
+    public ShopState[] ImportShop(ushort shop, ShopLayout layout)
     {
         var info = DecoratedShop(shop);
         if (layout.Trigger != info.Trigger || layout.Shop != shop) throw new InvalidOperationException("This file holds another shop's decorations.");
@@ -176,21 +150,19 @@ public sealed partial class SaveDocument
             return output.ToArray();
         }));
         byte[] candidate = RecordLists.RewriteRegions(blob, EditBuffer, regions);
-        var wanted = JsonNode.Parse(new JsonArray(rows.Select(r => (JsonNode)r.DeepClone()).ToArray()).ToJsonString())!;
-        ManagementState[] after = [];
+        var wanted = JsonNode.Parse(new JsonArray(rows.Select(r => r.DeepClone()).ToArray()).ToJsonString())!;
+        ShopState[] after = [];
         Transact(candidate, [FieldBlock, MiscBlock], (layout2, _) =>
         {
             var field = FieldObjects(candidate, layout2);
             var placed = PlacedRows(candidate, GimmickLists(candidate, field), info.Trigger) ?? throw new InvalidDataException("Shop decoration verification failed.");
             var got = JsonNode.Parse(new JsonArray(placed.Rows.Select(r => (JsonNode)GimmickJson(candidate, r)).ToArray()).ToJsonString())!;
             if (!JsonNode.DeepEquals(got, wanted)) throw new InvalidDataException("Shop decoration verification failed.");
-            after = ManagementStates(candidate, layout2, field);
+            after = ShopStates(candidate, layout2, field);
         });
         return after;
     }
 
-    // A housing book placement's item, as the game writes one (2.06 slot: paintings taken in and placed again from the book): no
-    // number, no time it left the inventory, marked new.
     private static void BookPlacement(JsonNode? node)
     {
         switch (node)
@@ -208,7 +180,6 @@ public sealed partial class SaveDocument
         }
     }
 
-    // The item numbers of the items the rows hold: what a decoration placed from the inventory gives back when taken in.
     internal static IEnumerable<JsonValue> ItemNumbers(JsonNode? node) => node switch
     {
         JsonObject o => o.SelectMany(p => p.Key == "_itemNo" && p.Value is JsonValue v ? [v] : ItemNumbers(p.Value)),
@@ -216,7 +187,6 @@ public sealed partial class SaveDocument
         _ => [],
     };
 
-    // A file's rows must be one shop's decorations and their parts, keyed once each and naming no row outside them.
     internal static void CheckShopRows(ShopLayout layout, HashSet<(string Type, string Field)> keyFields)
     {
         var rows = layout.Rows.Select(r => r as JsonObject ?? throw new InvalidDataException("The shop file is damaged.")).ToArray();
@@ -227,7 +197,6 @@ public sealed partial class SaveDocument
             if (row["$type"] is not JsonValue type || !type.TryGetValue<string>(out var name) || name != "FieldGimmickSaveData" ||
                 row[GimmickKey] is not JsonValue key || !key.TryGetValue<uint>(out uint k) || !keys.TryAdd(k, row))
                 throw new InvalidDataException("The shop file is damaged.");
-            // A row holding the trigger at all is a decoration (ShopLayout.Decorations), so whatever it holds must be this place's.
             if (row.ContainsKey(PlacedTrigger) && (row[PlacedTrigger] is not JsonValue t || !t.TryGetValue<uint>(out uint trigger) || trigger != layout.Trigger))
                 throw new InvalidDataException("The shop file holds another place's decorations.");
             if (ItemNumbers(row).Any(n => !n.TryGetValue<ulong>(out _))) throw new InvalidDataException("The shop file is damaged.");
@@ -240,13 +209,11 @@ public sealed partial class SaveDocument
         if (set.Count != keys.Count) throw new InvalidDataException("The shop file holds rows that belong to no decoration.");
     }
 
-    // The fields that hold a gimmick key (FieldGimmickSaveDataKey in the save's schema), by the type that holds them: own and part
-    // keys, the root of a part, joint ends, trigger lists. A field of the same name in another type is not a key.
+    // By type: a field of the same name in another type is not a key.
     internal static HashSet<(string Type, string Field)> KeyFields(ParcLayout layout) =>
         layout.Types.SelectMany(t => t.Fields.Where(f => f.TypeName == GimmickKeyType).Select(f => (t.Name, f.Name))).ToHashSet();
     private static bool IsKeyField(JsonObject o, string name, HashSet<(string Type, string Field)> keyFields) =>
         o["$type"] is JsonValue t && t.TryGetValue<string>(out var type) && keyFields.Contains((type, name));
-    // The gimmick keys a row names in JSON, below its own key unless top is false.
     private static IEnumerable<JsonValue> KeyNodes(JsonNode? node, HashSet<(string Type, string Field)> keyFields, bool top = false)
     {
         switch (node)
@@ -287,18 +254,15 @@ public sealed partial class SaveDocument
         Walk(row);
     }
 
-    // A gimmick row as JSON and back (RecordJson), with text and pointed objects as well.
     private static JsonObject GimmickJson(byte[] raw, SaveField row) => ObjectJson(raw, row, "shop", texts: true);
     private static byte[] GimmickBytes(ParcLayout layout, JsonObject row, int start) => ObjectBytes(layout, row, start, "shop", texts: true);
 }
 
-/// <summary>Shop decoration files (.cdse, <see cref="CdseFiles"/>): UTF-8 JSON holding one shop's decoration rows under the game's field names.</summary>
 public static class ShopFiles
 {
     private const string Format = CdseFiles.Shop;
     private const int Version = 1;
     private const int MaxBytes = 64 << 20;
-    // The most rows a file may hold; a shop full of furniture holds a few hundred.
     internal const int MaxRows = 20_000;
 
     public static void Write(string path, ShopLayout layout)
@@ -316,11 +280,7 @@ public static class ShopFiles
     private const string TooLarge = "The shop file is too large.";
     public static ShopLayout Read(string path) => Read(CdseFiles.ReadFile(path, MaxBytes, TooLarge));
 
-    /// <summary>
-    /// A shop file is data from someone else, read as JSON only: nothing in it is run, opened or named as a path, and no .NET type
-    /// is chosen from it. Every object must be a type the save already holds with the same fields (checked on import), rows are
-    /// bounded, numbers finite; any damage reads as InvalidDataException.
-    /// </summary>
+    /// <summary>A file is someone else's data: every type must already be in the save with the same fields, rows and numbers bounded.</summary>
     public static ShopLayout Read(byte[] bytes)
     {
         if (bytes.Length > MaxBytes) throw new InvalidDataException(TooLarge);
@@ -354,12 +314,9 @@ public static class ShopFiles
         catch (Exception e) when (e is not InvalidDataException and not OutOfMemoryException) { throw new InvalidDataException("The shop file is damaged.", e); }
     }
 
-    // The game's type names: letters, digits and underscores.
     private static bool GameTypeName(string? name) => name is { Length: > 0 and <= 128 } && name.All(c => char.IsAsciiLetterOrDigit(c) || c == '_');
-    // The most types a file may define; a shop's rows use a few dozen.
     private const int MaxTypes = 256;
 
-    // A type as the file defines it: named fields, each once, of a kind the save format has; a fixed or array field has a size.
     private static ParcType Type(string name, JsonNode? node)
     {
         if (!GameTypeName(name) || node is not JsonArray { Count: > 0 and <= 256 } fields) throw new InvalidDataException("The shop file is damaged.");

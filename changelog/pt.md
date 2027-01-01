@@ -1,5 +1,25 @@
 # Registro de alterações
 
+## [1.13.0]
+
+### Novidades
+
+- A nova página **Provador** em **Personagem** mostra Kliff, Oongka e Damiane em 3D com o rosto, o equipamento e as tinturas do seu save. Experimente um conjunto inteiro ou uma só peça, oculte espaços, desfaça ou refaça o que experimentou e tinja cada parte como no jogo, com material e nível de conserto. **Aplicar ao save** altera então seus itens ou cria os que faltam no inventário. A página **Tingimento** agora se chama **Compartilhar tingimento**. É preciso ter o jogo instalado.
+- **Personagem → Compartilhar tingimento:** agora dá para importar tingimentos também em um save em que nada foi tingido ainda.
+- Na página **Mascotes e montarias** dá para trocar ou tirar a roda, a lanterna, o compartimento de carga e o lugar do condutor de uma carroça.
+- Na página **Casa** já dá para importar direto em uma casa já construída com móveis. Os móveis somem, e a confirmação informa quantos colocados a partir do inventário não voltarão como itens.
+
+### Correções
+
+- A janela de renomear da página **Mascotes e montarias** não fala mais em mercenário.
+- A página **Loja** não mostra mais uma loja fechada como aberta. Cada loja agora aparece como aberta, fechada ou não possuída.
+- Na página **Casa**, uma casa importada de um arquivo `.shimport` podia ficar com os dados de posicionamento das decorações corrompidos quando o jogo salvava de novo. Para reparar uma casa já importada, importe o mesmo arquivo outra vez.
+
+### Outros
+
+- O CDSE inicia e abre saves mais rápido, e a troca de abas continua ágil mesmo depois de abrir várias. O download ficou cerca de 8 MB maior.
+- **Compartilhar tingimento** agora mostra o **Nível de conserto** (0–100) como no jogo, em vez de uma porcentagem de sujeira.
+
 ## [1.12.1]
 
 Atualizado para Crimson Desert 2.07.03. Itens, móveis, conhecimentos e nomes acompanham o jogo, incluindo os móveis do Festival de Inverno, o Baú de Carga à Deriva e as Lojas do Beco dos contrabandistas, e os companheiros mostram as habilidades de trabalho adicionadas pela atualização.

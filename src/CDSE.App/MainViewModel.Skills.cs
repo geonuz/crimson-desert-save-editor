@@ -4,7 +4,6 @@ using CDSE.Core.Saves;
 
 namespace CDSE.App;
 
-// The Misc section's skills tab: skills learned by watching them, learned that way here as in the game.
 public partial class MainViewModel
 {
     public bool IsSkills => CurrentPage == AppPage.Skills;

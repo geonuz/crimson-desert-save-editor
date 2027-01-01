@@ -4,13 +4,10 @@ using CDSE.Core.Saves;
 
 namespace CDSE.App;
 
-// The housing book tab (Housing menu): every part the game's housing book lists, with its placement cost and life stats, registered
-// one by one or all shown at once.
 public partial class MainViewModel
 {
     public bool IsFurniture => CurrentPage == AppPage.Furniture;
     [ObservableProperty] private FurnitureState[]? furniture;
-    /// <summary>False for a save written before 2.06, which has no housing book to register in.</summary>
     public bool HasFurnitureBook => document?.HasFurnitureBook == true;
 
     [RelayCommand(CanExecute = nameof(CanSave))]

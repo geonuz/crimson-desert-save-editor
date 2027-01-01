@@ -11,14 +11,11 @@ public sealed record KnowledgeRow(uint Key, string Name, string InternalName, st
     public bool Done => Learned;
     public string Status => Tr.Text(Learned ? "Learned" : "Unlearned");
     public string LevelText => $"{Level} / {Limit}";
-    /// <summary>The save's learn-from record as the game names it, with what it means ("Shop · Bought at a shop"). A learned
-    /// entry without one says so (the game writes none for some, such as the main characters); an unlearned one is blank.</summary>
+    /// <summary>The game writes no record for some learned entries, such as the main characters.</summary>
     public string RecordText => Record is not uint value ? Learned ? Tr.Text("knowledge.from.missing") : "" : Enum.IsDefined((LearnFrom)value)
         ? $"{(LearnFrom)value} · {Tr.Text($"knowledge.from.{(LearnFrom)value}")}" : $"{value} · {Tr.Text("knowledge.from.unknown")}";
 }
 
-/// <summary>A journal category in the left tree: the entries under it (after the filters) and how many are learned.
-/// Key 0 is the "All" node at the top.</summary>
 public partial class KnowledgeNode(uint key, string name, KnowledgeRow[] rows, KnowledgeNode[] children) : ObservableObject
 {
     public uint Key { get; } = key;
@@ -62,7 +59,6 @@ public partial class KnowledgePage : UserControl
                 Model.Knowledge.GetValueOrDefault(p.Key), Catalog.LevelCounts[p.Key],
                 Model.LearnRecords.TryGetValue(p.Key, out uint record) ? record : null);
         }).ToArray();
-        // The whole-journal action ignores the filters, as its help text says.
         AllMaximum.IsEnabled = entries.Any(r => r.Level < r.Limit);
         Filter();
     }
@@ -74,7 +70,6 @@ public partial class KnowledgePage : UserControl
         string search = Search.Text.Trim();
         var shown = entries.Where(r => (State.SelectedIndex != 1 || r.Learned) && (State.SelectedIndex != 2 || !r.Learned) &&
             (search.Length == 0 || $"{r.Name} {r.InternalName} {r.Key} {r.Category} {r.RecordText}".Contains(search, StringComparison.OrdinalIgnoreCase))).ToArray();
-        // Each entry belongs to every category on its path, so a category lists its subcategories' entries too.
         var byGroup = shown.SelectMany(r => Catalog.ItemPaths[r.Key].Select(g => (g, r))).ToLookup(p => p.g, p => p.r);
         KnowledgeNode? Build(uint key)
         {
@@ -88,7 +83,7 @@ public partial class KnowledgePage : UserControl
             var roots = Model.Knowledge is null ? [] : Catalog.Roots.Select(Build).OfType<KnowledgeNode>().ToArray();
             nodes = Model.Knowledge is null ? [] : [new(0, Tr.Text("All"), shown, []), .. roots];
             var target = All(nodes).FirstOrDefault(n => n.Key == selectedGroup) ?? nodes.FirstOrDefault();
-            if (target is not null) target.Selected = true;
+            target?.Selected = true;
             selectedGroup = target?.Key;
             Tree.ItemsSource = nodes;
         }
@@ -124,13 +119,11 @@ public partial class KnowledgePage : UserControl
         Level.SelectedItem = settable ? row!.Level : null;
         Hint.Text = selected.Length > 1 ? Tr.Format("knowledge.level_multiple", ("count", selected.Length))
             : row is null ? Tr.Text("knowledge.level_select") : "";
-        // An unlearned entry is the learn button away (blue); a learned one the editor cannot set stays red.
         Block.Show(row is null ? "" : !row.Learned ? Tr.Format("knowledge.learn_first", ("button", Tr.Text("Learn Selected"))) : !settable ? Tr.Text("knowledge.level_unsupported") : "", info: row is { Learned: false });
-        Hint.Visibility = Hint.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        Ui.HideEmpty(Hint);
     }
     private void OnGroupSelected(object sender, RoutedPropertyChangedEventArgs<object> e)
     {
-        // A rebuilt tree selects its node again once the container exists; the table already shows that node's rows.
         if (updating || e.NewValue is not KnowledgeNode node || node == SelectedNode) return;
         selectedGroup = node.Key;
         ShowRows();

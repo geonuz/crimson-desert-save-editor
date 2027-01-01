@@ -12,7 +12,6 @@
    <TextBox x:Name="Search" Tag="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}" ToolTip="{local:Tr map.search_places}" AutomationProperties.Name="{local:Tr map.search_places}"/>
   </local:PageHeader>
   <DockPanel Grid.Row="1" Style="{StaticResource CountRow}"><TextBlock x:Name="Count" Text="{local:Tr map.load_prompt}" Style="{StaticResource CountText}"/></DockPanel>
-  <!-- Each table has its title above and its action below, in shared rows, so both tables start and end at the same height. -->
   <Grid Grid.Row="2">
    <Grid.ColumnDefinitions><ColumnDefinition Width="440*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="850*"/></Grid.ColumnDefinitions>
    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>

@@ -5,15 +5,11 @@ namespace CDSE.Core.Saves;
 public enum CheckStatus { Ok, Suspect, Error, NotRun }
 public enum SaveFix { None, Integrity, MissionRows, Enchants, ImportantItems }
 
-// Id names the check for the screen; Detail is the reason in the words the failing code used.
 public sealed record SaveCheck(string Id, CheckStatus Status, string Detail = "", int Count = 0, SaveFix Fix = SaveFix.None);
 
-// Runs every check this editor knows on one file, without changing it. Ok means the save follows the known rules, not that the game
-// will load it. A check that needs an earlier one to pass reports NotRun rather than failing on bytes nothing could read.
+// Ok means the save follows the known rules, not that the game will load it.
 public static class SaveCheckup
 {
-    // Findings belong to the area of the save they are about, named like the editor's menus. A new check or repair joins
-    // the area it concerns (important items in the box are an item finding), so the overview keeps the same cards.
     public static readonly IReadOnlyList<(string Area, string[] Ids)> Plan =
     [
         ("file", ["container", "integrity", "compression", "game_version"]),
@@ -30,7 +26,6 @@ public static class SaveCheckup
     {
         var results = new Dictionary<string, SaveCheck>();
         void Add(SaveCheck check) { results[check.Id] = check; report?.Invoke(check); }
-        // False when the checks after this one cannot run.
         bool Pass(string id, Func<SaveCheck?> run, CheckStatus thrown = CheckStatus.Error)
         {
             try
@@ -56,10 +51,8 @@ public static class SaveCheckup
         if (readable)
         {
             signed = opened.SignedBy(file);
-            // Later checks still run: they decide whether the contents can be trusted enough to sign again.
             Add(signed ? new("integrity", CheckStatus.Ok) : new("integrity", CheckStatus.Error, SaveContainer.BadSignature));
         }
-        // One full read checks both: only a save that fails it is read again block by block, to name every bad block.
         Exception? invalid = null;
         readable = readable
             && Pass("compression", () => { raw = opened.Expand(); return null; })
@@ -74,7 +67,7 @@ public static class SaveCheckup
         if (readable)
         {
             Add(damaged == 0 ? new("mission_rows", CheckStatus.Ok) : new("mission_rows", CheckStatus.Error, Count: damaged, Fix: SaveFix.MissionRows));
-            // Only a file whose every record reads can be signed again; anything less would seal unknown damage in.
+            // Only a file whose every record reads is signed again: anything less would seal damage in.
             if (!signed && opened.Version == 2) Add(new("integrity", CheckStatus.Error, SaveContainer.BadSignature, Fix: SaveFix.Integrity));
         }
 
@@ -94,7 +87,6 @@ public static class SaveCheckup
             Add(Values("enchants", items.Where(OverEnchant).ToArray(), items.Any(i => OverEnchant(i) && i.MaxEnchant > 0) ? SaveFix.Enchants : SaveFix.None));
             Add(Values("sockets", items.Where(OverSockets).ToArray(), SaveFix.None));
             Add(Values("unknown_items", items.Where(i => ItemRules.Stack(i.Key) == 0).ToArray(), SaveFix.None));
-            // An important item in the box cannot be taken out and stored again; the game never leaves one there.
             Pass("important_items", () => document.ImportantCollectionItems() is { Length: > 0 } keys
                 ? new("important_items", CheckStatus.Error, string.Join(", ", keys.Take(8)), keys.Length, document.CanReleaseImportantItems ? SaveFix.ImportantItems : SaveFix.None) : null, CheckStatus.Suspect);
         }
@@ -114,7 +106,7 @@ public static class SaveCheckup
     private static SaveCheck Values(string id, InventoryItem[] found, SaveFix fix) => found.Length == 0 ? new(id, CheckStatus.Ok)
         : new(id, CheckStatus.Suspect, string.Join(", ", found.Select(i => i.Key).Distinct().Take(8)), found.Length, fix);
 
-    // Stack size is deliberately not a rule: the catalog's MaxStack is exceeded by 280 items, silver among them, in every player's saves.
+    // Stack size is no rule: every player's saves exceed the catalog's MaxStack, on silver among others.
     internal static bool OverEnchant(InventoryItem item) => item.EnchantLevel is ushort level && item.MaxEnchant >= 0 && level > item.MaxEnchant;
     internal static bool OverSockets(InventoryItem item) => item.Sockets.Error is not null ||
         ItemRules.Stack(item.Key) > 0 && (item.Sockets.Unlocked > ItemRules.Sockets(item.Key) || item.Sockets.Slots.Count(s => s.HasGem) > ItemRules.Sockets(item.Key));

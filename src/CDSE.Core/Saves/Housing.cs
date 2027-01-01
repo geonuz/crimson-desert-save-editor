@@ -1,187 +1,54 @@
-using System.Globalization;
 using System.Buffers.Binary;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace CDSE.Core.Saves;
-
-/// <summary>
-/// A house plot: the GamePlayTrigger key the save files a house under. Region is a ManagementCatalog region code, or empty for
-/// the two Ocean plots, which go by Name. Kliff marks the two story houses; the others are numbered within their region.
-/// Variable and Knowledge are what activating the plot sets in the game (House_Construction_* and Knowledge_Node_*_Housing_*),
-/// 0 for plots the editor does not activate.
-/// </summary>
-public sealed record HousingPlotInfo(uint Key, string Region, int Number, bool Kliff, string Name = "", uint Variable = 0, uint Knowledge = 0)
-{
-    /// <summary>The 19 plots DefaultHouse_Lv4 (free construction) lists in houseinfo (2.05.01).</summary>
-    public static readonly HousingPlotInfo[] All =
-    [
-        new(1000257, "Her", 0, true), new(1000258, "Kwe", 0, true),
-        Site(1000463, "Her", 1, 1006843), Site(1000464, "Her", 2, 1006844), Site(1000465, "Her", 3, 1006845),
-        Site(1000466, "Dem", 1, 1006850), Site(1000467, "Dem", 2, 1006851), Site(1000468, "Dem", 3, 1006852),
-        Site(1000469, "Del", 1, 1006853), Site(1000470, "Del", 2, 1006854), Site(1000471, "Del", 3, 1006855),
-        Site(1000472, "Cal", 1, 1006846), Site(1000473, "Cal", 2, 1006847),
-        Site(1000474, "Kwe", 1, 1006848), Site(1000475, "Kwe", 2, 1006849),
-        Site(1000476, "Crim", 1, 1006856), Site(1000477, "Crim", 2, 1006857),
-        new(1000485, "", 0, false, "Pragma"), new(1000486, "", 0, false, "Estra"),
-    ];
-    // The 15 DLC plots: House_Construction_* runs 1000095..1000109 in plot order (each one seen set with its plot in saves);
-    // the knowledge is the Knowledge_Node_<region>_Housing_<number> of the same name as the plot's trigger.
-    private static HousingPlotInfo Site(uint key, string region, int number, uint knowledge) => new(key, region, number, false, "", key - 1000463 + 1000095, knowledge);
-    public static HousingPlotInfo Find(uint key) => All.FirstOrDefault(p => p.Key == key) ?? new(key, "", 0, false, key.ToString(CultureInfo.InvariantCulture));
-    // The knowledge whose name the game gives the place: the plot's own for the DLC plots, the island's for the two Ocean plots.
-    public uint NameKnowledge => Knowledge != 0 ? Knowledge : Key switch { 1000485 => 1006364u, 1000486 => 1006405u, _ => 0u };
-}
-
-/// <summary>What stands on an active plot: one of the ready-built houses (houseinfo Lv1 to Lv3, and Pailune's) or free construction.</summary>
-public enum HouseKind { None, Small, Medium, Large, Free }
-
-/// <summary>How many rows each part list of a house holds; path tiles are the filled cells of its sub-grids. Decorations are
-/// the part rows with placement 0 (furniture and ornaments, placed from inventory items), counted within Parts, Newer the
-/// parts of game versions after the one the rotation knows, and Moldings the moldings the rooms hold.</summary>
-public sealed record HouseCounts(int Parts, int Fences, int Roofs, int Stairs, int CurvedWalls, int Holes, int Rooms, int PathTiles, int Decorations = 0, int Newer = 0, int Moldings = 0)
-{
-    public int Total => Parts + Fences + Roofs + Stairs + CurvedWalls + Holes + Rooms + PathTiles;
-    /// <summary>What the build mode puts up: walls, floors, doors and the like, fences, roofs, stairs, curved walls and moldings.</summary>
-    public int Structures => Parts - Decorations + Fences + Roofs + Stairs + CurvedWalls + Moldings;
-    /// <summary>
-    /// The game's placed count (배치 개수, out of 1,500): every structure and decoration. Three 2.06 houses read 711, 1,230 and 1,500
-    /// this way, the last one full in the game. Path tiles, rooms and hole anchors are not counted. Curved walls are counted as
-    /// objects; no save with one was checked.
-    /// </summary>
-    public int Placed => Structures + Decorations;
-    /// <summary>The game's placed limit.</summary>
-    public const int PlacedLimit = 1500;
-    public bool OverLimit => Placed > PlacedLimit;
-}
-
-/// <summary>
-/// A plot the save knows: owned (in the player's house list) and, once switched to free construction and built on, holding a
-/// house row (FreeBuild). A DLC plot the player has not activated yet is listed too, so the editor can activate it. Placed counts
-/// the furniture and path tiles the game keeps on the plot outside a house row, which a ready-built house may hold.
-/// </summary>
-public sealed record HousingPlot(HousingPlotInfo Info, bool Owned, ushort? HouseKey, bool FreeBuild, HouseCounts Counts, int Placed = 0)
-{
-    /// <summary>A free construction house's decorations by the housing book's top tab (furniture, decorations, lighting, outdoor,
-    /// special; 0 for a part the book does not list), in the book's order.</summary>
-    public (ushort Tab, int Count)[] Tabs { get; init; } = [];
-    // Two reads of one plot are equal; the tabs compare by content.
-    public bool Equals(HousingPlot? other) => other is not null && (Info, Owned, HouseKey, FreeBuild, Counts, Placed) == (other.Info, other.Owned, other.HouseKey, other.FreeBuild, other.Counts, other.Placed) &&
-        Tabs.SequenceEqual(other.Tabs);
-    public override int GetHashCode() => HashCode.Combine(Info, Owned, HouseKey, FreeBuild, Counts, Placed);
-    // DefaultHouse_Lv4, the house key a plot switched to free construction holds.
-    public const ushort FreeHouse = 16971;
-    public uint Key => Info.Key;
-    public bool Active => Owned || FreeBuild;
-    public bool CanActivate => !Active && Info.Variable != 0;
-    // An import switches a ready-built house to free construction itself, but leaves furniture standing on the plot to the game.
-    public bool CanImport => FreeBuild || (Owned && Placed == 0);
-    public HouseKind Kind => FreeBuild || HouseKey == FreeHouse ? HouseKind.Free : HouseKey switch
-    {
-        16967 => HouseKind.Small, 16968 => HouseKind.Medium, 16969 or 16970 => HouseKind.Large, _ => HouseKind.None,
-    };
-}
-
-/// <summary>
-/// One free-construction house, plot-independent. House holds the plot row's lists as the save has them, keyed by the game's
-/// field names; every object names its type in "$type". Grid and positions are in the plot's own frame, the build box every plot
-/// shares, so a house fits any plot. Source says which format the file was; SourcePlot is where it was built.
-/// Types holds the schema of the types the house uses as the source save had them, so a save that never held one can take it.
-/// LeftOut counts what the file had but the layout could not carry (curved walls and floor openings).
-/// </summary>
-public sealed record HouseLayout(JsonObject House, uint? SourcePlot, string? GameVersion, string Source, IReadOnlyList<ParcType>? Types = null, HouseLeftOut? LeftOut = null)
-{
-    public HouseCounts Counts => SaveDocument.CountHouse(House);
-    /// <summary>Structures more than BoxMargin past the build box.</summary>
-    public int BeyondBox => SaveDocument.CountBeyondBox(House);
-}
-
-/// <summary>Parts a layout file holds whose save rows are not known yet, so an import leaves them out.</summary>
-public sealed record HouseLeftOut(int CurvedWalls, bool Holes)
-{
-    public bool Any => CurvedWalls > 0 || Holes;
-}
 
 public sealed partial class SaveDocument
 {
     private const string HouseBlock = "CustomHouseSaveData";
     private const string HouseRows = "_customHouseElementSaveDataList";
     private const string HouseOwner = "_ownerGamePlayTriggerInfoKey";
-    // The build box every plot holds in its level (system_boundingbox_cube256, 28 x 20 x 24 m), in half meters about the plot origin.
+    // system_boundingbox_cube256 (28 x 20 x 24 m), in half meters about the plot origin.
     internal const int BoxHalfX = 28, BoxHalfZ = 24;
-    // How far past the box a structure may reach, in half meters: a pillar on the box line, the furthest the game builds.
     internal const int BoxMargin = 1;
-
-    private static ParcType Type(string name, params (string Name, string Type, ushort Kind, ushort Size, uint Auxiliary)[] fields)
-        => new(name, fields.Select((f, i) => new ParcField(f.Name, f.Type, f.Kind, f.Size, f.Auxiliary, i)).ToArray());
-
-    // A save holds only the types it has used, so one that never had a stair has no stair type. CustomHouseSaveData,
-    // CustomHouseElementSaveData, HousingObjectSaveData and CustomHouseRoomSaveData match 2.07.01–2.07.03 (the remaining five were
-    // last checked in 2.05.01); an import appends the ones the save lacks. The game reads a save's schema by type name.
-    internal static readonly ParcType[] KnownHouseTypes =
-    [
-        Type("CustomHouseSaveData", ("_customHouseElementSaveDataList", "ReflectObject", 6, 0, 4104)),
-        Type("CustomHouseElementSaveData", ("_ownerGamePlayTriggerInfoKey", "GamePlayTriggerInfoKey", 0, 4, 0), ("_housingObjectSaveDataList", "ReflectObject", 6, 0, 4104),
-            ("_curvedWallHousingObjectSaveDataList", "ReflectObject", 6, 0, 4104), ("_fenceHousingObjectSaveDataList", "ReflectObject", 6, 0, 4104),
-            ("_roofHousingObjectSaveDataList", "ReflectObject", 6, 0, 4104), ("_stairHousingObjectSaveDataList", "ReflectObject", 6, 0, 4104),
-            ("_customHouseRoomSaveDataList", "ReflectObject", 6, 0, 4104), ("_customHouseHoleAnchorSaveDataList", "ReflectObject", 6, 0, 4104),
-            ("_housingPlacedPathSubGridSaveDataList", "ReflectObject", 6, 0, 4104), ("_navigationHintSplineList", "ReflectObject", 6, 0, 4104)),
-        Type("HousingObjectSaveData", ("_housingObjectKey", "HousingObjectKey", 0, 2, 0), ("_floor", "int32", 0, 4, 0), ("_rotationStep", "uint32", 0, 4, 0),
-            ("_placementType", "HousingPlaceType", 2, 1, 0), ("_minLocalIndex", "int3", 0, 12, 0), ("_maxLocalIndex", "int3", 0, 12, 0),
-            ("_overridedHalfMeterSize", "int2", 0, 8, 0), ("_localTransform", "Transform", 0, 40, 0), ("_textureHousingObjectKeyList", "HousingObjectKey", 3, 2, 4096),
-            ("_dyeDataList", "ReflectObject", 6, 0, 4104)),
-        Type("FenceHousingObjectSaveData", ("_housingObjectSaveData", "ReflectObject", 4, 8, 8), ("_isUsedForRoomBoundary", "bool", 0, 1, 0)),
-        Type("RoofHousingObjectSaveData", ("_housingObjectSaveData", "ReflectObject", 4, 8, 8), ("_roofDeformCurveKeyR", "float", 0, 4, 0)),
-        Type("StairHousingObjectSaveData", ("_housingObjectSaveData", "ReflectObject", 4, 8, 8), ("_stairLocalLowerLandingIndex", "int3", 0, 12, 0),
-            ("_stairLocalUpperLandingIndex", "int3", 0, 12, 0), ("_stairLowerFloor", "int32", 0, 4, 0), ("_stairUpperFloor", "int32", 0, 4, 0),
-            ("_stairInstanceCount", "int32", 0, 4, 0), ("_stairWidth", "int32", 0, 4, 0), ("_stairRailingHousingObjectKey", "HousingObjectKey", 0, 2, 0),
-            ("_hasLeftStairRailing", "bool", 0, 1, 0), ("_hasRightStairRailing", "bool", 0, 1, 0)),
-        Type("CustomHouseRoomSaveData", ("_floor", "int32", 0, 4, 0), ("_localAnchorIndex", "int2", 0, 8, 0), ("_wallScaleY", "int32", 0, 4, 0),
-            ("_floorOffsetIndexY", "int32", 0, 4, 0), ("_hasCeiling", "bool", 0, 1, 0), ("_floorTextureHousingObjectKey", "HousingObjectKey", 0, 2, 0),
-            ("_ceilingTextureHousingObjectKey", "HousingObjectKey", 0, 2, 0), ("_moldingHousingObjectSaveDataList", "ReflectObject", 6, 0, 4104)),
-        Type("MoldingHousingObjectSaveData", ("_moldingHousingObjectKey", "HousingObjectKey", 0, 2, 0), ("_localPositionY", "float", 0, 4, 0),
-            ("_minIndexY", "int32", 0, 4, 0), ("_maxIndexY", "int32", 0, 4, 0)),
-        Type("HousingPlacedPathSubGridSaveData", ("_subGridIndex", "int2", 0, 8, 0), ("_placedHousingObjectKeyList", "HousingObjectKey", 3, 2, 4096)),
-    ];
-
-    internal static bool SameType(ParcType a, ParcType b) => a.Name == b.Name &&
-        a.Fields.Select(f => (f.Name, f.TypeName, f.Kind, f.Size, f.Auxiliary)).SequenceEqual(b.Fields.Select(f => (f.Name, f.TypeName, f.Kind, f.Size, f.Auxiliary)));
+    private const int LastPlacement = 5;
 
     private static SaveField? HouseRow(byte[] raw, ParcLayout layout, uint plot)
     {
-        if (!layout.Blocks.Any(b => b.Name == HouseBlock)) return null;
+        if (!layout.Has(HouseBlock)) return null;
         var rows = SaveRecords.Read(raw, layout, HouseBlock).Fields.Named(HouseRows);
         var found = rows.Present ? rows.ListElements.Where(e => e.ChildFields.Named(HouseOwner).Scalar(raw, "GamePlayTriggerInfoKey", 4) == plot).ToArray() : [];
         return found.Length switch { 0 => null, 1 => found[0], _ => throw new InvalidDataException("A plot has two house rows.") };
     }
 
-    /// <summary>Every plot the save owns or has a free-construction row for, in catalog order.</summary>
     public HousingPlot[] ReadHousing(SharedReads? shared = null)
     {
         var owned = new Dictionary<uint, ushort>();
-        // Saves before houses (2.03) and before the first house have no house list at all.
         var houses = HouseList(blob, Layout);
         if (houses is not null)
             foreach (var h in houses.ListElements)
             {
                 var c = h.ChildFields;
                 owned[(uint)c.Named("_gamePlayTriggerInfoKey").Scalar(blob, "GamePlayTriggerInfoKey", 4)] =
-                    c.Named("_houseKey") is { Present: true } k ? (ushort)k.Scalar(blob, "HouseKey", 2) : (ushort)0;
+                    (ushort)c.Named("_houseKey").ScalarOrZero(blob, "HouseKey", 2);
             }
         var built = new Dictionary<uint, HouseCounts>();
         var tabs = new Dictionary<uint, (ushort, int)[]>();
-        if (Layout.Blocks.Any(b => b.Name == HouseBlock) && SaveRecords.Read(blob, Layout, HouseBlock).Fields.Named(HouseRows) is { Present: true } rows)
+        if (Layout.Has(HouseBlock) && SaveRecords.Read(blob, Layout, HouseBlock).Fields.Named(HouseRows) is { Present: true } rows)
             foreach (var row in rows.ListElements)
             {
                 uint plot = (uint)row.ChildFields.Named(HouseOwner).Scalar(blob, "GamePlayTriggerInfoKey", 4);
                 (built[plot], tabs[plot]) = CountHouseRow(blob, row);
             }
-        // Once the save has a house, the DLC plots it has not activated are listed for activation.
         var sites = houses is null || DlcContent.Hidden ? [] : HousingPlotInfo.All.Where(p => p.Variable != 0).Select(p => p.Key);
         var keys = owned.Keys.Union(built.Keys).Union(sites).OrderBy(k => Array.FindIndex(HousingPlotInfo.All, p => p.Key == k) is >= 0 and var i ? i : int.MaxValue).ThenBy(k => k);
-        var placed = owned.Keys.Any(k => !built.ContainsKey(k)) ? PlacedOnPlots(blob, Layout, FieldObjects(shared)) : [];
-        return keys.Select(k => new HousingPlot(HousingPlotInfo.Find(k), owned.ContainsKey(k), owned.TryGetValue(k, out var house) ? house : null,
-            built.ContainsKey(k), built.GetValueOrDefault(k) ?? new(0, 0, 0, 0, 0, 0, 0, 0), placed.GetValueOrDefault(k)) { Tabs = tabs.GetValueOrDefault(k) ?? [] }).ToArray();
+        var placed = owned.Keys.Any(k => !built.ContainsKey(k)) ? PlacedOnPlots(blob, FieldObjects(shared) ?? FieldObjects(blob, Layout)) : [];
+        return keys.Select(k =>
+        {
+            var (count, fromInventory) = placed.GetValueOrDefault(k);
+            return new HousingPlot(HousingPlotInfo.Find(k), owned.ContainsKey(k), owned.TryGetValue(k, out var house) ? house : null,
+                built.ContainsKey(k), built.GetValueOrDefault(k) ?? new(0, 0, 0, 0, 0, 0, 0, 0), count, fromInventory) { Tabs = tabs.GetValueOrDefault(k) ?? [] };
+        }).ToArray();
     }
 
     private static readonly Lazy<(Dictionary<int, ushort> TopByPart, ushort[] Order)> FurnitureTabs = new(() =>
@@ -197,7 +64,7 @@ public sealed partial class SaveDocument
         return (top, [.. catalog.Groups.Where(g => g.Parent == 0).Select(g => g.Key), 0]);
     });
 
-    // Counts a house row's parts and decoration tabs straight from its SaveField tree, without converting the row to JSON.
+    // Counted from the field tree: converting the row to JSON first is slow.
     internal static (HouseCounts Counts, (ushort Tab, int Count)[] Tabs) CountHouseRow(byte[] raw, SaveField row)
     {
         static SaveField? Field(SaveField o, string name) => o.ChildFields.FirstOrDefault(c => c.Name == name);
@@ -243,7 +110,7 @@ public sealed partial class SaveDocument
         {
             int key = UInt(raw, part, "_housingObjectKey");
             if (key > LastHousingObject) newer++;
-            if (UInt(raw, part, "_placementType") == 0)
+            if (Placement(UInt(raw, part, "_placementType")) == 0)
             {
                 decorations++;
                 ushort tab = topByPart.GetValueOrDefault(key);
@@ -262,228 +129,9 @@ public sealed partial class SaveDocument
         return (counts, tabs);
     }
 
-    // Furniture the field keeps on a plot (FieldGimmickSaveData._housingPlacedGamePlayTriggerInfoKey; switching Pailune's house to
-    // free construction in the game took its six away) and path tiles kept outside a house row (HousingPlacedPathSaveData, 2.04).
-    private static Dictionary<uint, int> PlacedOnPlots(byte[] raw, ParcLayout layout, SaveObject[]? field)
-    {
-        var placed = new Dictionary<uint, int>();
-        void Count(SaveField f, string name, string type)
-        {
-            if (f.Name == name && f.Present && f.MetaKind == 0 && f.MetaSize == 4 && f.TypeName == type)
-                placed[(uint)f.Scalar(raw, type, 4)] = placed.GetValueOrDefault((uint)f.Scalar(raw, type, 4)) + 1;
-            foreach (var c in f.ChildFields) Count(c, name, type);
-            foreach (var e in f.ListElements) Count(e, name, type);
-        }
-        foreach (var (block, name) in new[] { (FieldBlock, PlacedTrigger), ("HousingPlacedPathSaveData", "_placedGamePlayTriggerInfoKey") })
-            if (layout.Blocks.Any(b => b.Name == block))
-                foreach (var o in block == FieldBlock && field is not null ? field : SaveRecords.ReadObjects(raw, layout, block))
-                    foreach (var f in o.Fields) Count(f, name, "GamePlayTriggerInfoKey");
-        return placed;
-    }
-
-    private const string MiscBlock = "ContentsMiscSaveData", VariableBlock = "GamePlayVariableSaveData", KnowledgeBlock = "KnowledgeSaveData";
-    private const string PhaseList = "_activatedContentsPhaseGamePlayTriggerInfoKeyList";
-    // DefaultHouse_Lv1, the house a plot's construction work leaves.
-    private const ushort FirstHouse = 16967;
-
-    private static SaveField? HouseList(byte[] raw, ParcLayout layout)
-        => layout.Blocks.Any(b => b.Name == MiscBlock) && layout.Types.Any(t => t.Name == "PlayerHouseSaveData") &&
-           SaveRecords.Read(raw, layout, MiscBlock).Fields.FirstOrDefault(f => f.Name == "_playerHouseList") is { Present: true } list ? list : null;
-
-    private static uint[] PhaseKeys(byte[] raw, SaveField field)
-    {
-        if (field.MetaKind != 3 || field.MetaSize != 4 || field.TypeName != "GamePlayTriggerInfoKey") throw new InvalidDataException("Unsupported activated contents list.");
-        if (!field.Present) return [];
-        int count = BinaryPrimitives.ReadInt32LittleEndian(raw.AsSpan(field.StartOffset + 1));
-        if (count < 0 || field.EndOffset - field.StartOffset != 5 + 4L * count) throw new InvalidDataException("Invalid activated contents list.");
-        return Enumerable.Range(0, count).Select(i => BinaryPrimitives.ReadUInt32LittleEndian(raw.AsSpan(field.StartOffset + 5 + 4 * i))).ToArray();
-    }
-
-    private static Dictionary<uint, bool> Variables(byte[] raw, SaveField list)
-        => list.Elements("GamePlayVariableElementSaveData").ToDictionary(r => (uint)r.ChildFields.Named("_gamePlayVariableKey").Scalar(raw, "GamePlayVariableKey", 4),
-            r => r.ChildFields.Named("_currentVariable") is { Present: true } v && v.Scalar(raw, "bool", 1) != 0);
-
-    /// <summary>
-    /// Activates DLC plots the way the game does once the player finds the plot and the mercenaries finish its construction work
-    /// (2.05.01 saves before and after): the plot's knowledge is learned, the plot joins the activated contents list and the house
-    /// list with DefaultHouse_Lv1, and its House_Construction variable turns on. Switching to free construction stays in the game.
-    /// </summary>
-    public HousingPlot[] ActivatePlots(IEnumerable<uint> plots)
-    {
-        var sites = plots.Distinct().Select(HousingPlotInfo.Find).ToArray();
-        if (sites.Length == 0 || sites.Any(p => p.Variable == 0)) throw new InvalidOperationException("Only the DLC house plots can be activated.");
-        DlcContent.Refuse(true);
-        var houses = HouseList(blob, Layout) ?? throw new InvalidOperationException("This save has no house yet; get the first house in the game.");
-        var before = ReadHousing();
-        sites = sites.Where(p => !before.Any(h => h.Key == p.Key && (h.Owned || h.FreeBuild))).ToArray();
-        if (sites.Length == 0) return before;
-
-        var houseType = Layout.Types[Layout.TypeIndex("PlayerHouseSaveData")];
-        var variableType = Layout.Types.FirstOrDefault(t => t.Name == "GamePlayVariableElementSaveData");
-        if (!houseType.Is(("_gamePlayTriggerInfoKey", "GamePlayTriggerInfoKey", 0, 4), ("_ownerCharacterKey", "CharacterKey", 0, 4), ("_houseKey", "HouseKey", 0, 2)) ||
-            variableType is null || !variableType.Is(("_gamePlayVariableKey", "GamePlayVariableKey", 0, 4), ("_currentVariable", "bool", 0, 1)))
-            throw new InvalidDataException("Unsupported house or variable layout.");
-        var misc = SaveRecords.Read(blob, Layout, MiscBlock);
-        var phase = misc.Fields.Named(PhaseList);
-        uint[] phaseBefore = PhaseKeys(blob, phase);
-        var variableList = SaveRecords.Read(blob, Layout, VariableBlock).Fields.Named("_gamePlayVariableElementSaveData");
-        if (!variableList.Present) throw new InvalidDataException("This save has no gameplay variables.");
-        var variablesBefore = Variables(blob, variableList);
-        var knowledge = SaveRecords.Read(blob, Layout, KnowledgeBlock);
-        var levels = KnowledgeLevels(blob, knowledge);
-
-        var edits = new List<ListEdit>
-        {
-            new(houses, houseType.Name, "_gamePlayTriggerInfoKey", sites.ToDictionary(p => p.Key, p => new Dictionary<string, ScalarValue>
-                { ["_gamePlayTriggerInfoKey"] = new("GamePlayTriggerInfoKey", 4, p.Key), ["_houseKey"] = new("HouseKey", 2, FirstHouse) })),
-        };
-        var variables = sites.Where(p => !variablesBefore.GetValueOrDefault(p.Variable)).ToDictionary(p => p.Variable, p => new Dictionary<string, ScalarValue>
-            { ["_gamePlayVariableKey"] = new("GamePlayVariableKey", 4, p.Variable), ["_currentVariable"] = new("bool", 1, 1) });
-        if (variables.Count > 0) edits.Add(new(variableList, variableType.Name, "_gamePlayVariableKey", variables));
-        // The game holds a found plot's knowledge at its last level (2).
-        var learned = sites.Where(p => levels.GetValueOrDefault(p.Knowledge) == 0).ToDictionary(p => p.Knowledge, p => KnowledgeCatalog.Shared.LevelCounts.GetValueOrDefault(p.Knowledge, 1u));
-        var paths = NewLearnPaths(knowledge, levels, learned, SkillState.Read(blob, knowledge).Follow);
-        if (learned.Count > 0) edits.AddRange(KnowledgeEdits(knowledge, levels, learned, paths));
-
-        // The activated list is an array on the block itself; an absent one also needs its presence bit.
-        uint[] phaseAfter = [.. phaseBefore, .. sites.Select(p => p.Key).Where(k => !phaseBefore.Contains(k))];
-        var regions = RecordLists.Regions(blob, Layout, edits).ToList();
-        if (phaseAfter.Length != phaseBefore.Length)
-        {
-            regions.Add((phase.StartOffset, phase.EndOffset, _ => RecordLists.ArrayBytes(phaseAfter)));
-            if (!phase.Present)
-            {
-                int bit = Layout.Blocks.Single(b => b.Name == MiscBlock).Offset + 2 + phase.FieldIndex / 8;
-                byte mask = (byte)(blob[bit] | (1 << (phase.FieldIndex % 8)));
-                regions.Add((bit, bit + 1, _ => [mask]));
-            }
-        }
-        byte[] candidate = RecordLists.RewriteRegions(blob, EditBuffer, regions);
-        Transact(candidate, [MiscBlock, VariableBlock, KnowledgeBlock], (written, _) =>
-        {
-            var after = HouseList(candidate, written)!.ListElements;
-            var owned = after.ToDictionary(h => (uint)h.ChildFields.Named("_gamePlayTriggerInfoKey").Scalar(candidate, "GamePlayTriggerInfoKey", 4),
-                h => h.ChildFields.Named("_houseKey") is { Present: true } k ? k.Scalar(candidate, "HouseKey", 2) : 0);
-            var vars = Variables(candidate, SaveRecords.Read(candidate, written, VariableBlock).Fields.Named("_gamePlayVariableElementSaveData"));
-            var known = KnowledgeLevels(candidate, SaveRecords.Read(candidate, written, KnowledgeBlock));
-            if (after.Length != houses.ListElements.Length + sites.Length || sites.Any(p => owned.GetValueOrDefault(p.Key) != FirstHouse || !vars.GetValueOrDefault(p.Variable) || known.GetValueOrDefault(p.Knowledge) == 0) ||
-                vars.Count != variablesBefore.Count + variables.Keys.Count(k => !variablesBefore.ContainsKey(k)) || known.Count != levels.Count + learned.Count ||
-                !PhaseKeys(candidate, SaveRecords.Read(candidate, written, MiscBlock).Fields.Named(PhaseList)).SequenceEqual(phaseAfter))
-                throw new InvalidDataException("Plot activation verification failed.");
-        });
-        return ReadHousing();
-    }
-
-    /// <summary>The plot's house as a plot-independent layout.</summary>
-    public HouseLayout ExportHouse(uint plot)
-    {
-        var row = HouseRow(blob, Layout, plot) ?? throw new InvalidOperationException("This plot has no free-construction house.");
-        var house = HouseJson(blob, row);
-        var types = UsedTypes(house).Select(t => Layout.Types[Layout.TypeIndex(t)]).ToArray();
-        return new(house, plot, GameVersionText(SavedGameVersion(blob, Layout)), "cdse", types);
-    }
-
-    /// <summary>
-    /// Replaces the plot's whole house with the layout. Any active plot takes it: a ready-built house is switched to free
-    /// construction the way the game does (its house key becomes DefaultHouse_Lv4, as saves before and after the switch show) and given its house
-    /// row, in a new CustomHouseSaveData block if the save has never had one, where the game puts it. Furniture still standing on a
-    /// ready-built house is left to the game, so such a plot is refused. Types the layout uses that the save has never held are
-    /// appended to its schema, from the editor's own definitions or else the file's. Structures beyond the build box (BeyondBox)
-    /// or over the vanilla placed limit (OverLimit) are refused unless allowOverLimit says the player unlocked vanilla limits.
-    /// </summary>
-    public HousingPlot[] ImportHouse(uint plot, HouseLayout layout, bool allowOverLimit = false)
-    {
-        var target = ReadHousing().FirstOrDefault(p => p.Key == plot);
-        if (target is not { Active: true }) throw new InvalidOperationException("Activate this plot first.");
-        if (!target.CanImport) throw new InvalidOperationException("Furniture still stands on this house; take it in or switch to free construction in the game first.");
-        var (added, unknown) = HouseTypes(layout);
-        if (unknown.Length > 0) throw new InvalidDataException("The house uses part types this editor does not know: " + string.Join(", ", unknown) + ".");
-        if (!allowOverLimit && layout.BeyondBox > 0) throw new InvalidDataException("A structure stands outside the plot's build area.");
-        if (!allowOverLimit && layout.Counts.OverLimit) throw new InvalidDataException("The house exceeds the game's placed item limit.");
-        var wanted = JsonNode.Parse(layout.House.ToJsonString())!;
-        var row = HouseRow(blob, Layout, plot);
-        if (row is not null && JsonNode.DeepEquals(HouseJson(blob, row), wanted) && target.HouseKey is null or HousingPlot.FreeHouse) return ReadHousing();
-        bool hadBlock = Layout.Blocks.Any(b => b.Name == HouseBlock);
-        int plots = hadBlock && SaveRecords.Read(blob, Layout, HouseBlock).Fields.Named(HouseRows) is { Present: true } before ? before.ListElements.Length : 0;
-
-        byte[] grown = RecordLists.AddTypes(blob, added);
-        var grownLayout = added.Length == 0 ? Layout : ParcLayout.Parse(grown);
-        var regions = new List<(int Start, int End, Func<int, byte[]> Encode)>();
-        // A ready-built house becomes free construction: only its house key changes.
-        bool switches = target.Owned && target.HouseKey != HousingPlot.FreeHouse;
-        if (switches)
-        {
-            var key = HouseList(grown, grownLayout)!.ListElements.Single(h => h.ChildFields.Named("_gamePlayTriggerInfoKey").Scalar(grown, "GamePlayTriggerInfoKey", 4) == plot).ChildFields.Named("_houseKey");
-            if (!key.Present || key.EndOffset - key.StartOffset != 2) throw new InvalidDataException("Unsupported house key.");
-            regions.Add((key.StartOffset, key.EndOffset, _ => BitConverter.GetBytes(HousingPlot.FreeHouse)));
-        }
-        if (HouseRow(grown, grownLayout, plot) is { } existing)
-            regions.Add((existing.StartOffset, existing.EndOffset, start => HouseRowBytes(grownLayout, plot, layout.House, start)));
-        else if (hadBlock)
-        {
-            // A new row goes at the end of the list, which is the whole block after its header.
-            var houseBlock = grownLayout.Blocks.Single(b => b.Name == HouseBlock);
-            var list = SaveRecords.Read(grown, grownLayout, HouseBlock).Fields.Named(HouseRows);
-            if (list.Present)
-            {
-                regions.Add((list.StartOffset + 1, list.StartOffset + 5, _ => BitConverter.GetBytes(list.ListElements.Length + 1)));
-                regions.Add((list.EndOffset, list.EndOffset, start => HouseRowBytes(grownLayout, plot, layout.House, start)));
-            }
-            else
-            {
-                int bit = houseBlock.Offset + 2 + list.FieldIndex / 8;
-                regions.Add((bit, bit + 1, _ => [(byte)(grown[bit] | (1 << (list.FieldIndex % 8)))]));
-                regions.Add((list.StartOffset, list.EndOffset, start => HouseListBytes(grownLayout, plot, layout.House, start)));
-            }
-        }
-        byte[] candidate = RecordLists.RewriteRegions(grown, EditBuffer, regions);
-        if (!hadBlock)
-        {
-            var type = grownLayout.Types[grownLayout.TypeIndex(HouseBlock)];
-            if (!type.Is((HouseRows, "ReflectObject", 6, 0))) throw new InvalidDataException("Unsupported house block layout.");
-            // The block as the game first writes it: u16 mask size, the mask, u32 0, then the list.
-            candidate = RecordLists.AddBlock(candidate, HouseBlock, "FactionSaveData", start => [1, 0, 1, 0, 0, 0, 0, .. HouseListBytes(grownLayout, plot, layout.House, start + 7)]);
-        }
-        Transact(candidate, switches ? [HouseBlock, MiscBlock] : [HouseBlock], (written, _) =>
-        {
-            // The row reads back as the layout, the other plots keep their rows, the house is free construction, and added types are exactly the ones meant.
-            var back = HouseRow(candidate, written, plot) ?? throw new InvalidDataException("The house row went missing.");
-            if (!JsonNode.DeepEquals(HouseJson(candidate, back), wanted)) throw new InvalidDataException("House import verification failed.");
-            if (SaveRecords.Read(candidate, written, HouseBlock).Fields.Named(HouseRows).ListElements.Length != plots + (row is null ? 1 : 0)) throw new InvalidDataException("House import changed the plot count.");
-            if (written.Types.Count != Layout.Types.Count + added.Length || !written.Types.Skip(Layout.Types.Count).Zip(added).All(p => SameType(p.First, p.Second)))
-                throw new InvalidDataException("House import changed the schema unexpectedly.");
-            var houses = HouseList(candidate, written)?.ListElements ?? [];
-            if (target.Owned && !houses.Any(h => h.ChildFields.Named("_gamePlayTriggerInfoKey").Scalar(candidate, "GamePlayTriggerInfoKey", 4) == plot &&
-                h.ChildFields.Named("_houseKey") is { Present: true } k && k.Scalar(candidate, "HouseKey", 2) == HousingPlot.FreeHouse))
-                throw new InvalidDataException("House import left the plot out of free construction.");
-        }, addsTypes: added.Length > 0, addsBlock: hadBlock ? null : HouseBlock);
-        return ReadHousing();
-    }
-
-    // A house list holding the one plot row: 00, u32 count, 13 zero bytes, then the row.
-    private static byte[] HouseListBytes(ParcLayout layout, uint plot, JsonObject house, int start)
-        => [.. RecordLists.ListHeader(1), .. HouseRowBytes(layout, plot, house, start + ParcReader.ListHeaderSize)];
-
-    /// <summary>Part types the layout uses that this save has never held, which an import adds, as the game names them.</summary>
-    public string[] AddedHouseTypes(HouseLayout layout) => HouseTypes(layout).Added.Select(t => t.Name).Where(n => n is not HouseBlock and not "CustomHouseElementSaveData").ToArray();
-
-    /// <summary>Part types the layout uses that neither this save nor the editor nor the file defines; such a house cannot go in.</summary>
-    public string[] UnknownHouseTypes(HouseLayout layout) => HouseTypes(layout).Unknown;
-
-    // The house's own types and, for a save that has never had a free-construction house, the block and row types it needs.
-    private (ParcType[] Added, string[] Unknown) HouseTypes(HouseLayout layout)
-    {
-        var added = new List<ParcType>(); var unknown = new List<string>();
-        foreach (string name in new[] { HouseBlock, "CustomHouseElementSaveData" }.Concat(UsedTypes(layout.House)))
-        {
-            if (Layout.Types.Any(t => t.Name == name)) continue;
-            if ((KnownHouseTypes.FirstOrDefault(t => t.Name == name) ?? layout.Types?.FirstOrDefault(t => t.Name == name)) is { } type) added.Add(type);
-            else unknown.Add(name);
-        }
-        return (added.ToArray(), unknown.ToArray());
-    }
-
-    private static string? GameVersionText(uint version) => version == 0 ? null : FormatGameVersion(version);
+    private static Dictionary<uint, (int Placed, int FromInventory)> PlacedOnPlots(byte[] raw, SaveObject[] field) => GimmickLists(raw, field)
+        .SelectMany(l => l.List.ListElements).Where(r => RowTrigger(raw, r) is not null).GroupBy(r => RowTrigger(raw, r)!.Value)
+        .ToDictionary(g => g.Key, g => (g.Count(), g.Count(r => PlacedItemNumber(raw, r) != ulong.MaxValue)));
 
     // Decorations, fences and path tiles may reach the yard.
     internal static int CountBeyondBox(JsonObject house)
@@ -507,7 +155,7 @@ public sealed partial class SaveDocument
         return count;
     }
 
-    private static bool IsDecoration(JsonObject objectRow) => OptionalInt(objectRow, "_placementType") == 0;
+    private static bool IsDecoration(JsonObject objectRow) => Placement(OptionalInt(objectRow, "_placementType")) == 0;
 
     internal static HouseCounts CountHouse(JsonObject house)
     {
@@ -522,24 +170,5 @@ public sealed partial class SaveDocument
             .SelectMany(list => (house[list] as JsonArray ?? []).OfType<JsonObject>()).Count(r => OptionalInt(r["_housingObjectSaveData"] as JsonObject ?? r, "_housingObjectKey") > LastHousingObject);
         return new(N("_housingObjectSaveDataList"), N("_fenceHousingObjectSaveDataList"), N("_roofHousingObjectSaveDataList"), N("_stairHousingObjectSaveDataList"),
             N("_curvedWallHousingObjectSaveDataList"), N("_customHouseHoleAnchorSaveDataList"), N("_customHouseRoomSaveDataList"), tiles, decorations, newer, moldings);
-    }
-
-    // ---- the plot row as JSON and back (RecordJson).
-
-    // Parsed back from its text, so every value reads the same way whether it came from a save or a file.
-    private static JsonObject HouseJson(byte[] raw, SaveField row)
-    {
-        var house = ObjectJson(raw, row, "house", texts: false);
-        house.Remove("$type");
-        house.Remove(HouseOwner);
-        return (JsonObject)JsonNode.Parse(house.ToJsonString())!;
-    }
-
-    private static byte[] HouseRowBytes(ParcLayout layout, uint plot, JsonObject house, int start)
-    {
-        var row = (JsonObject)house.DeepClone();
-        row["$type"] = "CustomHouseElementSaveData";
-        row[HouseOwner] = plot;
-        return ObjectBytes(layout, row, start, "house", texts: false);
     }
 }

@@ -10,7 +10,7 @@ internal sealed class NameDialog : Window
     public NameDialog(string prompt, string current)
     {
         SetResourceReference(StyleProperty, "DialogWindow");
-        Title = Tr.Text("merc.rename_title"); Width = 460; SizeToContent = SizeToContent.Height;
+        Title = Tr.Text("companion.rename"); Width = 460; SizeToContent = SizeToContent.Height;
         WindowStartupLocation = WindowStartupLocation.CenterOwner; ResizeMode = ResizeMode.NoResize;
         var panel = new StackPanel { Margin = new(20) };
         panel.Children.Add(new TextBlock { Text = prompt, TextWrapping = TextWrapping.Wrap });

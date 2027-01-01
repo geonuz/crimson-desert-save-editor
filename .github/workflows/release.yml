@@ -33,6 +33,14 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      # The shaders of the dressing room are private (LICENSES.md). Without them the build would quietly leave that page out.
+      - uses: actions/checkout@v6
+        with:
+          repository: geonuz/cdse-shaders
+          ref: fa4fe68fc92c3ca4492f6785e559c98e4d690ef5
+          ssh-key: ${{ secrets.SHADERS_DEPLOY_KEY }}
+          path: shaders
+          persist-credentials: false
       - uses: actions/setup-dotnet@v5
         with:
           global-json-file: global.json
@@ -63,7 +71,7 @@ jobs:
           $tag = "v$version-$($env:GITHUB_SHA.Substring(0, 12))"
           "version=$version" >> $env:GITHUB_OUTPUT
           "tag=$tag" >> $env:GITHUB_OUTPUT
-          $private = git ls-files -- docs artifacts releases game_data '*.save' '*.bak' 'resources/**/*.png' 'resources/**/*.webp' 'resources/**/*.dds'
+          $private = git ls-files -- docs artifacts releases game_data '*.save' '*.bak' 'resources/**/*.png' 'resources/**/*.webp' 'resources/**/*.dds' shaders '*.hlsl' '*.hlsli' '*.cso' '*.table'
           if ($private) { throw "Private data or build output is tracked: $($private -join ', ')" }
           $releases = gh api --paginate "repos/$env:GITHUB_REPOSITORY/releases" --jq '.[] | [.tag_name, .draft, .target_commitish] | @tsv'
           if ($LASTEXITCODE) { throw 'Could not check existing releases' }
@@ -86,6 +94,7 @@ jobs:
         env:
           RELEASE_VERSION: ${{ steps.release.outputs.version }}
         run: |
+          if (!(Test-Path shaders/Build.ps1)) { throw 'The shaders of the dressing room are missing' }
           ./scripts/Build.ps1 -Test -Publish -OutputDirectory "releases/CDSE-$env:RELEASE_VERSION"
           Compress-Archive -Path "releases/CDSE-$env:RELEASE_VERSION/*" -DestinationPath "releases/CDSE-$env:RELEASE_VERSION-windows-x64.zip"
           # Same commit without online updates, for Nexus Mods. Its own name keeps the in-app updater from picking it, and the

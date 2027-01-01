@@ -1,13 +1,7 @@
-using System.Buffers.Binary;
-
 namespace CDSE.Core.Saves;
 
-// Important items. A quest item (iteminfo's pickup bag is the quest bag, 5) stays an important item, shown purple, outside the
-// inventory limit and impossible to store, sell or drop, until the game lists it in InventorySaveData._inventoryChangedItemDataList
-// as moved to the inventory (2). Reading a document that teaches new knowledge does that and moves its row to bag 2. In every
-// save played without an editor (32 saves, five players) each quest item outside bag 5 is listed and none in it is; a quest
-// item in the collection box that is not listed shows as important in the box too (game check). Only the collection box's
-// quest items are handled here: their key list is in the collection catalog, and the box takes one of each.
+// A quest item outside the quest bag stays important (it cannot be stored, sold or dropped) until the game lists it in
+// InventorySaveData._inventoryChangedItemDataList as moved to the inventory.
 public sealed partial class SaveDocument
 {
     private const string MovedType = "InventorySaveData_InventoryChangedItemData";
@@ -20,8 +14,6 @@ public sealed partial class SaveDocument
     private static HashSet<uint> QuestCollectionKeys()
         => CollectionCatalog.Shared.Items.Where(e => e.Quest && (e.Base || !DlcContent.Hidden)).Select(e => e.Key).ToHashSet();
 
-    /// <summary>Quest items of the collection box that are not listed as moved out of the quest bag: those in the box, and those of
-    /// <paramref name="add"/> about to go in. A key also held in the quest bag is left out, as the game never lists those.</summary>
     internal uint[] ImportantInBox(uint[] add)
     {
         var listed = MovedKeys(blob, Layout);
@@ -31,12 +23,9 @@ public sealed partial class SaveDocument
         return held[CollectionBag].Concat(add).Where(k => quest.Contains(k) && !listed.Contains(k) && !inQuestBag.Contains(k)).Distinct().Order().ToArray();
     }
 
-    /// <summary>Box items the game shows as important, by key. Save Doctor reports these.</summary>
     public uint[] ImportantCollectionItems() => ImportantInBox([]);
-    /// <summary>Whether this save has the list the game records moved quest items in; without it nothing can be released.</summary>
     public bool CanReleaseImportantItems => MovedList(blob, Layout).Present;
 
-    /// <summary>Lists every important item in the collection box as moved to the inventory, as the game does after reading it.</summary>
     public uint[] ReleaseCollection()
     {
         uint[] keys = ImportantInBox([]);
@@ -44,8 +33,7 @@ public sealed partial class SaveDocument
         return keys;
     }
 
-    // The rows that list keys as moved to the inventory. A save without the list (a new game before any quest item was moved) is
-    // refused: putting a quest item in the box there would make it important.
+    // Without the list, a quest item put in the box would become important.
     private IEnumerable<(int Start, int End, Func<int, byte[]> Encode)> MovedRegions(uint[] keys)
     {
         var list = MovedList(blob, Layout);
@@ -56,8 +44,6 @@ public sealed partial class SaveDocument
             { ["_itemKey"] = new("ItemKey", 4, k), ["_changedInventoryKey"] = new("InventoryKey", 2, InventoryBag) }))]);
     }
 
-    /// <summary>Keys of collection quest items not listed as moved: one of these in the quest bag is an important item
-    /// <see cref="ReleaseQuestItems"/> can move to the inventory. Empty when the save has no list to add to.</summary>
     public IReadOnlySet<uint> ReleasableKeys()
     {
         if (!CanReleaseImportantItems) return new HashSet<uint>();
@@ -66,9 +52,6 @@ public sealed partial class SaveDocument
     }
     public static bool InQuestBag(InventoryItem item) => item.Source == ItemSource.Inventory && item.Bag == QuestBag;
 
-    /// <summary>Moves collection quest items from the quest bag to the inventory and lists them as moved, as the game does when
-    /// reading one teaches new knowledge. Each keeps its item number and takes the lowest free inventory slot; an inventory without
-    /// room for them all is refused, as every other edit that adds to it is.</summary>
     public void ReleaseQuestItems(IEnumerable<InventoryItem> selected)
     {
         var chosen = ValidateSelection(selected, requireStackEditable: false);
@@ -81,8 +64,7 @@ public sealed partial class SaveDocument
             ?? throw new InvalidDataException($"The save has no bag {key}.");
         SaveField toBag = BagRecord(InventoryBag), from = BagRecord(QuestBag).ChildFields.Named("_itemList"), to = toBag.ChildFields.Named("_itemList");
         if (!from.Present) throw new InvalidDataException($"Bag {QuestBag} has no item list.");
-        // An inventory emptied in the game keeps an empty list; one never used holds none, and the rows go into a new one.
-        var fromRows = from.Elements("ItemSaveData"); var toRows = to.Present ? to.Elements("ItemSaveData") : [];
+        var fromRows = from.Elements("ItemSaveData"); var toRows = to.Elements("ItemSaveData");
         var rows = chosen.Select(i => fromRows.Single(r => r.StartOffset == i.RecordOffset)).OrderBy(r => r.StartOffset).ToArray();
         if (fromRows[^1].EndOffset != from.EndOffset || to.Present && (toRows.Length > 0 ? toRows[^1].EndOffset : to.StartOffset + ParcReader.ListHeaderSize) != to.EndOffset)
             throw new InvalidDataException("Item list does not end with its last row.");
@@ -111,7 +93,6 @@ public sealed partial class SaveDocument
         });
     }
 
-    // A record's present fields as ObjectBytes takes them: fixed fields as bytes, objects as Nested, object lists as Nested[].
     private RecordLists.Nested Decode(SaveField record)
     {
         var values = new Dictionary<string, object>();

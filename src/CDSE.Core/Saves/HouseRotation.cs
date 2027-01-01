@@ -54,8 +54,7 @@ public sealed partial class SaveDocument
     }
 
     private static JsonObject Nested(JsonObject row) => row["_housingObjectSaveData"] as JsonObject ?? throw new InvalidDataException("A house part has no object.");
-    // House JSON comes from files as well as saves: every number a turn or a count reads is checked here, so a damaged file reads as
-    // InvalidDataException rather than failing inside the arithmetic. A field the game left out is 0.
+    // Files reach this too, so a number of another type or range is damage. A field the game left out is 0.
     internal static int JsonInt(JsonNode? node, string name) => node is JsonValue v && v.TryGetValue<int>(out int value) ? value
         : throw new InvalidDataException($"A house part's {name} is not a whole number.");
     internal static int OptionalInt(JsonObject o, string name) => o[name] is { } node ? JsonInt(node, name) : 0;
@@ -67,7 +66,6 @@ public sealed partial class SaveDocument
     }
     private static float JsonFloat(JsonNode? node) => node is JsonValue v && v.TryGetValue<float>(out float value) && float.IsFinite(value) ? value
         : throw new InvalidDataException("A house part's transform is not a finite number.");
-    // -value - width, the index of a cell mirrored through the plot's centre; one that leaves the int range is damage.
     private static int Mirror(int value, int width) => InGrid(-(long)value - width);
     private static int Width(int min, int max) => InGrid((long)max - min);
     private static int InGrid(long value) => value is >= int.MinValue and <= int.MaxValue ? (int)value : throw new InvalidDataException("A house part lies outside the grid.");

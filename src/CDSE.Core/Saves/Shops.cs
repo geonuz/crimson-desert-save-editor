@@ -1,0 +1,105 @@
+using System.Buffers.Binary;
+
+namespace CDSE.Core.Saves;
+
+public sealed record ShopInfo(ushort Key, string Name, string Region, uint PlaceKnowledge, string Kind, uint MaxLevel, uint Trigger = 0);
+public sealed record ShopCatalog(Dictionary<string, Dictionary<string, string>> Regions, ShopInfo[] Shops)
+{
+    public static ShopCatalog Shared { get; } = Embedded.Load<ShopCatalog>("Shops.json");
+    public string RegionName(string region, string language) => Regions.TryGetValue(region, out var names)
+        ? names.GetValueOrDefault(language) ?? names.GetValueOrDefault("en") ?? region : region;
+}
+
+public sealed record ShopState(ShopInfo Shop, bool InSave, uint? Level, uint? HighLevel, uint? Score, uint? RewardedLevel, string? CustomName, ulong? Customers, bool Open = false, int Decorations = 0)
+{
+    public bool Operating => Level is not null;
+    public bool Editable => Operating && Shop.MaxLevel > 0;
+}
+
+public sealed partial class SaveDocument
+{
+    private const string FactionBlock = "FactionSaveData";
+
+    private static (SaveField Row, ShopState State)[] ShopRows(byte[] blob, ParcLayout Layout)
+    {
+        var found = new List<(SaveField, ShopState)>();
+        if (Layout.Has(FactionBlock))
+        {
+            var factions = SaveRecords.Read(blob, Layout, FactionBlock).Fields.Named("_factionElementSaveDataList");
+            foreach (var faction in factions.Elements("FactionElementSaveData"))
+            {
+                var fields = faction.ChildFields;
+                if (fields.FirstOrDefault(f => f.Name == "_factionManagementSaveDataList") is not { Present: true } list) continue;
+                var rewards = new Dictionary<ushort, uint?>();
+                if (fields.FirstOrDefault(f => f.Name == "_factionManagementRewardSaveDataList") is { Present: true } rewardList)
+                    foreach (var r in rewardList.Elements("FactionManagementRewardSaveData"))
+                        rewards[(ushort)r.ChildFields.Named("_managementKey").Scalar(blob, "FactionManagementKey", 2)] = Value32(blob, r.ChildFields.Named("_rewardedLevel"));
+                foreach (var row in list.Elements("FactionManagementSaveData"))
+                {
+                    var c = row.ChildFields;
+                    ushort key = (ushort)c.Named("_managementKey").Scalar(blob, "FactionManagementKey", 2);
+                    var shop = ShopCatalog.Shared.Shops.FirstOrDefault(s => s.Key == key) ?? new(key, $"Management {key}", "", 0, "unknown", 0);
+                    var name = c.Named("_managementName");
+                    var customers = c.Named("_visitedCustomerCount");
+                    found.Add((row, new(shop, true, Value32(blob, c.Named("_level")), Value32(blob, c.Named("_highLevel")), Value32(blob, c.Named("_managementScore")),
+                        rewards.GetValueOrDefault(key), name.Present ? name.Text(blob) : null, customers.ScalarOrNull(blob, "TStackCount", 8), c.Named("_isOpen").ScalarOrZero(blob, "bool", 1) != 0)));
+                }
+            }
+        }
+        if (found.Select(f => f.Item2.Shop.Key).Distinct().Count() != found.Count) throw new InvalidDataException("A business appears twice.");
+        return found.ToArray();
+    }
+    private static uint? Value32(byte[] blob, SaveField field) => (uint?)field.ScalarOrNull(blob, field.TypeName, 4);
+
+
+
+    public ShopState[] ReadShops(SharedReads? shared = null) => ShopStates(blob, Layout, FieldObjects(shared));
+    private static ShopState[] ShopStates(byte[] blob, ParcLayout Layout, SaveObject[]? field = null)
+    {
+        var rows = ShopRows(blob, Layout).ToDictionary(r => r.State.Shop.Key, r => r.State);
+        var placed = Decorations(blob, Layout, field);
+        ShopState Placed(ShopState s) => s with { Decorations = s.Shop.Trigger == 0 ? 0 : placed.GetValueOrDefault(s.Shop.Trigger) };
+        return [.. ShopCatalog.Shared.Shops.Select(s => Placed(rows.GetValueOrDefault(s.Key) ?? new(s, false, null, null, null, null, null, null))),
+            .. rows.Values.Where(r => r.Operating && !ShopCatalog.Shared.Shops.Any(s => s.Key == r.Shop.Key)).OrderBy(r => r.Shop.Key)];
+    }
+
+    /// <summary>Progress toward the next level starts over, as in the game. The reward record stays, so the game still owes the rewards.</summary>
+    public ShopState[] SetShopLevel(ushort key, uint level)
+    {
+        var (row, state) = ShopRows(blob, Layout).SingleOrDefault(r => r.State.Shop.Key == key);
+        if (row is null || !state.Editable) throw new InvalidOperationException("This business is not running, or its renown cannot be edited.");
+        if (level < 1 || level > state.Shop.MaxLevel) throw new ArgumentOutOfRangeException(nameof(level), $"Renown level must be 1–{state.Shop.MaxLevel}.");
+        var c = row.ChildFields;
+        SaveField score = c.Named("_managementScore"), levelField = c.Named("_level"), high = c.Named("_highLevel"), next = c.Named("_nextLevelConditionCountData");
+        if (levelField.FieldIndex != score.FieldIndex + 1 || high.FieldIndex != levelField.FieldIndex + 1 || !high.Present ||
+            levelField.TypeName != "uint32" || high.TypeName != "uint32" || score.Present && score.EndOffset != levelField.StartOffset || levelField.EndOffset != high.StartOffset)
+            throw new InvalidDataException("Unsupported business record layout.");
+        uint newHigh = Math.Max(state.HighLevel ?? level, level);
+        bool resetNext = next.Present && next.ChildFields.Any(f => f.Present);
+        if (state.Level == level && newHigh == state.HighLevel && !score.Present && !resetNext) return ReadShops();
+        byte[] values = new byte[8];
+        BinaryPrimitives.WriteUInt32LittleEndian(values, level);
+        BinaryPrimitives.WriteUInt32LittleEndian(values.AsSpan(4), newHigh);
+        var regions = new List<(int Start, int End, Func<int, byte[]> Encode)>();
+        int mask = row.StartOffset + 2 + score.FieldIndex / 8;
+        if (score.Present) regions.Add((mask, mask + 1, _ => [(byte)(blob[mask] & ~(1 << (score.FieldIndex % 8)))]));
+        regions.Add((score.Present ? score.StartOffset : levelField.StartOffset, high.EndOffset, _ => values));
+        if (resetNext)
+        {
+            regions.Add((next.StartOffset + 2, next.StartOffset + 2 + next.ChildMaskByteCount, _ => new byte[next.ChildMaskByteCount]));
+            // An absent array or list still leaves a 01 marker, which this would drop.
+            if (next.ChildFields.Any(f => f.MetaKind is not 0 and not 2)) throw new InvalidDataException("Unsupported business progress layout.");
+            regions.Add((next.ChildPayloadOffset + 4, next.EndOffset - 4, _ => []));
+        }
+        var before = ReadShops();
+        var expected = before.Select(s => s.Shop.Key == key ? s with { Level = level, HighLevel = newHigh, Score = null } : s).ToArray();
+        byte[] candidate = RecordLists.RewriteRegions(blob, EditBuffer, regions);
+        ShopState[] after = [];
+        Transact(candidate, [FactionBlock], (layout, _) =>
+        {
+            after = ShopStates(candidate, layout);
+            if (!after.SequenceEqual(expected)) throw new InvalidDataException("Business level verification failed.");
+        });
+        return after;
+    }
+}

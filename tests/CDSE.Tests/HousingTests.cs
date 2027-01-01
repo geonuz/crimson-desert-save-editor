@@ -1,7 +1,6 @@
 using System.IO;
 using System.Text;
 using System.Text.Json.Nodes;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CDSE.Core.Catalogs;
 using CDSE.Core.Saves;
 
@@ -20,24 +19,22 @@ public sealed class HousingTests
         foreach (var plot in plots)
             if (plot.Region.Length > 0)
                 foreach (string language in ClientMetadata.Languages.Keys)
-                    Assert.IsTrue(ManagementCatalog.Shared.Regions[plot.Region].ContainsKey(language), $"{plot.Key} {language}");
+                    Assert.IsTrue(ShopCatalog.Shared.Regions[plot.Region].ContainsKey(language), $"{plot.Key} {language}");
             else Assert.IsTrue(plot.Name.Length > 0, plot.Key.ToString());
         Assert.AreEqual(2, plots.Count(p => p.Kliff));
-        // The 15 DLC plots each turn on their own House_Construction variable and learn their own plot knowledge, which is DLC content.
         var sites = plots.Where(p => p.Variable != 0).ToArray();
         CollectionAssert.AreEqual(Enumerable.Range(1000095, 15).Select(v => (uint)v).ToArray(), sites.Select(p => p.Variable).ToArray());
         CollectionAssert.AreEquivalent(Enumerable.Range(1006843, 15).Select(v => (uint)v).ToArray(), sites.Select(p => p.Knowledge).ToArray());
         Assert.IsTrue(sites.All(p => !p.Kliff && p.Region.Length > 0 && DlcContent.Shared.Knowledge.Contains(p.Knowledge)));
-        // Any active plot takes an import unless furniture stands in its ready-built house; DefaultHouse_Lv4 without a row is free construction too.
+        // DefaultHouse_Lv4 without a row is free construction too.
         var empty = new HouseCounts(0, 0, 0, 0, 0, 0, 0, 0);
         var small = new HousingPlot(sites[0], true, 16967, false, empty);
-        Assert.IsTrue(small.Active && small.CanImport && !small.CanActivate);
+        Assert.IsTrue(small.Active && !small.CanActivate);
         Assert.AreEqual(HouseKind.Small, small.Kind);
-        Assert.IsFalse((small with { Placed = 2 }).CanImport);
         Assert.AreEqual(HouseKind.Free, new HousingPlot(sites[0], true, HousingPlot.FreeHouse, false, empty).Kind);
         Assert.AreEqual(HouseKind.Large, new HousingPlot(plots[1], true, 16970, false, empty).Kind);
         var inactive = new HousingPlot(sites[0], false, null, false, empty);
-        Assert.IsTrue(inactive.CanActivate && !inactive.CanImport && inactive.Kind == HouseKind.None);
+        Assert.IsTrue(inactive.CanActivate && !inactive.Active && inactive.Kind == HouseKind.None);
         // The Ocean plots are named by their islands' knowledge.
         Assert.AreEqual(1006364u, HousingPlotInfo.Find(1000485).NameKnowledge);
     }
@@ -123,9 +120,7 @@ public sealed class HousingTests
     public void HouseFilesHoldOnlyHouseParts()
     {
         static byte[] File(string house, string types = "null") => Encoding.UTF8.GetBytes("""{"format":"CDSE.House","version":1,"types":""" + types + ""","house":""" + house + "}");
-        // A house part reads; other game records, a type of the file's own outside the part names, or a list the row has not do not.
         Assert.AreEqual(1, HouseFiles.Read(File("""{"_housingObjectSaveDataList":[{"$type":"HousingObjectSaveData","_housingObjectKey":16967}]}""")).Counts.Parts);
-        // The old SaveUltimate name is no longer read, and a shop file says what it holds.
         Assert.ThrowsExactly<InvalidDataException>(() => HouseFiles.Read(Encoding.UTF8.GetBytes("""{"format":"SaveUltimate.House","version":1,"house":{}}""")));
         Assert.AreEqual("This file holds shop decorations.", Assert.ThrowsExactly<InvalidDataException>(() => HouseFiles.Read(Encoding.UTF8.GetBytes("""{"format":"CDSE.Shop","version":1}"""))).Message);
         foreach (var (house, types) in new[]
@@ -143,7 +138,6 @@ public sealed class HousingTests
         // The 2.07.01 house schema added _navigationHintSplineList on CustomHouseElementSaveData and _dyeDataList on HousingObjectSaveData.
         Assert.AreEqual(0, HouseFiles.Read(File("""{"_navigationHintSplineList":[]}""")).Counts.Total);
         Assert.IsTrue(SaveDocument.KnownHouseTypes.Single(t => t.Name == "HousingObjectSaveData").Fields.Any(f => f.Name == "_dyeDataList"));
-        // Too many rows fail as damage instead of stopping the editor.
         string many = string.Join(",", Enumerable.Repeat("""{"$type":"HousingObjectSaveData"}""", HouseFiles.MaxRows + 1));
         Assert.ThrowsExactly<InvalidDataException>(() => HouseFiles.Read(File("""{"_housingObjectSaveDataList":[""" + many + "]}")));
     }
@@ -188,7 +182,7 @@ public sealed class HousingTests
     [TestCategory("Unit")]
     public void ShopCatalogNamesEveryRegionInEveryLanguage()
     {
-        var catalog = ManagementCatalog.Shared;
+        var catalog = ShopCatalog.Shared;
         Assert.AreEqual(18, catalog.Shops.Length);
         Assert.IsTrue(catalog.Shops.All(s => s.Kind != "festival" && s.MaxLevel == 5));
         foreach (var shop in catalog.Shops)
@@ -197,7 +191,6 @@ public sealed class HousingTests
         Assert.AreEqual("에르난드", catalog.RegionName("Her", "ko"));
     }
 
-    // The furniture catalog's five top tabs hold every sub tab, and every part is in a sub tab, costs camp currencies and brings stats.
     [TestMethod]
     [TestCategory("Unit")]
     public void FurnitureCatalogNamesEveryTabAndStatInEveryLanguage()
@@ -217,7 +210,7 @@ public sealed class HousingTests
         }
         // As the game shows them: a masterwork picture and an outhouse.
         var picture = catalog.Furniture.Single(f => f.Item == 1004364);
-        Assert.AreEqual((16968, 2190UL, 21U), ((int)picture.Group, picture.Cost.Single()[1], picture.Stat(1000079)));
+        Assert.AreEqual((16968, 2190UL, 21U), (picture.Group, picture.Cost.Single()[1], picture.Stat(1000079)));
         var outhouse = catalog.Furniture.Single(f => f.Item == 1005279);
         Assert.AreEqual((31600UL, 35U, 17U, false), (outhouse.Cost.Single()[1], outhouse.Stat(1000056), outhouse.Stat(1000057), outhouse.Base));
     }
@@ -238,7 +231,7 @@ public sealed class HousingTests
         string path = temp.Named("shop" + CdseFiles.Extension);
         ShopFiles.Write(path, new(16961, 100, 1, "2.06.01", rows, types));
         var back = ShopFiles.Read(path);
-        Assert.AreEqual((16961, 100u, 1u, "2.06.01"), ((int)back.Shop, back.Trigger, back.Field, back.GameVersion));
+        Assert.AreEqual((16961, 100u, 1u, "2.06.01"), (back.Shop, back.Trigger, back.Field, back.GameVersion));
         Assert.AreEqual((2, 2, 3), (back.Decorations, back.Items, back.Rows.Count), "Decorations counts root trigger rows; Items counts numbered items excluding housing book placements.");
         Assert.AreEqual(rows.ToJsonString(), back.Rows.ToJsonString());
         Assert.AreEqual(1, back.Types.Count);
@@ -251,12 +244,10 @@ public sealed class HousingTests
     {
         const string valid = """{"format":"CDSE.Shop","version":1,"shop":1,"trigger":2,"field":3,"types":{},"rows":[]}""";
         Assert.AreEqual(0, ShopFiles.Read(Encoding.UTF8.GetBytes(valid)).Rows.Count);
-        // Cross-format files report what they hold; old SaveUltimate name and newer version are refused.
         Assert.AreEqual("This file holds a house.", Assert.ThrowsExactly<InvalidDataException>(() => ShopFiles.Read(Encoding.UTF8.GetBytes("""{"format":"CDSE.House","version":1}"""))).Message);
         Assert.AreEqual("This file holds dyes.", Assert.ThrowsExactly<InvalidDataException>(() => ShopFiles.Read(Encoding.UTF8.GetBytes("""{"format":"CDSE.Dye","version":1}"""))).Message);
         Assert.ThrowsExactly<InvalidDataException>(() => ShopFiles.Read(Encoding.UTF8.GetBytes(valid.Replace("CDSE.Shop", "SaveUltimate.Shop"))));
         Assert.ThrowsExactly<InvalidDataException>(() => ShopFiles.Read(Encoding.UTF8.GetBytes(valid.Replace("\"version\":1", "\"version\":2"))));
-        // A key given twice, a number out of range, a missing value, a short field, a type not named as the game names them, not JSON.
         foreach (string damaged in new[]
         {
             valid.Replace("\"rows\":[]", "\"rows\":[],\"rows\":[]"), valid.Replace("\"shop\":1", "\"shop\":-1"), valid.Replace("\"shop\":1,", ""),

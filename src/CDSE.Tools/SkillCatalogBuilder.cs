@@ -6,10 +6,9 @@ using CDSE.Core.Catalogs;
 
 namespace CDSE.Tools;
 
-// Port of the Python skills catalog builder: the knowledge of the three skill trees, what each level grants, and the
-// record and description of the ones learned by watching, including DLC tables.
 public static partial class SkillCatalogBuilder
 {
+    private const uint DoubleJump = 1001116, ItemFishing = 1001051;
     private static readonly uint[] Conditions = [1008767, 1008768, 1008769, 1008770];
     private static readonly (int Owner, uint Key)[] Trees = [(0, 50), (1, 51), (2, 52)];
 
@@ -31,8 +30,7 @@ public static partial class SkillCatalogBuilder
     [GeneratedRegex(@"<!--.*?-->", RegexOptions.Singleline)]
     private static partial Regex XmlComment();
 
-    // Default PC keys of ui/inputmap.xml by action (Skill_17 -> "f mouseR"); the first keyboard binding is the primary one.
-    // Names are matched without underscores: descriptions write Key_FocusMabongpa for the map's Key_Focus_Mabongpa.
+    // Names are matched without underscores: descriptions write Key_FocusMabongpa for Key_Focus_Mabongpa.
     internal static Dictionary<string, string> KeyBindings(string inputMap)
     {
         var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -95,8 +93,7 @@ public static partial class SkillCatalogBuilder
         return key.Length == 1 || key[0] == 'f' && key[1..].All(char.IsAsciiDigit) ? key.ToUpperInvariant() : char.ToUpperInvariant(key[0]) + key[1..];
     }
 
-    // The game draws the bound key here; show the default PC keys ({Key:Key_Skill_17} -> [F + Right Click]),
-    // or name the action when the map has no keyboard binding (Key_BlackWolfSeal -> [Black Wolf Seal]).
+    // {Key:Key_Skill_17} -> [F + Right Click]; Key_BlackWolfSeal, which has no binding -> [Black Wolf Seal].
     internal static string KeyLabels(string text, IReadOnlyDictionary<string, string> bindings, string language) => KeyPrompt().Replace(text,
         m => "[" + (bindings.TryGetValue(m.Groups[1].Value.Replace("_", ""), out string? keys)
             ? string.Join(" + ", keys.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(k => KeyName(k, language)))
@@ -112,8 +109,7 @@ public static partial class SkillCatalogBuilder
     private static JsonArray Pairs(ClientReader r, bool wide = false)
         => new(Enumerable.Range(0, r.Count(256)).Select(_ => (JsonNode)new JsonArray(r.U32(), wide ? r.U64() : r.U32())).ToArray());
 
-    // What the editor needs: the grants of every level, and for a skill learned by watching it the record that writes and
-    // its level 1 description. Every route is still read so that a changed layout fails here.
+    // Every route is still read, so that a changed layout fails here.
     private static JsonObject Definition(KnowledgeCatalogBuilder.Knowledge k)
     {
         var r = new ClientReader(k.Record.Bytes, k.LevelStart); var grants = new JsonArray(); var watch = new List<(int Level, byte Mode, bool Free)>();
@@ -146,23 +142,19 @@ public static partial class SkillCatalogBuilder
             Reference(r); string text = Reference(r);  // title, description
             if (level == 1) description = text;
         }
-        // Enhanced skills add dependencies (Enlightenment) to every route in a [0][pairs] tail; fixed fields follow.
+        // Enhanced skills add dependencies (Enlightenment) to every route in a [0][pairs] tail.
         if (r.U32() != 0) throw new InvalidDataException("Unsupported skill definition tail.");
         var extra = Pairs(r);
         if (r.Remaining != 12) throw new InvalidDataException("Unsupported skill definition tail.");
-        // Watching teaches level 1 and costs and requires nothing; the editor relies on that.
+        // The editor relies on watching teaching level 1 free of cost.
         if (watch.Count > 1 || watch.Any(w => w.Level != 1 || !w.Free) || watch.Count == 1 && extra.Count > 0)
             throw new InvalidDataException("Unsupported skill observation route.");
-        // Localized after every definition is read, like the Python builder; dropped for skills not learned by watching.
         var definition = new JsonObject { ["key"] = k.Key, ["skill"] = k.Skill, ["default"] = k.Default, ["grants"] = grants, ["description"] = description };
         if (watch.Count == 1) definition["observe"] = Observed(watch[0].Mode == 2);
         return definition;
     }
-    // The record the game writes for watching: FollowManualLockOn for a demonstration in a region (Wind Arrow, Pull Up),
-    // FollowComplete for a monster or boss in combat (Drop Kick, Gale Slash).
     private static uint Observed(bool region) => (uint)(region ? Core.Saves.LearnFrom.FollowManualLockOn : Core.Saves.LearnFrom.FollowComplete);
 
-    // The skills a tree shows; the layout is read in full so that a changed one fails here.
     private static List<uint> Tree(uint key, ClientRecord record)
     {
         var r = new ClientReader(record.Bytes, record.Prefix);
@@ -184,7 +176,6 @@ public static partial class SkillCatalogBuilder
             skills.Add(skill);
         }
         r.Take(4); r.Array(4); r.Take(16);
-        // The Kliff layout keeps one guide to a removed visual node.
         (uint, uint)[] dangling = guides.Where(g => !ids.Contains(g.Parent)).ToArray(), expected = key == 50 ? [(1650, 850)] : [];
         if (r.Remaining != 0 || !dangling.SequenceEqual(expected)) throw new InvalidDataException("Invalid skill tree layout.");
         return skills;
@@ -201,7 +192,7 @@ public static partial class SkillCatalogBuilder
         return Markup().Replace(Break().Replace(KeyLabels(text, bindings, language), "\n"), "").Trim();
     }
 
-    // The shipped descriptions contain rendered key prompts and links, so matching them against raw text loses entries.
+    // The shipped descriptions hold rendered key prompts, so matching them against raw text loses entries.
     internal static JsonObject LocalizeDescriptions(ClientSource source, JsonObject entries, string language,
         IReadOnlyDictionary<string, string> texts, JsonObject knowledge)
     {
@@ -222,7 +213,6 @@ public static partial class SkillCatalogBuilder
         return result;
     }
 
-    // data/skills.json (en/ko names, and descriptions of skills learned by watching) and skill_descriptions for the other languages.
     public static Dictionary<string, JsonNode> Build(ClientSource source, Func<string, JsonNode> load)
     {
         var records = KnowledgeCatalogBuilder.Records(source, KnowledgeCatalogBuilder.Groups(source).Keys.ToHashSet());
@@ -238,7 +228,6 @@ public static partial class SkillCatalogBuilder
         var names = new Dictionary<uint, string[]>(); var internalNames = new Dictionary<string, uint>();
         foreach (var k in records.Values)
         {
-            // Names of linked knowledge are display-only; editable fields come from the level lists.
             string label = KnowledgeCatalogBuilder.References(k.Record).FirstOrDefault(r => r.Member is 0x490 or 0x49D).Key ?? "";
             string english = en.GetValueOrDefault(label, k.Internal);
             names[k.Key] = [english, ko.GetValueOrDefault(label, english)];
@@ -257,7 +246,6 @@ public static partial class SkillCatalogBuilder
         var definitions = records.Values.Where(k => skillIds.Contains(k.Skill)).ToDictionary(k => k.Key, k => Definition(k));
         var skillKeys = definitions.Values.ToDictionary(d => d["skill"]!.GetValue<uint>(), d => d["key"]!.GetValue<uint>());
         if (!skillIds.Except(skillKeys.Keys).Order().SequenceEqual([1026u])) throw new InvalidDataException("Unresolved or ambiguous skill knowledge.");
-        // A skill belongs to the character whose tree shows it first; skills a level grants belong to the granting one's.
         foreach (var (owner, skills) in trees)
             foreach (uint skill in skills)
                 if (skillKeys.TryGetValue(skill, out uint found)) definitions[found]["owner"] ??= owner;
@@ -270,11 +258,10 @@ public static partial class SkillCatalogBuilder
                 var child = Definition(k); child["owner"] = pending[i]["owner"]!.DeepClone();
                 definitions[key] = child; pending.Add(child);
             }
-        // Kliff's Double Jump is learned by watching it in Pororin (saves record FollowManualLockOn), but its data has only
-        // a default route.
-        definitions[1001116]["observe"] ??= Observed(true);
-        // Item Fishing has a watching route in its data but does not appear to be in the game yet, so the editor does not offer it.
-        definitions[1001051].Remove("observe");
+        // Saves show it watched in a region, but its data has only a default route.
+        definitions[DoubleJump]["observe"] ??= Observed(true);
+        // It has a watching route in its data but does not appear to be in the game yet.
+        definitions[ItemFishing].Remove("observe");
         foreach (var (key, definition) in definitions)
         {
             string description = definition["description"]!.GetValue<string>();

@@ -1,6 +1,5 @@
 using System.IO;
 using System.IO.Compression;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CDSE.App;
 
 namespace CDSE.Tests;
@@ -135,7 +134,7 @@ public sealed class AppUpdateTests
         var (app, package) = Folders(temp);
         InstalledRelease(app);
         var rollback = AppUpdate.Install(package, app + Path.DirectorySeparatorChar);
-        // Use a missing launch directory so this test never starts a real application.
+        // A missing launch directory, so this test never starts a real application.
         Assert.IsFalse(await AppUpdate.StartOrRollbackAsync(temp.Named("missing"), rollback));
         Assert.AreEqual("old", File.ReadAllText(Path.Combine(app, "CDSE.exe")));
         Assert.AreEqual("old", File.ReadAllText(Path.Combine(app, "removed.dll")));

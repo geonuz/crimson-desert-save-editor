@@ -53,14 +53,13 @@ public sealed partial class SaveDocument
     public string SourcePath { get; private set; }
     public ParcLayout Layout { get; private set; }
     public bool IsDirty => !blob.AsSpan().SequenceEqual(savedBlob);
-    // Catalog provenance must refer to the exact container parsed, even if the game replaces its file.
+    // Of the container that was parsed, even if the game has replaced its file.
     internal byte[] SourceFileHash() => SHA256.HashData(originalFile);
     public string BlobSha256 => Convert.ToHexString(SHA256.HashData(blob));
     public IReadOnlyList<InventoryItem> Items { get; private set; }
 
     internal SaveDocument(string path, byte[] file, byte[] raw) : this(path, file, raw, ParcLayout.Parse(raw), null) { }
 
-    // Save Doctor has already parsed and validated the blob, so it passes what it found instead of reading the save twice more.
     internal SaveDocument(string path, byte[] file, byte[] raw, ParcLayout layout, int? damagedRows)
     {
         SourcePath = Path.GetFullPath(path);
@@ -80,7 +79,6 @@ public sealed partial class SaveDocument
         if (!SupportedGameVersion(SavedGameVersion(raw, layout))) throw new InvalidDataException("Saves from game version 1.x are not supported.");
     }
     public static bool SupportedGameVersion(uint version) => version is 0 or >= 2 << 16;
-    /// <summary>"2.06.00" for 2.06.00; the inverse of <see cref="ParseGameVersion"/>.</summary>
     public static string FormatGameVersion(uint version) => $"{version >> 16}.{(version >> 8) & 255:00}.{version & 255:00}";
     public static uint ParseGameVersion(string text)
     {
@@ -93,7 +91,6 @@ public sealed partial class SaveDocument
         return numbers[0] << 16 | numbers[1] << 8 | numbers[2];
     }
 
-    /// <summary>One decoded snapshot for both the version prompt and the document the user accepts.</summary>
     public sealed class Preview
     {
         public string SourcePath { get; }
@@ -113,7 +110,6 @@ public sealed partial class SaveDocument
 
         public SaveDocument Open()
         {
-            // The game may have replaced the slot while the prompt was visible.
             using var stream = File.OpenRead(SourcePath);
             const string changed = "The save changed on disk. Open it again.";
             if (stream.Length != file.Length) throw new IOException(changed);
@@ -128,18 +124,17 @@ public sealed partial class SaveDocument
         }
     }
 
-    /// <summary>The game version that last saved the file (0 when absent), or null when unreadable.</summary>
     public static uint? ReadGameVersion(string path)
     {
         try { return new Preview(path).Version; }
         catch (Exception error) when (error is not OutOfMemoryException) { return null; }
     }
 
-    // (major << 16) | (minor << 8) | patch, or 0 for a save that does not record it.
+    // (major << 16) | (minor << 8) | patch, 0 when absent.
     internal static uint SavedGameVersion(byte[] raw, ParcLayout layout)
     {
         const string block = "InventoryItemContentsSaveData";
-        return layout.Blocks.Any(b => b.Name == block) && SaveRecords.Read(raw, layout, block).Fields.Named("_savedGameVersion") is { Present: true } version
+        return layout.Has(block) && SaveRecords.Read(raw, layout, block).Fields.Named("_savedGameVersion") is { Present: true } version
             ? (uint)version.Scalar(raw, version.TypeName, 4) : 0;
     }
 
@@ -192,7 +187,7 @@ public sealed partial class SaveDocument
             "InventoryItemContentsSaveData", "GameEventSaveData", "FieldSaveData", "FriendlySaveData"];
         var offsets = new HashSet<int>();
         var identities = new HashSet<int>();
-        foreach (string name in blocks.Where(name => Layout.Blocks.Any(b => b.Name == name)))
+        foreach (string name in blocks.Where(name => Layout.Has(name)))
             foreach (var record in SaveRecords.ItemReferences(blob, Layout, name)[(item.Number, item.Key)])
             {
                 var fields = record.ChildFields;
@@ -233,7 +228,6 @@ public sealed partial class SaveDocument
         Transact(candidate, Layout.Blocks.Where(b => patches.Any(p => p.Offset >= b.Offset && p.Offset + p.After.Length <= b.Offset + b.Size)).Select(b => b.Name).Distinct().ToArray());
     }
 
-    // The byte runs that differ, or null when the edit changed the size and nothing lines up.
     private Patch[]? Difference(byte[] candidate)
     {
         if (candidate.Length != blob.Length) return null;
@@ -248,14 +242,11 @@ public sealed partial class SaveDocument
         return patches.ToArray();
     }
 
-    // Every edit ends here: the candidate replaces the document only if it passes all checks, and Undo can always return from it.
-    // changed names the blocks the edit means to touch; verify is the edit's own check of its result.
-    // addsTypes lets the edit append types to the schema (a house import that uses part kinds the save has never held).
-    // addsBlock names the one block the edit may add, which the save must not hold yet (the first free-construction house).
+    // Every edit ends here: the candidate replaces the document only if it passes every check.
+    // changed names the blocks the edit means to touch, addsBlock the one it may add.
     internal void Transact(byte[] candidate, string[] changed, Action<ParcLayout, IReadOnlyList<InventoryItem>>? verify = null, bool addsTypes = false, string? addsBlock = null)
     {
         var patches = Difference(candidate);
-        // The last structural edit's result is this edit's input unless another edit intervened.
         var before = patches is not null ? null : Position > 0 && history[Position - 1] is { Patches: null } previous ? previous.After! : Snapshot.Capture(blob, snapshotBuffer);
         var after = patches is not null ? null : Snapshot.Capture(candidate, snapshotBuffer);
         Adopt(candidate, changed, verify, restoring: false, addsTypes, addsBlock);
@@ -270,13 +261,12 @@ public sealed partial class SaveDocument
         var items = Inventory.Read(candidate, layout, next);
         if (!restoring)
         {
-            // Rows like these crash the game at the title screen, so no edit may add one. Undo may bring back what Save Doctor repaired.
+            // Such rows crash the game at the title screen. Undo may still bring back what Save Doctor repaired.
             if (damaged > DamagedRows) throw new InvalidDataException("The edit would damage mission rows.");
-            // The blocks the save held, in their order; an added block may only be the one named, once, where the old list had none.
             var kept = layout.Blocks.ToList();
             if (addsBlock is not null)
             {
-                if (!changed.Contains(addsBlock) || Layout.Blocks.Any(b => b.Name == addsBlock) || kept.Count(b => b.Name == addsBlock) != 1)
+                if (!changed.Contains(addsBlock) || Layout.Has(addsBlock) || kept.Count(b => b.Name == addsBlock) != 1)
                     throw new InvalidDataException("Edit changed the save schema.");
                 kept.RemoveAll(b => b.Name == addsBlock);
             }
@@ -290,7 +280,7 @@ public sealed partial class SaveDocument
             if (!Others(Items, changed).SequenceEqual(Others(items, changed))) throw new InvalidDataException("Edit changed an unrelated item.");
         }
         verify?.Invoke(layout, items);
-        // Retire the old blob only after validation; it can serve the next edit or Undo.
+        // The old blob serves the next edit or Undo as its buffer.
         editBuffer = ReferenceEquals(candidate, editBuffer) || ReferenceEquals(candidate, savedBlob) ? blob : null;
         (blob, snapshot, Items, Layout, DamagedRows) = (candidate, next, items, layout, damaged);
     }
@@ -345,7 +335,6 @@ public sealed partial class SaveDocument
         SavedPosition = Position;
     }
 
-    /// <summary>The lobby backup the last <see cref="SaveTo"/> made, for the caller to copy to the app folder too.</summary>
     public (string Source, string Backup)? LobbyBackup { get; private set; }
 
     public string? SaveTo(string destination, bool backup = true, byte[]? expectedDestinationHash = null, int retention = 10)

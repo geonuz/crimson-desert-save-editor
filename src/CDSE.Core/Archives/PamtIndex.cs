@@ -17,7 +17,7 @@ public sealed class PamtIndex
         => (EncryptionInfo, Entries) = (encryptionInfo, entries);
 
     // Format derived from pinned crimson-rs binary/pamt.rs and binary/trie.rs (MIT).
-    public static PamtIndex Parse(ReadOnlySpan<byte> data)
+    public static PamtIndex Parse(ReadOnlySpan<byte> data, Func<string, string, bool>? keep = null, Func<string, bool>? keepPath = null)
     {
         var reader = new ByteReader(data);
         uint checksum = reader.U32();
@@ -45,7 +45,7 @@ public sealed class PamtIndex
         var files = new List<(uint Name, uint Offset, uint Packed, uint Expanded, ushort Chunk, byte Flags, byte Extension)>();
         for (int i = 0; i < fileCount; i++)
             files.Add((reader.U32(), reader.U32(), reader.U32(), reader.U32(), reader.U16(), reader.U8(), reader.U8()));
-        // Indexes end with a NUL-separated extension table; each file row's last byte selects its extension.
+        // Each file row's last byte selects its extension from the NUL-separated table that ends the index.
         string table = ByteReader.Utf8(reader.Take(reader.Count()));
         if (reader.Remaining != 0 || !table.StartsWith('\0') || !table.EndsWith('\0')) throw new InvalidDataException("Invalid PAMT extension table.");
         string[] extensions = table[..^1].Split('\0');
@@ -58,13 +58,16 @@ public sealed class PamtIndex
             string path = directories.Resolve(dir.Name);
             if (GameChecksum.Calculate(Encoding.UTF8.GetBytes(path)) != dir.Hash || (ulong)dir.Start + dir.Count > (ulong)files.Count)
                 throw new InvalidDataException("Invalid PAMT directory hash or file range.");
+            bool[] kept = [.. extensions.Select(e => keep?.Invoke(path, e) ?? true)];
             for (uint i = 0; i < dir.Count; i++)
             {
                 var file = files[checked((int)(dir.Start + i))];
                 if (!chunks.TryGetValue(file.Chunk, out uint size) || (ulong)file.Offset + file.Packed > size)
                     throw new InvalidDataException("PAMT entry lies outside its chunk.");
+                if (!kept[file.Extension]) continue;
                 string name = filenames.Resolve(ByteReader.ToInt(file.Name)) + extensions[file.Extension];
                 string fullPath = path.Length == 0 ? name : path + "/" + name;
+                if (keepPath?.Invoke(fullPath) == false) continue;
                 if (!entries.TryAdd(fullPath, new(fullPath, file.Chunk, file.Offset, file.Packed, file.Expanded, file.Flags)))
                     throw new InvalidDataException("Duplicate archive path.");
             }

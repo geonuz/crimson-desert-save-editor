@@ -5,12 +5,16 @@ using System.Windows.Documents;
 
 namespace CDSE.App;
 
-/// <summary>
-/// The CHANGELOG markdown the release notes are written in: headings, "- " bullets and paragraphs, with **bold** and
-/// `code` inside them. A line that starts none of these continues the one before, so wrapped bullets read as one.
-/// </summary>
-public static class ReleaseNotes
+/// <summary>A line that starts no heading or bullet continues the one before, so wrapped bullets read as one.</summary>
+public static partial class ReleaseNotes
 {
+    [GeneratedRegex(@"^#{1,6}\s+(.*)$")]
+    private static partial Regex HeadingLine();
+    [GeneratedRegex(@"^[-*]\s+(.*)$")]
+    private static partial Regex BulletLine();
+    [GeneratedRegex(@"\*\*(.+?)\*\*|`([^`]+)`")]
+    private static partial Regex BoldOrCode();
+
     public enum Kind { Heading, Bullet, Paragraph }
     public sealed record Block(Kind Kind, string Text);
 
@@ -22,19 +26,18 @@ public static class ReleaseNotes
         {
             string line = raw.Trim();
             if (line.Length == 0) { open = false; continue; }
-            if (Regex.Match(line, @"^#{1,6}\s+(.*)$") is { Success: true } heading) { blocks.Add(new(Kind.Heading, heading.Groups[1].Value)); open = false; }
-            else if (Regex.Match(line, @"^[-*]\s+(.*)$") is { Success: true } bullet) { blocks.Add(new(Kind.Bullet, bullet.Groups[1].Value)); open = true; }
+            if (HeadingLine().Match(line) is { Success: true } heading) { blocks.Add(new(Kind.Heading, heading.Groups[1].Value)); open = false; }
+            else if (BulletLine().Match(line) is { Success: true } bullet) { blocks.Add(new(Kind.Bullet, bullet.Groups[1].Value)); open = true; }
             else if (open) blocks[^1] = blocks[^1] with { Text = blocks[^1].Text + " " + line };
             else { blocks.Add(new(Kind.Paragraph, line)); open = true; }
         }
         return blocks;
     }
 
-    /// <summary>Splits text into plain, bold (**) and code (`) pieces; an unclosed mark stays as text.</summary>
     public static IEnumerable<(string Text, bool Bold, bool Code)> Spans(string text)
     {
         int at = 0;
-        foreach (Match mark in Regex.Matches(text, @"\*\*(.+?)\*\*|`([^`]+)`"))
+        foreach (Match mark in BoldOrCode().Matches(text))
         {
             if (mark.Index > at) yield return (text[at..mark.Index], false, false);
             yield return mark.Groups[1].Success ? (mark.Groups[1].Value, true, false) : (mark.Groups[2].Value, false, true);

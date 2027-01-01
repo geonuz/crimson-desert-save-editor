@@ -9,14 +9,12 @@ namespace CDSE.Core.Saves;
 
 public sealed record SaveContainer(ushort Version, byte[] Header, byte[] Blob)
 {
-    // A file with its encryption removed, before anything vouches for its contents.
     internal sealed record Opened(ushort Version, byte[] Key, int Expanded, byte[] Packed)
     {
         public bool SignedBy(ReadOnlySpan<byte> file) => CryptographicOperations.FixedTimeEquals(HMACSHA256.HashData(Key, Packed), file.Slice(0x2a, 32));
         public byte[] Expand() => Compression.Decode(Packed, 2, Expanded);
     }
 
-    // Allow both versions to retain trailing bytes within the largest file our encoder can produce.
     internal static readonly int MaxFileSize = 128 + LZ4Codec.MaximumOutputSize(MaxExpanded);
 
     internal static byte[] ReadFile(string path)
@@ -44,7 +42,7 @@ public sealed record SaveContainer(ushort Version, byte[] Header, byte[] Blob)
         if (version is not (1 or 2)) throw new InvalidDataException($"Unsupported SAVE version {version}.");
         uint expanded = BinaryPrimitives.ReadUInt32LittleEndian(bytes[0x12..]);
         uint packed = BinaryPrimitives.ReadUInt32LittleEndian(bytes[0x16..]);
-        // The header is read before the signature vouches for it, so a damaged length must not decide how much memory to take.
+        // Read before the signature vouches for it, so a damaged length must not decide the allocation.
         if (length > MaxFileSize || expanded is 0 or > MaxExpanded || packed == 0 || packed > length - 128)
             throw new InvalidDataException("Invalid SAVE payload length.");
         return (version, (int)expanded, (int)packed);
@@ -56,7 +54,6 @@ public sealed record SaveContainer(ushort Version, byte[] Header, byte[] Blob)
         var key = DeriveKey(version);
         return new(version, key, expanded, GameChaCha.Transform(bytes.Slice(128, packed), key, bytes.Slice(0x1a, 16)));
     }
-    // The largest payload a save may expand to: far above any save seen (a few MB), the same bound as a PALOC table.
     internal const int MaxExpanded = 128 * 1024 * 1024;
 
     public static SaveContainer Decode(ReadOnlySpan<byte> bytes)
@@ -67,7 +64,6 @@ public sealed record SaveContainer(ushort Version, byte[] Header, byte[] Blob)
     }
     internal const string BadSignature = "SAVE HMAC verification failed.";
 
-    // Decodes a file and checks every record in it.
     public static SaveContainer Check(string path)
     {
         var save = Decode(ReadFile(path));
@@ -77,7 +73,7 @@ public sealed record SaveContainer(ushort Version, byte[] Header, byte[] Blob)
 
     internal static byte[] Encode(ReadOnlySpan<byte> source, byte[] blob, ReadOnlySpan<byte> trailer = default)
     {
-        // Only version 2 was ever checked in game; the first bytes after the magic stay as the game wrote them.
+        // Only version 2 was checked in game. The first bytes after the magic stay as the game wrote them.
         if (source.Length < 0x12) throw new InvalidDataException("Not a complete SAVE container.");
         if (blob.Length is 0 or > MaxExpanded) throw new InvalidDataException("Invalid SAVE payload length.");
         if (BinaryPrimitives.ReadUInt16LittleEndian(source[4..]) != 2) throw new InvalidDataException("Only SAVE version 2 can be written.");
@@ -99,20 +95,19 @@ public sealed record SaveContainer(ushort Version, byte[] Header, byte[] Blob)
         return file;
     }
 
-    // Refuses to create the file unless what reached the disk reads back as exactly these records. Existing files are never replaced.
+    // Keeps the new file only if what reached the disk reads back alike. Never replaces one.
     internal static byte[] Write(ReadOnlySpan<byte> source, byte[] blob, string destination, bool preserveTrailer = false)
     {
         var original = Decode(source);
         var layout = ParcLayout.Parse(blob);
         ParcReader.Validate(blob, layout);
-        // Edits keep the loaded schema; a house import may append the types its parts need.
+        // A house import and the first dye may append types; nothing else in the schema changes.
         if (!ParcLayout.Extends(blob, layout, original.Blob, ParcLayout.Parse(original.Blob)))
             throw new InvalidDataException("Edited save schema differs from the loaded source schema.");
         var trailer = preserveTrailer ? source[(128 + CheckHeader(source, source.Length).Packed)..] : default;
         return Store(Encode(source, blob, trailer), blob, destination);
     }
 
-    // Signs a file again as it is, once every record in it reads. Writes a new file, like Write.
     internal static void Reseal(ReadOnlySpan<byte> source, string destination)
     {
         byte[] blob = Open(source).Expand();

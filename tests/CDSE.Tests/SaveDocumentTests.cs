@@ -1,13 +1,10 @@
 using System.IO;
-using System.Text;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CDSE.Core.Catalogs;
 using CDSE.Core.Saves;
 using static CDSE.Tests.SyntheticSave;
 
 namespace CDSE.Tests;
 
-// The document, its edit history and the item edits, on the synthetic save. These pin what the editor does today.
 [TestClass]
 public sealed class SaveDocumentTests
 {

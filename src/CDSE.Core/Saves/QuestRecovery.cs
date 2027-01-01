@@ -4,15 +4,9 @@ using System.Text.Json.Nodes;
 namespace CDSE.Core.Saves;
 
 public enum CheckpointAction { Restart, Rollback, Skip }
-// Why a recovery cannot run on a checkpoint; None when it can.
 public enum RecoveryBlock { None, NotInCatalog, Dlc, DamagedRows, QuestNotInProgress, QuestNotStarted, MissionNotInProgress, MissionNotFinished, NothingToRollBack,
     QuestAlreadyCompleted, MissionAlreadyCompleted }
 
-// What a recovery changes, row by row. Started missions and stages go back to in progress (rows added where the save has none),
-// closed ones to completed, deleted ones leave the save. Kept stages are left as they are: another mission runs them, or they
-// hold connected characters. Held missions follow only on a condition, which Skip leaves to the game. StartsQuest: the quest row
-// goes to in progress from not started, waiting or paused. StartsUnstarted: Skip completes a quest or checkpoint the game never
-// started, so whatever its start would have run (scripts, items, characters, flags) never ran.
 public sealed record CheckpointPlan(CheckpointAction Action, uint Quest, uint Mission,
     uint[] StartedMissions, uint[] ClosedMissions, uint[] DeletedMissions,
     uint[] StartedStages, uint[] AddedStages, uint[] ClosedStages, uint[] DeletedStages, uint[] KeptStages,
@@ -22,8 +16,7 @@ public sealed record CheckpointPlan(CheckpointAction Action, uint Quest, uint Mi
     public int StageCount => StartedStages.Length + AddedStages.Length + ClosedStages.Length + DeletedStages.Length;
 }
 
-// Last-resort checkpoint recovery for a stuck quest. The game's runtime scripts and world flags are not run again or undone:
-// only the journal rows change.
+// Only the journal rows change: the game's scripts and world flags are not run again or undone.
 public static class QuestRecovery
 {
     private const uint StartTag = 0x872571C6, CompleteTag = 0x599D2AA7;
@@ -43,7 +36,6 @@ public static class QuestRecovery
         };
     }
 
-    /// <summary>The one reset that fits the checkpoint: Rollback when anything follows it or it is finished, otherwise Restart.</summary>
     public static (CheckpointPlan? Plan, RecoveryBlock Block) ResolveReset(QuestJournalState journal, uint quest, uint mission)
     {
         var rollback = Plan(journal, CheckpointAction.Rollback, quest, mission);
@@ -62,7 +54,6 @@ public static class QuestRecovery
             yield return key;
         }
     }
-    // A mission and the missions its start branches start with it.
     private static HashSet<uint> Starting(uint mission)
     {
         var result = new HashSet<uint>();
@@ -73,14 +64,12 @@ public static class QuestRecovery
                     if (branch.OnStart) queue.Enqueue(branch.Target);
         return result;
     }
-    // The sub-missions a mission starts with.
     private static HashSet<uint> Initial(uint mission)
     {
         var below = Descendants(mission).ToHashSet();
         return Starting(mission).Where(below.Contains).ToHashSet();
     }
-    // A stage may change when every other mission that runs it is part of the edit or has not started.
-    private static bool Free(QuestJournalState journal, uint stage, uint mission, IReadOnlySet<uint> edited) =>
+    private static bool Free(QuestJournalState journal, uint stage, uint mission, HashSet<uint> edited) =>
         Catalog.Owners(stage, mission).All(o => edited.Contains(o) || journal.Mission(o) == QuestStatus.NotStarted);
     private static (uint Stage, uint Mission)[] StagesOf(IEnumerable<uint> missions) =>
         missions.SelectMany(m => Catalog.Missions[m].Stages.Select(s => (s, m))).DistinctBy(p => p.s).ToArray();
@@ -108,8 +97,6 @@ public static class QuestRecovery
         var ancestors = Ancestors(mission).ToArray();
         var restarted = new HashSet<uint>([mission, .. initial]);
         var kept = new HashSet<uint>([.. restarted, .. ancestors]);
-        // Everything that follows: the checkpoints completion branches lead to from the target, what it starts with and its parents,
-        // with their sub-missions, and the target's other sub-missions.
         var downstream = new HashSet<uint>(Descendants(mission).Where(k => !kept.Contains(k)));
         var queue = new Queue<uint>(kept.Concat(downstream));
         while (queue.TryDequeue(out uint key))
@@ -132,8 +119,6 @@ public static class QuestRecovery
 
     private static bool Finished(QuestStatus status) => status is QuestStatus.Completed or QuestStatus.Closed or QuestStatus.Unknown;
 
-    // Completes the checkpoint and starts what follows it. A checkpoint (or quest) the game has not started yet is completed too,
-    // with its sub-missions, and the quest and the parents it sits in are set in progress; the plan says so (StartsUnstarted).
     private static (CheckpointPlan?, RecoveryBlock) Skip(QuestJournalState journal, uint quest, uint mission)
     {
         var questStatus = journal.Quest(quest);
@@ -148,7 +133,6 @@ public static class QuestRecovery
         var inside = Descendants(mission).ToHashSet();
         var started = new List<uint>(); var held = new List<uint>();
         bool Done(uint key) => closedSet.Contains(key) || journal.Mission(key) == QuestStatus.Completed && !started.Contains(key);
-        // What a completed mission's completion branches lead to, outside the checkpoint itself: started, or on a condition left to the game.
         void Follow(uint from)
         {
             foreach (var branch in CompletionBranches(from))
@@ -160,7 +144,6 @@ public static class QuestRecovery
             }
         }
         foreach (uint key in closed.ToArray()) Follow(key);
-        // A parent completes with its last sub-mission, and its own completion branches follow.
         bool completing = true;
         foreach (uint parent in Ancestors(mission))
         {
@@ -170,7 +153,6 @@ public static class QuestRecovery
                 if (journal.Mission(parent) != QuestStatus.Completed && closedSet.Add(parent)) closed.Add(parent);
                 Follow(parent);
             }
-            // Parents above the first unfinished one stay open, starting with the outermost.
             else if (!Done(parent) && journal.Mission(parent) != QuestStatus.InProgress && !started.Contains(parent))
                 started.Insert(0, parent);
         }
@@ -204,8 +186,6 @@ public static class QuestRecovery
         return plan ?? throw new InvalidOperationException(Reason(block));
     }
 
-    // ---- writing a plan
-
     internal static Dictionary<string, ScalarValue> StartedMission(uint key, uint[]? used, ulong timestamp, bool branch)
     {
         var fields = new Dictionary<string, ScalarValue>
@@ -214,7 +194,6 @@ public static class QuestRecovery
             ["_usedTagList"] = new("StringInfoKey", 4, 0, [StartTag]),
             ["_completedTime"] = ScalarValue.Remove, ["_delayedTime"] = ScalarValue.Remove, ["_delayedFromMissionKey"] = ScalarValue.Remove, ["_completeCount"] = ScalarValue.Remove
         };
-        // Every mission row in reference saves has _newAlarm, always 0.
         if (branch || used is null) { fields["_branchedTime"] = new("uint64", 8, timestamp); fields["_newAlarm"] = new("bool", 1, 0); }
         return fields;
     }
@@ -252,10 +231,8 @@ public static class QuestRecovery
         ["$type"] = "StageStateData", ["_key"] = JsonValue.Create(key), ["_state"] = JsonValue.Create((byte)2), ["_branchedTime"] = JsonValue.Create(timestamp)
     };
 
-    // StageStateData holds texts and object lists, which RecordLists.Fields does not read, and a save has some 50,000 of them:
-    // only the rows the plan touches are written again, each checked to read back to its own bytes first. Added rows follow
-    // the last row, so they ride on its replacement, or on the header's in an empty list: Relocate takes no insertion where the
-    // next field's replacement starts. The list's count moves with them.
+    // A save has some 50,000 stages, so only the touched rows are rewritten. Added rows ride on the last row's replacement:
+    // Relocate takes no insertion where the next field's replacement starts.
     internal static List<(int Start, int End, Func<int, byte[]> Encode)> StageRegions(byte[] raw, ParcLayout layout, SaveField list, CheckpointPlan plan, ulong timestamp)
     {
         if (!list.Present) throw new InvalidDataException("Missing quest stage list.");
@@ -281,18 +258,15 @@ public static class QuestRecovery
         foreach (uint key in plan.DeletedStages) touched[found[key].StartOffset] = (found[key], null);
         var added = plan.AddedStages.Select(k => NewStage(k, timestamp)).ToArray();
         var regions = new List<(int, int, Func<int, byte[]>)>();
-        // A list header is the marker, count, a reserved byte, the next id and 8 more bytes; rows follow it.
         if (added.Length > 0 && (rows.Length > 0 ? rows[^1].EndOffset : list.StartOffset + ParcReader.ListHeaderSize) != list.EndOffset)
             throw new InvalidDataException("Invalid quest stage list.");
         if (added.Length > 0 && rows.Length > 0 && !touched.ContainsKey(rows[^1].StartOffset))
         {
-            // An untouched object's trailing payload size stays the same even if earlier edits move it.
-            // Leave its body to Relocate so nested pointers move without a JSON round-trip.
+            // An untouched body is left to Relocate, so nested pointers move without a JSON round trip.
             int end = list.EndOffset;
             byte[] size = raw.AsSpan(end - sizeof(uint), sizeof(uint)).ToArray();
             regions.Add((end - sizeof(uint), end, start => Tail(end, size, start)));
         }
-        // The replacement that ends the list carries the added rows after its own bytes.
         byte[] Tail(int end, byte[] head, int start)
         {
             if (added.Length == 0 || end != list.EndOffset) return head;
@@ -305,7 +279,6 @@ public static class QuestRecovery
         if (raw[list.StartOffset] != 0 || BinaryPrimitives.ReadInt32LittleEndian(raw.AsSpan(list.StartOffset + 1)) != rows.Length) throw new InvalidDataException("Invalid quest stage list.");
         if (count != rows.Length)
         {
-            // In an empty list the count's replacement runs to the end of the header, so the added rows can follow it.
             int end = rows.Length == 0 ? list.EndOffset : list.StartOffset + 5;
             byte[] head = raw.AsSpan(list.StartOffset + 1, end - list.StartOffset - 1).ToArray();
             BinaryPrimitives.WriteInt32LittleEndian(head, count);
@@ -348,7 +321,6 @@ public sealed partial class SaveDocument
         var edits = new List<ListEdit> { new(block.Fields.Named("_missionStateList"), "MissionStateData", "_key", missions) };
         if (plan.ReopensQuest || plan.StartsQuest)
         {
-            // A quest the save has no row for gets one as the game writes a started quest: its key and state only.
             var row = new Dictionary<string, ScalarValue> { ["_questKey"] = new("QuestKey", 4, quest), ["_state"] = new("QuestStateType", 1, 2) };
             if (before.Quests.ContainsKey(quest)) row["_completedTime"] = ScalarValue.Remove;
             edits.Add(new(block.Fields.Named("_questStateList"), "QuestStateData", "_questKey", new() { [quest] = row }));
@@ -356,7 +328,6 @@ public sealed partial class SaveDocument
         var regions = RecordLists.Regions(blob, Layout, edits).ToList();
         regions.AddRange(QuestRecovery.StageRegions(blob, Layout, block.Fields.Named("_stageStateData"), plan, timestamp));
         byte[] candidate = RecordLists.RewriteRegions(blob, EditBuffer, regions);
-        // A checkpoint already at its start writes every row back as it was: no edit to record.
         if (candidate.AsSpan().SequenceEqual(blob)) return before;
         int stageRows = block.Fields.Named("_stageStateData").ListElements.Length;
         QuestJournalState after = null!;
@@ -370,7 +341,6 @@ public sealed partial class SaveDocument
         return after;
     }
 
-    // Exactly the planned rows changed, to the planned states, and every other row reads as before.
     private static bool Matches(QuestJournalState before, QuestJournalState after, CheckpointPlan plan)
     {
         bool Rows(IReadOnlyDictionary<uint, JournalRecord> old, IReadOnlyDictionary<uint, JournalRecord> now, uint[] started, uint[] closed, uint[] deleted)

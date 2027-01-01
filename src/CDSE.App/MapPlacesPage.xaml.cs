@@ -3,10 +3,6 @@ using System.Windows.Controls;
 
 namespace CDSE.App;
 
-/// <summary>
-/// One row of the left table on a two-table page (map places, collection): the rows it holds on the right and how many
-/// of them are done. <paramref name="states"/> are the keys for all, none and some done.
-/// </summary>
 public sealed class CategoryRow<T>(string name, T[] rows, Func<T, bool> done, (string All, string None, string Some) states)
 {
     public string Name { get; } = name;
@@ -17,10 +13,6 @@ public sealed class CategoryRow<T>(string name, T[] rows, Func<T, bool> done, (s
     public string State => Tr.Text(Done ? states.All : Active == 0 ? states.None : states.Some);
 }
 
-/// <summary>
-/// The places tab of the map section, laid out like the challenges page: categories on the left, the places of the
-/// selected categories on the right. Places and bells only; memory fragments and the Abyss have tabs of their own.
-/// </summary>
 public partial class MapPlacesPage : UserControl
 {
     private MainViewModel Model => (MainViewModel)DataContext;
@@ -40,7 +32,6 @@ public partial class MapPlacesPage : UserControl
     }
     private void Filter()
     {
-        // Keep the selection across an activation or a filter change; categories are rebuilt every time.
         var categories = SelectedCategories.Select(c => c.Name).ToHashSet();
         var rows = SelectedRows.Select(r => r.Entry).ToHashSet();
         string query = Search.Text.Trim();

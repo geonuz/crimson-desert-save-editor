@@ -28,12 +28,11 @@ public sealed class ItemDatabasePage : UserControl
     public TextBox Quantity { get; } = new() { Text = "1" };
     public Button Add { get; }
     public TextBlock AddHint { get; } = Ui.Text("");
-    // Why none of the selected items can be added.
     public NoticeBox AddBlock { get; } = new() { Margin = new(0, 8, 0, 0) };
     private MainViewModel? Model => DataContext as MainViewModel;
     private Dictionary<uint, ulong> owned = [];
     private readonly Action cancelSearch;
-    // Filled on first visit rather than in the constructor, so startup does not parse the item catalogs before a save opens.
+    // Filled on first visit, so startup does not parse the item catalogs before a save opens.
     private ItemCatalog? catalog;
     private bool filling;
     public ItemDatabasePage()
@@ -50,7 +49,6 @@ public sealed class ItemDatabasePage : UserControl
         counts.Children.Add(count); DockPanel.SetDock(counts, Dock.Top); root.Children.Add(counts);
         foreach (var (label, path, width) in new[] { ("ItemKey", "Key", 115d), ("Name", "Name", -1.5), ("Internal Name", "InternalName", -1d), ("Category", "Category", 200d), ("Max Stack", "MaxStack", 110d), ("items.owned", "Owned", 100d) })
         {
-            // A negative width is a share of the free space, so the names take the room left over instead of an empty filler column.
             var column = new DataGridTextColumn { Binding = new Binding(path), Width = width < 0 ? new(-width, DataGridLengthUnitType.Star) : new(width), MinWidth = width < 0 ? 180 : 20 }; Tr.Bind(column, DataGridColumn.HeaderProperty, label); Rows.Columns.Add(column);
         }
         var image = new FrameworkElementFactory(typeof(Image)); image.SetBinding(Image.SourceProperty, new Binding("Icon")); image.SetValue(Image.WidthProperty, 32d); image.SetValue(Image.HeightProperty, 32d);
@@ -76,13 +74,10 @@ public sealed class ItemDatabasePage : UserControl
         cancelSearch = TypingDelay.Bind(search, Filter, milliseconds: 150, delayAll: true);
         category.SelectionChanged += (_, _) => { if (!filling) Filter(); };
         Appearance.BindIconColumn(Rows.Columns[0]);
-        IsVisibleChanged += (_, _) => { if (IsVisible) Filter(); };
-        // Edits and opened saves change what is owned and how many slots are free.
-        Ui.Follow(this, nameof(MainViewModel.ItemsView), () => { if (IsVisible) Filter(); });
+        Ui.Follow(this, nameof(MainViewModel.ItemsView), Filter, everyShow: true);
         Ui.Follow(this, nameof(MainViewModel.Busy), UpdateAdd);
         Ui.Follow(this, nameof(MainViewModel.BagLimitsUnlocked), UpdateAdd);
     }
-    /// <summary>Lists what can be added, ready for typing a name.</summary>
     public void ShowAddable() { addable.IsChecked = true; Filter(); search.Focus(); }
     private uint[] Addable() => Rows.SelectedItems.Cast<Row>().Select(r => r.Key).Where(ItemRules.CanAdd).ToArray();
     private void UpdateAdd()
@@ -104,7 +99,7 @@ public sealed class ItemDatabasePage : UserControl
     private void UpdateSelection()
     {
         var row = Rows.SelectedItems.Count == 1 ? Rows.SelectedItem as Row : null;
-        title.Text = row?.Name ?? (Rows.SelectedItems.Count > 1 ? Tr.Format("port.selected", ("count", Rows.SelectedItems.Count.ToString("N0"))) : Tr.Text("ui.select_item"));
+        title.Text = row?.Name ?? (Rows.SelectedItems.Count > 1 ? Tr.Format("ui.selected_count", ("count", Rows.SelectedItems.Count.ToString("N0"))) : Tr.Text("ui.select_item"));
         picture.Source = row is null ? null : ItemImages.Get(row.Key, 180);
         description.Text = row is null ? "" : ItemCatalog.Shared.Description(row.Key);
         UpdateAdd();

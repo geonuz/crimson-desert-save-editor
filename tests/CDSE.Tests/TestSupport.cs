@@ -3,7 +3,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CDSE.App;
 using CDSE.Core.Saves;
 
@@ -12,9 +11,7 @@ using CDSE.Core.Saves;
 
 namespace CDSE.Tests;
 
-// Every run uses a throwaway settings file in Korean, so UI tests read Korean text and never touch the user's own settings.
-// The run starts from default settings, not the user's: an automatic game folder on a machine without the DLC would hide
-// DLC content (DlcContent.Hidden) and change what catalog tests see.
+// A throwaway settings file: the user's own game folder could hide DLC content and change what catalog tests see.
 [TestClass]
 public sealed class TestRun
 {
@@ -53,7 +50,6 @@ public sealed class TestRun
         Assert.AreEqual("", string.Join(", ", dialogs), "Tests opened these dialogs.");
     }
 }
-// One folder per use, removed even when the test fails.
 internal sealed class TempFolder : IDisposable
 {
     public string Root { get; } = Directory.CreateTempSubdirectory("CDSE-").FullName;
@@ -63,7 +59,6 @@ internal sealed class TempFolder : IDisposable
 
 internal static class TestFiles
 {
-    // The checkout's resources folder, for comparing the shipped files with what the test output or a builder holds.
     internal static string Resources { get; } = Find(new DirectoryInfo(AppContext.BaseDirectory));
     private static string Find(DirectoryInfo folder) => File.Exists(Path.Combine(folder.FullName, "resources/data/knowledge_ui.json"))
         ? Path.Combine(folder.FullName, "resources")
@@ -72,8 +67,7 @@ internal static class TestFiles
 
 internal static class TestUi
 {
-    // App.App would run OnStartup on the first dispatcher pump and open a real main window that outlives its test thread,
-    // and it cannot be subclassed from here because its XAML only loads for its own assembly. So this mirrors App.xaml.
+    // App.App would run OnStartup on the first dispatcher pump and open a real main window that outlives its test thread.
     internal static void EnsureApp()
     {
         if (Application.Current is not null) return;
@@ -126,7 +120,6 @@ internal static class TestUi
         using var stream = File.Create(path); encoder.Save(stream);
     }
 
-    // Two tables side by side start and end at the same height.
     internal static void AssertSideBySide(FrameworkElement page, FrameworkElement left, FrameworkElement right)
     {
         page.UpdateLayout();
@@ -136,8 +129,7 @@ internal static class TestUi
     }
 }
 
-// The main window on a document, off screen. Dispose takes every edit to the document back and closes the window, also when
-// an assert fails: a window closed over unsaved edits would ask to save them.
+// Dispose takes every edit back first, as a window closed over unsaved edits would ask to save them.
 internal sealed class UiSession : IDisposable
 {
     public SaveDocument? Document { get; }

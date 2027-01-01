@@ -4,7 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace CDSE.App;
 
-// Everything in Updates/ is left out of a build with OnlineUpdate=false (see Directory.Build.props).
+// Updates/ is left out of a build with OnlineUpdate=false (Directory.Build.props).
 public partial class MainViewModel
 {
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasUpdate))] [NotifyCanExecuteChangedFor(nameof(InstallUpdateCommand))] private AppRelease? availableUpdate;
@@ -12,7 +12,7 @@ public partial class MainViewModel
     public bool CanUpdate => AppUpdate.CanInstall;
 
     private int updateCheck;
-    // At startup a failure stays silent, since offline use is normal; the menu command reports it.
+    // At startup a failure stays silent, since offline use is normal.
     public async Task FindUpdateAsync()
     {
         if (!CanUpdate) return;
@@ -25,11 +25,7 @@ public partial class MainViewModel
         catch (Exception error) when (error is not OutOfMemoryException) { }
     }
 
-    partial void RefreshUpdateCommands()
-    {
-        CheckForUpdateCommand.NotifyCanExecuteChanged();
-        InstallUpdateCommand.NotifyCanExecuteChanged();
-    }
+    partial void RefreshUpdateCommands() => Notify(CheckForUpdateCommand, InstallUpdateCommand);
 
     [RelayCommand(CanExecute = nameof(CanWork))]
     private async Task CheckForUpdateAsync()
@@ -48,10 +44,9 @@ public partial class MainViewModel
         }
         else if (!AppUpdate.CanInstall)
         {
-            // A source or developer build can see the release but cannot replace itself: it says where to get it.
             AvailableUpdate = null;
             ThemedMessageBox.Show(Tr.Format("ui.update_available_manual", ("version", found.Version), ("current", AppUpdate.Current)), Tr.Text("ui.update_title"),
-                MessageBoxButton.OK, MessageBoxImage.Information, MessageBoxResult.OK, details: ReleaseNotes.View(found.NotesIn(Tr.Language)));
+                MessageBoxButton.OK, MessageBoxResult.OK, details: ReleaseNotes.View(found.NotesIn(Tr.Language)), below: AskForStar());
         }
         else
         {
@@ -60,6 +55,9 @@ public partial class MainViewModel
         }
     }
 
+    // Not again once the player has pressed it.
+    private static StarCard? AskForStar() => SettingsStore.Current.Starred is null ? new() { Margin = new(0, 16, 0, 0) } : null;
+
     private bool CanInstallUpdate() => !Busy && HasUpdate;
 
     [RelayCommand(CanExecute = nameof(CanInstallUpdate))]
@@ -67,8 +65,8 @@ public partial class MainViewModel
     {
         if (Busy || AvailableUpdate is not { } release) return;
         if (ThemedMessageBox.Show(Tr.Format("ui.update_prompt", ("version", release.Version), ("current", AppUpdate.Current)), Tr.Text("ui.update_title"),
-            MessageBoxButton.OKCancel, MessageBoxImage.Information, MessageBoxResult.OK, new() { [MessageBoxResult.OK] = Tr.Text("ui.update_now"), [MessageBoxResult.Cancel] = Tr.Text("ui.later") },
-            ReleaseNotes.View(release.NotesIn(Tr.Language))) != MessageBoxResult.OK ||
+            MessageBoxButton.OKCancel, MessageBoxResult.OK, new() { [MessageBoxResult.OK] = Tr.Text("ui.update_now"), [MessageBoxResult.Cancel] = Tr.Text("ui.later") },
+            ReleaseNotes.View(release.NotesIn(Tr.Language)), AskForStar()) != MessageBoxResult.OK ||
             !await ConfirmLeaveAsync()) return;
         bool started = false, rolledBack = false;
         await RunAsync(Tr.Format("ui.update_downloading", ("percent", 0)), async () =>
@@ -84,6 +82,6 @@ public partial class MainViewModel
             Status = Tr.Text("ui.update_rolled_back");
         });
         if (started) Application.Current.Shutdown();
-        else if (rolledBack) ThemedMessageBox.Show(Status, Tr.Text("ui.update_title"), MessageBoxButton.OK, MessageBoxImage.Warning);
+        else if (rolledBack) ThemedMessageBox.Show(Status, Tr.Text("ui.update_title"), MessageBoxButton.OK);
     }
 }

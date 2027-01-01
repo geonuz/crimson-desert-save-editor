@@ -6,14 +6,9 @@ using System.Text.Json.Nodes;
 
 namespace CDSE.Core.Saves;
 
-/// <summary>One item of a dye file: its key, its name when the file was written, and its dyed parts; none for an item in its own colors.</summary>
 public sealed record DyeEntry(uint Item, string Name, DyePart[] Parts);
 
-/// <summary>
-/// Dye files (.cdse, <see cref="CdseFiles"/>): UTF-8 JSON, one entry per item. A file is data from someone else, so it is only parsed, every value must
-/// fit its field, and what an item can take is checked again against the game's tables before it reaches the save
-/// (<see cref="SaveDocument.PlanDyes"/>). Any damage reads as InvalidDataException.
-/// </summary>
+/// <summary>A file is someone else's data: every value must fit its field, and PlanDyes checks again what an item can take.</summary>
 public static class DyeFiles
 {
     private const string Format = CdseFiles.Dye;
@@ -24,7 +19,6 @@ public static class DyeFiles
         CdseFiles.Write(path, Json(Writable(entries), Format, indented: true));
     }
 
-    // Only what Read takes back: one to MaxItems entries, grime within the save's int8.
     private static DyeEntry[] Writable(IEnumerable<DyeEntry> entries)
     {
         var list = entries.ToArray();
@@ -33,9 +27,6 @@ public static class DyeFiles
         return list;
     }
 
-    /// <summary>
-    /// A dye code to paste in a message: the file's JSON without item names, deflated, in Base64 after <see cref="CodePrefix"/>.
-    /// </summary>
     public static string ToCode(IEnumerable<DyeEntry> entries)
     {
         using var packed = new MemoryStream();
@@ -44,13 +35,10 @@ public static class DyeFiles
         return CodePrefix + Convert.ToBase64String(packed.ToArray());
     }
     public const string CodePrefix = "CDSE-DYE:";
-    // A code is at most MaxBytes once whitespace is gone; a pasted one may be broken over lines, which this allows for twice over.
     private const int MaxCodeText = 2 * MaxBytes;
 
-    /// <summary>Reads a code from <see cref="ToCode"/>; the prefix may be missing and whitespace or line breaks may split it.</summary>
     public static DyeEntry[] FromCode(string text)
     {
-        // Bounded before anything is copied: a pasted text far beyond any code is refused as it is.
         if (text.Length > MaxCodeText) throw new InvalidDataException("Not a dye code.");
         string code = string.Concat(text.Where(c => !char.IsWhiteSpace(c)));
         if (code.StartsWith(CodePrefix, StringComparison.OrdinalIgnoreCase)) code = code[CodePrefix.Length..];
@@ -67,7 +55,6 @@ public static class DyeFiles
             try { read = deflate.Read(buffer); }
             catch (InvalidDataException) { throw new InvalidDataException("Not a dye code."); }
             if (read == 0) break;
-            // Like a file, at most MaxBytes once unpacked.
             if (json.Length + read > MaxBytes) throw new InvalidDataException(TooLarge);
             json.Write(buffer, 0, read);
         }
@@ -115,7 +102,6 @@ public static class DyeFiles
     }
 
     private static InvalidDataException Damaged() => new("The dye file is damaged.");
-    // A value of the field's type; a number out of its range or of another kind is damage.
     private static T Required<T>(JsonNode? node) => node is JsonValue v && v.TryGetValue(out T? value) && value is not null ? value : throw Damaged();
     private static T Optional<T>(JsonNode? node, T missing) => node is null ? missing : Required<T>(node);
 
@@ -132,7 +118,7 @@ public static class DyeFiles
         }
         int index = Required<int>(part["part"]);
         if (index is < 0 or >= Catalogs.GearCatalog.DyeParts) throw Damaged();
-        // The save keeps grime in an int8 (Dye: _grimeOpacity), so 0 to 127.
+        // The save keeps grime in an int8.
         byte? grime = part["grime"] is { } grimeNode ? Required<byte>(grimeNode) : null;
         if (grime > sbyte.MaxValue) throw Damaged();
         return new(index, rgb.Length > 0, rgb.ElementAtOrDefault(0), rgb.ElementAtOrDefault(1), rgb.ElementAtOrDefault(2), Optional(part["group"], 0u),

@@ -1,15 +1,13 @@
 using System.IO;
 using System.Reflection;
 using System.Text.Json;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CDSE.App;
 using CDSE.Core.Catalogs;
 using CDSE.Core.Saves;
 
 namespace CDSE.Tests;
 
-// The text the editor shows for game keys, and the catalog files it reads them from. CDSE.App keeps its text helpers internal
-// and gives tests no access to them, so App.Call reaches them by name; a renamed helper fails here, not silently.
+// App.Call reaches CDSE.App's internal text helpers by name, so a renamed helper fails here, not silently.
 [TestClass]
 public sealed class CatalogTextTests
 {
@@ -60,7 +58,7 @@ public sealed class CatalogTextTests
 
         Assert.AreEqual("Kliff", App.Text(App.Call("CharacterText", "Get", 1u), "InternalName"));
         Assert.IsTrue(App.Text(App.Call("CharacterText", "Get", 1u), "Name").Length > 0);
-        Assert.AreEqual(Tr.Format("mercenary.unknown", ("character_key", uint.MaxValue)), App.Text(App.Call("CharacterText", "Get", uint.MaxValue), "Name"));
+        Assert.AreEqual(Tr.Format("character.unknown", ("character_key", uint.MaxValue)), App.Text(App.Call("CharacterText", "Get", uint.MaxValue), "Name"));
 
         Assert.AreEqual(uint.MaxValue.ToString(), App.Call("QuestText", "Quest", uint.MaxValue));
         Assert.AreEqual(uint.MaxValue.ToString(), App.Call("QuestText", "Mission", uint.MaxValue));

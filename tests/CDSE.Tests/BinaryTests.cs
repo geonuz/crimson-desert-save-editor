@@ -2,7 +2,6 @@ using System.IO;
 using System.IO.Compression;
 using ImageMagick;
 using K4os.Compression.LZ4;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CDSE.Core.Binary;
 using CDSE.Tools;
 using CDSE.Core.Saves;
@@ -52,6 +51,22 @@ public sealed class BinaryTests
             "10F1E7E4D13B5915500FDD1FA32071C4C7D1F4C733C068030422AA9AC3D46C4E" +
             "D2826446079FAA0914C2D705D98B02A2B5129CD1DE164EB9CBD083E8A2503C4E");
         CollectionAssert.AreEqual(expected, GameChaCha.Transform(new byte[64], key, nonce));
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    [DataRow(0, "E3B0C44298FC1C14")]
+    [DataRow(1, "4B68AB3847FEDA7D")]
+    [DataRow(63, "50322F432368B582")]
+    [DataRow(64, "544211CD6FCB1140")]
+    [DataRow(65, "9E291FF383C12234")]
+    [DataRow(1000, "1DBB1FB1461C91D7")]
+    public void ChaChaOutputStaysTheSameAtEveryBlockBoundary(int length, string expected)
+    {
+        byte[] key = Enumerable.Range(0, 32).Select(i => (byte)(i * 7)).ToArray();
+        byte[] counter = Convert.FromHexString("FEFFFFFFFFFFFFFF0123456789ABCDEF");
+        byte[] input = Enumerable.Range(0, length).Select(i => (byte)(i * 31)).ToArray();
+        StringAssert.StartsWith(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(GameChaCha.Transform(input, key, counter))), expected);
     }
 
     [TestMethod]

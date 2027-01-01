@@ -31,6 +31,20 @@ tests.
 Keep `packages.lock.json` files in sync with
 `Directory.Packages.props`; restore with `--force-evaluate` after changing a package.
 
+The shaders of the Dressing Room are not public (see [LICENSES.md](LICENSES.md)). Without them everything
+builds and runs except that page (`PreviewDevice.HasShaders` is false), and the tests that paint report
+Inconclusive. With them in `shaders/`, which Git ignores, or in the folder named by `-p:ShaderDirectory=`, the
+build of `CDSE.App` compiles them into the program. Never commit shader files here.
+
+Warnings fail the build. `.editorconfig` lists the analyzer rules raised to warnings (unused code, slow patterns,
+culture-dependent text); fix a finding rather than suppressing it. Patterns known at compile time use
+`[GeneratedRegex]` with a name that says what they match, and case-insensitive ones add
+`RegexOptions.CultureInvariant`. `.gitattributes` checks text files out with CRLF.
+
+Write a comment only for what the code cannot say: a mistake that would corrupt a save, a constraint from the game,
+Windows or WPF, a byte layout, a license notice, or a known limit (`shortcut:`). Give a number a named constant and a
+rule a named method instead, and keep survey evidence (sample counts, dates) out of the source.
+
 ## Changes and tests
 
 Reuse the existing edit, validation, relocation and edit history paths in
@@ -80,7 +94,7 @@ inherited files retain their existing terms, as listed in [LICENSES.md](LICENSES
 ```
 
 `-Publish` creates a self-contained `CDSE.exe` (no .NET installation
-needed) with its native `.dll` files beside it in
+needed, precompiled with ReadyToRun) with its native `.dll` files beside it in
 `releases/CDSE-<timestamp>/` unless `-OutputDirectory` is given. The
 folder also contains `resources/`, `licenses/` (the notices in this repository's
 `licenses/` plus those of .NET and the NuGet packages), `LICENSE`, `LICENSES.md`,
@@ -106,6 +120,8 @@ publishes a GitHub release tagged `v<version>-<commit>` with two packages:
 `CDSE-<version>-windows-x64_manual-update.zip` (no online updates; named
 `CDSE-<version>-windows-x64-noupdate.zip` up to 1.12.0, renamed in 1.12.1 so GitHub,
 which sorts assets by name, lists the standard package first).
+The workflow also fetches the private shaders at a pinned commit with the read-only key `SHADERS_DEPLOY_KEY`; when they
+change, pin the new commit in the same push.
 Keep the tag and the standard package name stable. The updater checks the package name and hash
 and offers only higher versions. CDSE 1.10.0 and later use the repository ID.
 Starting with 1.12.0, users of SaveUltimate 1.9.0 or earlier must install CDSE
@@ -122,14 +138,15 @@ only documents (`*.md`), `.github/assets/`, `.gitignore` or `tests/` makes no re
 ### Online updates
 
 All update code (check, download, install, the Update button and the **Check for
-Updates** menu item) lives in `src/CDSE.App/Updates/`. The rest of the app
+Updates** menu item) and the links to this repository (`GitHub.cs`) live in
+`src/CDSE.App/Updates/`. The rest of the app
 calls it only through partial methods (`App.StartUpdates`,
-`MainWindow.AddUpdateControls`, `MainWindow.LabelUpdateButton`), which the compiler
+`MainWindow.AddUpdateControls`, `MainWindow.LabelUpdateButton`, `AboutWindow.AddStarCard`), which the compiler
 drops when their implementation is missing. The `OnlineUpdate` property in
 `Directory.Build.props` (default `true`) decides whether that folder and
-`AppUpdateTests.cs` are compiled; `-NoOnlineUpdate` passes `-p:OnlineUpdate=false`
-and then fails the build if the EXE still contains `AppUpdate` or the GitHub API
-address. That package also leaves out `README.md` and `CHANGELOG.md`, which
+`AppUpdateTests.cs`/`GitHubTests.cs` are compiled; `-NoOnlineUpdate` passes `-p:OnlineUpdate=false`
+and then fails the build if the EXE still contains `AppUpdate`, the GitHub API
+address or the address of this repository. That package also leaves out `README.md` and `CHANGELOG.md`, which
 describe the GitHub release and updater; the Nexus Mods page and its Changelogs
 tab take their place. Keep new update code inside `Updates/` and reach it through a partial
 method, so the Nexus Mods build stays free of network code.

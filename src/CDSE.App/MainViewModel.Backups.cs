@@ -23,12 +23,8 @@ public partial class MainViewModel
     partial void OnBackupsChanged(BackupRow[] value) => OnPropertyChanged(nameof(BackupCount));
     partial void OnSelectedBackupChanged(BackupRow? value) => RefreshBackupCommands();
     private bool CanUseBackup() => CanSave() && SelectedBackup is not null;
-    private void RefreshBackupCommands()
-    {
-        SaveAsCommand.NotifyCanExecuteChanged(); RefreshBackupsCommand.NotifyCanExecuteChanged();
-        RestoreBackupCommand.NotifyCanExecuteChanged(); DeleteBackupCommand.NotifyCanExecuteChanged();
-        LocalBackupCommand.NotifyCanExecuteChanged(); PristineCommand.NotifyCanExecuteChanged(); OpenBackupFolderCommand.NotifyCanExecuteChanged();
-    }
+    private void RefreshBackupCommands() =>
+        Notify(SaveAsCommand, RefreshBackupsCommand, RestoreBackupCommand, DeleteBackupCommand, LocalBackupCommand, PristineCommand, OpenBackupFolderCommand);
 
     [RelayCommand(CanExecute = nameof(CanSave))]
     private async Task RefreshBackupsAsync() => await RunAsync(Tr.Text("Reading backups…"), () =>
@@ -64,7 +60,7 @@ public partial class MainViewModel
                 case BackupMode.Never: makeBackup = false; break;
                 default:
                     var reply = ThemedMessageBox.Show(Tr.Text("Back up the current file before saving changes?\nYou can restore it from Backup/Restore."),
-                        Tr.Text("Save Backup"), MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Yes);
+                        Tr.Text("Save Backup"), MessageBoxButton.YesNoCancel, MessageBoxResult.Yes);
                     if (reply == MessageBoxResult.Cancel) { Status = Tr.Text("Save canceled."); return; }
                     makeBackup = reply == MessageBoxResult.Yes;
                     break;
@@ -78,11 +74,11 @@ public partial class MainViewModel
             string warning = await Task.Run(() => MirrorBackups(made));
             savedInSession = true;
             Refresh(collectionChanged: false); ReadBackups();
-            Status = Tr.Format("port.saved", ("path", document!.SourcePath)) + warning;
+            Status = Tr.Format("ui.saved_to", ("path", document!.SourcePath)) + warning;
         });
     }
 
-    // The copies in the app folder are a second line of defense: their failure is a warning on the status, not a failed action.
+    // The copies in the app folder are a second line of defense: their failure is a warning, not a failed action.
     internal static string SecondaryBackup(Action mirror)
     {
         try { mirror(); return ""; }
@@ -99,8 +95,8 @@ public partial class MainViewModel
     private async Task RestoreBackupAsync()
     {
         string path = document!.SourcePath, backup = SelectedBackup!.Path;
-        if (ThemedMessageBox.Show(Tr.Format("port.restore_prompt", ("backup", backup), ("path", path)),
-            Tr.Text("Restore Backup"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes || !await ConfirmLeaveAsync()) return;
+        if (ThemedMessageBox.Show(Tr.Format("backup.restore_prompt", ("backup", backup), ("path", path)),
+            Tr.Text("Restore Backup"), MessageBoxButton.YesNo, MessageBoxResult.No) != MessageBoxResult.Yes || !await ConfirmLeaveAsync()) return;
         await RunAsync(Tr.Text("Validating and restoring backup…"), async () =>
         {
             string? recovery = await Task.Run(() =>
@@ -111,11 +107,10 @@ public partial class MainViewModel
             document = await Task.Run(() => SaveDocument.Open(path));
             savedInSession = false;
             Refresh(resetSelection: true);
-            // Every page reads the restored save at once, as when a save is opened, so no menu keeps the replaced data.
             string failed = await ReadPagesAsync(document!);
             string warning = recovery is null ? "" : await Task.Run(() => MirrorBackups([(path, recovery)]));
             ReadBackups(); Status = Tr.Text("Backup restored and save reloaded.") + failed + warning;
-            ThemedMessageBox.Show(Tr.Text("backup.restored_all") + failed + warning, Tr.Text("Restore Backup"), MessageBoxButton.OK, MessageBoxImage.Information);
+            ThemedMessageBox.Show(Tr.Text("backup.restored_all") + failed + warning, Tr.Text("Restore Backup"), MessageBoxButton.OK);
         });
     }
 
@@ -123,8 +118,8 @@ public partial class MainViewModel
     private async Task DeleteBackupAsync()
     {
         string path = SelectedBackup!.Path;
-        if (ThemedMessageBox.Show(Tr.Format("port.delete_backup", ("name", Path.GetFileName(path))), Tr.Text("Delete Backup"),
-            MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        if (ThemedMessageBox.Show(Tr.Format("backup.delete_prompt", ("name", Path.GetFileName(path))), Tr.Text("Delete Backup"),
+            MessageBoxButton.YesNo, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         await RunAsync(Tr.Text("Deleting backup…"), () => { File.Delete(path); ReadBackups(); Status = Tr.Text("Selected backup deleted."); return Task.CompletedTask; });
     }
 
@@ -140,7 +135,7 @@ public partial class MainViewModel
     private async Task PristineAsync()
     {
         if (ThemedMessageBox.Show(Tr.Text("Use the save currently on disk as the PRISTINE reference?\nThis replaces the existing PRISTINE and excludes unsaved edits."),
-            Tr.Text("Set PRISTINE Reference"), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+            Tr.Text("Set PRISTINE Reference"), MessageBoxButton.YesNo, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         await RunAsync(Tr.Text("Validating reference save…"), async () =>
         {
             string path = document!.SourcePath;

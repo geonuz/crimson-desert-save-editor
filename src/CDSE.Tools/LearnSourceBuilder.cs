@@ -5,14 +5,6 @@ using CDSE.Core.Catalogs;
 
 namespace CDSE.Tools;
 
-// Which kinds of client events teach each knowledge, for edits of knowledge no player was seen learning:
-//   item       an item's own knowledge (ClientTables.ItemKnowledge of the fixed item block), learned with the item
-//   read/zoom  an item's inspect entry with the read (0xD01D) or zoom (0xC10C) action
-//   region     RegionInfo's knowledge (+14) of a region whose type (+4) is not 7
-//   node       the same for type 7 regions (town districts, landmarks, caves)
-//   character  a knowledge listing characters (people, creatures, mounts)
-//   meditation a member of a KnowledgeGroupInfo group with the meditation flag
-// The fixed priority over these lives with the chooser (LearnPathCatalog).
 public static class LearnSourceBuilder
 {
     private const int RegionType = 4, RegionKnowledge = 14;

@@ -36,7 +36,7 @@ public static class CatalogFiles
         if (Directory.Exists(Cache)) Directory.Delete(Cache, recursive: true);
         Reload();
     }
-    // At startup a broken cache must not stop the editor: the shipped data stays in use and the reason comes back.
+    // A broken cache must not stop startup: the shipped data stays in use and the reason comes back.
     public static string? TryReload()
     {
         try { Reload(); return null; }

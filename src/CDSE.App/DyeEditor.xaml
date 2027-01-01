@@ -1,0 +1,43 @@
+<UserControl x:Class="CDSE.App.DyeEditor" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:CDSE.App">
+ <StackPanel>
+  <DockPanel Margin="0,0,0,6">
+   <Button x:Name="ClearAll" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Click="OnClearAll" Margin="6,0,0,0" ToolTip="{local:Tr dressing.dye.clear_all}" AutomationProperties.Name="{local:Tr dressing.dye.clear_all}"><local:ActionGlyph Kind="delete" Width="16" Height="16"/></Button>
+   <Button x:Name="PickAll" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Click="OnPickAll" ToolTip="{local:Tr dressing.dye.pick_all}" AutomationProperties.Name="{local:Tr dressing.dye.pick_all}"><local:ActionGlyph Kind="select_all" Width="16" Height="16"/></Button>
+   <TextBlock Text="{local:Tr dye.parts}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+  </DockPanel>
+  <ListBox x:Name="Parts" SelectionMode="Extended" Background="Transparent" BorderThickness="0" SelectionChanged="OnParts" ToolTip="{local:Tr dressing.dye.pick_hint}" AutomationProperties.Name="{local:Tr dye.parts}" ScrollViewer.CanContentScroll="False" Margin="0,0,0,8">
+   <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="6"/></ItemsPanelTemplate></ListBox.ItemsPanel>
+   <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}"><Setter Property="Padding" Value="4"/><Setter Property="ToolTip" Value="{Binding Hint}"/><Setter Property="AutomationProperties.Name" Value="{Binding Title}"/></Style></ListBox.ItemContainerStyle>
+   <ListBox.ItemTemplate><DataTemplate><StackPanel>
+    <Border Height="24" CornerRadius="4" BorderBrush="{DynamicResource text_dim}" BorderThickness="1" Background="{Binding Color}"/>
+    <TextBlock Text="{Binding Number}" FontSize="{DynamicResource SmallSize}" HorizontalAlignment="Center"/>
+   </StackPanel></DataTemplate></ListBox.ItemTemplate>
+  </ListBox>
+  <DockPanel Margin="0,0,0,6">
+   <Button x:Name="ClearColour" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Click="OnClearColour" Margin="6,0,0,0" ToolTip="{local:Tr dressing.dye.clear}" AutomationProperties.Name="{local:Tr dressing.dye.clear}"><local:ActionGlyph Kind="status_error" Width="16" Height="16"/></Button>
+   <ComboBox x:Name="Dyes" DisplayMemberPath="Text" SelectionChanged="OnDye" AutomationProperties.Name="{local:Tr dressing.dye.dye}" ToolTip="{local:Tr dressing.dye.dye}"/>
+  </DockPanel>
+  <ListBox x:Name="Shades" Background="Transparent" BorderThickness="0" SelectionChanged="OnShade" AutomationProperties.Name="{local:Tr dye.colors}" ScrollViewer.CanContentScroll="False" Margin="0,0,0,8">
+   <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="10"/></ItemsPanelTemplate></ListBox.ItemsPanel>
+   <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem"><Setter Property="ToolTip" Value="{Binding Name}"/><Setter Property="AutomationProperties.Name" Value="{Binding Name}"/><Setter Property="IsEnabled" Value="{Binding Usable}"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><Border x:Name="Edge" Height="18" BorderThickness="2" BorderBrush="Transparent" Background="Transparent" CornerRadius="3"><Border Background="{Binding Fill}" CornerRadius="2"/></Border>
+     <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Edge" Property="BorderBrush" Value="{DynamicResource text_dim}"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Edge" Property="BorderBrush" Value="{DynamicResource text_dim}"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="Edge" Property="BorderBrush" Value="{DynamicResource accent}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style></ListBox.ItemContainerStyle>
+  </ListBox>
+  <TextBlock Text="{local:Tr dressing.dye.material}" FontWeight="SemiBold" Margin="0,0,0,4"/>
+  <ListBox x:Name="Materials" Background="Transparent" BorderThickness="0" SelectionChanged="OnMaterial" AutomationProperties.Name="{local:Tr dressing.dye.material}" ScrollViewer.CanContentScroll="False" Margin="0,0,0,8">
+   <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="6"/></ItemsPanelTemplate></ListBox.ItemsPanel>
+   <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem"><Setter Property="ToolTip" Value="{Binding Name}"/><Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><Border x:Name="Edge" Height="40" BorderThickness="2" BorderBrush="Transparent" Background="Transparent" CornerRadius="6" Padding="2"><ContentPresenter/></Border>
+     <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Edge" Property="BorderBrush" Value="{DynamicResource text_dim}"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Edge" Property="BorderBrush" Value="{DynamicResource text_dim}"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="Edge" Property="BorderBrush" Value="{DynamicResource accent}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style></ListBox.ItemContainerStyle>
+   <ListBox.ItemTemplate><DataTemplate><Grid><local:ActionGlyph Kind="{Binding Glyph}" Width="22" Height="22" Foreground="{DynamicResource text_dim}"/><Image Source="{Binding Picture}"/></Grid></DataTemplate></ListBox.ItemTemplate>
+  </ListBox>
+  <TextBlock x:Name="NoMaterials" Text="{local:Tr dressing.dye.no_material}" Style="{StaticResource SecondaryText}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+  <DockPanel ToolTip="{local:Tr dressing.dye.repair_hint}" ToolTipService.ShowOnDisabled="True" Background="Transparent">
+   <TextBlock Text="{local:Tr dressing.dye.repair}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0"/>
+   <TextBlock x:Name="Level" DockPanel.Dock="Right" MinWidth="30" TextAlignment="Right" VerticalAlignment="Center"/>
+   <Slider x:Name="Repair" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="10" IsMoveToPointEnabled="True" VerticalAlignment="Center" ValueChanged="OnRepair" Thumb.DragStarted="OnRepairStart" Thumb.DragCompleted="OnRepairEnd" AutomationProperties.Name="{local:Tr dressing.dye.repair}"/>
+  </DockPanel>
+  <CheckBox x:Name="Emblem" Content="{local:Tr dressing.dye.emblem}" Click="OnEmblem" Margin="0,10,0,0"/>
+ </StackPanel>
+</UserControl>

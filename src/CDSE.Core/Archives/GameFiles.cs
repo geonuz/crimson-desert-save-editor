@@ -1,7 +1,6 @@
 namespace CDSE.Core.Archives;
 
-// The installed game: base groups plus DLC overlays in dlc/<name>/<group> whose files carry a ".<name>" infix,
-// for example iteminfo.dlc_01.staticinfobody beside the base iteminfo.staticinfobody.
+// DLC overlays sit in dlc/<name>/<group>, their files with a ".<name>" infix: iteminfo.dlc_01.staticinfobody.
 public sealed class GameFiles(string game, CancellationToken cancel = default)
 {
     private readonly Dictionary<string, GameArchive?> archives = new(StringComparer.Ordinal);
@@ -19,7 +18,6 @@ public sealed class GameFiles(string game, CancellationToken cancel = default)
             archives[directory] = archive = dlc is null || File.Exists(Path.Combine(directory, "0.pamt")) ? new GameArchive(directory) : null;
         return archive;
     }
-    // Base first, then each installed DLC that has the group.
     public IEnumerable<GameArchive> Layers(string group)
         => Dlcs.Select(d => Layer(d, group)).Prepend(Archive(group)).OfType<GameArchive>();
 
@@ -28,7 +26,6 @@ public sealed class GameFiles(string game, CancellationToken cancel = default)
         cancel.ThrowIfCancellationRequested();
         return Archive(group).Extract(path);
     }
-    // The base file followed by every DLC variant of it that exists, tagged "" and ".<dlc>" as in the file names.
     public IEnumerable<(string Tag, byte[] Data)> ReadLayers(string group, string path)
     {
         yield return ("", Read(group, path));
@@ -43,7 +40,6 @@ public sealed class GameFiles(string game, CancellationToken cancel = default)
             }
         }
     }
-    // Misc static-info files: <name>.base.staticinfomisc, then each DLC's <name>.<dlc>.staticinfomisc.
     public IEnumerable<(string Tag, byte[] Data)> Misc(string name)
     {
         string root = $"gamedata/binarystaticinfo__/bin/misc/{name}";
@@ -55,7 +51,6 @@ public sealed class GameFiles(string game, CancellationToken cancel = default)
                 yield return ("." + dlc, archive.Extract($"{root}.{dlc}.staticinfomisc"));
             }
     }
-    // Static-info header/body pairs, tagged like ReadLayers; DLC header-only placeholders are skipped.
     public IEnumerable<(string Tag, byte[] Header, byte[] Body)> Tables(string name)
     {
         string root = $"gamedata/binarystaticinfo__/bin/{name}";

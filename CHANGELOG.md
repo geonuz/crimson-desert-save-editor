@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.13.0]
+
+### New
+
+- The new **Dressing Room** page under **Character** shows Kliff, Oongka and Damiane in 3D with the face, gear and dyes of your save. Try on a whole armor set at once or any single piece, hide slots, go back and forth through what you tried, and dye each part as the game’s dyer does, with its material and repair level. **Apply to the save** then changes the items you own or makes missing ones in the inventory. The page **Dyes** is now called **Dye Sharing**. It needs the installed game.
+- **Character → Dye Sharing:** dyes can now be imported into a save in which nothing was ever dyed.
+- On the **Pets & Mounts** page you can change or take off a wagon’s wheel, lantern, cargo hold and driver’s seat.
+- On the **House** page you can import straight into a ready-built house with furniture in it. The furniture disappears, and the confirmation tells you how many pieces placed from the inventory will not come back as items.
+
+### Fixed
+
+- The rename window on the **Pets & Mounts** page no longer calls your pet or mount a mercenary.
+- The **Shop** page no longer shows a closed shop as open. Each shop is now open, closed or not owned.
+- On the **House** page, a house imported from a `.shimport` file could have the placement data of its decorations garbled when the game saved it again. Import the same file again to repair a house you imported before.
+
+### Other
+
+- CDSE starts and opens saves faster, and switching tabs stays quick however many you have opened. The download is about 8 MB larger.
+- **Dye Sharing** now shows the **Repair Level** (0–100) as the game does, instead of a grime percentage.
+
 ## [1.12.1]
 
 Updated for Crimson Desert 2.07.03. Items, furniture, knowledge and names match the game, including the Winter Festival furniture, the Drifting Cargo Box and the smugglers' Back Alley Shops, and companions show the work skills the update added.

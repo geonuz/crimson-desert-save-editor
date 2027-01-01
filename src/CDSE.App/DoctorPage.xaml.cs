@@ -6,7 +6,6 @@ using CDSE.Core.Saves;
 
 namespace CDSE.App;
 
-// Anything drawn with a status badge; null means the check has not reported yet.
 public abstract partial class StatusRow : ObservableObject
 {
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Glyph)), NotifyPropertyChangedFor(nameof(State))] private CheckStatus? status;
@@ -23,7 +22,6 @@ public sealed partial class CheckRow(string id, string area) : StatusRow
     private SaveCheck? result;
     public string Id => id;
     public string Name => Tr.Text("ui.doctor_check_" + id);
-    /// <summary>The problem list names the area too, as the overview shows areas only.</summary>
     public string Title => $"{area} · {Name}";
     public SaveFix Fix => result?.Fix ?? SaveFix.None;
     public bool CanFix => Fix != SaveFix.None;
@@ -34,7 +32,6 @@ public sealed partial class CheckRow(string id, string area) : StatusRow
     {
         get
         {
-            // The pages share one explanation. An old game version and a new one differ, as do a signature that can and cannot be replaced.
             string key = id switch
             {
                 "skills" or "knowledge" or "challenges" or "fishing" or "map" or "companions" or "friendship" => "page",
@@ -45,7 +42,6 @@ public sealed partial class CheckRow(string id, string area) : StatusRow
             return Tr.Format("ui.doctor_problem_" + key, ("count", (result?.Count ?? 0).ToString("N0")));
         }
     }
-    // The game version is already in the header; the others name item keys or quote the failing code.
     public string Reason => id switch
     {
         "game_version" => "",
@@ -65,17 +61,12 @@ public sealed partial class CheckRow(string id, string area) : StatusRow
     }
 }
 
-/// <summary>
-/// One area of the save on the overview, such as Items: it shows its worst finding, so a check added to the area
-/// changes no layout. Each problem is listed on its own above the areas, with its repair.
-/// </summary>
 public sealed partial class CheckArea : StatusRow
 {
-    // File and structure are the doctor's own words; the other areas are the editor's menus.
     private static readonly Dictionary<string, string> captions = new()
     {
         ["file"] = "ui.doctor_group_file", ["structure"] = "ui.doctor_group_structure", ["items"] = "tab.items",
-        ["journal"] = "tab.knowledge_quest", ["map"] = "tab.maps", ["npc"] = "tab.mercenary", ["other"] = "tab.misc"
+        ["journal"] = "tab.journal", ["map"] = "tab.maps", ["npc"] = "tab.npc", ["other"] = "tab.misc"
     };
     public CheckArea(string id, string[] ids)
     {
@@ -125,8 +116,7 @@ public sealed partial class DoctorView : StatusRow
     public bool HasIssues => Issues.Length > 0;
 }
 
-// Checks one save at a time while the list keeps every slot in view: a damaged slot stops the game even when the player never selects it.
-// A page of the Misc section; every time it is shown it scans the slots again, since the game or this app may have saved since.
+// A damaged slot stops the game even when the player never selects it, so every slot is checked.
 public sealed partial class DoctorPage : UserControl
 {
     private MainViewModel model => (MainViewModel)DataContext;
@@ -146,7 +136,6 @@ public sealed partial class DoctorPage : UserControl
         IsVisibleChanged += async (_, e) =>
         {
             if (e.NewValue is false) { StopScan(); return; }
-            // Defer selection until the page has its data context, and observe the scan itself.
             await System.Windows.Threading.Dispatcher.Yield();
             if (IsVisible && DataContext is MainViewModel) await Scan();
         };
@@ -163,9 +152,9 @@ public sealed partial class DoctorPage : UserControl
     private void FollowLanguage(MainViewModel? next)
     {
         if (subscribed == next) return;
-        if (subscribed is not null) subscribed.LanguageChanged -= OnLanguageChanged;
+        subscribed?.LanguageChanged -= OnLanguageChanged;
         subscribed = next;
-        if (next is not null) next.LanguageChanged += OnLanguageChanged;
+        next?.LanguageChanged += OnLanguageChanged;
     }
 
     private void StopScan()
@@ -175,7 +164,6 @@ public sealed partial class DoctorPage : UserControl
         scanned = inspected = Task.CompletedTask;
     }
 
-    // The check names and group titles are read once, so a new language builds the view again and shows the slot anew.
     private void Build()
     {
         View = new();
@@ -193,7 +181,6 @@ public sealed partial class DoctorPage : UserControl
         if (!scanning) UpdateSummary();
     }
 
-    /// <summary>Scans every slot; while a scan runs, showing the page or pressing the button waits for it instead of starting over.</summary>
     public Task Scan() => scanned.IsCompleted ? scanned = ScanSlots() : scanned;
 
     private async Task ScanSlots()
@@ -209,7 +196,7 @@ public sealed partial class DoctorPage : UserControl
             foreach (var (slot, done) in rows.Select((r, i) => (r, i + 1)).ToArray())
             {
                 View.ScanText = Tr.Format("ui.doctor_scanning", ("done", done.ToString("N0")), ("total", rows.Count.ToString("N0")));
-                // Selecting a slot already checks it, so wait for that result instead of checking the same file twice.
+                // Selecting a slot already checks it, so this waits instead of checking the file twice.
                 if (slot == Slots.SelectedItem) { await inspected; if (run != scan) return; }
                 if (!slot.Inspected)
                 {
@@ -267,7 +254,6 @@ public sealed partial class DoctorPage : UserControl
         View.Verdict = errors > 0 ? Tr.Format("ui.doctor_verdict_error", ("count", errors.ToString("N0")))
             : suspects > 0 ? Tr.Format("ui.doctor_verdict_suspect", ("count", suspects.ToString("N0"))) : Tr.Text("ui.doctor_verdict_ok");
         if (found.FirstOrDefault(c => c.Id == "game_version") is { Detail.Length: > 0 } version) View.Subtitle += " · " + Tr.Format("ui.doctor_saved_by", ("version", version.Detail));
-        // The counts are of the area cards below; the verdict counts the problems listed.
         View.Counts = new[] { CheckStatus.Ok, CheckStatus.Suspect, CheckStatus.Error, CheckStatus.NotRun }
             .Select(status => new CountRow(status, View.Areas.Count(a => a.Status == status))).Where(c => c.Count > 0 || c.Status == CheckStatus.Ok).ToArray();
         View.Issues = checks.Values.Where(c => c.IsIssue).OrderByDescending(c => c.Status).ToArray();
@@ -298,13 +284,11 @@ public sealed partial class DoctorPage : UserControl
     private async void OnRescan(object sender, RoutedEventArgs e) => await Scan();
     private Window? Owner => Window.GetWindow(this);
 
-    // Both actions replace a save on disk, so they share the confirmation and the reload of a save that is open. They run
-    // while the game is running too, as the editor's own saves do; each keeps a backup of the save it replaces.
-    // The action returns the backups it made; their copy in the app folder only warns when it fails.
+    // Runs while the game runs too, as the editor's own saves do; the action keeps a backup of the save it replaces.
     private async Task<bool> Change(SlotRow slot, string confirm, Func<IEnumerable<(string Source, string Backup)>> action)
     {
         if (model.Busy || !IsEnabled) return false;
-        if (ThemedMessageBox.Show(Owner, confirm, Tr.Text("ui.doctor"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return false;
+        if (ThemedMessageBox.Show(Owner, confirm, Tr.Text("ui.doctor"), MessageBoxButton.YesNo, MessageBoxResult.No) != MessageBoxResult.Yes) return false;
         bool loaded = string.Equals(slot.Path, model.LoadedPath, StringComparison.OrdinalIgnoreCase);
         if (loaded && !await model.ConfirmLeaveAsync()) return false;
         if (model.Busy || !IsEnabled || Slots.SelectedItem != slot) return false;
@@ -318,12 +302,12 @@ public sealed partial class DoctorPage : UserControl
             try { warning = await Task.Run(() => MainViewModel.MirrorBackups(action())); }
             finally { model.Busy = false; }
             if (loaded) await model.LoadFileAsync(slot.Path);
-            if (warning.Length > 0) ThemedMessageBox.Show(Owner, warning.Trim(), Tr.Text("ui.doctor"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            if (warning.Length > 0) ThemedMessageBox.Show(Owner, warning.Trim(), Tr.Text("ui.doctor"), MessageBoxButton.OK);
             return true;
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
-            ThemedMessageBox.Show(Owner, ErrorCodes.Describe(error), Tr.Text("ui.doctor"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            ThemedMessageBox.Show(Owner, ErrorCodes.Describe(error), Tr.Text("ui.doctor"), MessageBoxButton.OK);
             return false;
         }
         finally
@@ -343,7 +327,7 @@ public sealed partial class DoctorPage : UserControl
         var fixes = chosen.Select(c => c.Fix).ToHashSet();
         string list = string.Join("\n", chosen.Select(c => "• " + c.FixLabel));
         if (await Change(slot, Tr.Format("ui.doctor_confirm", ("list", list)), () => SaveDocument.Repair(slot.Path, fixes)))
-            ThemedMessageBox.Show(Owner, Tr.Text("ui.doctor_done"), Tr.Text("ui.doctor"), MessageBoxButton.OK, MessageBoxImage.Information);
+            ThemedMessageBox.Show(Owner, Tr.Text("ui.doctor_done"), Tr.Text("ui.doctor"), MessageBoxButton.OK);
     }
 
     private async void OnRestore(object sender, RoutedEventArgs e)
@@ -351,6 +335,6 @@ public sealed partial class DoctorPage : UserControl
         if (Slots.SelectedItem is not SlotRow slot || backup is not { } chosen) return;
         string date = File.GetLastWriteTime(chosen).ToString("yyyy-MM-dd HH:mm");
         if (await Change(slot, Tr.Format("ui.doctor_restore_prompt", ("date", date)), () => SaveDocument.RestoreBackup(slot.Path, chosen) is { } made ? [(slot.Path, made)] : []))
-            ThemedMessageBox.Show(Owner, Tr.Text("ui.doctor_restore_done"), Tr.Text("ui.doctor"), MessageBoxButton.OK, MessageBoxImage.Information);
+            ThemedMessageBox.Show(Owner, Tr.Text("ui.doctor_restore_done"), Tr.Text("ui.doctor"), MessageBoxButton.OK);
     }
 }

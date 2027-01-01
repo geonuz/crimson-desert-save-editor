@@ -1,5 +1,4 @@
 using System.Text;
-using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
@@ -21,8 +20,11 @@ internal sealed class ImageManifest
     public int Written { get; set; }
 }
 
-internal static class ClientImages
+internal static partial class ClientImages
 {
+    [GeneratedRegex("^(Damian|Oongka|OongKa|Kliff)_")]
+    private static partial Regex CharacterPrefix();
+
     private const int CharacterPortraitOffset = 196;
     private static readonly int[] JournalFaceCrop = [127, 37, 256, 256];
 
@@ -107,7 +109,7 @@ internal static class ClientImages
         {
             string name = skills.TryGetValue(skill.Skill, out var record) ? record.Name : throw new InvalidDataException($"Skill {skill.Skill} is missing from the game's tables.");
             if (name.StartsWith("Skill_", StringComparison.Ordinal)) name = name[6..];
-            string shared = Regex.Replace(name, "^(Damian|Oongka|OongKa|Kliff)_", "");
+            string shared = CharacterPrefix().Replace(name, "");
             var entry = new[] { name, aliases["SKILL_ALIASES"].GetValueOrDefault(name, name), shared, aliases["SKILL_ALIASES"].GetValueOrDefault(shared, shared) }
                 .Select(n => entries.GetValueOrDefault(("cd_icon_skill_" + n).ToLowerInvariant())).FirstOrDefault(e => e is not null);
             int[]? crop = null; string? path = null;
@@ -173,7 +175,7 @@ internal static class ClientImages
                             {
                                 if (task.Crop is { } rect)
                                 {
-                                    if (rect.Length == 5) rect = rect[..4].Select((v, i) => (int)((long)v * (i % 2 == 0 ? image.Width : image.Height) / rect[4])).ToArray();
+                                    if (rect.Length == 5) rect = rect[..4].Select((v, i) => (int)(v * (i % 2 == 0 ? image.Width : image.Height) / rect[4])).ToArray();
                                     if (rect[0] < 0 || rect[1] < 0 || rect[2] <= 0 || rect[3] <= 0 || (long)rect[0] + rect[2] > image.Width || (long)rect[1] + rect[3] > image.Height)
                                         throw new InvalidDataException("Image crop exceeds texture.");
                                     image.Crop(new MagickGeometry(rect[0], rect[1], (uint)rect[2], (uint)rect[3])); image.ResetPage();

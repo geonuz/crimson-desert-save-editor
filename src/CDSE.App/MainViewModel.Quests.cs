@@ -8,14 +8,12 @@ public partial class MainViewModel
 {
     public bool IsMainQuests => CurrentPage == AppPage.MainQuests;
     public bool IsFactionQuests => CurrentPage == AppPage.FactionQuests;
-    /// <summary>Limit Unlock and its quest recovery switch are both on; Settings raises this when applied.</summary>
     public bool QuestRecoveryUnlocked => SettingsStore.Current.QuestRecoveryUnlocked;
     [ObservableProperty] private QuestJournalState? questJournal;
 
     [RelayCommand(CanExecute = nameof(CanSave))]
     private Task LoadQuestJournalAsync() => LoadPageAsync(doc => doc.ReadQuestJournal(), value => QuestJournal = value, "quest.loading");
 
-    /// <summary>What a recovery would change in the open save, for the confirmation; throws when it cannot run.</summary>
     public CheckpointPlan PreviewQuestCheckpoint(CheckpointAction action, uint quest, uint mission) => action switch
     {
         CheckpointAction.Restart => document!.PreviewRestartCheckpoint(quest, mission),
@@ -51,7 +49,6 @@ public partial class MainViewModel
         CheckpointAction.Restart or CheckpointAction.Rollback => "quest.reset_progress", _ => "quest.complete"
     };
 
-    // Every page that reads QuestSaveData, after an edit or Undo changed it.
     private async Task ReadQuestProgressAsync(bool journal = true)
     {
         if (document is null) return;

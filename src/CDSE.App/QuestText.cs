@@ -2,7 +2,6 @@ using CDSE.Core.Saves;
 
 namespace CDSE.App;
 
-// Quest journal names in the editor's language, game references such as {StaticInfo:Knowledge:…} resolved.
 internal static class QuestText
 {
     private static QuestCatalog Catalog => QuestCatalog.Shared;

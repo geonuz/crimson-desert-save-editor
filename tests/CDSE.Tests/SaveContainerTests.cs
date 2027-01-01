@@ -1,6 +1,5 @@
 using System.Buffers.Binary;
 using System.IO;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using CDSE.Core.Saves;
 
 namespace CDSE.Tests;
@@ -86,13 +85,12 @@ public sealed class SaveContainerTests
         byte[] blob = ParcReaderTests.Sample();
         byte[] encoded = SaveContainer.Encode(Header(), blob);
 
-        // Flipping a byte in the HMAC fails verification, but the inner PARC payload is still readable for Reseal.
+        // The payload inside stays readable, which is what Reseal works on.
         byte[] badMac = (byte[])encoded.Clone();
         badMac[0x2a] ^= 0xFF;
         Assert.IsFalse(SaveContainer.Open(badMac).SignedBy(badMac));
         Assert.AreEqual(SaveContainer.BadSignature, Assert.ThrowsExactly<InvalidDataException>(() => SaveContainer.Decode(badMac)).Message);
 
-        // Flipping a byte in the encrypted payload also fails HMAC verification.
         byte[] badPayload = (byte[])encoded.Clone();
         badPayload[128] ^= 0x01;
         Assert.AreEqual(SaveContainer.BadSignature, Assert.ThrowsExactly<InvalidDataException>(() => SaveContainer.Decode(badPayload)).Message);
@@ -102,7 +100,6 @@ public sealed class SaveContainerTests
         SaveContainer.Reseal(badMac, resealed);
         CollectionAssert.AreEqual(blob, SaveContainer.Check(resealed).Blob);
 
-        // Reseal refuses a container whose inner bytes are not a valid PARC stream.
         byte[] garbage = SaveContainer.Encode(Header(), Enumerable.Range(0, 64).Select(i => (byte)(i * 37 + 1)).ToArray());
         garbage[0x2a] ^= 0xFF;
         string rejected = temp.Named("rejected.save");
@@ -136,7 +133,7 @@ public sealed class SaveContainerTests
         Assert.ThrowsExactly<InvalidDataException>(() => SaveContainer.Encode(new byte[0x10], blob));
         Assert.ThrowsExactly<InvalidDataException>(() => SaveContainer.Encode(Header(), new byte[SaveContainer.MaxExpanded + 1]));
 
-        // Version 1 key exists for decoding old saves, but Encode only writes version 2; version 3 is unknown.
+        // Version 1 is only decoded, Encode writes version 2, and version 3 is unknown.
         Assert.AreEqual(32, SaveContainer.DeriveKey(1).Length);
         Assert.ThrowsExactly<InvalidDataException>(() => SaveContainer.Encode(Header(1), blob));
         Assert.ThrowsExactly<InvalidDataException>(() => SaveContainer.DeriveKey(3));
@@ -159,13 +156,11 @@ public sealed class SaveContainerTests
         CollectionAssert.AreEqual(blob, SaveContainer.Check(same).Blob);
         Assert.ThrowsExactly<IOException>(() => SaveContainer.Write(source, blob, same), "Write never overwrites an existing file.");
 
-        // Appending new types (as house import does) is allowed by Write's schema guard.
         byte[] grown = RecordLists.AddTypes(blob, [new ParcType("AppendedType", [new("_k", "uint32", 0, 4, 0, 0)])]);
         string extended = temp.Named("extended.save");
         SaveContainer.Write(source, grown, extended);
         CollectionAssert.AreEqual(grown, SaveContainer.Check(extended).Blob);
 
-        // A save with a different schema is refused and leaves no output file behind.
         var different = new BlobWriter(0, ("Other", [("_v", "uint32", 0, 4)]));
         byte[] otherBlob = different.Block([1], () => different.U32(1)).Finish();
         string refused = temp.Named("refused.save");
@@ -180,14 +175,12 @@ public sealed class SaveContainerTests
         using var temp = new TempFolder();
         static Dictionary<string, SaveCheck> ById(SaveCheck[] checks) => checks.ToDictionary(c => c.Id);
 
-        // Non-SAVE file fails container and marks every subsequent check NotRun.
         string badFile = temp.Named("not_a_save.save");
         File.WriteAllBytes(badFile, new byte[64]);
         var bad = ById(SaveCheckup.Run(badFile, "2.06.01"));
         Assert.AreEqual(CheckStatus.Error, bad["container"].Status);
         Assert.IsTrue(bad.Where(p => p.Key != "container").All(p => p.Value.Status == CheckStatus.NotRun));
 
-        // Tampered HMAC over a valid PARC stream reports Integrity error with SaveFix.Integrity.
         byte[] valid = SaveContainer.Encode(Header(), ParcReaderTests.Sample());
         byte[] badMac = (byte[])valid.Clone();
         badMac[0x2a] ^= 0xFF;
@@ -198,7 +191,7 @@ public sealed class SaveContainerTests
         Assert.AreEqual((CheckStatus.Ok, CheckStatus.Ok, CheckStatus.Ok, CheckStatus.Ok),
             (resealChecks["schema"].Status, resealChecks["blocks"].Status, resealChecks["pointers"].Status, resealChecks["mission_rows"].Status));
 
-        // Tampered HMAC over unreadable inner bytes refuses SaveFix.Integrity so damage is never sealed in.
+        // Signing it again would seal the damage in.
         byte[] garbage = SaveContainer.Encode(Header(), Enumerable.Range(0, 64).Select(i => (byte)(i * 37 + 1)).ToArray());
         garbage[0x2a] ^= 0xFF;
         string unresealable = temp.Named("unresealable.save");

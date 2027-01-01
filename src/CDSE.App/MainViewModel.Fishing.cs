@@ -12,14 +12,10 @@ public partial class MainViewModel
     [RelayCommand(CanExecute = nameof(CanSave))]
     private Task LoadFishingAsync() => LoadPageAsync(doc => doc.ReadFishing(), value => Fishing = value);
 
-    public async Task SetFishingRecordAsync(uint key, double size) 
+    public async Task SetFishingRecordAsync(uint key, double size)
     {
         if (!CanSave() || Fishing is null) return;
-        await EditAsync(Tr.Text("fishing.apply"), () => Join(Tr.Text("fishing.apply"), size.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + " cm"), () => KnowledgeNames([key]), async () =>
-        {
-            Fishing = await Task.Run(() => document!.SetFishingRecord(key, size));
-            Refresh();
-            Status = Tr.Text("Catch record changed. Save the file to apply.");
-        });
+        await EditPageAsync(Tr.Text("fishing.apply"), () => Join(Tr.Text("fishing.apply"), size.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + " cm"), () => KnowledgeNames([key]),
+            doc => doc.SetFishingRecord(key, size), result => Fishing = result, Tr.Text("Catch record changed. Save the file to apply."));
     }
 }

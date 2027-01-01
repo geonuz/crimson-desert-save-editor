@@ -37,9 +37,7 @@ internal sealed class ParcReader
     internal static SaveObject Read(byte[] raw, ParcLayout layout, ParcBlock block)
         => new() { ClassName = block.Name, Fields = new ParcReader(raw, layout, build: true).Block(block) };
 
-    // Checks every block without keeping the records, and returns where each record keeps the address of its payload and its size,
-    // sorted by address, with how many rows break the layout the way MarkerlessRow describes. A pointer no record accounts for
-    // means this reader missed something.
+    // A pointer no record accounts for means this reader missed something.
     internal static (int[] Pointers, int[] Sizes, int DamagedRows) Validate(byte[] raw, ParcLayout layout)
     {
         var reader = new ParcReader(raw, layout, build: false);
@@ -58,7 +56,6 @@ internal sealed class ParcReader
         }
     }
 
-    // Each block checked on its own, so one bad block does not hide the others.
     internal static string[] BlockErrors(byte[] raw, ParcLayout layout)
     {
         var errors = new List<string>();
@@ -75,7 +72,7 @@ internal sealed class ParcReader
         if (size > limit - position) throw new InvalidDataException($"{what} at {position} overruns its record.");
     }
 
-    // Separate from Need: this runs for every field, and the name is only worth building when it fails.
+    // Apart from Need: this runs for every field, and the name is only worth building when it fails.
     private static void NeedField(int position, long size, int limit, ParcType type, ParcField field)
     {
         if (size > limit - position) throw new InvalidDataException($"{type.Name}.{field.Name} at {position} overruns its record.");
@@ -131,8 +128,7 @@ internal sealed class ParcReader
         return end + 4;
     }
 
-    // Released versions inserted mission rows that hold only their present scalars, without the markers of absent arrays, and only
-    // the payload size still ends them. Read keeps what they hold so Save Doctor can repair them; Validate counts them.
+    // Released versions wrote mission rows without the markers of absent arrays, so only the payload size ends them.
     private int MarkerlessRow(int start, int limit, SaveField? row)
     {
         var type = Header(start, limit, false, out int mask, out int payload);
@@ -151,7 +147,6 @@ internal sealed class ParcReader
             bool present = (raw[mask + i / 8] & (1 << (i % 8))) != 0;
             fields[i] = New(definition, present, cursor);
             if (!present) continue;
-            // A field with no room or no fixed size leaves the position of everything after it unknown.
             lost |= definition.Kind is not 0 and not 2 || definition.Size == 0 || definition.Size > end - cursor;
             if (!lost) fields[i].EndOffset = cursor += definition.Size;
         }
@@ -223,13 +218,12 @@ internal sealed class ParcReader
     {
         NeedField(start, ListHeaderSize, limit, type, definition);
         uint count = U32(start + 1);
-        // The next id of an indexed list is the only value after the count.
         bool blank = indexed
             ? raw[start + 5] == 0 && !raw.AsSpan(start + 10, 8).ContainsAnyExcept((byte)0)
             : !raw.AsSpan(start + 5, ListHeaderSize - 5).ContainsAnyExcept((byte)0);
         if (raw[start] != 0 || !blank) throw new InvalidDataException($"{type.Name}.{definition.Name} at {start} has an invalid list header.");
         int cursor = start + ListHeaderSize;
-        // Bound the allocation before trusting the count; an object takes at least 18 bytes.
+        // Bounds the allocation before trusting the count; an object takes at least 18 bytes.
         NeedField(cursor, count * 18L, limit, type, definition);
         var elements = field is null ? [] : new SaveField[count];
         for (int i = 0; i < count; i++)
@@ -243,10 +237,7 @@ internal sealed class ParcReader
                 elements[i] = element;
             }
         }
-        if (field is not null)
-        {
-            field.ListElements = elements;
-        }
+        field?.ListElements = elements;
         return cursor;
     }
 }

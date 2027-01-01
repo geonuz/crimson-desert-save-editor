@@ -4,13 +4,11 @@ using CDSE.Core.Saves;
 
 namespace CDSE.App;
 
-/// <summary>What an edit did and to what, worded in the current language each time it is shown.</summary>
 public sealed record EditNote(AppPage Page, Func<string> Action, Func<string>? Target)
 {
     public string PageName => Tr.Text(AppPages.All.First(p => p.Page == Page).Title);
 }
 
-/// <summary>One state of the save the player can go to. Position 0 is the save before every edit still kept.</summary>
 public sealed record HistoryRow(int Position, string Action, string Detail, string Time, bool Current, bool Undone, bool Saved)
 {
     public string Badge => string.Join(" · ", new[] { Current ? Tr.Text("history.current") : "", Saved ? Tr.Text("history.saved") : "" }.Where(s => s.Length > 0));
@@ -19,7 +17,6 @@ public sealed record HistoryRow(int Position, string Action, string Detail, stri
 
 public partial class MainViewModel
 {
-    /// <summary>Every state still kept, newest first.</summary>
     public HistoryRow[] HistoryRows
     {
         get
@@ -41,7 +38,6 @@ public partial class MainViewModel
         foreach (string property in new[] { nameof(HistoryRows), nameof(UndoHint), nameof(RedoHint) }) OnPropertyChanged(property);
     }
 
-    // Runs an edit and notes what it did on the history entry it made, for the list, Undo and Redo.
     private Task EditAsync(string message, Func<string> action, Func<string>? target, Func<Task> edit) => RunAsync(message, async () =>
     {
         var page = CurrentPage;
@@ -54,18 +50,27 @@ public partial class MainViewModel
         }
     });
     private Task EditAsync(string key, Func<string>? target, Func<Task> edit) => EditAsync(Tr.Text(key), () => Tr.Text(key), target, edit);
-    // A button that opens a window ends in an ellipsis; the edit itself does not.
+    private Task EditPageAsync<T>(string message, Func<string> action, Func<string>? target, Func<SaveDocument, T> edit, Action<T> show, string done) =>
+        EditAsync(message, action, target, async () =>
+        {
+            var doc = document!;
+            show(await Task.Run(() => edit(doc)));
+            Refresh(); Status = done;
+        });
+    private Task EditPageAsync<T>(string key, Func<string>? target, Func<SaveDocument, T> edit, Action<T> show, string done) =>
+        EditPageAsync(Tr.Text(key), () => Tr.Text(key), target, edit, show, done);
+    private Task EditItemsAsync(string message, Func<string> action, Func<string> target, Action<SaveDocument> edit, string done) =>
+        EditPageAsync(message, action, target, doc => { edit(doc); return true; }, _ => { }, done);
     private static string Caption(string key) => Tr.Text(key).TrimEnd('…', '.');
     private static string Some(IEnumerable<string> names, int count) => names.FirstOrDefault() is { } first ? count > 1 ? $"{first} +{count - 1:N0}" : first : "";
-    private static string ItemNames(IReadOnlyList<uint> keys) => Some(keys.Take(1).Select(ItemCatalog.Shared.Name), keys.Count);
-    private static string KnowledgeNames(IReadOnlyList<uint> keys) => Some(keys.Take(1).Select(ItemCatalog.Shared.KnowledgeName), keys.Count);
+    private static string ItemNames(uint[] keys) => Some(keys.Take(1).Select(ItemCatalog.Shared.Name), keys.Length);
+    private static string KnowledgeNames(uint[] keys) => Some(keys.Take(1).Select(ItemCatalog.Shared.KnowledgeName), keys.Length);
 
     private bool CanRedo() => !Busy && document?.CanRedo == true;
     [RelayCommand(CanExecute = nameof(CanUndo))]
     private Task UndoAsync() => MoveAsync(() => document!.Undo(), "Last edit undone.");
     [RelayCommand(CanExecute = nameof(CanRedo))]
     private Task RedoAsync() => MoveAsync(() => document!.Redo(), "history.redone");
-    /// <summary>Goes to a state of the history list. States passed on the way stay in the list until the next edit.</summary>
     public async Task GoToHistoryAsync(int position)
     {
         if (!CanSave() || position == document!.Position) return;
@@ -87,19 +92,18 @@ public partial class MainViewModel
         if (Companions is not null && changed.Contains("MercenaryClanSaveData")) Companions = await Task.Run(() => document!.ReadCompanions());
         // A trust edit that only synchronizes field NPC copies leaves FriendlySaveData as it was.
         if (Friendship is not null && (changed.Contains("FriendlySaveData") || changed.Contains("FieldNPCSaveData"))) Friendship = await Task.Run(() => document!.ReadFriendship());
-        // Shop decorations and housing plots both read FieldSaveData. Share it only on this history state.
         var current = document!;
-        bool shops = Management is not null && (changed.Contains("FactionSaveData") || changed.Contains("FieldSaveData"));
+        bool shops = Shops is not null && (changed.Contains("FactionSaveData") || changed.Contains("FieldSaveData"));
         bool plots = Housing is not null && (changed.Contains("CustomHouseSaveData") || changed.Contains("ContentsMiscSaveData"));
         if (shops || plots)
         {
-            var (management, housing) = await Task.Run(() =>
+            var (shopStates, housing) = await Task.Run(() =>
             {
                 var shared = new SaveDocument.SharedReads();
-                return (shops ? current.ReadManagement(shared) : null, plots ? current.ReadHousing(shared) : null);
+                return (shops ? current.ReadShops(shared) : null, plots ? current.ReadHousing(shared) : null);
             });
             if (document != current) return;
-            if (management is not null) Management = management;
+            if (shopStates is not null) Shops = shopStates;
             if (housing is not null) Housing = housing;
         }
         if (Furniture is not null && changed.Contains("ContentsMiscSaveData")) Furniture = await Task.Run(() => document!.ReadFurniture());

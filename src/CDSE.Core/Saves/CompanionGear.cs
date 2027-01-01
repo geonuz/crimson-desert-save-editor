@@ -2,19 +2,13 @@ using CDSE.Core.Catalogs;
 
 namespace CDSE.Core.Saves;
 
-/// <summary>One gear slot of a pet or mount: what it takes and what is worn there. A required slot is never emptied, only swapped.</summary>
 public sealed record GearSlot(int Number, uint[] Types, InventoryItem? Item, bool Required = false);
 
-// Pets and mounts: adding and letting go of them, and what they wear.
 public sealed partial class SaveDocument
 {
-    /// <summary>The groups an addition or removal works on. The story gives the dedicated mounts (Blackstar, A.T.A.G.).</summary>
     public static string[] AddableGroups { get; } = ["pet", "horse", "special", "wagon", "ship", "fish", "insect"];
-    // The ship the ocean story gives first.
     private const uint StoryShip = 1004537;
 
-    /// <summary>The kinds of a group an addition can create: any kind, one the game has one of (<see cref="CompanionTypes.Single"/>)
-    /// only while not in the roster; DLC ones only with the DLC.</summary>
     public static uint[] CompanionChoices(string group, IEnumerable<Companion> roster, bool allowOverLimit = false)
     {
         if (group == "pet") return PetChoices(roster, allowOverLimit);
@@ -23,12 +17,9 @@ public sealed partial class SaveDocument
         return GearCatalog.Shared.Addable.GetValueOrDefault(group, []).Where(k => k != StoryShip && (allowOverLimit || CompanionTypes.Shared.Repeats(k, present))
             && !(DlcContent.Hidden && DlcContent.Shared.Characters.Contains(k))).ToArray();
     }
-    // The story opens wagons and ships, so a save has to have one first; a pet, fish or insect stands where one already does.
     public bool CanAddTo(string group) => Residents.Contains(group) ? CanAddWorkers && Home(group) is not null : AddableGroups.Contains(group) && CanAddWorkers && MercenaryList(blob, Layout).Present &&
         (group is not ("wagon" or "ship") || ReadCompanions().Any(c => c.Group == group));
 
-    /// <summary>Adds a pet or mount. A mount starts as one never called out: the record of a recruit and, for a ship, the gear it
-    /// comes with, which is what saves hold for such mounts; a pet also takes a place to stand (see AddPet).</summary>
     public Companion[] AddCompanion(uint key, bool allowOverLimit = false)
     {
         string group = CompanionTypes.Shared.Group(key);
@@ -37,7 +28,6 @@ public sealed partial class SaveDocument
         var before = ReadCompanions();
         if (!CompanionChoices(group, before, allowOverLimit).Contains(key)) throw new InvalidOperationException("This character cannot be added or is already in the roster.");
         if (!CanAddTo(group)) throw new InvalidOperationException("This save's format has no room for a new mount yet. Get one in the game first.");
-        // Each piece it comes with goes to the first slot that takes it and holds nothing yet.
         var taken = new HashSet<int>();
         var gear = GearCatalog.Shared.Comes.GetValueOrDefault(key, []).Select(k =>
         {
@@ -53,11 +43,10 @@ public sealed partial class SaveDocument
         CommitCompanions(RecordLists.RewriteRegions(blob, EditBuffer, RosterRegions([record], null)),
             [.. before, new Companion(BitConverter.ToUInt64((byte[])record.Values["_mercenaryNo"]), BitConverter.ToUInt32((byte[])record.Values["_characterKey"]), null)], failure);
 
-    // The roster with rows after its last one, or without one. A list header holds the marker byte, then the count.
     private List<(int Start, int End, Func<int, byte[]> Encode)> RosterRegions(RecordLists.Nested[] add, Companion? remove)
     {
         var list = MercenaryList(blob, Layout);
-        // [0][count] heads the list and its last row ends it, or the count and the new rows would land elsewhere.
+        // [0][count] must head the list and its last row end it, or the count and the new rows would land elsewhere.
         if (!list.Present || blob[list.StartOffset] != 0 || BitConverter.ToInt32(blob, list.StartOffset + 1) != list.ListElements.Length ||
             (list.ListElements.Length > 0 ? list.ListElements[^1].EndOffset : list.StartOffset + ParcReader.ListHeaderSize) != list.EndOffset)
             throw new InvalidDataException("Unsupported companion list.");
@@ -71,22 +60,18 @@ public sealed partial class SaveDocument
     private SaveField CompanionRow(Companion companion) => MercenaryList(blob, Layout).Elements("MercenarySaveData")
         .Single(r => r.ChildFields.Named("_mercenaryNo").Scalar(blob, "MercenaryNo", 8) == companion.Number);
 
-    /// <summary>The numbers of the companions quests name. Reading the quests takes a while, so a page asks once for its rows.
-    /// Stables, yards and harbors are quest stages too, but they only name what was last brought there: most saves have them
-    /// without a name, and the game leaves the number of sold livestock in them.</summary>
+    /// <summary>Stables, yards and harbors only name what was last brought there, sold livestock included, so they do not count.</summary>
     public HashSet<ulong> QuestLinked() => QuestLinks(blob, Layout).Where(l => !GearCatalog.Shared.Services.Contains(l.Stage)).Select(l => l.Number).ToHashSet();
 
-    /// <summary>Why a companion cannot be removed ("kind", "main", "quest", "cargo"), or null when it can.</summary>
     public string? ReleaseBlock(Companion companion, IReadOnlySet<ulong>? questLinked = null)
     {
         if (!AddableGroups.Contains(companion.Group)) return "kind";
         var fields = CompanionRow(companion).ChildFields;
-        bool Flag(string name) => fields.Named(name) is { Present: true } f && f.Scalar(blob, "bool", 1) != 0;
+        bool Flag(string name) => fields.Named(name).ScalarOrZero(blob, "bool", 1) != 0;
         return Flag("_isMainMercenary") ? "main" : companion.Key == StoryShip || (questLinked ?? QuestLinked()).Contains(companion.Number) ? "quest"
             : fields.Named("_inventoryItemList").Present || fields.Named("_sealedDropResultSubSaveItemList").Present ? "cargo" : null;
     }
 
-    /// <summary>Removes a pet or mount that nothing else names, with what it wears.</summary>
     public Companion[] RemoveCompanion(Companion companion)
     {
         var before = ReadCompanions();
@@ -95,19 +80,18 @@ public sealed partial class SaveDocument
         return CommitGear(RosterRegions([], companion), CompanionRow(companion).ChildFields.Named("_equipItemList").Elements("ItemSaveData"), before.Where(c => c.Number != companion.Number).ToArray());
     }
 
-    // Slots no save has empty on a mount that wears anything (37 saves, 2.04 to 2.05.01): a horse's saddle, dragon armor, and what
-    // a ship or the A.T.A.G. comes with.
-    private static bool Required(uint character, int slot) => GearCatalog.Shared.Mounts.TryGetValue(character, out var mount) && mount.Length > 1 && (mount[1], slot) is (201, 2) or (203, 0) ||
+    private const uint HorseSlots = 201, DragonSlots = 203;
+    private const int Saddle = 2, DragonArmor = 0;
+    // Slots no save has empty on a mount that wears anything.
+    private static bool Required(uint character, int slot) => GearCatalog.Shared.Mounts.TryGetValue(character, out var mount) && mount.Length > 1 && (mount[1], slot) is (HorseSlots, Saddle) or (DragonSlots, DragonArmor) ||
         GearCatalog.Shared.Comes.GetValueOrDefault(character, []).Any(k => GearCatalog.Shared.CanWear(character, slot, k));
 
-    /// <summary>The gear slots of a companion, by slot number. Empty for one that wears no gear.</summary>
     public GearSlot[] GearOf(Companion companion)
     {
         var worn = Items.Where(i => i.Source == ItemSource.Mercenary && i.OwnerNumber == companion.Number && i.OwnerSlot == "equipped").ToLookup(i => (int)i.Slot);
         return GearCatalog.Shared.SlotsOf(companion.Key).Select((types, i) => new GearSlot(i, types, worn[i].FirstOrDefault(), Required(companion.Key, i))).ToArray();
     }
 
-    /// <summary>The kinds a slot can take: what the editor can make, and what the player has one of.</summary>
     public uint[] GearChoices(Companion companion, int slot)
     {
         if (GearOf(companion).ElementAtOrDefault(slot) is not { } gear) return [];
@@ -115,9 +99,6 @@ public sealed partial class SaveDocument
         return GearCatalog.Shared.WearablesFor(companion.Key, slot).Where(k => k != gear.Item?.Key && (held.Contains(k) || GearCatalog.Shared.CanMake(k))).ToArray();
     }
 
-    /// <summary>
-    /// Puts a new item in a companion's gear slot, or empties it (key 0). What was worn there is gone.
-    /// </summary>
     public Companion[] SetGear(Companion companion, int slot, uint key)
     {
         var before = ReadCompanions();
@@ -143,7 +124,7 @@ public sealed partial class SaveDocument
             ("_maxChargeUseableCount", Bytes(charges, 4)), ("_chargedUseableCount", Bytes(charges, 8)));
     }
 
-    // A row that moves keeps everything; reading must miss nothing, so writing it back in place has to give the same bytes.
+    // Reading must miss nothing: writing the row back in place has to give the same bytes.
     private RecordLists.Nested Movable(SaveField record)
     {
         var value = Decode(record);
@@ -152,7 +133,6 @@ public sealed partial class SaveDocument
         return value;
     }
 
-    // Commits a companion's regions without the gear that goes (off). Every other item is there once as before, and a new one if made.
     private Companion[] CommitGear(IEnumerable<(int Start, int End, Func<int, byte[]> Encode)> regions, SaveField[] off, Companion[] roster, ulong made = 0)
     {
         var gone = off.Select(i => i.ChildFields.Named("_itemNo").Scalar(blob, "ItemNo", 8)).ToHashSet();

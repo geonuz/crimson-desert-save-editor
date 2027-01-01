@@ -6,7 +6,7 @@
     <EmbeddedResource Include="../../resources/data/map_actions.json" LogicalName="MapActions.json" />
     <EmbeddedResource Include="../../resources/data/dlc_content.json" LogicalName="DlcContent.json" />
     <EmbeddedResource Include="../../resources/data/companion_types.json" LogicalName="CompanionTypes.json" />
-    <EmbeddedResource Include="../../resources/data/management_catalog.json" LogicalName="Management.json" />
+    <EmbeddedResource Include="../../resources/data/shop_catalog.json" LogicalName="Shops.json" />
     <EmbeddedResource Include="../../resources/data/collection_catalog.json" LogicalName="Collection.json" />
     <EmbeddedResource Include="../../resources/data/learn_paths.json" LogicalName="LearnPaths.json" />
     <EmbeddedResource Include="../../resources/data/learn_sources.json" LogicalName="LearnSources.json" />
@@ -20,7 +20,7 @@
     <EmbeddedResource Include="../../resources/data/furniture_catalog.json" LogicalName="Furniture.json" />
     <InternalsVisibleTo Include="CDSE.Tests" />
     <InternalsVisibleTo Include="CDSE.SaveTests" />
-    <!-- The catalog builders live in Tools and read the client tables through Core's internal readers. -->
+    <!-- The catalog builders in Tools read the client tables through Core's internal readers. -->
     <InternalsVisibleTo Include="CDSE.Tools" />
     <PackageReference Include="K4os.Compression.LZ4" />
     <PackageReference Include="Magick.NET-Q8-x64" />

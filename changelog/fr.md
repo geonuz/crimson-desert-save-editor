@@ -1,5 +1,25 @@
 # Journal des modifications
 
+## [1.13.0]
+
+### Nouveautés
+
+- La nouvelle page **Cabine d’essayage** de **Personnage** montre Kliff, Oongka et Damiane en 3D avec le visage, l’équipement et les teintures de votre sauvegarde. Essayez un ensemble entier ou une seule pièce, masquez des emplacements, annulez ou rétablissez vos essais et teignez chaque partie comme dans le jeu, avec son matériau et son niveau d’usure. **Appliquer à la sauvegarde** modifie ensuite vos objets ou crée ceux qui manquent dans l’inventaire. La page **Teinture** s’appelle désormais **Partage de teintures**. Le jeu doit être installé.
+- **Personnage → Partage de teintures :** les teintures peuvent désormais être importées dans une sauvegarde où rien n’a encore été teint.
+- La page **Familiers et montures** permet de changer ou de retirer la roue, la lanterne, la soute et le siège conducteur d’une carriole.
+- La page **Maison** permet d’importer directement dans une maison déjà construite et meublée. Les meubles disparaissent, et la confirmation indique combien de ceux placés depuis l’inventaire ne reviendront pas en objets.
+
+### Corrections
+
+- La fenêtre de renommage de la page **Familiers et montures** ne parle plus de mercenaire.
+- La page **Boutique** n’affiche plus un magasin fermé comme ouvert. Chaque magasin est désormais ouvert, fermé ou non possédé.
+- Page **Maison** : les données de placement des décorations d’une maison importée d’un fichier `.shimport` pouvaient être altérées quand le jeu enregistrait à nouveau. Pour réparer une maison déjà importée, importez de nouveau le même fichier.
+
+### Divers
+
+- CDSE démarre et ouvre les sauvegardes plus vite, et le changement d’onglet reste rapide quel que soit le nombre d’onglets déjà ouverts. Le téléchargement pèse environ 8 Mo de plus.
+- **Partage de teintures** affiche désormais le **Niveau d’usure** (0–100) comme dans le jeu, au lieu d’un pourcentage de saleté.
+
 ## [1.12.1]
 
 Mis à jour pour Crimson Desert 2.07.03. Les objets, meubles, connaissances et noms suivent le jeu, dont les meubles du festival d'hiver, la Boîte de marchandises à la dérive et les Boutiques de ruelle des contrebandiers, et les compagnons affichent les compétences de travail ajoutées par la mise à jour.

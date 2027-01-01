@@ -2,7 +2,6 @@ using System.Text.Json;
 
 namespace CDSE.Core.Saves;
 
-// Resources shipped inside this assembly. One options object: System.Text.Json caches type metadata per instance.
 internal static class Embedded
 {
     internal static readonly JsonSerializerOptions Options = new() { PropertyNameCaseInsensitive = true };

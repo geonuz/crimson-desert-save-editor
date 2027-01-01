@@ -13,7 +13,6 @@
    <TextBox x:Name="Search" Tag="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}" ToolTip="{local:Tr quest.search}" AutomationProperties.Name="{local:Tr quest.search}"/>
   </local:PageHeader>
   <DockPanel Grid.Row="1" Style="{StaticResource CountRow}"><TextBlock x:Name="Count" Text="{local:Tr quest.load_prompt}" Style="{StaticResource CountText}"/></DockPanel>
-  <!-- Like the challenges tab: quests on the left, the selected quest's checkpoints and their recovery on the right. -->
   <Grid Grid.Row="2" Grid.IsSharedSizeScope="True">
    <Grid.ColumnDefinitions><ColumnDefinition Width="440*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="850*"/></Grid.ColumnDefinitions>
    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -36,7 +35,7 @@
     <TextBlock x:Name="Title" Text="{local:Tr quest.select}" FontWeight="Bold" TextWrapping="Wrap"/>
     <TextBlock x:Name="Summary" Style="{StaticResource SecondaryText}" TextWrapping="Wrap" Margin="0,4,0,0"/>
    </StackPanel>
-   <!-- A quest's missions in play order, each mission's checkpoints indented under it, so the order is the game's and does not sort. -->
+   <!-- The missions keep the game's play order, so the table does not sort. -->
    <DataGrid x:Name="Rows" Grid.Column="2" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" SelectionUnit="FullRow"
      CanUserSortColumns="False" EnableRowVirtualization="True" SelectionChanged="OnRowsSelected">
     <DataGrid.RowStyle>
@@ -57,7 +56,6 @@
      <DataGridTextColumn Header="{local:Tr quest.stages}" Binding="{Binding Stages}"/>
     </DataGrid.Columns>
    </DataGrid>
-   <!-- A chapter, region or faction lists its quests; opening one selects it in the tree. -->
    <DataGrid x:Name="GroupQuests" Grid.Column="2" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" SelectionUnit="FullRow"
      CanUserSortColumns="True" EnableRowVirtualization="True" Visibility="Collapsed" MouseDoubleClick="OnOpenQuest" PreviewKeyDown="OnGroupKey">
     <DataGrid.Columns>

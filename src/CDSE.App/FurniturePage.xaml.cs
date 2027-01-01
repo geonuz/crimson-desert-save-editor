@@ -20,9 +20,7 @@ public sealed class FurnitureRow(FurnitureState state)
     public bool Checked { get; set; }
     public string State => Tr.Text(Done ? "furniture.state.registered" : "furniture.state.unregistered");
     public string CostText { get; } = FurnitureText.Cost(state.Entry);
-    // Sorted by the sum of its currencies.
     public ulong CostOrder => Entry.Cost.Aggregate(0UL, (sum, c) => sum + c[1]);
-    // One value per catalog stat, in the catalog's order; empty where the part brings none.
     public uint Value0 => Value(0); public uint Value1 => Value(1); public uint Value2 => Value(2); public uint Value3 => Value(3);
     public uint Value4 => Value(4); public uint Value5 => Value(5); public uint Value6 => Value(6);
     public string Text0 => Text(0); public string Text1 => Text(1); public string Text2 => Text(2); public string Text3 => Text(3);
@@ -34,7 +32,6 @@ public sealed class FurnitureRow(FurnitureState state)
 public static class FurnitureText
 {
     public static string GroupName(ushort key) => FurnitureCatalog.Shared.Group(key) is { } g ? FurnitureCatalog.Name(g.Names, Tr.Language) : key.ToString();
-    // The top tab and the sub tab, as the game's housing book shows them; the details and the search use it.
     public static string GroupPath(ushort key) => FurnitureCatalog.Shared.Group(key) is { Parent: > 0 } g ? $"{GroupName(g.Parent)} › {GroupName(key)}" : GroupName(key);
     public static string StatName(FurnitureStat stat) => FurnitureCatalog.Name(stat.Names, Tr.Language);
     public static string Cost(FurnitureEntry entry) => string.Join(" · ", entry.Cost.Select(c => $"{ItemCatalog.Shared.Name((uint)c[0])} {c[1]:N0}"));
@@ -46,7 +43,6 @@ public partial class FurniturePage : UserControl
     private MainViewModel Model => (MainViewModel)DataContext;
     private FurnitureRow[] all = [], shown = [];
     private DataGridTextColumn[] statColumns = [];
-    // The checks outlive the rows, which every registration and language switch rebuilds.
     private readonly HashSet<ushort> marked = [];
     private string? path;
     private bool filling;
@@ -61,13 +57,10 @@ public partial class FurniturePage : UserControl
         IsVisibleChanged += (_, _) =>
         {
             if (!IsVisible) return;
-            // A table wider than its side narrows its columns to their minimum: keep the whole picture.
             PictureColumn.MinWidth = (double)FindResource("PictureSize") + 8;
             Ui.FitAutoColumns(Rows);
         };
     }
-    // The tab and stat choices, rebuilt on refresh so they follow a language change. A top tab, in bold, takes in its sub tabs,
-    // which follow it indented.
     private void Choices()
     {
         filling = true;
@@ -93,7 +86,6 @@ public partial class FurniturePage : UserControl
         int count = Math.Min(7, FurnitureCatalog.Shared.Stats.Length);
         if (statColumns.Length == 0)
         {
-            // Numbers line up on the right, under a header that names the stat.
             var style = new Style(typeof(TextBlock), (Style)FindResource(typeof(TextBlock)));
             style.Setters.Add(new Setter(HorizontalAlignmentProperty, HorizontalAlignment.Right)); style.Setters.Add(new Setter(MarginProperty, new Thickness(0, 0, 6, 0)));
             statColumns = new DataGridTextColumn[count];
@@ -106,11 +98,9 @@ public partial class FurniturePage : UserControl
         for (int i = 0; i < statColumns.Length; i++)
         {
             string header = FurnitureText.StatName(FurnitureCatalog.Shared.Stats[i]);
-            // When the table is wider than its side, the grid narrows the last columns down to their minimum: keep the whole
-            // header (its 8 + 8 padding and the 13 of the sort arrow) so the table scrolls instead of cutting the names off.
             var measure = new TextBlock { Text = header, FontFamily = Rows.FontFamily, FontSize = Rows.FontSize };
             measure.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-            statColumns[i].MinWidth = Math.Max(48, Math.Ceiling(measure.DesiredSize.Width) + 30);
+            statColumns[i].MinWidth = Math.Max(48, Math.Ceiling(measure.DesiredSize.Width) + Appearance.HeaderPadding + Appearance.SortArrow + 1);
             statColumns[i].Header = header;
         }
     }
@@ -118,18 +108,15 @@ public partial class FurniturePage : UserControl
     {
         Choices();
         StatColumns();
-        // Another save starts with nothing checked.
         if (path != Model.LoadedPath) { marked.Clear(); path = Model.LoadedPath; }
         all = (Model.Furniture ?? []).Select(s => new FurnitureRow(s)).ToArray();
         marked.IntersectWith(all.Where(r => !r.Done).Select(r => r.Key));
         foreach (var row in all) row.Checked = marked.Contains(row.Key);
         Filter();
     }
-    // The state filter's order: all, registered, not registered.
     private static readonly bool?[] States = [null, true, false];
     private void Filter()
     {
-        // Keep the selection across a registration or a filter change; the rows are rebuilt every time.
         var selected = (Rows.SelectedItem as FurnitureRow)?.Key;
         var groups = (GroupFilter.SelectedItem as ComboBoxItem)?.Tag as ushort[] ?? [];
         var state = States[Math.Max(0, StateFilter.SelectedIndex)];
@@ -138,7 +125,6 @@ public partial class FurniturePage : UserControl
         shown = all.Where(r => (groups.Length == 0 || groups.Contains(r.Entry.Group)) && (state is null || r.Done == state) &&
             (stat < 0 || r.Entry.Stat(FurnitureCatalog.Shared.Stats[stat].Key) > 0) &&
             (query.Length == 0 || $"{r.Name} {r.Path} {r.Key} {r.Entry.Item}".Contains(query, StringComparison.OrdinalIgnoreCase))).ToArray();
-        // A stat filter lists the parts that bring the most of it first.
         if (stat >= 0) shown = shown.OrderByDescending(r => r.Entry.Stat(FurnitureCatalog.Shared.Stats[stat].Key)).ToArray();
         Ui.SetRows(Rows, shown);
         Rows.SelectedItem = shown.FirstOrDefault(r => r.Key == selected);
@@ -151,14 +137,12 @@ public partial class FurniturePage : UserControl
         var row = Rows.SelectedItem as FurnitureRow;
         SelectedTitle.Text = row?.Name ?? Tr.Text("ui.select_item");
         Picture.Source = row is null ? null : ItemImages.Get(row.Entry.Item, 180);
-        Picture.Visibility = Picture.Source is null ? Visibility.Collapsed : Visibility.Visible;
+        Ui.Show(Picture.Source is not null, Picture);
         Summary.Text = row is null ? "" : Tr.Format("furniture.summary", ("group", row.Path), ("state", row.State), ("cost", row.CostText), ("stats", FurnitureText.Stats(row.Entry)));
-        Summary.Visibility = Summary.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         Description.Text = row is null ? "" : ItemCatalog.Shared.Description(row.Entry.Item);
-        Description.Visibility = Description.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-        // A save from before 2.06 has no housing book, which holds back the whole tab.
+        Ui.HideEmpty(Summary, Description);
         Header.Notice.Show(Model.Furniture is not null && !Model.HasFurnitureBook ? Tr.Text("furniture.no_book") : "");
-        Hint.Show(Model.HasFurnitureBook && row is { Done: true } ? Tr.Text("furniture.already") : "", info: true);
+        Hint.Show(Model.HasFurnitureBook && row is { Done: true } ? Tr.Text("furniture.already") : "", info: true);
     }
     private void CountChecked()
     {
@@ -180,13 +164,11 @@ public partial class FurniturePage : UserControl
         if ((sender as FrameworkElement)?.DataContext is FurnitureRow row) Mark(row, row.Checked);
         CountChecked();
     }
-    // Checks or clears every part the filters show that is not registered yet.
     private void OnCheckAll(object sender, RoutedEventArgs e)
     {
         foreach (var row in shown) Mark(row, CheckAll.IsChecked == true);
         Rows.Items.Refresh(); CountChecked();
     }
-    // The check boxes take no focus of their own, so Space checks the selected row.
     private void OnKey(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.Space || Rows.SelectedItem is not FurnitureRow { Done: false } row) return;
@@ -194,6 +176,5 @@ public partial class FurniturePage : UserControl
     }
     private void OnFilterChanged(object sender, SelectionChangedEventArgs e) { if (DataContext is MainViewModel && IsInitialized && !filling) Filter(); }
     private void OnSelectionChanged(object sender, SelectionChangedEventArgs e) => Select();
-    // Every checked part, shown by the filters or not; registered parts drop their checks on the next refresh.
     private async void OnRegisterChecked(object sender, RoutedEventArgs e) => await Model.RegisterFurnitureAsync(all.Where(r => marked.Contains(r.Key)).Select(r => r.Entry).ToArray());
 }

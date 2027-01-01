@@ -3,12 +3,9 @@ using System.Security.Cryptography;
 
 namespace CDSE.Core.Saves;
 
-// Repairs saves written wrongly by released versions of this editor: inserted mission rows without array markers
-// make the game read past the row and crash at the title screen, even for a slot the player never selects.
+// Released versions wrote mission rows without array markers, which crash the game at the title screen.
 public sealed partial class SaveDocument
 {
-    // Writes the chosen repairs over the file, keeping the usual backups of the damaged one. Returns the backups it made, which the
-    // caller also copies to the app folder (SaveBackups.Mirror): the repair is done even when that copy fails.
     public static List<(string Source, string Backup)> Repair(string path, IReadOnlySet<SaveFix> fixes)
     {
         var made = new List<(string Source, string Backup)>();
@@ -16,7 +13,6 @@ public sealed partial class SaveDocument
         var document = Open(path);
         if (fixes.Contains(SaveFix.MissionRows)) document.RepairMissionRows();
         if (fixes.Contains(SaveFix.Enchants))
-            // Each edit replaces the items, so the selection is taken again for every limit.
             foreach (int limit in document.Items.Where(CanLowerEnchant).Select(i => i.MaxEnchant).Distinct().ToArray())
                 document.SetEnchant(document.Items.Where(i => CanLowerEnchant(i) && i.MaxEnchant == limit), (ushort)limit);
         if (fixes.Contains(SaveFix.ImportantItems)) document.ReleaseCollection();
@@ -40,14 +36,12 @@ public sealed partial class SaveDocument
         finally { FileErrors.DeleteQuietly(prepared); }
     }
 
-    // The newest backup that opens and has no damaged rows, for a save nothing here can repair.
     public static string? LatestGoodBackup(string path) => SaveBackups.List(path).OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault(backup =>
     {
         try { return Open(backup).DamagedRows == 0; }
         catch (Exception error) when (error is not OutOfMemoryException) { return false; }
     });
 
-    // Returns the backup of the replaced file, for the caller to mirror as after a repair.
     public static string? RestoreBackup(string path, string backup) => SaveBackups.Restore(path, backup, SaveBackups.Hash(path));
 
     public int RepairMissionRows()
@@ -71,7 +65,6 @@ public sealed partial class SaveDocument
         return damaged;
     }
 
-    // Damaged rows hold their scalars in schema order; whatever follows them was written without regard to the layout.
     private static Dictionary<string, ReadOnlyMemory<byte>> Salvage(byte[] raw, ParcType type, SaveField record)
     {
         var values = new Dictionary<string, ReadOnlyMemory<byte>>();
