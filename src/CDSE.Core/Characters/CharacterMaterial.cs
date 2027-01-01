@@ -11,6 +11,8 @@ public enum MaterialKind { Cloth, Hair, Skin, Eye, EyeCover }
 // What the game's shader is given for a part of a model. Colours and other four-byte values are 0 to 255; a single number is in X.
 public sealed record CharacterMaterial(string Shader, IReadOnlyDictionary<string, string> Textures, IReadOnlyDictionary<string, Vector4> Values)
 {
+    private const string EmblemTexture = "_detailDiffuseBlend", Strengths = "_dyeingGlobalOpacity";
+
     public static CharacterMaterial Plain { get; } = new("SkinnedMeshStandard", new Dictionary<string, string>(), new Dictionary<string, Vector4>());
 
     public MaterialKind Kind => Shader.ToLowerInvariant() switch
@@ -27,11 +29,19 @@ public sealed record CharacterMaterial(string Shader, IReadOnlyDictionary<string
     // The newer material mixes its layers from textures only; the older one lays them over a painted picture.
     public bool Layered => Shader.EndsWith("_Ver2", StringComparison.Ordinal);
 
+    public bool HasEmblem => Textures.ContainsKey(EmblemTexture) && Values.GetValueOrDefault(Strengths).W > 0;
+
+    // Of every part of a model as this piece of it is coloured.
+    public static Dictionary<string, CharacterMaterial> Of(CharacterFiles files, Piece piece)
+    {
+        string properties = piece.Model.Replace("character/model/", "character/modelproperty/", StringComparison.Ordinal) + "_xml";
+        return files.Contains(properties) ? Parse(files.Extract(properties), piece.Variant) : [];
+    }
+
     // As a dyer changes it. layers: what the dyes of the item can change of this part. fabrics: the materials a dyer offers.
     public CharacterMaterial Dyed(DyeLayers layers, IReadOnlyList<DyePart> dyes, IReadOnlyDictionary<uint, IReadOnlyDictionary<string, string>> fabrics)
     {
         const int greyBit = 1 << 16;
-        const string strengths = "_dyeingGlobalOpacity";
         var textures = new Dictionary<string, string>(Textures, StringComparer.Ordinal);
         var values = new Dictionary<string, Vector4>(Values, StringComparer.Ordinal);
         // Plumes and fur take one colour and nothing else.
@@ -54,7 +64,7 @@ public sealed record CharacterMaterial(string Shader, IReadOnlyDictionary<string
             if (dye.Grime is { } grime && layers.Dirt[i]) values["_dyeingCustomGrimeOpacityMask" + layer] = new(grime / (float)sbyte.MaxValue, 0, 0, 0);
         }
         // The emblem's.
-        if (dyes.Any(d => d.HideSymbol) && values.TryGetValue(strengths, out var strength)) values[strengths] = strength with { W = 0 };
+        if (dyes.Any(d => d.HideSymbol) && values.TryGetValue(Strengths, out var strength)) values[Strengths] = strength with { W = 0 };
         return this with { Textures = textures, Values = values };
     }
 

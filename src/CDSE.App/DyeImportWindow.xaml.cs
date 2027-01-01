@@ -33,11 +33,12 @@ public partial class DyeImportWindow : Window
     private readonly bool ready;
     public DyeTarget[] Targets => rows.Where(r => r.IsChecked && r.Possible && r.Choice is not null).Select(r => new DyeTarget(r.Entry, r.Choice!.Item, null)).ToArray();
 
-    public DyeImportWindow(MainViewModel model, IReadOnlyList<DyeEntry> entries)
+    // own: for an entry, the item that it is a change of.
+    public DyeImportWindow(MainViewModel model, IReadOnlyList<DyeEntry> entries, string title = "dye.import", string? prompt = null, IReadOnlyDictionary<DyeEntry, InventoryItem>? own = null)
     {
         this.model = model;
         var owned = model.DyeCandidates().ToLookup(i => i.Key);
-        var plan = model.PlanDyes(entries, true);
+        var plan = model.PlanDyes(entries, own);
         var dyes = model.DyesByItem();
         Option[] Options(DyeEntry entry) =>
         [
@@ -52,13 +53,14 @@ public partial class DyeImportWindow : Window
             return new Row(entry, problem is null ? Options(entry) : [], problem, Chosen);
         }).ToArray();
         InitializeComponent();
+        (Title, Prompt.Text) = (Tr.Text(title), prompt ?? Tr.Text("dye.import_prompt"));
         Appearance.BindIconColumn(PictureColumn);
         Loaded += (_, _) => (Content as FrameworkElement)?.SetResourceReference(LayoutTransformProperty, "UiTransform");
         // An entry without dye would take the dye off an owned item, so the user picks that one.
         foreach (var (row, target) in rows.Zip(plan).Where(p => p.First.Possible))
         {
             row.Choice = target.Problem is null ? row.Options.First(o => o.Item == target.Item) : Free(row);
-            row.IsChecked = target.Problem is null && (row.Entry.Parts.Length > 0 || target.Item is null);
+            row.IsChecked = target.Problem is null && (row.Entry.Parts.Length > 0 || target.Item is null || own?.ContainsKey(row.Entry) == true);
         }
         Rows.ItemsSource = rows; ready = true;
         Plan();

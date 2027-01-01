@@ -12,7 +12,7 @@ public partial class MainViewModel
     }
     public Dictionary<(ulong Number, uint Key), DyePart[]> DyesByItem() => ReadDyes().DistinctBy(d => (d.Item.Number, d.Item.Key)).ToDictionary(d => (d.Item.Number, d.Item.Key), d => d.Parts);
     public bool CanDye => document?.CanDye == true;
-    public DyeTarget[] PlanDyes(IReadOnlyList<DyeEntry> entries, bool useOwned) => document?.PlanDyes(entries, useOwned) ?? [];
+    public DyeTarget[] PlanDyes(IReadOnlyList<DyeEntry> entries, IReadOnlyDictionary<DyeEntry, InventoryItem>? meant) => document?.PlanDyes(entries, true, meant) ?? [];
     public InventoryItem[] DyeCandidates() => document?.DyeCandidates() ?? [];
     public (decimal Used, int Total) InventorySpace() => document?.BagSpace() ?? default;
 
@@ -47,12 +47,12 @@ public partial class MainViewModel
 
     public static DyeEntry[]? ReadDyeFile(string path, out string problem) => ReadFile(DyeFiles.Read, path, "dye.unreadable", out problem);
 
-    public async Task ApplyDyesAsync(DyeTarget[] targets)
+    public async Task ApplyDyesAsync(DyeTarget[] targets, string caption = "dye.import")
     {
         if (!CanSave() || targets.Length == 0) return;
         uint[] keys = targets.Select(t => t.Entry.Item).ToArray();
         int created = targets.Count(t => t.Item is null);
-        await EditItemsAsync(Tr.Text("dye.import"), () => Caption("dye.import"), () => ItemNames(keys),
+        await EditItemsAsync(Tr.Text(caption), () => Caption(caption), () => ItemNames(keys),
             doc => doc.ApplyDyes(targets), Tr.Format("dye.imported", ("count", (targets.Length - created).ToString("N0")), ("added", created.ToString("N0"))));
     }
 }

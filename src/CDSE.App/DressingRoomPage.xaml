@@ -1,0 +1,76 @@
+<UserControl x:Class="CDSE.App.DressingRoomPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:CDSE.App">
+ <Grid IsEnabled="{Binding CanEditSelection}">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+  <local:PageHeader x:Name="Header" HelpTopic="dressing.title" LoadCommand="{Binding ReloadCommand}" LoadedState="{Binding HasDocument}">
+   <TextBlock Text="{local:Tr skills.character}" Style="{StaticResource FilterLabel}"/>
+   <ComboBox x:Name="Characters" Style="{StaticResource FilterBox}" HorizontalAlignment="Left" SelectionChanged="OnCharacter" AutomationProperties.Name="{local:Tr skills.character}">
+    <ComboBoxItem Content="{local:Tr skills.character.0}"/><ComboBoxItem Content="{local:Tr skills.character.1}"/><ComboBoxItem Content="{local:Tr skills.character.2}"/>
+   </ComboBox>
+  </local:PageHeader>
+  <DockPanel Grid.Row="1" Style="{StaticResource CountRow}">
+   <Button x:Name="PutIn" DockPanel.Dock="Right" Style="{StaticResource BulkButton}" Content="{local:Tr dressing.save}" ToolTipService.ShowOnDisabled="True" Click="OnPutIn" IsEnabled="False" Margin="8,0,0,0"/>
+   <Button x:Name="Sets" DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Content="{local:Tr dressing.set}" Click="OnSets" IsEnabled="False" Margin="8,0,0,0"/>
+   <TextBlock Text="{local:Tr dressing.safe}" Style="{StaticResource CountText}"/>
+  </DockPanel>
+  <local:DetailSplit Grid.Row="2" DetailWidth="1.7*" DetailShare="560" SideBySide="760">
+   <DataGrid x:Name="Rows" HeadersVisibility="Column" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" SelectionUnit="FullRow" SelectionChanged="OnSelect" MouseDoubleClick="OnRowDoubleClick">
+    <DataGrid.Columns>
+     <DataGridTemplateColumn Width="40" CanUserSort="False" CanUserResize="False"><DataGridTemplateColumn.CellTemplate><DataTemplate>
+      <Button Style="{StaticResource ToolButton}" Click="OnHide" Visibility="{Binding CanHide, Converter={StaticResource BooleanVisibility}}" Padding="4" MinWidth="28" HorizontalAlignment="Center" ToolTip="{Binding HideHint}" AutomationProperties.Name="{Binding HideHint}"><local:ActionGlyph Kind="{Binding HideGlyph}" Width="18" Height="18"/></Button>
+     </DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+     <DataGridTemplateColumn x:Name="PictureColumn" Width="Auto" MinWidth="40" CanUserSort="False"><DataGridTemplateColumn.CellTemplate><DataTemplate><Image Source="{Binding Icon}" Width="32" Height="32"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+     <DataGridTextColumn Header="{local:Tr dressing.slot}" Binding="{Binding Place}" Width="Auto" MinWidth="80"/>
+     <DataGridTemplateColumn Header="{local:Tr 'quest.col_name'}" SortMemberPath="Name" Width="*" MinWidth="60"><DataGridTemplateColumn.CellTemplate><DataTemplate>
+      <DockPanel HorizontalAlignment="Left" VerticalAlignment="Center" ToolTip="{Binding Hint}">
+       <TextBlock x:Name="Star" DockPanel.Dock="Right" Text="*" FontWeight="Bold" Foreground="{DynamicResource accent}" VerticalAlignment="Top" Margin="3,-3,0,0" Visibility="{Binding Worn.Changed, Converter={StaticResource BooleanVisibility}}"/>
+       <TextBlock x:Name="Title" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
+      <DataTemplate.Triggers><DataTrigger Binding="{Binding CanHide}" Value="False"><Setter TargetName="Title" Property="Foreground" Value="{DynamicResource text_dim}"/></DataTrigger><DataTrigger Binding="{Binding Worn.Changed}" Value="True"><Setter TargetName="Title" Property="Foreground" Value="{DynamicResource accent}"/></DataTrigger></DataTemplate.Triggers>
+     </DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+     <DataGridTemplateColumn Width="44" CanUserSort="False" CanUserResize="False"><DataGridTemplateColumn.CellTemplate><DataTemplate>
+      <Button Style="{StaticResource ToolButton}" Click="OnChange" Padding="4" MinWidth="28" HorizontalAlignment="Center" ToolTip="{local:Tr dressing.change}" AutomationProperties.Name="{Binding ChangeHint}"><local:ActionGlyph Kind="swap" Width="16" Height="16"/></Button>
+     </DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+    </DataGrid.Columns>
+   </DataGrid>
+   <local:DetailSplit DetailWidth="310" DetailShare="210" SideBySide="580">
+    <!-- The picture is a window of its own: nothing can lie over it. So what changes the clothes stands beside it, and how to look at them below. -->
+    <Border x:Name="Frame" Background="{DynamicResource input_bg}" BorderBrush="{DynamicResource border}" BorderThickness="1" SizeChanged="OnFrameSize">
+     <Grid>
+      <Grid.Resources><Style TargetType="Button" BasedOn="{StaticResource ToolButton}"/></Grid.Resources>
+      <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <DockPanel x:Name="Tools" LastChildFill="False" Margin="6">
+       <StackPanel x:Name="One">
+        <Button x:Name="Off" Click="OnOff" IsEnabled="False" ToolTip="{local:Tr dressing.off}" AutomationProperties.Name="{local:Tr dressing.off}"><local:ActionGlyph Kind="undress" Width="20" Height="20"/></Button>
+        <Button x:Name="Reset" Click="OnReset" IsEnabled="False" ToolTip="{local:Tr dressing.reset}" AutomationProperties.Name="{local:Tr dressing.reset}"><local:ActionGlyph Kind="redress" Width="20" Height="20"/></Button>
+       </StackPanel>
+       <TextBlock x:Name="AllTitle" Text="ALL" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource text_dim}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+       <StackPanel x:Name="All">
+        <Button x:Name="OffAll" Click="OnOffAll" IsEnabled="False" ToolTip="{local:Tr dressing.off_all}" AutomationProperties.Name="{local:Tr dressing.off_all}"><local:ActionGlyph Kind="undress" Width="20" Height="20"/></Button>
+        <Button x:Name="ResetAll" Click="OnResetAll" IsEnabled="False" ToolTip="{local:Tr dressing.reset_all}" AutomationProperties.Name="{local:Tr dressing.reset_all}"><local:ActionGlyph Kind="redress" Width="20" Height="20"/></Button>
+       </StackPanel>
+       <StackPanel x:Name="Steps">
+        <Button x:Name="Undo" Click="OnUndo" IsEnabled="False" ToolTip="{local:Tr dressing.undo}" AutomationProperties.Name="{local:Tr dressing.undo}"><local:ActionGlyph Kind="undo" Width="20" Height="20"/></Button>
+        <Button x:Name="Redo" Click="OnRedo" IsEnabled="False" ToolTip="{local:Tr dressing.redo}" AutomationProperties.Name="{local:Tr dressing.redo}"><local:ActionGlyph Kind="redo" Width="20" Height="20"/></Button>
+       </StackPanel>
+      </DockPanel>
+      <Grid x:Name="Stage" Grid.Column="1"><TextBlock x:Name="Message" Style="{StaticResource SecondaryText}" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" AutomationProperties.LiveSetting="Polite"/></Grid>
+      <Border x:Name="Views" Grid.Row="1" Grid.ColumnSpan="2" HorizontalAlignment="Center" Background="{DynamicResource panel}" BorderBrush="{DynamicResource border}" BorderThickness="1" CornerRadius="8" Padding="2" Margin="0,6,0,8"><StackPanel Orientation="Horizontal">
+       <RadioButton x:Name="Whole" Tag="Whole" IsChecked="True" Style="{StaticResource SegmentButton}" Click="OnShot" ToolTip="{local:Tr dressing.view.whole}" AutomationProperties.Name="{local:Tr dressing.view.whole}"><local:ActionGlyph Kind="view_whole" Width="20" Height="20"/></RadioButton>
+       <RadioButton x:Name="Bust" Tag="Bust" Style="{StaticResource SegmentButton}" Click="OnShot" ToolTip="{local:Tr dressing.view.bust}" AutomationProperties.Name="{local:Tr dressing.view.bust}"><local:ActionGlyph Kind="view_bust" Width="20" Height="20"/></RadioButton>
+       <RadioButton x:Name="Face" Tag="Face" Style="{StaticResource SegmentButton}" Click="OnShot" ToolTip="{local:Tr dressing.view.face}" AutomationProperties.Name="{local:Tr dressing.view.face}"><local:ActionGlyph Kind="view_face" Width="20" Height="20"/></RadioButton>
+       <RadioButton x:Name="Back" Tag="Back" Style="{StaticResource SegmentButton}" Click="OnShot" ToolTip="{local:Tr dressing.view.back}" AutomationProperties.Name="{local:Tr dressing.view.back}"><local:ActionGlyph Kind="view_back" Width="20" Height="20"/></RadioButton>
+      </StackPanel></Border>
+      <Border x:Name="Mouse" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Background="Transparent" Padding="8" Margin="0,0,4,2" ToolTip="{local:Tr dressing.mouse}" AutomationProperties.Name="{local:Tr dressing.mouse}"><local:ActionGlyph Kind="mouse" Width="18" Height="18" Foreground="{DynamicResource text_dim}"/></Border>
+     </Grid>
+    </Border>
+    <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
+     <TextBlock x:Name="SelectedTitle" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,8"/>
+     <local:NoticeBox x:Name="SlotNotice" Info="True" Margin="0,6,0,0"/>
+     <local:DyeEditor x:Name="Dyes" Visibility="Collapsed" Margin="0,12,0,0"/>
+    </StackPanel></ScrollViewer>
+   </local:DetailSplit>
+  </local:DetailSplit>
+ </Grid>
+</UserControl>

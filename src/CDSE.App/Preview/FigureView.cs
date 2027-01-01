@@ -39,6 +39,8 @@ public sealed partial class FigureView : HwndHost
 
     // The graphics card failed, also after another try.
     public event Action<Exception>? Failed;
+    // By hand.
+    public event Action? Moved;
     public long Frames => renderer?.Frames ?? 0;
 
     public FigureView()
@@ -143,13 +145,16 @@ public sealed partial class FigureView : HwndHost
                 break;
             case Message.MouseMove when turning || moving:
                 float across = (x - last.X) / (float)size.Height, down = (y - last.Y) / (float)size.Height;
+                if (last == (x, y)) break;
                 last = (x, y);
                 if (turning) renderer?.Move(camera => camera.Turn(-across * TurnSpeed, -down * TurnSpeed));
                 else renderer?.Move(camera => camera.Raise(down));
+                Moved?.Invoke();
                 break;
             case Message.Wheel:
                 float steps = (short)(w >> 16) / WheelStep;
                 renderer?.Move(camera => camera.Approach(steps));
+                Moved?.Invoke();
                 handled = true;
                 break;
         }

@@ -12,6 +12,11 @@ internal static class Ui
     {
         foreach (var element in elements) element.Visibility = Visible(visible);
     }
+    public static T? FindParent<T>(DependencyObject? element) where T : DependencyObject
+    {
+        while (element is not null and not T) element = element is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D ? System.Windows.Media.VisualTreeHelper.GetParent(element) : LogicalTreeHelper.GetParent(element);
+        return element as T;
+    }
     public static void HideEmpty(params ReadOnlySpan<TextBlock> texts)
     {
         foreach (var text in texts) text.Visibility = Visible(!string.IsNullOrEmpty(text.Text));

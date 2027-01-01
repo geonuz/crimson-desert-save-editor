@@ -1,4 +1,4 @@
-<UserControl x:Class="CDSE.App.DyePage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+<UserControl x:Class="CDSE.App.DyeSharingPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:CDSE.App">
  <Grid IsEnabled="{Binding CanEditSelection}">
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
@@ -39,8 +39,8 @@
    <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
     <TextBlock x:Name="SelectedTitle" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,12"/>
     <Image x:Name="Picture" MaxHeight="150" Margin="0,0,0,8"/>
-    <Button x:Name="ShowLook" Content="{local:Tr look.open}" ToolTip="{local:Tr look.open_hint}" Click="OnShowLook" HorizontalAlignment="Left" Margin="0,0,0,12"/>
-    <local:NoticeBox x:Name="LookNotice" Margin="0,0,0,12"/>
+    <Button x:Name="ShowInRoom" Content="{local:Tr dressing.open}" ToolTip="{local:Tr dressing.open_hint}" Click="OnShowInRoom" HorizontalAlignment="Left" Margin="0,0,0,12"/>
+    <local:NoticeBox x:Name="RoomNotice" Margin="0,0,0,12"/>
     <ItemsControl x:Name="Parts" Focusable="False"><ItemsControl.ItemTemplate><DataTemplate>
      <DockPanel Margin="0,0,0,12">
       <Border Width="40" Height="40" Margin="0,0,12,0" CornerRadius="4" BorderBrush="{DynamicResource text_dim}" BorderThickness="1" Background="{Binding Color}" VerticalAlignment="Top"/>

@@ -4,7 +4,8 @@
 
 ### New
 
-- The new **Look** page under **Character** shows Kliff, Oongka and Damiane in 3D with the face, gear and dyes of your save. You can try on any gear they can wear without changing the save, and **Show in 3D** on the **Dyes** page opens an item there. It needs the installed game.
+- The new **Dressing Room** page under **Character** shows Kliff, Oongka and Damiane in 3D with the face, gear and dyes of your save. Try on a whole armor set at once or any single piece, hide slots, go back and forth through what you tried, and dye each part as the game’s dyer does, with its material and repair level. **Apply to the save** then changes the items you own or makes missing ones in the inventory. The page **Dyes** is now called **Dye Sharing**, and its **Show in 3D** opens an item in the Dressing Room. It needs the installed game.
+- **Character → Dye Sharing:** dyes can now be imported into a save in which nothing was ever dyed.
 - On the **Pets & Mounts** page you can change or take off a wagon’s wheel, lantern, cargo hold and driver’s seat.
 - On the **House** page you can import straight into a ready-built house with furniture in it. The furniture disappears, and the confirmation tells you how many pieces placed from the inventory will not come back as items.
 

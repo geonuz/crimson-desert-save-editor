@@ -13,8 +13,11 @@ public sealed class CharacterFiles
     private readonly ConcurrentDictionary<string, CharacterSkeleton> skeletons = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, bool> holes = new(StringComparer.Ordinal);
 
+    public string Game { get; }
+
     public CharacterFiles(string game)
     {
+        Game = game;
         string?[] layers = [.. new GameFiles(game).Dlcs.Reverse(), null];
         archives = [.. layers.Select(dlc => GameFiles.GroupDirectory(game, dlc, Group))
             .Where((directory, i) => layers[i] is null || File.Exists(Path.Combine(directory, "0.pamt")))

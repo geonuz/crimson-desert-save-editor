@@ -101,7 +101,7 @@ public sealed record SaveContainer(ushort Version, byte[] Header, byte[] Blob)
         var original = Decode(source);
         var layout = ParcLayout.Parse(blob);
         ParcReader.Validate(blob, layout);
-        // A house import may append types; nothing else in the schema changes.
+        // A house import and the first dye may append types; nothing else in the schema changes.
         if (!ParcLayout.Extends(blob, layout, original.Blob, ParcLayout.Parse(original.Blob)))
             throw new InvalidDataException("Edited save schema differs from the loaded source schema.");
         var trailer = preserveTrailer ? source[(128 + CheckHeader(source, source.Length).Packed)..] : default;

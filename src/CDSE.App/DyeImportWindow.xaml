@@ -1,7 +1,7 @@
 <Window x:Class="CDSE.App.DyeImportWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:CDSE.App"
- Style="{StaticResource DialogWindow}" Title="{local:Tr dye.import}" Width="1100" Height="640" MinWidth="720" MinHeight="450" WindowStartupLocation="CenterOwner">
+ Style="{StaticResource DialogWindow}" Width="1100" Height="640" MinWidth="720" MinHeight="450" WindowStartupLocation="CenterOwner">
  <Grid Margin="16"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-  <TextBlock Text="{local:Tr dye.import_prompt}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+  <TextBlock x:Name="Prompt" TextWrapping="Wrap" Margin="0,0,0,12"/>
   <DataGrid x:Name="Rows" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" SelectionUnit="FullRow" PreviewKeyDown="OnKey">
    <DataGrid.Columns>
     <DataGridTemplateColumn Width="46" CanUserSort="False"><DataGridTemplateColumn.CellTemplate><DataTemplate><CheckBox IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Possible}" Click="OnCheck" Focusable="False" HorizontalAlignment="Center" AutomationProperties.Name="{Binding Name}"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>

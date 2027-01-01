@@ -4,7 +4,8 @@
 
 ### Neu
 
-- Die neue Seite **Aussehen** unter **Charakter** zeigt Kliff, Oongka und Damiane in 3D mit Gesicht, Ausrüstung und Färbung aus deinem Spielstand. Du kannst jede passende Ausrüstung anprobieren, ohne den Spielstand zu ändern, und **In 3D zeigen** auf der Seite **Färbung** öffnet einen Gegenstand direkt dort. Das installierte Spiel wird benötigt.
+- Die neue Seite **Umkleide** unter **Charakter** zeigt Kliff, Oongka und Damiane in 3D mit Gesicht, Ausrüstung und Färbung aus deinem Spielstand. Probiere ein ganzes Set oder einzelne Teile an, blende Plätze aus, mache Anproben rückgängig oder wiederhole sie und färbe jedes Teil wie im Spiel, samt Material und Reparaturstufe. **Auf den Spielstand anwenden** ändert dann deine Gegenstände oder erstellt fehlende im Inventar. Die Seite **Färbung** heißt jetzt **Färbung teilen**, und **In 3D zeigen** öffnet dort einen Gegenstand in der Umkleide. Das installierte Spiel wird benötigt.
+- **Charakter → Färbung teilen:** Färbungen lassen sich jetzt auch in einen Spielstand importieren, in dem noch nie etwas gefärbt wurde.
 - Auf der Seite **Haustiere und Transportmittel** lassen sich Rad, Laterne, Frachtraum und Fahrersitz eines Wagens wechseln oder abnehmen.
 - Auf der Seite **Haus** lässt sich jetzt direkt in ein fertiges Haus mit Möbeln importieren. Die Möbel verschwinden; die Rückfrage nennt, wie viele aus dem Inventar platzierte Möbel nicht als Gegenstände zurückkommen.
 

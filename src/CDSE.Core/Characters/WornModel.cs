@@ -48,8 +48,7 @@ public sealed class WornModel
         bones.UnionWith(files.Skeleton(CharacterBuild.Man).Checksums);
         bones.Add(Hash(EnemyWeaponBone));
         var mesh = files.Mesh(piece.Model, bones);
-        string properties = piece.Model.Replace("character/model/", "character/modelproperty/", StringComparison.Ordinal) + "_xml";
-        var materials = files.Contains(properties) ? CharacterMaterial.Parse(files.Extract(properties), piece.Variant) : [];
+        var materials = CharacterMaterial.Of(files, piece);
         var layers = dyes.Of(piece.Model, piece.Variant);
 
         ushort[] places = Places(mesh, skeleton);

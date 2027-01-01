@@ -4,7 +4,8 @@
 
 ### Novedades
 
-- La nueva página **Aspecto** de **Personaje** muestra a Kliff, Oongka y Damiane en 3D con la cara, el equipo y los tintes de tu partida. Puedes probarles cualquier equipo que puedan llevar sin cambiar la partida, y **Ver en 3D** en la página **Tinte** abre allí un objeto. Requiere el juego instalado.
+- La nueva página **Probador** de **Personaje** muestra a Kliff, Oongka y Damiane en 3D con la cara, el equipo y los tintes de tu partida. Prueba un conjunto entero o una sola pieza, oculta ranuras, deshaz o rehaz lo probado y tiñe cada parte como en el juego, con su material y su deterioro. **Aplicar a la partida** cambia después tus objetos o crea los que faltan en el inventario. La página **Tinte** se llama ahora **Compartir tintes**, y **Ver en 3D** abre desde allí un objeto en el probador. Requiere el juego instalado.
+- **Personaje → Compartir tintes:** ahora los tintes se pueden importar también en una partida en la que nunca se ha teñido nada.
 - En la página **Mascotas y monturas** puedes cambiar o quitar la rueda, el farol, la bodega de carga y el asiento del conductor de un carro.
 - En la página **Casa** ya puedes importar directamente en una casa ya construida con muebles. Los muebles desaparecen y la confirmación indica cuántos colocados desde el inventario no volverán como objetos.
 

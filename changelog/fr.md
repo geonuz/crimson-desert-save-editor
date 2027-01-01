@@ -4,7 +4,8 @@
 
 ### Nouveautés
 
-- La nouvelle page **Apparence** de **Personnage** montre Kliff, Oongka et Damiane en 3D avec le visage, l’équipement et les teintures de votre sauvegarde. Vous pouvez essayer tout équipement qu’ils peuvent porter sans modifier la sauvegarde, et **Voir en 3D** sur la page **Teinture** y ouvre un objet. Le jeu doit être installé.
+- La nouvelle page **Cabine d’essayage** de **Personnage** montre Kliff, Oongka et Damiane en 3D avec le visage, l’équipement et les teintures de votre sauvegarde. Essayez un ensemble entier ou une seule pièce, masquez des emplacements, annulez ou rétablissez vos essais et teignez chaque partie comme dans le jeu, avec son matériau et son niveau d’usure. **Appliquer à la sauvegarde** modifie ensuite vos objets ou crée ceux qui manquent dans l’inventaire. La page **Teinture** s’appelle désormais **Partage de teintures**, et **Voir en 3D** y ouvre un objet dans la cabine d’essayage. Le jeu doit être installé.
+- **Personnage → Partage de teintures :** les teintures peuvent désormais être importées dans une sauvegarde où rien n’a encore été teint.
 - La page **Familiers et montures** permet de changer ou de retirer la roue, la lanterne, la soute et le siège conducteur d’une carriole.
 - La page **Maison** permet d’importer directement dans une maison déjà construite et meublée. Les meubles disparaissent, et la confirmation indique combien de ceux placés depuis l’inventaire ne reviendront pas en objets.
 

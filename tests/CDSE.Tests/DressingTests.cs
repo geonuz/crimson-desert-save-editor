@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using CDSE.App;
 using CDSE.App.Preview;
+using CDSE.Core.Catalogs;
 using CDSE.Core.Characters;
 using CDSE.Core.Saves;
 using Vortice.Direct3D11;
@@ -159,7 +160,7 @@ public sealed class DressingTests
     {
         int[] slots = [WearSlots.Helmet, WearSlots.Armour];
         var model = new MainViewModel();
-        FigureRequest Look() => model.LookOf(model.LookSlots(slots));
+        FigureRequest Look() => model.FigureOf(model.DressingSlots(slots));
         var start = Look();
         Assert.IsTrue(start.Outfit && start.Worn.Count == 0 && start.LooksLike(Look()));
         model.TryOn(WearSlots.Helmet, new(1, [Dye(0)]));
@@ -170,38 +171,172 @@ public sealed class DressingTests
         Assert.IsTrue(tried.LooksLike(Look()));
         model.TryOn(WearSlots.Helmet, new(1, [Dye(1)]));
         Assert.IsFalse(tried.LooksLike(Look()), "Another dye is another look.");
-        model.LookCharacter = Playable.Damiane;
-        Assert.IsFalse(model.LookSlots(slots).Any(s => s.Changed), "Everybody has their own clothes.");
-        model.LookCharacter = Playable.Kliff;
-        model.TakeOff(model.LookSlots(slots)[0]);
+        model.DressingCharacter = Playable.Damiane;
+        Assert.IsFalse(model.DressingSlots(slots).Any(s => s.Changed), "Everybody has their own clothes.");
+        model.DressingCharacter = Playable.Kliff;
+        model.TakeOff(model.DressingSlots(slots)[0]);
         Assert.IsTrue(start.LooksLike(Look()));
-        model.TakeOffAll(model.LookSlots(slots));
+        model.TakeOffAll(model.DressingSlots(slots));
         Assert.IsFalse(Look().Outfit);
-        model.ResetLook();
+        model.ResetClothes();
         Assert.IsTrue(start.LooksLike(Look()));
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void HiddenThingsStayOn()
+    {
+        int[] slots = [WearSlots.Helmet, WearSlots.Armour];
+        var model = new MainViewModel();
+        model.TryOn(WearSlots.Helmet, new(1, []));
+        model.Hide(WearSlots.Helmet);
+        var seen = model.DressingSlots(slots);
+        Assert.AreEqual((true, true), (seen[0].Hidden, seen[0].Changed));
+        Assert.IsEmpty(model.FigureOf(seen).Worn);
+        Assert.AreEqual(1u, model.DressingChanges(seen).Entries.Single().Item, "What goes into the save does not depend on it.");
+        model.Hide(WearSlots.Helmet);
+        Assert.HasCount(1, model.FigureOf(model.DressingSlots(slots)).Worn);
+        model.Hide(WearSlots.Armour);
+        model.ResetClothes();
+        Assert.IsFalse(model.CanResetClothes || model.DressingSlots(slots).Any(s => s.Hidden || s.Changed));
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void ClothesCanGoBackAndForth()
+    {
+        int[] slots = [WearSlots.Helmet, WearSlots.Armour];
+        var model = new MainViewModel();
+        string Worn() => string.Join(",", model.DressingSlots(slots).Select(s => s.Now?.Item ?? 0));
+        Assert.IsFalse(model.CanUndoClothes || model.CanRedoClothes);
+        model.TryOn([(WearSlots.Helmet, new(1, [])), (WearSlots.Armour, new(2, []))]);
+        model.TryOn(WearSlots.Helmet, new(3, []));
+        model.TryOn(WearSlots.Helmet, model.DressingSlots(slots)[0].Now!);
+        model.Hide(WearSlots.Armour);
+        model.UndoClothes();
+        Assert.AreEqual("1,2", Worn(), "Neither the same again nor hiding is a step.");
+        model.UndoClothes();
+        Assert.AreEqual("0,0", Worn(), "A set is one step.");
+        Assert.IsFalse(model.CanUndoClothes);
+        model.RedoClothes();
+        model.RedoClothes();
+        Assert.AreEqual(("3,2", false), (Worn(), model.CanRedoClothes));
+        model.UndoClothes();
+        model.TakeOff(model.DressingSlots(slots)[1]);
+        Assert.AreEqual(("1,0", false), (Worn(), model.CanRedoClothes), "A new step leaves nothing to come.");
+        model.DressingCharacter = Playable.Damiane;
+        Assert.IsFalse(model.CanUndoClothes, "Everybody has their own steps.");
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void RepairLevelsAreTheGames()
+    {
+        Assert.AreEqual(((byte)0, (byte)127), (DyeChanges.Dirt(100), DyeChanges.Dirt(0)));
+        for (int level = 0; level <= 100; level++) Assert.AreEqual(level, Dye(0, grime: DyeChanges.Dirt(level)).RepairLevel());
+        Assert.AreEqual(0, ((DyePart?)null).RepairLevel());
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void TheSameDyesAreNoChange()
+    {
+        WornItem own = new(1, [Dye(0), Dye(3)]);
+        Assert.IsFalse(new DressingSlot(3, own, new(1, [Dye(3), Dye(0)]), false).Changed);
+        Assert.IsTrue(new DressingSlot(3, own, new(1, [Dye(0)]), false).Changed);
+        Assert.IsTrue(new DressingSlot(3, own, null, false).Changed);
+        Assert.IsTrue(new DressingSlot(3, null, own, false).Changed);
+
+        DyePart[] red = ((DyePart[])[]).Change([2, 0], d => d with { Colored = true, R = 9 });
+        CollectionAssert.AreEqual((int[])[0, 2], red.Select(d => d.Part).ToArray());
+        var hidden = red.Change([0, 1, 2], d => d with { HideSymbol = true });
+        Assert.HasCount(3, hidden);
+        Assert.IsTrue(hidden.Change([5], d => d with { Texture = 4 }).All(d => d.HideSymbol), "The emblem is one thing for all parts.");
+        Assert.IsTrue(red.SameAs(hidden.Change([0, 1, 2], d => d with { HideSymbol = false })));
+        Assert.IsEmpty(red.Change([0, 2], d => d with { Colored = false, R = 0 }));
+    }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void PiecesWithOneNameAreASet()
+    {
+        static string Sets(params (int, uint, string)[] items) => string.Join(" | ", ArmourSets.Of(items).Select(s => string.Join(",", s.Select(p => p.Item))));
+        Assert.AreEqual("1,2,3", Sets((3, 1, "Wolf_Plate_Helm"), (4, 2, "Wolf_Leather_Armor"), (16, 3, "wolf_Fabric_Cloak"), (5, 4, "Bear_Plate_Gloves")));
+        // Another number is another version, and one name in two materials is two sets.
+        Assert.AreEqual("1,2 | 3,4", Sets((3, 1, "Wolf_Helm_II"), (4, 2, "Wolf_Armor_II"), (3, 3, "Wolf_Helm"), (4, 4, "Wolf_Armor")));
+        Assert.AreEqual("1,3 | 2,4", Sets((3, 1, "Wolf_PlateArmor_Helm"), (3, 2, "Wolf_Leather_Helm"), (4, 3, "Wolf_PlateArmor_Armor"), (4, 4, "Wolf_Leather_Armor")));
+        Assert.AreEqual("", Sets((3, 1, "Wolf_Helm"), (4, 2, "Sword")));
     }
 
     [STATestMethod]
     [TestCategory("UI")]
     [DoNotParallelize]
-    public void TheLookPageSaysWhatItNeeds()
+    public void DyeingWorksOnTheChosenParts()
+    {
+        using var ui = new UiSession();
+        uint item = GearCatalog.Shared.Dye.First(d => d.Value.StartsWith("cl", StringComparison.Ordinal)).Key;
+        DyePart[] dyes = [];
+        int changes = 0;
+        var editor = new DyeEditor();
+        editor.Changed += d => { dyes = d; changes++; };
+        using var temp = new TempFolder();
+        var game = GearModelTests.Dyer(temp.Root);
+        var kinds = Enumerable.Range(0, 12).ToDictionary(p => p, _ => "metal");
+        T Part<T>(string name) => (T)editor.FindName(name);
+        void Press(string name) => Part<Button>(name).RaiseEvent(new(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        editor.Show(item, [], new(new HashSet<int> { 1 }, kinds, false), game, new Dictionary<string, System.Windows.Media.ImageSource?>());
+        var repair = Part<Slider>("Repair");
+        Assert.IsTrue(!repair.IsEnabled && !Part<Button>("ClearAll").IsEnabled && Part<CheckBox>("Emblem").Visibility == Visibility.Collapsed);
+        var shades = Part<ListBox>("Shades");
+        Part<ComboBox>("Dyes").SelectedIndex = Array.IndexOf(DyeText.Regions, GearModelTests.DyerGroup);
+        Assert.AreEqual(110, shades.Items.Count);
+        shades.SelectedIndex = 10;
+        Assert.AreEqual(new DyePart(0, true, 9, 1, 2, dyes.Single().Group, 0, null, false), dyes.Single());
+        Press("PickAll");
+        Assert.IsNull(shades.SelectedItem, "The parts differ.");
+        // What the game offers for metal, after the item's own.
+        var materials = Part<ListBox>("Materials");
+        Assert.AreEqual(2, materials.Items.Count);
+        materials.SelectedIndex = 1;
+        repair.Value = 60;
+        Assert.IsTrue(dyes.Length > 1 && dyes.Where(d => GearCatalog.Shared.MaterialOf(item, d.Part) != 'n').All(d => d.Texture == GearModelTests.DyerMaterial));
+        Assert.AreEqual((1, 60), (dyes.Single(d => d.Grime is not null).Part, dyes.Single(d => d.Grime is not null).RepairLevel()));
+        int before = changes;
+        editor.Show(item, dyes, new(new HashSet<int> { 1 }, kinds, true), game, new Dictionary<string, System.Windows.Media.ImageSource?>());
+        Assert.AreEqual(before, changes, "Showing is not changing.");
+        Press("ClearAll");
+        Assert.IsEmpty(dyes);
+    }
+
+    [STATestMethod]
+    [TestCategory("UI")]
+    [DoNotParallelize]
+    public void TheDressingRoomSaysWhatItNeeds()
     {
         using var ui = new UiSession();
         var tabs = (TabControl)ui.Window.FindName("CharacterTabs");
         Assert.AreEqual(PreviewDevice.HasShaders ? 4 : 3, tabs.Items.Count, "A build without the shaders has no such page.");
-        Assert.AreEqual(PreviewDevice.HasShaders, AppPages.All.Any(p => p.Page == AppPage.Look));
+        Assert.AreEqual(PreviewDevice.HasShaders, AppPages.All.Any(p => p.Page == AppPage.DressingRoom));
         if (!PreviewDevice.HasShaders) return;
-        ui.Model.CurrentPage = AppPage.Look;
+        ui.Model.CurrentPage = AppPage.DressingRoom;
         ui.Window.UpdateLayout();
-        var page = (LookPage)ui.Window.FindName("LookArea");
-        Assert.AreEqual((Visibility.Visible, Tr.Text("look.no_game")), (page.Visibility, ((PageHeader)page.FindName("Header")).Notice.Text));
-        foreach (string button in (string[])["Change", "Off", "Reset", "OffAll", "ResetAll"]) Assert.IsFalse(((Button)page.FindName(button)).IsEnabled, button);
+        var page = (DressingRoomPage)ui.Window.FindName("DressingRoomArea");
+        Assert.AreEqual((Visibility.Visible, Tr.Text("dressing.no_game")), (page.Visibility, ((PageHeader)page.FindName("Header")).Notice.Text));
+        foreach (string button in (string[])["Off", "Reset", "OffAll", "ResetAll", "Undo", "Redo", "Sets", "PutIn"]) Assert.IsFalse(((Button)page.FindName(button)).IsEnabled, button);
         Assert.IsEmpty(TestUi.Find<FigureView>(page).ToArray());
+        // Too low for two strips, the tools go into one.
+        var (frame, tools) = ((FrameworkElement)page.FindName("Frame"), (UIElement)page.FindName("Tools"));
+        foreach (var (height, row) in ((double, int)[])[(300, 1), (500, 0)])
+        {
+            frame.Height = height;
+            ui.Window.UpdateLayout();
+            Assert.AreEqual(row, Grid.GetRow(tools));
+        }
         ((ComboBox)page.FindName("Characters")).SelectedIndex = 2;
-        Assert.AreEqual(Playable.Damiane, ui.Model.LookCharacter);
-        ui.Model.CurrentPage = AppPage.Dyes;
+        Assert.AreEqual(Playable.Damiane, ui.Model.DressingCharacter);
+        ui.Model.CurrentPage = AppPage.DyeSharing;
         ui.Window.UpdateLayout();
-        Assert.AreEqual(Visibility.Collapsed, ((Button)((DyePage)ui.Window.FindName("DyeArea")).FindName("ShowLook")).Visibility, "Nothing is selected.");
+        Assert.AreEqual(Visibility.Collapsed, ((Button)((DyeSharingPage)ui.Window.FindName("DyeSharingArea")).FindName("ShowInRoom")).Visibility, "Nothing is selected.");
     }
 
     [TestMethod]
@@ -215,7 +350,7 @@ public sealed class DressingTests
         using var stage = new FigureStage(gpu) { Background = new(0, 0, 0, 1) };
         using var picture = gpu.Device.CreateTexture2D(new Texture2DDescription(Vortice.DXGI.Format.R8G8B8A8_UNorm, width, height, 1, 1, BindFlags.RenderTarget));
         using var copy = gpu.Device.CreateTexture2D(picture.Description with { Usage = ResourceUsage.Staging, BindFlags = BindFlags.None, CPUAccessFlags = CpuAccessFlags.Read });
-        foreach (uint character in MainViewModel.LookCharacters)
+        foreach (uint character in MainViewModel.DressingCharacters)
         {
             int[] slots = [.. wardrobe.Slots.Of(character)];
             CollectionAssert.AreEquivalent(WearSlots.Shown.ToArray(), slots);

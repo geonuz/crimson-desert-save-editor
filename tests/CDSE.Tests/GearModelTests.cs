@@ -1,6 +1,7 @@
 using System.IO;
 using System.Numerics;
 using System.Text;
+using CDSE.App;
 using CDSE.Core.Archives;
 using CDSE.Core.Characters;
 
@@ -74,11 +75,23 @@ public sealed class GearModelTests
         var item = FakeGame.Table(4, Coat, "Coat", [7, .. one, .. one, .. one, .. BitConverter.GetBytes(1), .. BitConverter.GetBytes(GameChecksum.Calculate("cd_phm_coat_s"u8)), 9]);
         byte[] Colouring(string first, byte dirt, byte variant) => [.. Counted(first), .. Counted(""), .. Counted(""), dirt, .. new byte[11], variant];
         var dye = FakeGame.Table(4, 1, "Coat", [.. BitConverter.GetBytes(1), .. Counted("Part"), 0, 255, 255, .. Colouring("cloth", 0, 0), .. BitConverter.GetBytes(1), .. Colouring("Metal", 1, 2), .. Counted("coat.pac")]);
-        var fabric = FakeGame.Table(2, 5, "Fabric", [.. Counted("metal"), .. Counted("ui/texture/icon/a.dds"), .. Counted("character/texture/b.dds")]);
-        const string bin = "gamedata/binarystaticinfo__/bin/";
-        FakeGame.Write(game, "0008", new (string Name, (byte[] Header, byte[] Body) Table)[] { ("iteminfo", item), ("partprefabdyeslotinfo", dye), ("partprefabdyetexturepalleteinfo", fabric) }
-            .SelectMany(t => new[] { (t.Name + ".staticinfoheader", t.Table.Header), (t.Name + ".staticinfobody", t.Table.Body) }).ToDictionary(t => bin + t.Item1, t => Plain(t.Item2)));
-        static (byte[], int, byte) Plain(byte[] data) => (data, data.Length, 0);
+        Tables(game, ("iteminfo", item), ("partprefabdyeslotinfo", dye), Fabric, Colours(9, [new(1, 2, 3), new(4, 5, 6)]));
+    }
+    private static (byte[], int, byte) Plain(byte[] data) => (data, data.Length, 0);
+    private static void Tables(string game, params (string Name, (byte[] Header, byte[] Body) Table)[] tables) =>
+        FakeGame.Write(game, "0008", tables.SelectMany(t => new[] { (t.Name + ".staticinfoheader", t.Table.Header), (t.Name + ".staticinfobody", t.Table.Body) })
+            .ToDictionary(t => "gamedata/binarystaticinfo__/bin/" + t.Item1, t => Plain(t.Item2)));
+    private static (string, (byte[], byte[])) Fabric => ("partprefabdyetexturepalleteinfo", FakeGame.Table(2, DyerMaterial, "Fabric", [.. Counted("metal"), .. Counted("ui/texture/icon/a.dds"), .. Counted("character/texture/b.dds")]));
+    private static (string, (byte[], byte[])) Colours(uint group, DyeColour[] shades) =>
+        ("dyecolorgroupinfo", FakeGame.Table(4, group, "Dye", [.. new byte[4], .. BitConverter.GetBytes(shades.Length), .. shades.SelectMany(s => (byte[])[s.B, s.G, s.R, 255, .. new byte[18]])]));
+
+    // A dyer with one dye and one material.
+    internal const ushort DyerMaterial = 5;
+    internal static uint DyerGroup => DyeText.Regions[1];
+    internal static DyeParts Dyer(string game)
+    {
+        Tables(game, ("partprefabdyeslotinfo", FakeGame.Table(4, 1, "Coat", [.. new byte[4], 255, 255, .. Counted("coat.pac")])), Fabric, Colours(DyerGroup, [.. Enumerable.Range(0, 109).Select(i => new DyeColour((byte)i, 1, 2))]));
+        return new(new GameFiles(game));
     }
 
     [TestMethod]
@@ -104,7 +117,8 @@ public sealed class GearModelTests
         CollectionAssert.AreEqual((int?[])[0, null, null], part.Dye!.Slots.ToArray());
         Assert.AreEqual(("cloth", false), (part.Dye.Materials[0], part.Dye.Dirt[0]));
         Assert.AreEqual(("metal", true), (dyes.Of(Model, 2)["part"].Materials[0], dyes.Of(Model, 2)["part"].Dirt[0]));
-        Assert.AreEqual("character/texture/b.dds", dyes.Fabrics[5]["metal"]);
+        Assert.AreEqual(("character/texture/b.dds", "ui/texture/icon/a.dds"), (dyes.Fabrics[5]["metal"], dyes.Pictures[5]["metal"]));
+        CollectionAssert.AreEqual((DyeColour[])[new(1, 2, 3), new(4, 5, 6)], dyes.Colours[9].ToArray());
         CollectionAssert.AreEqual((uint[])[0, 1, 2], model.Indices);
         var vertex = model.Vertices[1];
         Assert.AreEqual((new Vector3(11, 2, 3), new Vector2(0.5f, 0.25f)), (vertex.Position, vertex.Uv));

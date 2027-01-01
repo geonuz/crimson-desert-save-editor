@@ -17,6 +17,22 @@ public static class ItemImages
     internal static BitmapSource? GetCached(string group, string name, uint size, bool trim = false) =>
         CatalogFiles.Synced ? GetFile(Path.Combine(CatalogFiles.Cache, "images", group, name), size, trim) : null;
 
+    public static BitmapSource? Read(byte[] data, uint size)
+    {
+        try { using var image = new MagickImage(data); return Small(image, size); }
+        catch (MagickException) { return null; }
+    }
+    private static BitmapSource? Small(MagickImage image, uint size)
+    {
+        image.Thumbnail(size, size);
+        image.Depth = 8;
+        int width = (int)image.Width, height = (int)image.Height;
+        if (width <= 0 || height <= 0) return null;
+        var bitmap = BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgra32, null, image.ToByteArray(MagickFormat.Bgra), width * 4);
+        bitmap.Freeze();
+        return bitmap;
+    }
+
     public static BitmapSource? GetFile(string path, uint size, bool trim = false)
     {
         if (cache.TryGetValue((path, size, trim), out var cached)) return cached;
@@ -28,14 +44,7 @@ public static class ItemImages
             // WPF cannot read WebP everywhere.
             using var image = new MagickImage(path, new MagickReadSettings { BackgroundColor = MagickColors.Transparent });
             if (trim) { image.Trim(); image.ResetPage(); }
-            image.Thumbnail(size, size);
-            image.Depth = 8;
-            int width = (int)image.Width, height = (int)image.Height;
-            if (width > 0 && height > 0)
-            {
-                bitmap = BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgra32, null, image.ToByteArray(MagickFormat.Bgra), width * 4);
-                bitmap.Freeze();
-            }
+            bitmap = Small(image, size);
         }
         catch (Exception error) when (error.IsFileError() || error is MagickException) { }
         if (cache.Count >= Capacity) cache.Remove(order.Dequeue());

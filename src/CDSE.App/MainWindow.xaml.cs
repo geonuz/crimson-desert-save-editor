@@ -21,7 +21,7 @@ public partial class MainWindow : Window
     public MainWindow(MainViewModel model)
     {
         InitializeComponent();
-        if (!AppPages.HasLook) CharacterTabs.Items.Remove(LookTab);
+        if (!AppPages.HasDressingRoom) CharacterTabs.Items.Remove(DressingRoomTab);
         Appearance.BindIconColumn(InventoryGrid.Columns[0]);
         DataContext = model;
         AddUpdateControls(model);

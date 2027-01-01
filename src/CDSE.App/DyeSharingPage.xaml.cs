@@ -9,10 +9,10 @@ using CDSE.Core.Saves;
 
 namespace CDSE.App;
 
-internal static class DyeText
+public static class DyeText
 {
     // In the order of the ten dye materials (PartPrefabDyeTexturePalleteInfo 1 to 10).
-    private static readonly uint[] Regions = [3363967477, 3693560950, 110038222, 1081114260, 2817281435, 1586656, 755308489, 713422964, 1329654226, 1196838804];
+    public static readonly uint[] Regions = [3363967477, 3693560950, 110038222, 1081114260, 2817281435, 1586656, 755308489, 713422964, 1329654226, 1196838804];
     private static string Plain(uint group) => GearCatalog.Shared.ColorGroups.GetValueOrDefault(group)?.GetValueOrDefault(Tr.Language) ?? group.ToString();
     public static string Group(uint group)
     {
@@ -20,10 +20,11 @@ internal static class DyeText
         int same = Regions.TakeWhile(g => g != group).Count(g => Plain(g) == name);
         return same == 0 ? name : $"{name} {same + 1}";
     }
+    public static string Source(int texture) => texture == 0 ? Tr.Text("dye.material.own") : texture <= Regions.Length ? Group(Regions[texture - 1]) : texture.ToString();
     private static string Material(uint item, DyePart part)
     {
         string kind = GearCatalog.Shared.MaterialOf(item, part.Part) is var m and ('c' or 'l' or 'm') ? Tr.Text("dye.material." + m) : "";
-        string from = part.Texture == 0 ? Tr.Text("dye.material.own") : part.Texture <= Regions.Length ? Group(Regions[part.Texture - 1]) : part.Texture.ToString();
+        string from = Source(part.Texture);
         return Tr.Format("dye.material", ("name", kind.Length == 0 ? from : $"{kind} ({from})"));
     }
     public static string Detail(uint item, DyePart part)
@@ -31,7 +32,7 @@ internal static class DyeText
         var lines = new List<string>();
         if (part.Group != 0) lines.Add(Tr.Format("dye.group", ("name", Group(part.Group))));
         lines.Add(Material(item, part));
-        if (part.Grime is byte grime) lines.Add(grime == 0 ? Tr.Text("dye.clean") : Tr.Format("dye.grime", ("percent", grime * 100 / 127)));
+        if (part.Grime is not null) lines.Add(Tr.Format("dye.repaired", ("level", part.RepairLevel())));
         if (part.HideSymbol) lines.Add(Tr.Text("dye.emblem_hidden"));
         return string.Join("\n", lines);
     }
@@ -49,6 +50,8 @@ public sealed record DyePartRow(uint Item, int Index, DyePart? Part)
     public string Title => Tr.Format("dye.part", ("index", Index + 1)) + (Part is { Colored: true } p ? $" · #{p.R:X2}{p.G:X2}{p.B:X2}" : "");
     public string Detail => Part is null ? Tr.Text("dye.none") : DyeText.Detail(Item, Part);
     public Brush? Color => DyeText.Brush(Part);
+    public int Number => Index + 1;
+    public string Hint => $"{Title}\n{Detail}";
 }
 
 public sealed class DyeRow(DyedItem dyed)
@@ -72,13 +75,13 @@ public sealed class DyeRow(DyedItem dyed)
     };
 }
 
-public partial class DyePage : UserControl
+public partial class DyeSharingPage : UserControl
 {
     private MainViewModel Model => (MainViewModel)DataContext;
     private DyeRow[] rows = [];
     private string? path;
     private DyeRow[] Checked => rows.Where(r => r.Checked).ToArray();
-    public DyePage()
+    public DyeSharingPage()
     {
         InitializeComponent();
         TypingDelay.BindFilter(this, Search, Filter);
@@ -120,7 +123,7 @@ public partial class DyePage : UserControl
         Import.IsEnabled = Model.HasDocument && Model.CanDye;
         ExportSet.IsEnabled = rows.Any(r => r.Owner is DyeRow.Kliff or DyeRow.Oongka or DyeRow.Damiane);
         foreach (var item in ExportSet.ContextMenu.Items.OfType<MenuItem>()) item.IsEnabled = rows.Any(r => r.Owner == (int)item.Tag);
-        Header.Notice.Show(!Model.HasDocument || Model.CanDye ? "" : Tr.Text("dye.first"));
+        Header.Notice.Show(!Model.HasDocument || Model.CanDye ? "" : Tr.Text("dye.unknown"));
         Import.ToolTip = Header.Notice.Text.Length == 0 ? Tr.Text("dye.import_hint") : Header.Notice.Text;
         Filter(); Ui.FitAutoColumns(Rows);
     }
@@ -139,9 +142,9 @@ public partial class DyePage : UserControl
     {
         var row = Rows.SelectedItem as DyeRow;
         SelectedTitle.Text = row?.Name ?? Tr.Text("ui.select_item");
-        Ui.Show(AppPages.HasLook && row is not null, ShowLook);
-        ShowLook.IsEnabled = Model.HasGame;
-        LookNotice.Show(AppPages.HasLook && row is not null && !Model.HasGame ? Tr.Text("look.no_game") : "");
+        Ui.Show(AppPages.HasDressingRoom && row is not null, ShowInRoom);
+        ShowInRoom.IsEnabled = Model.HasGame;
+        RoomNotice.Show(AppPages.HasDressingRoom && row is not null && !Model.HasGame ? Tr.Text("dressing.no_game") : "");
         Picture.Source = row is null ? null : ItemImages.Get(row.Dyed.Item.Key, 180);
         Parts.ItemsSource = row is null ? null : GearCatalog.Shared.PartsOf(row.Dyed.Item.Key)
             .Select(i => new DyePartRow(row.Dyed.Item.Key, i, row.Dyed.Parts.FirstOrDefault(p => p.Part == i))).ToArray();
@@ -155,15 +158,15 @@ public partial class DyePage : UserControl
     }
     private void OnFilter(object sender, RoutedEventArgs e) { if (DataContext is MainViewModel && IsLoaded) Filter(); }
     private void OnSelect(object sender, SelectionChangedEventArgs e) => Select();
-    private async void OnShowLook(object sender, RoutedEventArgs e)
+    private async void OnShowInRoom(object sender, RoutedEventArgs e)
     {
         if (Rows.SelectedItem is not DyeRow row) return;
-        ShowLook.IsEnabled = false;
+        ShowInRoom.IsEnabled = false;
         string problem = "";
-        try { if (!await Model.ShowLookAsync(row.Dyed.Item, row.Dyed.Parts)) problem = Tr.Text("look.nobody"); }
-        catch (Exception error) when (error is not OutOfMemoryException) { problem = Tr.Format("look.failed", ("reason", ErrorCodes.Describe(error))); }
-        ShowLook.IsEnabled = true;
-        if (Rows.SelectedItem == row) LookNotice.Show(problem);
+        try { if (!await Model.ShowInDressingRoomAsync(row.Dyed.Item, row.Dyed.Parts)) problem = Tr.Text("dressing.nobody"); }
+        catch (Exception error) when (error is not OutOfMemoryException) { problem = Tr.Format("dressing.failed", ("reason", ErrorCodes.Describe(error))); }
+        ShowInRoom.IsEnabled = true;
+        if (Rows.SelectedItem == row) RoomNotice.Show(problem);
     }
     private void OnCheck(object sender, RoutedEventArgs e) => CountChecked();
     private void OnCheckAll(object sender, RoutedEventArgs e)

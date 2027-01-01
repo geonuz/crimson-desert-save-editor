@@ -47,6 +47,22 @@ public sealed class Wardrobe
         return motion;
     }
 
+    public DyeChoices DyeChoices(uint character, uint item)
+    {
+        var pieces = Items.Of(item, Figure(character).Build);
+        var layers = pieces.SelectMany(p => Dyes.Of(p.Model, p.Variant).Values).SelectMany(l => l.Slots.Zip(l.Materials, l.Dirt)).Where(l => l.First is not null).ToArray();
+        return new(layers.Where(l => l.Third).Select(l => l.First!.Value).ToHashSet(), layers.GroupBy(l => l.First!.Value).ToDictionary(g => g.Key, g => g.First().Second),
+            pieces.Any(p => CharacterMaterial.Of(Files, p).Values.Any(m => m.HasEmblem)));
+    }
+
+    // Of the materials a dyer offers, by path.
+    public Dictionary<string, byte[]> MaterialPictures()
+    {
+        const string folder = "ui/texture/icon";
+        var archive = new GameArchive(Path.Combine(Files.Game, "0012"), (place, _) => place.TrimEnd('/') == folder);
+        return Dyes.Pictures.Values.SelectMany(p => p.Values).Distinct().Where(archive.Index.Entries.ContainsKey).ToDictionary(p => p, archive.Extract);
+    }
+
     // Some items have nothing to see, or nothing for this character.
     public bool Shows(uint character, uint item) => Items.Of(item, Figure(character).Build).Count > 0;
 }

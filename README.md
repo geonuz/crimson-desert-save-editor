@@ -85,7 +85,7 @@ The editor checks the structure of your save before and after editing. Keep a se
 | Category | Highlights |
 | --- | --- |
 | **Items** | Inventory quantities & copies, vendor repurchase swap, collection box, item database with item add |
-| **Character** | Equipment enchantments, Abyss Gear sockets with effects, Watch-and-Learn skills, dyes with `.cdse` file & code sharing, 3D look preview |
+| **Character** | Equipment enchantments, Abyss Gear sockets with effects, Watch-and-Learn skills, dyes with `.cdse` file & code sharing, a 3D dressing room |
 | **Adventure Journal** | Main and faction quests, checkpoint recovery, knowledge entries & levels, challenge completion, fishing records |
 | **Map** | Nodes & places, memory fragments, full map reveal, Abyss points, crafting stations, chests & ore deposits |
 | **NPC** | Mercenary looks, Grey-0 & festival recruits, trust & DLC bonds |
@@ -104,13 +104,13 @@ The editor checks the structure of your save before and after editing. Keep a se
 </details>
 
 <details>
-<summary><b>Character</b> — Equipment, Sockets, Skills, Dyes, Look</summary>
+<summary><b>Character</b> — Equipment, Sockets, Skills, Dressing Room, Dye Sharing</summary>
 
 - **Equipment**: Set enchantment levels up to each item's game limit, including mercenary gear, with owner filtering.
 - **Sockets**: Unlock slots up to the equipment's limit and insert, replace, or remove Abyss Gear. Only gears the game lets that equipment hold are listed, each with what it does: the amount of a stat gear (Attack +2, Move Speed +4%) or the effect of a skill gear.
 - **Skills**: Learn Watch-and-Learn skills for Kliff, Oongka, and Damiane — one, several, or all at once — using the record the game writes when you watch them (level investments stay in-game).
-- **Dyes**: See the color, dye, material, and grime of each dye part of your gear. Export checked items, or the set Kliff, Oongka, or Damiane wears, to a `.cdse` file or as a code to paste in a message (`CDSE-DYE:…`), and import either: owned items are dyed, missing ones are made in the inventory already dyed. Importing needs a save in which the game has dyed one item; no dye is used up. **Show in 3D** opens an item on the Look page.
-- **Look**: See Kliff, Oongka, or Damiane in 3D with the face, gear, and dyes of your save, try on any other gear they can wear, and turn and zoom the figure. This is a preview only and never changes the save. The models come from your installed game; rings, earrings, and bags are not shown, cloth does not move, and light and colors differ a little from the game. A build you make from this repository leaves this page out (see [LICENSES.md](LICENSES.md)).
+- **Dressing Room**: See Kliff, Oongka, or Damiane in 3D with the face, gear, and dyes of your save. Try on a whole armor set at once or any single piece they can wear, step back and forth through what you tried, hide a slot with its eye, and dye each part with the colors and materials the game's dyer offers, set its repair level from 0 to 100, or hide the symbol. Nothing touches the save until **Apply to the save**, which changes the items you own or makes missing ones in the inventory; you put them on in the game. The models come from your installed game; rings, earrings, and bags are not shown, cloth does not move, and light and colors differ a little from the game. A build you make from this repository leaves this page out (see [LICENSES.md](LICENSES.md)).
+- **Dye Sharing**: See the color, dye, material, and repair level of each dye part of your gear. Export checked items, or the set Kliff, Oongka, or Damiane wears, to a `.cdse` file or as a code to paste in a message (`CDSE-DYE:…`), and import either: owned items are dyed, missing ones are made in the inventory already dyed. No dye is used up. **Show in 3D** opens an item in the Dressing Room.
 
 </details>
 
