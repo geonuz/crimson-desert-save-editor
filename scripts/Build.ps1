@@ -38,8 +38,8 @@ try {
         if ($NoOnlineUpdate) {
             # The program is bundled uncompressed, so its type names (UTF-8) and string literals (UTF-16) are readable in the EXE.
             $program = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes((Join-Path $output 'CDSE.exe')))
-            foreach ($trace in 'AppUpdate', ('api.github.com'.ToCharArray() -join "`0")) {
-                if ($program.Contains($trace)) { throw "The build without online updates still contains update code ($($trace -replace "`0"))." }
+            foreach ($trace in 'AppUpdate', ('api.github.com'.ToCharArray() -join "`0"), ('github.com/geonuz'.ToCharArray() -join "`0")) {
+                if ($program.Contains($trace)) { throw "The build without online updates still contains update code or a link to the repository ($($trace -replace "`0"))." }
             }
         }
         # README.md and CHANGELOG.md are written for the GitHub package (Releases, Issues, the updater and its history); the

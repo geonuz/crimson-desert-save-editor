@@ -41,6 +41,8 @@ public sealed record EditorSettings
     public StartupAction Startup { get; init; } = StartupAction.Empty;
     public bool AutoCheckUpdates { get; init; } = true;
     public bool AutoSyncGameData { get; init; } = true;
+    /// <summary>A star on GitHub: null never asked for, false left to the browser, true given.</summary>
+    public bool? Starred { get; init; }
     public double WindowWidth { get; init; }
     public double WindowHeight { get; init; }
     public bool WindowMaximized { get; init; }

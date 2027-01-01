@@ -130,22 +130,4 @@ public partial class MainViewModel
     }
 
     public ILookup<uint, InventoryItem> OwnedItems() => (document?.Items ?? []).Where(i => i.Source != ItemSource.Vendor).OrderBy(i => WornBy(i) is null).ToLookup(i => i.Key);
-
-    // Opens the page with this item on whoever can wear it, preferably who does. false: nobody can.
-    public async Task<bool> ShowInDressingRoomAsync(InventoryItem item, DyePart[] dyes)
-    {
-        var current = document;
-        var opened = await OpenWardrobeAsync();
-        uint? owner = WornBy(item);
-        uint[] people = [.. new[] { owner ?? 0, DressingCharacter }.Concat(DressingCharacters).Where(DressingCharacters.Contains).Distinct()];
-        var fitting = people.SelectMany(c => opened.Slots.Of(c).Where(s => opened.Slots.Fits(c, s, item.Key)).OrderBy(s => c != owner || s != item.Slot).Select(s => (Character: c, Slot: s))).ToArray();
-        var found = await Task.Run(() => fitting.Where(f => opened.Shows(f.Character, item.Key)).Take(1).ToArray());
-        if (current != document) return true;
-        if (found is not [var (character, slot)]) return false;
-        DressingCharacter = character;
-        if (character == owner && slot == item.Slot) ResetClothes(slot);
-        else TryOn(slot, new(item.Key, dyes));
-        CurrentPage = AppPage.DressingRoom;
-        return true;
-    }
 }

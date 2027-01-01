@@ -5,7 +5,7 @@ using System.Windows.Media;
 
 namespace CDSE.App;
 
-public sealed class AboutWindow : Window
+public sealed partial class AboutWindow : Window
 {
     public sealed record LicenseEntry(string Label, string FullPath)
     {
@@ -50,6 +50,8 @@ public sealed class AboutWindow : Window
         var close = Ui.Button("Close", (_, _) => Close()); close.HorizontalAlignment = HorizontalAlignment.Right; close.Margin = new(0, 12, 0, 0); close.IsCancel = true;
         DockPanel.SetDock(close, Dock.Bottom); root.Children.Add(close);
 
+        AddStarCard(root);
+
         var tabs = new TabControl(); root.Children.Add(tabs);
         var credits = new Border { Margin = new(16, 12, 16, 16), Child = ReleaseNotes.View(Tr.Text("about.credits")) };
         tabs.Items.Add(new TabItem { Header = Tr.Text("Credits"), Content = Ui.Scroll(credits) });
@@ -69,6 +71,8 @@ public sealed class AboutWindow : Window
         selector.SelectedIndex = 0;
         tabs.Items.Add(new TabItem { Header = Tr.Text("Licenses"), Content = licenses });
     }
+
+    partial void AddStarCard(DockPanel page);
 
     private static Border Pill(string text)
     {

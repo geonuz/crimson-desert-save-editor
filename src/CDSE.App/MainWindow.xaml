@@ -102,7 +102,7 @@
  <DockPanel x:Name="Shell" SizeChanged="OnShellSizeChanged">
  <Border x:Name="NavigationRail" DockPanel.Dock="Left" Width="212" Background="{DynamicResource panel}" BorderBrush="{DynamicResource border}" BorderThickness="0,0,1,0" Padding="12,20,12,16">
   <DockPanel>
-   <!-- Updates/MainWindow.Updates.cs adds the Update button above Settings. -->
+   <!-- Updates/MainWindow.Updates.cs adds the Update button above Settings and the GitHub bar below it. -->
    <StackPanel x:Name="NavigationFooter" DockPanel.Dock="Bottom">
     <Button x:Name="SettingsButton" Content="{local:Tr Settings}" IsEnabled="{Binding CanEditSelection}" Click="OnSettings" Margin="0,0,0,12"/>
     <StackPanel x:Name="VersionText" Orientation="Horizontal">

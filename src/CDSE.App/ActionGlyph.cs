@@ -41,7 +41,7 @@ public sealed partial class ActionGlyph : FrameworkElement
             string text = Tr.EnglishCaption(TrailingCount().Replace(value as string ?? "", "")).ToLowerInvariant();
             if (text.Length <= 1) return "";
             foreach (var (kind, words) in new (string, string[])[] {
-                ("outfit", ["try on a set"]), ("swap", ["try on"]), ("character", ["in 3d"]), ("apply", ["to the save"]),
+                ("outfit", ["try on a set"]), ("swap", ["try on"]), ("apply", ["to the save"]),
                 ("update", ["update","업데이트"]), ("delete", ["delete","remove","삭제","제거"]), ("save", ["save","저장","백업"]),
                 ("open", ["open","browse","folder","열기","찾아보기","폴더","슬롯 선택"]),
                 ("redo", ["redo"]), ("undo", ["undo","cancel","취소","되돌리기"]), ("backup", ["history"]), ("swap", ["swap","replace","교체","교환"]),

@@ -7,6 +7,6 @@
     <ProjectReference Include="../../src/CDSE.Tools/CDSE.Tools.csproj" />
   </ItemGroup>
   <ItemGroup Condition="'$(OnlineUpdate)' != 'true'">
-    <Compile Remove="AppUpdateTests.cs" />
+    <Compile Remove="AppUpdateTests.cs;GitHubTests.cs" />
   </ItemGroup>
 </Project>

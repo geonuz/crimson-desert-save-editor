@@ -158,10 +158,10 @@ public static class ThemedMessageBox
 {
     public static MessageBoxResult Show(string message, string title = "CDSE", MessageBoxButton buttons = MessageBoxButton.OK,
         MessageBoxResult defaultResult = MessageBoxResult.None, Dictionary<MessageBoxResult, string>? labels = null,
-        UIElement? details = null) => Show(Ui.Owner, message, title, buttons, defaultResult, labels, details);
+        UIElement? details = null, UIElement? below = null) => Show(Ui.Owner, message, title, buttons, defaultResult, labels, details, below);
     public static MessageBoxResult Show(Window? owner, string message, string title, MessageBoxButton buttons = MessageBoxButton.OK,
         MessageBoxResult defaultResult = MessageBoxResult.None, Dictionary<MessageBoxResult, string>? labels = null,
-        UIElement? details = null)
+        UIElement? details = null, UIElement? below = null)
     {
         var progress = owner as ProgressWindow;
         if (progress is not null) owner = progress.Owner;
@@ -170,6 +170,7 @@ public static class ThemedMessageBox
         var body = new DockPanel { Margin = new(20) };
         var footer = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new(0, 20, 0, 0) };
         DockPanel.SetDock(footer, Dock.Bottom); body.Children.Add(footer);
+        if (below is not null) { DockPanel.SetDock(below, Dock.Bottom); body.Children.Add(below); }
         var text = Ui.Text(""); text.Text = message;
         if (details is null) body.Children.Add(Ui.Scroll(text));
         else

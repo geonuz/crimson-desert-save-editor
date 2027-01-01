@@ -136,14 +136,15 @@ only documents (`*.md`), `.github/assets/`, `.gitignore` or `tests/` makes no re
 ### Online updates
 
 All update code (check, download, install, the Update button and the **Check for
-Updates** menu item) lives in `src/CDSE.App/Updates/`. The rest of the app
+Updates** menu item) and the links to this repository (`GitHub.cs`) live in
+`src/CDSE.App/Updates/`. The rest of the app
 calls it only through partial methods (`App.StartUpdates`,
-`MainWindow.AddUpdateControls`, `MainWindow.LabelUpdateButton`), which the compiler
+`MainWindow.AddUpdateControls`, `MainWindow.LabelUpdateButton`, `AboutWindow.AddStarCard`), which the compiler
 drops when their implementation is missing. The `OnlineUpdate` property in
 `Directory.Build.props` (default `true`) decides whether that folder and
-`AppUpdateTests.cs` are compiled; `-NoOnlineUpdate` passes `-p:OnlineUpdate=false`
-and then fails the build if the EXE still contains `AppUpdate` or the GitHub API
-address. That package also leaves out `README.md` and `CHANGELOG.md`, which
+`AppUpdateTests.cs`/`GitHubTests.cs` are compiled; `-NoOnlineUpdate` passes `-p:OnlineUpdate=false`
+and then fails the build if the EXE still contains `AppUpdate`, the GitHub API
+address or the address of this repository. That package also leaves out `README.md` and `CHANGELOG.md`, which
 describe the GitHub release and updater; the Nexus Mods page and its Changelogs
 tab take their place. Keep new update code inside `Updates/` and reach it through a partial
 method, so the Nexus Mods build stays free of network code.

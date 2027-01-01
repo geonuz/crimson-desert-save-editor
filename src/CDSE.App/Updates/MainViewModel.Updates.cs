@@ -46,7 +46,7 @@ public partial class MainViewModel
         {
             AvailableUpdate = null;
             ThemedMessageBox.Show(Tr.Format("ui.update_available_manual", ("version", found.Version), ("current", AppUpdate.Current)), Tr.Text("ui.update_title"),
-                MessageBoxButton.OK, MessageBoxResult.OK, details: ReleaseNotes.View(found.NotesIn(Tr.Language)));
+                MessageBoxButton.OK, MessageBoxResult.OK, details: ReleaseNotes.View(found.NotesIn(Tr.Language)), below: AskForStar());
         }
         else
         {
@@ -54,6 +54,9 @@ public partial class MainViewModel
             await InstallUpdateAsync();
         }
     }
+
+    // Not again once the player has pressed it.
+    private static StarCard? AskForStar() => SettingsStore.Current.Starred is null ? new() { Margin = new(0, 16, 0, 0) } : null;
 
     private bool CanInstallUpdate() => !Busy && HasUpdate;
 
@@ -63,7 +66,7 @@ public partial class MainViewModel
         if (Busy || AvailableUpdate is not { } release) return;
         if (ThemedMessageBox.Show(Tr.Format("ui.update_prompt", ("version", release.Version), ("current", AppUpdate.Current)), Tr.Text("ui.update_title"),
             MessageBoxButton.OKCancel, MessageBoxResult.OK, new() { [MessageBoxResult.OK] = Tr.Text("ui.update_now"), [MessageBoxResult.Cancel] = Tr.Text("ui.later") },
-            ReleaseNotes.View(release.NotesIn(Tr.Language))) != MessageBoxResult.OK ||
+            ReleaseNotes.View(release.NotesIn(Tr.Language)), AskForStar()) != MessageBoxResult.OK ||
             !await ConfirmLeaveAsync()) return;
         bool started = false, rolledBack = false;
         await RunAsync(Tr.Format("ui.update_downloading", ("percent", 0)), async () =>

@@ -4,10 +4,11 @@
 
 ### Novidades
 
-- A nova página **Provador** em **Personagem** mostra Kliff, Oongka e Damiane em 3D com o rosto, o equipamento e as tinturas do seu save. Experimente um conjunto inteiro ou uma só peça, oculte espaços, desfaça ou refaça o que experimentou e tinja cada parte como no jogo, com material e nível de conserto. **Aplicar ao save** altera então seus itens ou cria os que faltam no inventário. A página **Tingimento** agora se chama **Compartilhar tingimento**, e **Ver em 3D** abre dali um item no provador. É preciso ter o jogo instalado.
+- A nova página **Provador** em **Personagem** mostra Kliff, Oongka e Damiane em 3D com o rosto, o equipamento e as tinturas do seu save. Experimente um conjunto inteiro ou uma só peça, oculte espaços, desfaça ou refaça o que experimentou e tinja cada parte como no jogo, com material e nível de conserto. **Aplicar ao save** altera então seus itens ou cria os que faltam no inventário. A página **Tingimento** agora se chama **Compartilhar tingimento**. É preciso ter o jogo instalado.
 - **Personagem → Compartilhar tingimento:** agora dá para importar tingimentos também em um save em que nada foi tingido ainda.
 - Na página **Mascotes e montarias** dá para trocar ou tirar a roda, a lanterna, o compartimento de carga e o lugar do condutor de uma carroça.
 - Na página **Casa** já dá para importar direto em uma casa já construída com móveis. Os móveis somem, e a confirmação informa quantos colocados a partir do inventário não voltarão como itens.
+- A barra lateral e **Ajuda → Sobre** levam à página do CDSE no GitHub e permitem dar uma estrela. A janela de atualização pede uma até você clicar no botão. A versão de atualização manual não tem nada disso.
 
 ### Correções
 

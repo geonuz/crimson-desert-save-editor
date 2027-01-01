@@ -334,9 +334,6 @@ public sealed class DressingTests
         }
         ((ComboBox)page.FindName("Characters")).SelectedIndex = 2;
         Assert.AreEqual(Playable.Damiane, ui.Model.DressingCharacter);
-        ui.Model.CurrentPage = AppPage.DyeSharing;
-        ui.Window.UpdateLayout();
-        Assert.AreEqual(Visibility.Collapsed, ((Button)((DyeSharingPage)ui.Window.FindName("DyeSharingArea")).FindName("ShowInRoom")).Visibility, "Nothing is selected.");
     }
 
     [TestMethod]

@@ -110,7 +110,7 @@ The editor checks the structure of your save before and after editing. Keep a se
 - **Sockets**: Unlock slots up to the equipment's limit and insert, replace, or remove Abyss Gear. Only gears the game lets that equipment hold are listed, each with what it does: the amount of a stat gear (Attack +2, Move Speed +4%) or the effect of a skill gear.
 - **Skills**: Learn Watch-and-Learn skills for Kliff, Oongka, and Damiane — one, several, or all at once — using the record the game writes when you watch them (level investments stay in-game).
 - **Dressing Room**: See Kliff, Oongka, or Damiane in 3D with the face, gear, and dyes of your save. Try on a whole armor set at once or any single piece they can wear, step back and forth through what you tried, hide a slot with its eye, and dye each part with the colors and materials the game's dyer offers, set its repair level from 0 to 100, or hide the symbol. Nothing touches the save until **Apply to the save**, which changes the items you own or makes missing ones in the inventory; you put them on in the game. The models come from your installed game; rings, earrings, and bags are not shown, cloth does not move, and light and colors differ a little from the game. A build you make from this repository leaves this page out (see [LICENSES.md](LICENSES.md)).
-- **Dye Sharing**: See the color, dye, material, and repair level of each dye part of your gear. Export checked items, or the set Kliff, Oongka, or Damiane wears, to a `.cdse` file or as a code to paste in a message (`CDSE-DYE:…`), and import either: owned items are dyed, missing ones are made in the inventory already dyed. No dye is used up. **Show in 3D** opens an item in the Dressing Room.
+- **Dye Sharing**: See the color, dye, material, and repair level of each dye part of your gear. Export checked items, or the set Kliff, Oongka, or Damiane wears, to a `.cdse` file or as a code to paste in a message (`CDSE-DYE:…`), and import either: owned items are dyed, missing ones are made in the inventory already dyed. No dye is used up.
 
 </details>
 
@@ -189,7 +189,8 @@ Accessible from **Other > Save Doctor** or **File > Save Doctor** without openin
 ## Updates
 
 - **Standard build** by default asks GitHub for the latest release on startup (sending nothing about you or your saves; editing works offline) and shows an **Update** button above Settings when one is available (also via **Help → Check for Updates**). Downloads are checked against the hash GitHub publishes, settings/backups/`game_data/` are kept, and if the new version does not open its window within two minutes, the previous version is put back.
-- **Manual-update build** (`CDSE-<version>-windows-x64_manual-update.zip`, named `-noupdate` up to 1.12.0) never connects to the internet and has no update UI. Update manually by extracting over your existing folder; settings, backups, and `game_data/` stay.
+- **GitHub and star buttons** (sidebar, **Help → About** and, until you press Star once, the update window; standard build only): Star uses the account signed in to [GitHub CLI](https://cli.github.com/) if this PC has it, and otherwise opens this page in the browser. Nothing is sent unless you press it.
+- **Manual-update build** (`CDSE-<version>-windows-x64_manual-update.zip`, named `-noupdate` up to 1.12.0) never connects to the internet and has no update UI or GitHub links. Update manually by extracting over your existing folder; settings, backups, and `game_data/` stay.
 - **Auto re-sync**: Each start compares the synced data with the installed game and this release, and re-syncs automatically if either changed, reusing unchanged images. If that sync fails, the status bar says so and the existing data stays.
 
 > [!NOTE]

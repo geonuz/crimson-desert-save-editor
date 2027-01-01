@@ -24,6 +24,7 @@ Distribute binaries together with their matching MPL-covered source and build in
 | System.CommandLine and MSTest (tools/tests) | MIT; NuGet metadata and package notices |
 | Pretendard 1.3.9 Regular/SemiBold/Bold embedded in the WPF application | SIL OFL 1.1; `licenses/Pretendard-OFL.txt` |
 | Rajdhani SemiBold/Bold (Indian Type Foundry) embedded in the WPF application | SIL OFL 1.1; `licenses/Rajdhani-OFL.txt` |
+| GitHub mark on the link to this repository, as drawn by Simple Icons | CC0-1.0; the mark is a trademark of GitHub, Inc. |
 | Game catalogs and translated game names | Copyright Pearl Abyss; excluded from the MIT grant |
 
 The app icon and the README logo images in `.github/assets/` (the CDSE logo) and placeholder artwork are original project assets under MIT. Extracted game artwork and personal saves are not release inputs. Python and Qt are not dependencies of this C# build; the notices and license scope of the earlier Python/Qt edition remain in this repository's Git history.
