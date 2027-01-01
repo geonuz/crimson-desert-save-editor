@@ -13,6 +13,7 @@ namespace CDSE.App.Preview;
 public sealed partial class FigureMaker : IDisposable
 {
     private const string Head = "Head", Nude = "Nude", Quiver = "MainWeapon_Quiver", BackSocket = "Spine2_B";
+    private const string CutHair = "HairCut";
     // Of hair and of everything else: what is less opaque is a hole.
     private const float HairHoles = 0.35f, Holes = 0.5f;
     // Finer clothes look the same from as near as the camera goes; skin and hair do not.
@@ -44,7 +45,7 @@ public sealed partial class FigureMaker : IDisposable
     private readonly ID3D11ShaderResourceView nothing, flat, rough, white;
 
     // Single hairs, so fine that they are laid over what is behind them.
-    [GeneratedRegex("eyelash|eyeline|eyebrow|eyeborw|beard|baby")] private static partial Regex FineHair();
+    [GeneratedRegex("eyelash|eyeline|eyebrow|eyeborw|baby")] private static partial Regex FineHair();
     [GeneratedRegex("^(Item_)?(Hood_)?Hair")] private static partial Regex HairPlace();
 
     public FigureMaker(PreviewDevice device)
@@ -113,7 +114,13 @@ public sealed partial class FigureMaker : IDisposable
         {
             var (piece, bone) = entry;
             var mesh = bone >= 0 ? Carry(figure, piece.Model, bone) : Lay(figure, piece, clothes, wardrobe.Rules.Presses, leads[piece.Piece.Tag] * character.Scale, shares, joints);
-            Parallel.ForEach(piece.Model.Parts, new() { CancellationToken = stop }, part => drawings.Add(Draw(figure, hold, wearer, piece, part, mesh)));
+            Parallel.ForEach(piece.Model.Parts, new() { CancellationToken = stop }, part =>
+            {
+                var drawing = Draw(figure, hold, wearer, piece, part, mesh);
+                drawings.Add(drawing);
+                // The soft ends of the hair go over what is left once its picture is cut out.
+                if (drawing.Shader == CutHair) drawings.Add(drawing with { Pass = Pass.Fringe, Shader = "Hair", Casts = false });
+            });
         });
         figure.Drawings = [.. drawings.OrderBy(d => d.Pass)];
     }
@@ -248,7 +255,7 @@ public sealed partial class FigureMaker : IDisposable
                     Test = fine ? 0 : HairHoles, Opacity = hair.Opacity, Dye = hair.Dye, Roots = hair.Inner, Tips = hair.Tail, Reach = new(hair.InnerReach, hair.TailReach), Roughness = hair.Roughness,
                     Brightness = hair.Brightness, Lengths = hair.Lengths, Thickness = hair.Thickness, Fur = hair.Fur ? 1 : 0,
                 };
-                return Made(fine ? Pass.Fine : Pass.Cut, fine ? "Hair" : "HairCut", [Texture(hair.Colour, true) ?? white, Texture(hair.Flow) ?? flat, Texture(hair.Surface) ?? rough, Texture(hair.Mask) ?? nothing], true, casts: !fine);
+                return Made(fine ? Pass.Fine : Pass.Cut, fine ? "Hair" : CutHair, [Texture(hair.Colour, true) ?? white, Texture(hair.Flow) ?? flat, Texture(hair.Surface) ?? rough, Texture(hair.Mask) ?? nothing], true, casts: !fine);
             default:
                 var cloth = ReferenceEquals(material, part.Material) ? part.Cloth! : ClothMaterial.From(material, files.Contains);
                 (values.Test, values.Opacity) = (part.Cut ? Holes : 0, 1);

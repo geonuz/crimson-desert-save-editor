@@ -50,13 +50,13 @@ public sealed class FacePaintTests
     [TestCategory("Unit")]
     public void EyesAndHairFallBackToTheirMaterial()
     {
-        var eye = Material(new() { ["_irisDiffuseTexture"] = "iris" }, ("_eyeProperty0", new(0, 51, 0, 255)), ("_pupilColor", new(255, 0, 0, 255)));
+        var eye = Material(new() { ["_irisDiffuseTexture"] = "iris" }, ("_eyeProperty0", new(51, 0, 255, 255)), ("_pupilColor", new(255, 0, 0, 255)));
         Assert.AreEqual((null, "iris", 1f, 0.2f, 0.5f, new Vector4(1, 0, 0, 1)), Eye(null));
         Assert.AreEqual((null, "iris", 0.4f, 0.1f, 0.75f, Vector4.UnitW), Eye(Shop(v =>
         {
-            v.Numbers["_eyeProperty0.IrisSize"] = 0.4f; v.Numbers["_eyeProperty0.PupilStretchMinSize"] = 0.1f; v.Numbers["_irisBrightness"] = 0.75f; v.Colours["_pupilColor"] = new(0, 0, 0, 255);
+            v.Numbers["_eyeProperty0.IrisSize"] = 0.4f; v.Numbers["_eyeProperty0.PupilStretchMinSize"] = 0.1f; v.Numbers["_eyeProperty0.PupilStretchMaxSize"] = 0.5f; v.Numbers["_eyeProperty0.PupilSize"] = 0; v.Numbers["_irisBrightness"] = 0.75f; v.Colours["_pupilColor"] = new(0, 0, 0, 255);
         })));
-        Assert.AreEqual((1f, 0.2f), (EyeLook.From(eye, null, _ => true).Contrast, EyeLook.From(Material([], ("_eyeProperty2", new(0, 51, 0, 0))), null, _ => true).Contrast));
+        Assert.AreEqual((0.5f, 0f), (EyeLook.From(eye, null, _ => true).Contrast, EyeLook.From(Material([], ("_eyeProperty2", default)), null, _ => true).Contrast));
         (string?, string?, float, float, float, Vector4) Eye(FaceValues? values) => EyeLook.From(eye, values, _ => true) is var e ? (e.Ball, e.Iris, e.IrisSize, e.PupilSize, e.Brightness, e.PupilColour) : default;
 
         var hair = Material([], ("_hairDyeingColor", new(0, 255, 0, 255)), ("_hairDyeingProperty", new(51, 102, 0, 0)));

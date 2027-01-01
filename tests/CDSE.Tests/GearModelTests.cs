@@ -177,6 +177,10 @@ public sealed class GearModelTests
         Assert.AreEqual(1, BitConverter.SingleToInt32Bits(cloth.Constants[0]));
         Assert.AreEqual(34, BitConverter.SingleToInt32Bits(cloth.Constants[2]));
         Assert.AreEqual(0, cloth.Constants.Length % 4);
+        var lamp = new CharacterMaterial(material.Shader, new Dictionary<string, string> { ["_emissiveIntensityTexture"] = "lamp" }, new Dictionary<string, Vector4> { ["_emissiveColor"] = new(255, 51, 0, 255), ["_emissiveIntensity"] = new(2, 0, 0, 0) });
+        var lit = ClothMaterial.From(lamp, path => path == "lamp");
+        Assert.AreEqual(("lamp", "1 0.2 0 2"), (lit.Tiles[^1], string.Join(' ', lit.Constants[^4..])));
+        Assert.AreEqual(0, ClothMaterial.From(lamp, _ => false).Constants[^1], "Without its picture nothing shines.");
         Assert.ThrowsExactly<InvalidDataException>(() => CharacterMaterial.Parse(Text("<ModelPropertyList>"), 0));
 
         MaterialKind Kind(string shader) => new CharacterMaterial(shader, material.Textures, material.Values).Kind;

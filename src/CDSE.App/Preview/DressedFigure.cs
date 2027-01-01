@@ -4,8 +4,8 @@ using Vortice.Direct3D11;
 
 namespace CDSE.App.Preview;
 
-// In the order they are drawn. Lid and Fine let what lies behind them through.
-internal enum Pass { Solid, Cut, Lid, Fine }
+// In the order they are drawn. From Lid on they let what lies behind them through.
+internal enum Pass { Solid, Cut, Lid, Fine, Fringe }
 
 // Extras: how much the surface bends and how far in front it counts, for every vertex.
 internal sealed record DrawnMesh(ID3D11Buffer Vertices, ID3D11Buffer Extras, ID3D11Buffer Indices);

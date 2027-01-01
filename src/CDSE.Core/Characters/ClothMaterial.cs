@@ -13,6 +13,7 @@ public sealed class ClothMaterial
     private static readonly string[] PaintedOwn = ["_baseColorTexture", "_normalTexture", "_materialTexture", "_maskTexture"];
     private static readonly string[] Repeating = ["_detailDiffuseMask", "_detailNormalMask", "_detailMaterialMask", "_grimeDiffuseTexture", "_grimeNormalTexture", "_grimeMaterialTexture"];
     private static readonly string[] Emblem = ["_detailDiffuseBlend", "_detailNormalBlend", "_detailMaterialBlend"];
+    private const string Shine = "_emissiveIntensityTexture";
 
     // What the shader's description gives a parameter that a material leaves out; any other is zero.
     private static readonly Dictionary<string, Vector4> Defaults = new(StringComparer.Ordinal)
@@ -33,7 +34,7 @@ public sealed class ClothMaterial
 
     // Colour, normal, surface and layer mask of the part itself.
     public required IReadOnlyList<string?> Own { get; init; }
-    // The small repeating textures: diffuse, normal and material of the three layers, the same of their dirt, then of the emblem.
+    // The small repeating textures: diffuse, normal and material of the three layers, the same of their dirt, then of the emblem; last how much light the piece gives by itself.
     public required IReadOnlyList<string?> Tiles { get; init; }
     // In the order of the shader's constant buffer, whole numbers as their bits.
     public required float[] Constants { get; init; }
@@ -75,11 +76,13 @@ public sealed class ClothMaterial
             Add(Turn(turns[i]), Raw("_dyeingCustomGrimeOpacityMask" + Layers[i]).X, (int)Raw("_dyeingCustomPropertyMask" + Layers[i]).X >> EmblemGrey & 1, 0);
         ReadOnlySpan<float> ranges = [range.X, range.Y, range.Z, range.W, lastRange.X, lastRange.Y];
         for (int i = 0; i < Layers.Length; i++) Add(ranges[2 * i] / 255, ranges[2 * i + 1] / 255, Signed(roughness[i]), Signed(metal[i]));
+        var light = Raw("_emissiveColor") / 255;
+        Add(light.X, light.Y, light.Z, Texture(Shine) is null ? 0 : Raw("_emissiveIntensity").X);
 
         return new()
         {
             Own = own, Constants = [.. constants],
-            Tiles = [.. Repeating.SelectMany(name => Layers.Select(layer => Texture(name + layer))), .. Emblem.Select(Texture)],
+            Tiles = [.. Repeating.SelectMany(name => Layers.Select(layer => Texture(name + layer))), .. Emblem.Select(Texture), Texture(Shine)],
         };
     }
 }

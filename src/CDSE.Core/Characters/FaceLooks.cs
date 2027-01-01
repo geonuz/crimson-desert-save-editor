@@ -91,18 +91,21 @@ public sealed class SkinLook
 }
 
 // An eye: a ball with an iris and a pupil on it. IrisSize and Brightness are neutral at 0.5; PupilSize is the radius of the pupil, the sheet being 2 wide.
+// Contrast: how much the iris gains.
 public sealed record EyeLook(string? Ball, string? Iris, string? Pupil, string? Depth, float IrisSize, float PupilSize, float Brightness, float Contrast, Vector4 PupilColour)
 {
     private const string Sizes = "_eyeProperty0";
+    // It goes with how bright it is. At the middle of that the pupil is as wide as the player set it.
+    private const float ContrastByDay = 0.5f;
 
-    // The pupil is as small as it gets, as by day.
     public static EyeLook From(CharacterMaterial material, FaceValues? values, Func<string, bool> exists)
     {
         string? Texture(string name) => material.Textures.TryGetValue(name, out var path) && exists(path) ? path : null;
         var own = material.Values.TryGetValue(Sizes, out var sizes) ? sizes / byte.MaxValue : new(0.5f, 0.15f, 0.45f, 0.5f);
         values ??= new();
+        float pupil = float.Lerp(values.Number(Sizes + ".PupilStretchMinSize", own.Y), values.Number(Sizes + ".PupilStretchMaxSize", own.Z), values.Number(Sizes + ".PupilSize", own.X));
         return new(Texture("_baseColorTexture"), Texture("_irisDiffuseTexture"), Texture("_pupilTexture"), Texture("_irisHeightTexture"),
-            values.Number(Sizes + ".IrisSize", own.W), values.Number(Sizes + ".PupilStretchMinSize", own.Y), values.Number("_irisBrightness", 0.5f), material.Values.TryGetValue("_eyeProperty2", out var second) ? second.Y / byte.MaxValue : 1,
+            values.Number(Sizes + ".IrisSize", own.W), pupil, values.Number("_irisBrightness", 0.5f), material.Values.TryGetValue("_eyeProperty2", out var second) && second.Y == 0 ? 0 : ContrastByDay,
             values.Colours.ContainsKey("_pupilColor") ? values.Colour("_pupilColor") : material.Colour("_pupilColor"));
     }
 }
