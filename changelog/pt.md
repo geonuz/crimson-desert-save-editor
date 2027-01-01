@@ -1,5 +1,11 @@
 # Registro de alterações
 
+## [Unreleased]
+
+### Correções
+
+- O **Provador** não oferece mais as cinco armas e escudos de competição dos duelos nem uma capa inacabada para Damiane.
+
 ## [1.13.0]
 
 ### Novidades

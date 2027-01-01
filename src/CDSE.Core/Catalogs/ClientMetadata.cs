@@ -20,7 +20,6 @@ internal static class ClientMetadata
     private static readonly HashSet<uint> NeverAdded = [18279, 18280, 18281, 18282, 18298, 18299, 18300, 18301, 18302, 18303, 18304, 18305,
         18313, 18314, 18315, 18316, 18319, 18321, 18323, 18324, 18328, 18701];
     private const uint GearGroup = 18317;
-    private sealed record Group(string Internal, string Reference, uint[] Children, uint[] Items);
     public static Dictionary<string, JsonNode> Build(GameFiles game, string resources, string destination,
         IReadOnlySet<string> valid, out int itemCount, out int added, out int changed)
     {
@@ -45,18 +44,7 @@ internal static class ClientMetadata
             if (r.Remaining != 0) throw new InvalidDataException("Unsupported CategoryInfo layout.");
             return indices;
         });
-        var groups = Small("itemgroupinfo").ToDictionary(p => p.Key, p =>
-        {
-            var r = p.Value.Reader;
-            void Flags() { foreach (byte flag in r.Take(4)) if (flag > 1) throw new InvalidDataException("Invalid item group flag."); }
-            Flags(); r.Take(7);
-            string reference = r.Reference(8, 0x80, p.Key);
-            var children = Enumerable.Range(0, r.Count()).Select(_ => (uint)r.U16()).ToArray();
-            var members = Enumerable.Range(0, r.Count()).Select(_ => r.U32()).ToArray();
-            r.Array(1);
-            if (r.Remaining != 0) throw new InvalidDataException("Unsupported ItemGroupInfo layout.");
-            return new Group(p.Value.Name, reference, children, members);
-        });
+        var groups = ClientTables.ItemGroups(game.Tables("itemgroupinfo"));
         if (groups.Values.Any(g => g.Children.Any(k => !groups.ContainsKey(k)))) throw new InvalidDataException("Unresolved item subgroup.");
         var broad = new Dictionary<uint, uint>(); var detail = new Dictionary<uint, uint>();
         foreach (var (key, group) in groups)

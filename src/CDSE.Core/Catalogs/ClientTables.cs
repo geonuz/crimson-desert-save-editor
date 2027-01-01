@@ -8,6 +8,7 @@ namespace CDSE.Core.Catalogs;
 
 // The index names the records, and each record opens with [key][row][0] (since 2.06).
 internal sealed record ClientRecord(string Name, ReadOnlyMemory<byte> Bytes, int Prefix);
+internal sealed record ItemGroup(string Internal, string Reference, uint[] Children, uint[] Items);
 internal sealed record ItemFields(ulong MaxStack, string NameRef, string Description, string Extra, uint[] Icons, uint Category, int End);
 
 // ItemInfo has no reflection schema: every read stays within its indexed record.
@@ -280,4 +281,16 @@ internal static class ClientTables
             foreach (var (key, record) in Records16(header, body, width)) merged[key] = record;
         return merged;
     }
+    public static Dictionary<uint, ItemGroup> ItemGroups(IEnumerable<(string Tag, byte[] Header, byte[] Body)> layers) => Records16(layers).ToDictionary(p => p.Key, p =>
+    {
+        var r = p.Value.Reader;
+        foreach (byte flag in r.Take(4)) if (flag > 1) throw new InvalidDataException("Invalid item group flag.");
+        r.Take(7);
+        string reference = r.Reference(8, 0x80, p.Key);
+        var children = Enumerable.Range(0, r.Count()).Select(_ => (uint)r.U16()).ToArray();
+        var members = Enumerable.Range(0, r.Count()).Select(_ => r.U32()).ToArray();
+        r.Array(1);
+        if (r.Remaining != 0) throw new InvalidDataException("Unsupported ItemGroupInfo layout.");
+        return new ItemGroup(p.Value.Name, reference, children, members);
+    });
 }

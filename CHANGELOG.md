@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- The **Dressing Room** no longer offers the five competition weapons and shields of duels or an unfinished cloak for Damiane.
+
 ## [1.13.0]
 
 ### New

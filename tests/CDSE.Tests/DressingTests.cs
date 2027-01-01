@@ -338,6 +338,18 @@ public sealed class DressingTests
 
     [TestMethod]
     [TestCategory("Game")]
+    public void OnlyProperEquipmentIsOffered()
+    {
+        var slots = new WearSlots(new(SyncTests.InstalledGame()));
+        var offered = MainViewModel.DressingCharacters.SelectMany(c => slots.Of(c).SelectMany(s => slots.Items(c, s))).ToHashSet();
+        Assert.IsTrue(offered.Count > 900, offered.Count.ToString());
+        // The weapons and the shield of duels, and a cloak without a name.
+        uint[] others = [1000462, 1003244, 1003245, 1003246, 1003247, 1002492];
+        CollectionAssert.AreEqual(Array.Empty<uint>(), others.Where(offered.Contains).ToArray());
+    }
+
+    [TestMethod]
+    [TestCategory("Game")]
     public unsafe void FiguresOfTheInstalledGameDraw()
     {
         const uint width = 120, height = 160;
