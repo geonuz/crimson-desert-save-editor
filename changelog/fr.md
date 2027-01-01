@@ -1,6 +1,6 @@
 # Journal des modifications
 
-## [Unreleased]
+## [1.13.0]
 
 ### Nouveautés
 
@@ -8,19 +8,17 @@
 - **Personnage → Partage de teintures :** les teintures peuvent désormais être importées dans une sauvegarde où rien n’a encore été teint.
 - La page **Familiers et montures** permet de changer ou de retirer la roue, la lanterne, la soute et le siège conducteur d’une carriole.
 - La page **Maison** permet d’importer directement dans une maison déjà construite et meublée. Les meubles disparaissent, et la confirmation indique combien de ceux placés depuis l’inventaire ne reviendront pas en objets.
-- La barre latérale et **Aide → À propos** mènent à la page GitHub de CDSE et permettent de lui donner une étoile. La fenêtre de mise à jour en demande une tant que vous n’avez pas cliqué sur le bouton. La version à mise à jour manuelle n’a rien de tout cela.
 
 ### Corrections
 
 - La fenêtre de renommage de la page **Familiers et montures** ne parle plus de mercenaire.
-- L’aide de la page **Défis** indique désormais correctement les défis en lecture seule : uniquement les quatre de « Sea Legends ». Tous les autres peuvent être terminés.
 - La page **Boutique** n’affiche plus un magasin fermé comme ouvert. Chaque magasin est désormais ouvert, fermé ou non possédé.
 - Page **Maison** : les données de placement des décorations d’une maison importée d’un fichier `.shimport` pouvaient être altérées quand le jeu enregistrait à nouveau. Pour réparer une maison déjà importée, importez de nouveau le même fichier.
 
 ### Divers
 
 - CDSE démarre et ouvre les sauvegardes plus vite, et le changement d’onglet reste rapide quel que soit le nombre d’onglets déjà ouverts. Le téléchargement pèse environ 8 Mo de plus.
-- De nouveaux tests vérifient la disponibilité du bouton **Réinitialiser le cache** avant, pendant et après une tâche, avec ou sans données en cache.
+- **Partage de teintures** affiche désormais le **Niveau d’usure** (0–100) comme dans le jeu, au lieu d’un pourcentage de saleté.
 
 ## [1.12.1]
 

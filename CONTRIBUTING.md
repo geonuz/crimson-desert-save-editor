@@ -31,8 +31,8 @@ tests.
 Keep `packages.lock.json` files in sync with
 `Directory.Packages.props`; restore with `--force-evaluate` after changing a package.
 
-The shaders of the appearance preview are not public (see [LICENSES.md](LICENSES.md)). Without them everything
-builds and runs except the preview (`PreviewDevice.HasShaders` is false), and the tests that paint report
+The shaders of the Dressing Room are not public (see [LICENSES.md](LICENSES.md)). Without them everything
+builds and runs except that page (`PreviewDevice.HasShaders` is false), and the tests that paint report
 Inconclusive. With them in `shaders/`, which Git ignores, or in the folder named by `-p:ShaderDirectory=`, the
 build of `CDSE.App` compiles them into the program. Never commit shader files here.
 
@@ -120,6 +120,8 @@ publishes a GitHub release tagged `v<version>-<commit>` with two packages:
 `CDSE-<version>-windows-x64_manual-update.zip` (no online updates; named
 `CDSE-<version>-windows-x64-noupdate.zip` up to 1.12.0, renamed in 1.12.1 so GitHub,
 which sorts assets by name, lists the standard package first).
+The workflow also fetches the private shaders at a pinned commit with the read-only key `SHADERS_DEPLOY_KEY`; when they
+change, pin the new commit in the same push.
 Keep the tag and the standard package name stable. The updater checks the package name and hash
 and offers only higher versions. CDSE 1.10.0 and later use the repository ID.
 Starting with 1.12.0, users of SaveUltimate 1.9.0 or earlier must install CDSE

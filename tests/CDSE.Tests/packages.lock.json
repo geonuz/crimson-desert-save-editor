@@ -182,7 +182,7 @@
       "CDSE": {
         "type": "Project",
         "dependencies": {
-          "CDSE.Core": "[1.12.1, )",
+          "CDSE.Core": "[1.13.0, )",
           "CommunityToolkit.Mvvm": "[8.4.2, )",
           "Vortice.Direct3D11": "[3.9.0, )"
         }
@@ -197,7 +197,7 @@
       "cdse.tools": {
         "type": "Project",
         "dependencies": {
-          "CDSE.Core": "[1.12.1, )",
+          "CDSE.Core": "[1.13.0, )",
           "System.CommandLine": "[2.0.13, )"
         }
       },

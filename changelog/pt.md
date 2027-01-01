@@ -1,6 +1,6 @@
 # Registro de alterações
 
-## [Unreleased]
+## [1.13.0]
 
 ### Novidades
 
@@ -8,19 +8,17 @@
 - **Personagem → Compartilhar tingimento:** agora dá para importar tingimentos também em um save em que nada foi tingido ainda.
 - Na página **Mascotes e montarias** dá para trocar ou tirar a roda, a lanterna, o compartimento de carga e o lugar do condutor de uma carroça.
 - Na página **Casa** já dá para importar direto em uma casa já construída com móveis. Os móveis somem, e a confirmação informa quantos colocados a partir do inventário não voltarão como itens.
-- A barra lateral e **Ajuda → Sobre** levam à página do CDSE no GitHub e permitem dar uma estrela. A janela de atualização pede uma até você clicar no botão. A versão de atualização manual não tem nada disso.
 
 ### Correções
 
 - A janela de renomear da página **Mascotes e montarias** não fala mais em mercenário.
-- A ajuda da página **Desafios** agora informa corretamente quais desafios são só para consulta: apenas os quatro de "Sea Legends". Todos os outros podem ser concluídos.
 - A página **Loja** não mostra mais uma loja fechada como aberta. Cada loja agora aparece como aberta, fechada ou não possuída.
 - Na página **Casa**, uma casa importada de um arquivo `.shimport` podia ficar com os dados de posicionamento das decorações corrompidos quando o jogo salvava de novo. Para reparar uma casa já importada, importe o mesmo arquivo outra vez.
 
 ### Outros
 
 - O CDSE inicia e abre saves mais rápido, e a troca de abas continua ágil mesmo depois de abrir várias. O download ficou cerca de 8 MB maior.
-- Adicionamos testes para verificar a disponibilidade do botão **Limpar cache de sincronização** antes, durante e depois de uma tarefa, com e sem dados em cache.
+- **Compartilhar tingimento** agora mostra o **Nível de conserto** (0–100) como no jogo, em vez de uma porcentagem de sujeira.
 
 ## [1.12.1]
 

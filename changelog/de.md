@@ -1,6 +1,6 @@
 # Änderungsprotokoll
 
-## [Unreleased]
+## [1.13.0]
 
 ### Neu
 
@@ -8,19 +8,17 @@
 - **Charakter → Färbung teilen:** Färbungen lassen sich jetzt auch in einen Spielstand importieren, in dem noch nie etwas gefärbt wurde.
 - Auf der Seite **Haustiere und Transportmittel** lassen sich Rad, Laterne, Frachtraum und Fahrersitz eines Wagens wechseln oder abnehmen.
 - Auf der Seite **Haus** lässt sich jetzt direkt in ein fertiges Haus mit Möbeln importieren. Die Möbel verschwinden; die Rückfrage nennt, wie viele aus dem Inventar platzierte Möbel nicht als Gegenstände zurückkommen.
-- Über die Seitenleiste und **Hilfe → Über** kommst du zur GitHub-Seite von CDSE und kannst ihr einen Stern geben. Das Update-Fenster bittet darum, bis du die Schaltfläche einmal gedrückt hast. Die Version mit manuellem Update enthält nichts davon.
 
 ### Behoben
 
 - Das Fenster zum Umbenennen auf der Seite **Haustiere und Transportmittel** spricht nicht mehr von einem Söldner.
-- Die Hilfe zur Seite **Herausforderungen** nennt jetzt richtig, welche Herausforderungen nur zum Ansehen sind: nur die vier unter „Sea Legends“. Alle anderen lassen sich abschließen.
 - Die Seite **Laden** zeigt einen geschlossenen Laden nicht mehr als geöffnet an. Jeder Laden ist jetzt geöffnet, geschlossen oder nicht im Besitz.
 - Auf der Seite **Haus**: Bei einem aus einer `.shimport`-Datei importierten Haus konnten die Platzierungsdaten der Dekorationen verfälscht werden, wenn das Spiel erneut speicherte. Ein früher importiertes Haus wird repariert, wenn du dieselbe Datei erneut importierst.
 
 ### Sonstiges
 
 - CDSE startet und öffnet Spielstände schneller, und der Wechsel zwischen Tabs bleibt schnell, egal wie viele Sie geöffnet haben. Der Download ist etwa 8 MB größer.
-- Neue Tests prüfen mit und ohne Cache-Daten, wann **Sync-Cache zurücksetzen** vor, während und nach einem Vorgang verfügbar ist.
+- **Färbung teilen** zeigt jetzt wie im Spiel die **Reparaturstufe** (0–100) statt eines Schmutzanteils in Prozent.
 
 ## [1.12.1]
 

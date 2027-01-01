@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.13.0]
 
 ### New
 
@@ -8,19 +8,17 @@
 - **Character → Dye Sharing:** dyes can now be imported into a save in which nothing was ever dyed.
 - On the **Pets & Mounts** page you can change or take off a wagon’s wheel, lantern, cargo hold and driver’s seat.
 - On the **House** page you can import straight into a ready-built house with furniture in it. The furniture disappears, and the confirmation tells you how many pieces placed from the inventory will not come back as items.
-- The sidebar and **Help → About** now link to CDSE on GitHub and let you give it a star. The update window asks for one until you press the button. The manual-update build has none of this.
 
 ### Fixed
 
 - The rename window on the **Pets & Mounts** page no longer calls your pet or mount a mercenary.
-- The help for the **Challenges** page now says which challenges are view-only: only the four under Sea Legends. All others can be completed.
 - The **Shop** page no longer shows a closed shop as open. Each shop is now open, closed or not owned.
 - On the **House** page, a house imported from a `.shimport` file could have the placement data of its decorations garbled when the game saved it again. Import the same file again to repair a house you imported before.
 
 ### Other
 
 - CDSE starts and opens saves faster, and switching tabs stays quick however many you have opened. The download is about 8 MB larger.
-- Added tests to check when **Reset Sync Cache** is available before, during and after a task, with and without cached data.
+- **Dye Sharing** now shows the **Repair Level** (0–100) as the game does, instead of a grime percentage.
 
 ## [1.12.1]
 

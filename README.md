@@ -44,6 +44,7 @@
 
 > [!NOTE]
 > - **Game Data Sync** requires an installed game folder of **2.07.00** or later (2.06.00 changed the layout of every game data table, and 2.07.00 that of characters, which the companion pictures come from).
+> - **Dressing Room** reads its 3D models from the same game folder and needs a graphics card with Direct3D 11.
 > - **DLC Detection**: Without `dlc/dlc_01` in the game folder, the header says so, and DLC items, knowledge, fish, skills, challenges, and map places are hidden and cannot be edited.
 > - **Settings** shows the editor version and the game version it was verified with; **Select save file** shows the game version each save was last saved in.
 > - Game names, icons, and descriptions are read directly from your local installation's localization data.
@@ -85,7 +86,7 @@ The editor checks the structure of your save before and after editing. Keep a se
 | Category | Highlights |
 | --- | --- |
 | **Items** | Inventory quantities & copies, vendor repurchase swap, collection box, item database with item add |
-| **Character** | Equipment enchantments, Abyss Gear sockets with effects, Watch-and-Learn skills, dyes with `.cdse` file & code sharing, a 3D dressing room |
+| **Character** | Equipment enchantments, Abyss Gear sockets with effects, Watch-and-Learn skills, a 3D Dressing Room to try on and dye gear, dye sharing by `.cdse` file & code |
 | **Adventure Journal** | Main and faction quests, checkpoint recovery, knowledge entries & levels, challenge completion, fishing records |
 | **Map** | Nodes & places, memory fragments, full map reveal, Abyss points, crafting stations, chests & ore deposits |
 | **NPC** | Mercenary looks, Grey-0 & festival recruits, trust & DLC bonds |
@@ -109,8 +110,12 @@ The editor checks the structure of your save before and after editing. Keep a se
 - **Equipment**: Set enchantment levels up to each item's game limit, including mercenary gear, with owner filtering.
 - **Sockets**: Unlock slots up to the equipment's limit and insert, replace, or remove Abyss Gear. Only gears the game lets that equipment hold are listed, each with what it does: the amount of a stat gear (Attack +2, Move Speed +4%) or the effect of a skill gear.
 - **Skills**: Learn Watch-and-Learn skills for Kliff, Oongka, and Damiane — one, several, or all at once — using the record the game writes when you watch them (level investments stay in-game).
-- **Dressing Room**: See Kliff, Oongka, or Damiane in 3D with the face, gear, and dyes of your save. Try on a whole armor set at once or any single piece they can wear, step back and forth through what you tried, hide a slot with its eye, and dye each part with the colors and materials the game's dyer offers, set its repair level from 0 to 100, or hide the symbol. Nothing touches the save until **Apply to the save**, which changes the items you own or makes missing ones in the inventory; you put them on in the game. The models come from your installed game; rings, earrings, and bags are not shown, cloth does not move, and light and colors differ a little from the game. A build you make from this repository leaves this page out (see [LICENSES.md](LICENSES.md)).
-- **Dye Sharing**: See the color, dye, material, and repair level of each dye part of your gear. Export checked items, or the set Kliff, Oongka, or Damiane wears, to a `.cdse` file or as a code to paste in a message (`CDSE-DYE:…`), and import either: owned items are dyed, missing ones are made in the inventory already dyed. No dye is used up.
+- **Dressing Room**: See Kliff, Oongka, or Damiane in 3D with the face, gear, and dyes of your save, lit as on a clear day in the game.
+  - **Try on** a whole armor set at once or any single piece they can wear. Undo and redo each step, take pieces off, or hide a slot with its eye.
+  - **Dye** each part with the colors and materials the game's dyer offers, set its repair level from 0 to 100, or hide the symbol.
+  - **Apply to the save** changes the items you own or makes missing ones in the inventory; nothing touches the save before that. You put them on in the game.
+  - Rings, earrings, and bags are not shown, cloth does not move, and light and colors differ a little from the game.
+- **Dye Sharing**: See the color, dye, material, and repair level of each dye part of your gear. Export checked items, or the set Kliff, Oongka, or Damiane wears, to a `.cdse` file or as a code to paste in a message (`CDSE-DYE:…`), and import either: owned items are dyed, missing ones are made in the inventory already dyed. This also works in a save in which nothing was ever dyed. No dye is used up.
 
 </details>
 
@@ -223,4 +228,4 @@ When reporting a bug, include your **editor version**, **game version**, **DLC s
 <p align="center">
   <a href="LICENSE">MIT License</a> · <a href="LICENSES.md">License Scope</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="CONTRIBUTING.md">Contributing</a>
 </p>
-<p align="center"><sub>Original CDSE code is MIT-licensed. Inherited MPL-2.0 code, third-party libraries, fonts, and Pearl Abyss game assets remain under their respective terms; the MIT license does not authorize redistribution of Pearl Abyss assets.</sub></p>
+<p align="center"><sub>Original CDSE code is MIT-licensed. Official releases also contain the compiled shaders of the Dressing Room, which are not open source; a build you make from this repository works without that page. Inherited MPL-2.0 code, third-party libraries, fonts, and Pearl Abyss game assets remain under their respective terms; the MIT license does not authorize redistribution of Pearl Abyss assets.</sub></p>
