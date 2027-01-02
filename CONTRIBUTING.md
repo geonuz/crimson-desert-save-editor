@@ -109,7 +109,9 @@ final hashes again after signing.
 
 A change that users notice adds its lines under `## [Unreleased]` at the top of
 `CHANGELOG.md` and of `changelog/<code>.md` for every other interface language, and
-leaves `Version` alone. To release, one last change sets `Version` (and the verified
+leaves `Version` alone. Each line in `CHANGELOG.md` is one unwrapped line that ends with the
+numbers of its pull requests, such as `(#4)` or `(#4, #7)`: GitHub links them in the release notes. The
+translations carry no numbers, and the editor shows none. To release, one last change sets `Version` (and the verified
 `GameVersion`) in `Directory.Build.props`, which the window shows under Settings, and
 renames those headings to `## [x.y.z]`. Run `dotnet restore CDSE.slnx --force-evaluate`
 after it, since the lock file of the tests names the version. An entry lists what users notice, briefly,
@@ -120,7 +122,10 @@ updater shows the notes in the editor's language. The update window formats
 headings, `- ` bullets (a wrapped line continues its bullet), `**bold**` and
 `` `code` ``; other markdown shows as written, so entries keep to these.
 
-A push to `main` runs `.github/workflows/release.yml`. When the version in
+Each change comes as a pull request from its own branch off the latest `main`.
+`.github/workflows/release.yml` builds and tests it without releasing, unless only documents changed, and for a
+raised version also checks that every language has the entry and every line its number.
+A push to `main` runs the same workflow. When the version in
 `Directory.Build.props` is already released, it only builds and runs the tests that need
 no installed game. Otherwise it tests, builds and
 publishes a GitHub release tagged `v<version>-<commit>` with two packages:

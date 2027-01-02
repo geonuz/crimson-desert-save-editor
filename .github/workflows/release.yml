@@ -9,18 +9,25 @@ on:
       - '.github/assets/**'
       - '.gitignore'
       - 'tests/**'
+  # A pull request is built and tested the same way but never releases.
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - '.github/assets/**'
+      - '.gitignore'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.sha }}
-  cancel-in-progress: false
+  group: release-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   windows:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
     runs-on: windows-2022
     timeout-minutes: 45
     permissions:
@@ -34,7 +41,9 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       # The shaders of the dressing room are private (LICENSES.md). Without them the build would quietly leave that page out.
+      # A pull request from a fork gets no key and is checked without that page.
       - uses: actions/checkout@v6
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         with:
           repository: geonuz/cdse-shaders
           ref: fa4fe68fc92c3ca4492f6785e559c98e4d690ef5
@@ -59,7 +68,8 @@ jobs:
           $notes = $match.Groups[1].Value.Trim() + "`n`nSource: https://github.com/$env:GITHUB_REPOSITORY/commit/$env:GITHUB_SHA"
           Set-Content -Encoding utf8 "$env:RUNNER_TEMP/release/notes.md" $notes
           # The editor shows these notes in its own language; every interface language needs changelog/<code>.md.
-          $translated = [ordered]@{ en = $match.Groups[1].Value.Trim() }
+          # The numbers of the pull requests are links on GitHub only, so the editor shows its notes without them.
+          $translated = [ordered]@{ en = $match.Groups[1].Value.Trim() -replace ' \((#\d+(, )?)+\)(?=\r?$|\r?\n)' }
           foreach ($code in Get-ChildItem resources/locale -Filter *.json | Where-Object Name -notlike 'names_*' | ForEach-Object BaseName | Where-Object { $_ -ne 'en' } | Sort-Object) {
             $file = "changelog/$code.md"
             if (!(Test-Path $file)) { throw "$file is missing" }
@@ -77,8 +87,12 @@ jobs:
           if ($LASTEXITCODE) { throw 'Could not check existing releases' }
           # Changes gather on main until one raises the version. A run started by hand still releases the same version again.
           $published = $releases | Where-Object { $_.StartsWith("v$version-") -and ($_ -split "`t")[1] -eq 'false' }
-          if ($env:GITHUB_EVENT_NAME -eq 'push' -and $published) {
-            Write-Output "::notice::CDSE $version is already released; this run only builds and tests."
+          if (!$published) {
+            $unnumbered = $match.Groups[1].Value -split '\r?\n' | Where-Object { $_ -match '^- ' -and $_ -notmatch ' \((#\d+(, )?)+\)$' }
+            if ($unnumbered) { throw "CHANGELOG.md has entries of $version without a pull request number: $($unnumbered -join ' | ')" }
+          }
+          if ($env:GITHUB_EVENT_NAME -eq 'pull_request' -or ($env:GITHUB_EVENT_NAME -eq 'push' -and $published)) {
+            Write-Output "::notice::CDSE ${version}: this run only builds and tests."
             'publish=false' >> $env:GITHUB_OUTPUT
             'check=true' >> $env:GITHUB_OUTPUT
             exit 0
@@ -99,8 +113,10 @@ jobs:
           'publish=true' >> $env:GITHUB_OUTPUT
       - name: Build and test without a release
         if: steps.release.outputs.check == 'true'
+        env:
+          FORK: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
         run: |
-          if (!(Test-Path shaders/Build.ps1)) { throw 'The shaders of the dressing room are missing' }
+          if ($env:FORK -ne 'true' -and !(Test-Path shaders/Build.ps1)) { throw 'The shaders of the dressing room are missing' }
           ./scripts/Build.ps1 -Test
       - name: Build, test and publish the packages
         if: steps.release.outputs.publish == 'true'
