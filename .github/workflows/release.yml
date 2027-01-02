@@ -75,6 +75,13 @@ jobs:
           if ($private) { throw "Private data or build output is tracked: $($private -join ', ')" }
           $releases = gh api --paginate "repos/$env:GITHUB_REPOSITORY/releases" --jq '.[] | [.tag_name, .draft, .target_commitish] | @tsv'
           if ($LASTEXITCODE) { throw 'Could not check existing releases' }
+          # Changes gather on main until one raises the version. A run started by hand still releases the same version again.
+          $published = $releases | Where-Object { $_.StartsWith("v$version-") -and ($_ -split "`t")[1] -eq 'false' }
+          if ($env:GITHUB_EVENT_NAME -eq 'push' -and $published) {
+            Write-Output "::notice::CDSE $version is already released; raise Version in Directory.Build.props to release."
+            'publish=false' >> $env:GITHUB_OUTPUT
+            exit 0
+          }
           $existing = $releases | Where-Object { ($_ -split "`t")[0] -eq $tag }
           if ($existing -and ($existing -split "`t")[1] -eq 'false') {
             'publish=false' >> $env:GITHUB_OUTPUT

@@ -1,6 +1,6 @@
 # Journal des modifications
 
-## [1.13.1]
+## [Unreleased]
 
 ### Corrections
 
