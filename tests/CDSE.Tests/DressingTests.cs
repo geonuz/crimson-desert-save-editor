@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using CDSE.App;
 using CDSE.App.Preview;
+using CDSE.Core.Archives;
 using CDSE.Core.Catalogs;
 using CDSE.Core.Characters;
 using CDSE.Core.Saves;
@@ -334,6 +335,21 @@ public sealed class DressingTests
         }
         ((ComboBox)page.FindName("Characters")).SelectedIndex = 2;
         Assert.AreEqual(Playable.Damiane, ui.Model.DressingCharacter);
+    }
+
+    [TestMethod]
+    [TestCategory("Game")]
+    public void OnlyProperEquipmentIsOffered()
+    {
+        var game = new GameFiles(SyncTests.InstalledGame());
+        var equipment = ClientTables.ItemGroups(game.Tables("itemgroupinfo")).Values.Where(g => g.Internal == "ItemGroup_Equip").SelectMany(g => g.Items).ToHashSet();
+        var slots = new WearSlots(game);
+        foreach (var character in MainViewModel.DressingCharacters)
+        {
+            uint[] offered = [.. slots.Of(character).SelectMany(s => slots.Items(character, s)).Distinct()];
+            Assert.IsNotEmpty(offered, character.ToString());
+            Assert.AreEqual("", string.Join(", ", offered.Where(k => !equipment.Contains(k)).Order()), $"{character} is offered items outside the game's equipment group.");
+        }
     }
 
     [TestMethod]

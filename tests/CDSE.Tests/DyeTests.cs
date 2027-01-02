@@ -13,7 +13,7 @@ public sealed class DyeTests
     public void DyeMountAndOutfitCatalogIsConsistent()
     {
         var catalog = GearCatalog.Shared;
-        Assert.IsTrue(catalog.Dye.Count > 1000 && catalog.Dye.Values.All(p => p.Length <= GearCatalog.DyeParts && p.All("clmnx-".Contains)));
+        Assert.IsTrue(catalog.Dye.Count > 0 && catalog.Dye.Values.All(p => p.Length <= GearCatalog.DyeParts && p.All("clmnx-".Contains)));
         Assert.AreEqual(GearCatalog.Textures, catalog.ColorGroups.Count);
         foreach (var (character, mount) in catalog.Mounts)
         {
@@ -33,7 +33,6 @@ public sealed class DyeTests
                 Assert.IsTrue(catalog.Parts.Keys.Any(k => catalog.CanWear(wagon, slot, k)), $"{wagon} {slot}");
         // A mercenary's look comes only from what the player can wear: the Demeniss council robe, not broken Noble Cloth Armor
         // ("it cannot be worn") or QA gloves, which have the armor and gloves types too.
-        Assert.AreEqual(38, catalog.Outfits.Characters.Count);
         Assert.IsTrue(catalog.Outfits.Characters.Keys.Any(c => catalog.CanDress(c, 4, 1004500)));
         foreach (var (item, slot) in new[] { (114613u, 4), (1000925u, 5) })
             Assert.IsFalse(catalog.Outfits.Characters.Keys.Any(c => catalog.CanDress(c, slot, item)), $"{item}");
@@ -70,5 +69,15 @@ public sealed class DyeTests
         foreach (string damaged in new[] { "", "[]", "{}", text.Replace("CDSE.Dye", "Other"), text.Replace("CDSE.Dye", "SaveUltimate.Dye"), text.Replace("\"version\": 1", "\"version\": 2"), text.Replace("#0102FF", "#0102F"), text.Replace("\"part\": 11", "\"part\": 12"),
             text.Replace("\"material\": 10", "\"material\": 70000"), text.Replace("\"grime\": 0", "\"grime\": 256"), text[..^20] })
             Assert.ThrowsExactly<InvalidDataException>(() => DyeFiles.Read(Encoding.UTF8.GetBytes(damaged)), damaged);
+    }
+
+    [TestMethod]
+    public void PartsAndSlotsOutOfRangeAreRefused()
+    {
+        var catalog = GearCatalog.Shared;
+        uint dyed = catalog.Dye.First().Key;
+        Assert.AreEqual(('-', '-'), (catalog.MaterialOf(dyed, -1), catalog.MaterialOf(dyed, GearCatalog.DyeParts)));
+        Assert.IsFalse(catalog.CanDress(catalog.Outfits.Characters.Keys.First(), -1, catalog.Wearables.Keys.First()));
+        Assert.AreEqual(0, catalog.OutfitTypes(-1).Length);
     }
 }

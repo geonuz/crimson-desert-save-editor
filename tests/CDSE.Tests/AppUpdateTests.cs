@@ -134,12 +134,15 @@ public sealed class AppUpdateTests
         var (app, package) = Folders(temp);
         InstalledRelease(app);
         var rollback = AppUpdate.Install(package, app + Path.DirectorySeparatorChar);
+        Assert.AreEqual("new", File.ReadAllText(Path.Combine(app, "CDSE.exe")));
         // A missing launch directory, so this test never starts a real application.
         Assert.IsFalse(await AppUpdate.StartOrRollbackAsync(temp.Named("missing"), rollback));
         Assert.AreEqual("old", File.ReadAllText(Path.Combine(app, "CDSE.exe")));
+        Assert.AreEqual("old", File.ReadAllText(Path.Combine(app, "resources", "data.json")));
         Assert.AreEqual("old", File.ReadAllText(Path.Combine(app, "removed.dll")));
-        Assert.AreEqual("mine", File.ReadAllText(Path.Combine(app, "editor_config.json")));
         Assert.IsFalse(File.Exists(Path.Combine(app, "added.dll")));
+        Assert.AreEqual("mine", File.ReadAllText(Path.Combine(app, "editor_config.json")));
+        Assert.AreEqual("mine", File.ReadAllText(Path.Combine(app, "game_data", "manifest.json")));
         OutsideKept(temp);
     }
 
@@ -155,23 +158,6 @@ public sealed class AppUpdateTests
         Assert.AreEqual("old", File.ReadAllText(Path.Combine(app, "resources", "data.json")));
         Assert.AreEqual("old", File.ReadAllText(Path.Combine(app, "removed.dll")));
         Assert.IsFalse(File.Exists(Path.Combine(app, "added.dll")));
-    });
-
-    [TestMethod]
-    [TestCategory("Unit")]
-    public void RollingBackRestoresThePreviousReleaseAndKeepsUserData() => InFolders((app, package) =>
-    {
-        InstalledRelease(app);
-        var rollBack = AppUpdate.Install(package, app);
-        Assert.AreEqual("new", File.ReadAllText(Path.Combine(app, "CDSE.exe")));
-
-        rollBack();
-        Assert.AreEqual("old", File.ReadAllText(Path.Combine(app, "CDSE.exe")));
-        Assert.AreEqual("old", File.ReadAllText(Path.Combine(app, "resources", "data.json")));
-        Assert.AreEqual("old", File.ReadAllText(Path.Combine(app, "removed.dll")));
-        Assert.IsFalse(File.Exists(Path.Combine(app, "added.dll")));
-        Assert.AreEqual("mine", File.ReadAllText(Path.Combine(app, "editor_config.json")));
-        Assert.AreEqual("mine", File.ReadAllText(Path.Combine(app, "game_data", "manifest.json")));
     });
 
     // A virus scanner can hold a file of the new version for good; every other file, the program first, still goes back.

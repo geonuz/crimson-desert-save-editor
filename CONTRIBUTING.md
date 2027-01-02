@@ -69,9 +69,13 @@ so `CDSE_GAME` is needed only for a copy elsewhere; without the game they report
 `TestUi.EnsureApp`, which mirrors the resources in `App.xaml`, and never open a real dialog. A test that opens the main
 window does it with `using var ui = new UiSession(document)`, which takes the document's edits back and closes the window
 even when an assert fails. `TestRun` closes a dialog that opens and fails the run with its title; a Windows file dialog it
-cannot close, so the run stops at the 5-minute limit in `test.runsettings`. Use `TempFolder` for temporary files and
-`SyntheticSave` for a small save that `SaveDocument` opens and edits without a real one. The whole
-suite should stay under 3 minutes.
+cannot close, so the run stops at the 5-minute limit in `test.runsettings`. Use `TempFolder` for temporary files,
+`SettingsScope` when a test changes the settings or the theme, and `SyntheticSave` for a small save that `SaveDocument`
+opens and edits without a real one. The whole suite should stay under 3 minutes.
+
+A test has one subject and sits in the file named after it; `BoundaryTests` is for damaged or crafted files. Check a rule
+(every quest is in one chapter, every theme has the same colors), not how many there are today: a count changes with the
+game without anything being wrong. When something is removed, remove its checks too instead of checking that it is gone.
 
 Edits are also tested on real saves. Saves are personal data, so those tests and the saves stay outside the repository.
 
@@ -103,10 +107,12 @@ folder also contains `resources/`, `licenses/` (the notices in this repository's
 distribution. Builds are unsigned unless you sign them afterwards; record the
 final hashes again after signing.
 
-Set `Version` and the verified `GameVersion` in `Directory.Build.props`; the
-window shows both under Settings. Add the matching `## [x.y.z]` entry to
-`CHANGELOG.md` in the same change, and the same entry in every other interface
-language in `changelog/<code>.md`. An entry lists what users notice, briefly,
+A change that users notice adds its lines under `## [Unreleased]` at the top of
+`CHANGELOG.md` and of `changelog/<code>.md` for every other interface language, and
+leaves `Version` alone. To release, one last change sets `Version` (and the verified
+`GameVersion`) in `Directory.Build.props`, which the window shows under Settings, and
+renames those headings to `## [x.y.z]`. Run `dotnet restore CDSE.slnx --force-evaluate`
+after it, since the lock file of the tests names the version. An entry lists what users notice, briefly,
 under `### New`, `### Fixed` and `### Other` in that order; a fix to something new
 in the same release is not listed. The release workflow refuses a version that a
 language lacks, and uploads the entries as `release-notes.json`, from which the
@@ -114,7 +120,9 @@ updater shows the notes in the editor's language. The update window formats
 headings, `- ` bullets (a wrapped line continues its bullet), `**bold**` and
 `` `code` ``; other markdown shows as written, so entries keep to these.
 
-A push to `main` runs `.github/workflows/release.yml`, which tests, builds and
+A push to `main` runs `.github/workflows/release.yml`. When the version in
+`Directory.Build.props` is already released, it only builds and runs the tests that need
+no installed game. Otherwise it tests, builds and
 publishes a GitHub release tagged `v<version>-<commit>` with two packages:
 `CDSE-<version>-windows-x64.zip` (updates itself from GitHub) and
 `CDSE-<version>-windows-x64_manual-update.zip` (no online updates; named
@@ -133,7 +141,7 @@ says what a file holds. The version is also part of the
 game-data check, so each new version syncs once at its first start. A push that changes
 only documents (`*.md`), `.github/assets/`, `.gitignore` or `tests/` makes no release
 (`paths-ignore` in the workflow); the next release carries it, and a run started by hand
-(`workflow_dispatch`) still releases.
+(`workflow_dispatch`) still releases, even a version that is already out.
 
 ### Online updates
 

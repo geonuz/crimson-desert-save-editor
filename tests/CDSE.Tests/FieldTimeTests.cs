@@ -16,4 +16,14 @@ public sealed class FieldTimeTests
         Assert.AreEqual((new TimeSpan(10, 12, 29), new TimeSpan(20, 45, 6)), (new FieldClock(13714949388).TimeOfDay, new FieldClock(13752906888).TimeOfDay));
         for (ulong s = 0; s < 86400; s += 1799) Assert.AreEqual(s, FieldClock.FromSeconds(181 * 86400 + s).SecondOfDay, "Shown seconds and raw values convert both ways.");
     }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void ATimeOfDayKeepsItsSecondsAndStaysInsideTheDay()
+    {
+        var clock = new FieldClock(11226395028);
+        Assert.AreEqual(new TimeSpan(23, 59, 35), clock.At(clock.Days, 23, 59).TimeOfDay);
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => clock.At(0, 24, 0));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => clock.At(0, 0, 60));
+    }
 }

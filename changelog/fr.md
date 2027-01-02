@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## [Unreleased]
+
+### Corrections
+
+- La **Cabine d’essayage** ne propose plus les cinq armes et boucliers de compétition des duels, une cape inachevée pour Damiane, ni l’Esprit animal, qui n’est pas un équipement.
+
 ## [1.13.0]
 
 ### Nouveautés

@@ -78,4 +78,24 @@ public sealed class BackupTests
         for (int i = 0; i < 4; i++) SaveBackups.Create(source, retention: 0);
         Assert.AreEqual(7, SaveBackups.List(source).Length);
     }
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void PruningLeavesALockedOldBackup()
+    {
+        using var temp = new TempFolder();
+        string save = SyntheticSave.Write(temp, "prune.save");
+        string folder = SaveBackups.DirectoryFor(save);
+        Directory.CreateDirectory(folder);
+        string old = Path.Combine(folder, "prune.save.20000101_000000.bak");
+        File.WriteAllBytes(old, [1]);
+        using (new FileStream(old, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            string? made = SaveBackups.Create(save, retention: 1);
+            Assert.IsTrue(File.Exists(made), "The backup is made although an older one cannot be removed yet.");
+        }
+        Assert.IsTrue(File.Exists(old));
+        SaveBackups.Create(save, retention: 1);
+        Assert.IsFalse(File.Exists(old), "The next backup removes it.");
+    }
 }

@@ -1,5 +1,11 @@
 # Registro de alterações
 
+## [Unreleased]
+
+### Correções
+
+- O **Provador** não oferece mais as cinco armas e escudos de competição dos duelos, uma capa inacabada para Damiane nem o Espírito Animal, que não é equipamento.
+
 ## [1.13.0]
 
 ### Novidades

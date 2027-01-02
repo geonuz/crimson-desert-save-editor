@@ -16,50 +16,49 @@ public sealed partial class LanguageTests
     [GeneratedRegex(@"Tr\.(?:Text\(""((?:[^""\\]|\\.)*)""\)|Format\(""((?:[^""\\]|\\.)*)"",)|Tr\.Bind\([^;]*?,\s*""((?:[^""\\]|\\.)*)""\)")]
     private static partial Regex CodeText();
 
+    private static Dictionary<string, string> Pack(string language) =>
+        JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "resources/locale", language + ".json")))!;
+
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void EveryLanguageHasTheSameKeysAndPlaceholders()
+    {
+        CollectionAssert.AreEquivalent(CDSE.Core.Catalogs.ClientMetadata.Languages.Keys.ToArray(), Tr.Languages.Select(l => l.Code).ToArray());
+        static string Placeholders(string text) => string.Join(" ", Placeholder().Matches(text).Select(m => m.Value).Distinct().Order());
+        var english = Pack("en");
+        foreach (var (language, _) in Tr.Languages)
+        {
+            var pack = Pack(language);
+            Assert.AreEqual("", string.Join(", ", english.Keys.Except(pack.Keys)), language + " misses these.");
+            // A pack may also translate an English phrase by itself, such as a message of CDSE.Core; only a named key needs its English text.
+            Assert.AreEqual("", string.Join(", ", pack.Keys.Except(english.Keys).Where(k => k.Contains('.') && !k.Contains(' '))), language + " has these, which English does not.");
+            Assert.AreEqual("", string.Join(", ", english.Where(e => Placeholders(e.Value) != Placeholders(pack[e.Key])).Select(e => e.Key)), language + " has other placeholders.");
+        }
+    }
+
     [TestMethod]
     [TestCategory("Unit")]
     [DoNotParallelize]
-    public void DefaultEnglishAndEveryLanguageHaveMatchingKeysAndPlaceholders()
+    public void NamesMadeEarlierFollowTheLanguage()
     {
-        Assert.AreEqual("en", new EditorSettings().Language);
-        Assert.AreEqual("en", SettingsStore.Read(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json")).Language);
-        CollectionAssert.AreEquivalent(CDSE.Core.Catalogs.ClientMetadata.Languages.Keys.ToArray(), Tr.Languages.Select(l => l.Code).ToArray());
-        var packs = Tr.Languages.Select(l => l.Code).ToDictionary(l => l, l =>
-            JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "resources/locale", l + ".json")))!);
-        string[] errorCodes = packs["en"].Keys.Where(k => k.StartsWith("error.CDSE-", StringComparison.Ordinal)).Order().ToArray();
-        Assert.IsTrue(errorCodes.Length > 0);
-        foreach (var (language, pack) in packs)
-        {
-            CollectionAssert.AreEqual(errorCodes, pack.Keys.Where(k => k.StartsWith("error.CDSE-", StringComparison.Ordinal)).Order().ToArray(), language);
-            foreach (var (key, value) in packs["en"])
-            {
-                Assert.IsTrue(pack.ContainsKey(key), $"{language}: {key}");
-                CollectionAssert.AreEqual(Placeholder().Matches(value).Select(m => m.Value).Distinct().Order().ToArray(),
-                    Placeholder().Matches(pack[key]).Select(m => m.Value).Distinct().Order().ToArray(), $"{language}: {key}");
-            }
-        }
         string previous = Tr.Language;
         try
         {
             var storage = new StorageFilter("tab.inventory");
             var socket = new SocketRow(0, 0, 4294967294, true, false);
-            foreach (string language in packs.Keys)
+            foreach (var (language, _) in Tr.Languages)
             {
+                var pack = Pack(language);
                 Tr.SetLanguage(language);
                 socket.RefreshLanguage();
-                Assert.AreEqual(packs[language]["tab.fishing"], Tr.Text("tab.fishing"));
-                Assert.AreEqual(packs[language]["ui.undo"], Tr.Text("ui.undo"));
-                Assert.AreNotEqual("ui.revert_changes", Tr.Text("ui.revert_changes"));
-                Assert.AreEqual(Tr.Text("tab.inventory"), storage.Name);
-                Assert.AreEqual(4294967294u, socket.SelectedKey);
+                Assert.AreEqual(pack["tab.inventory"], storage.Name, language);
+                Assert.AreEqual(pack["socket.number"].Replace("{number}", "1"), socket.Label, language);
+                Assert.AreEqual(4294967294u, socket.SelectedKey, "A change of language keeps the gear in the socket.");
                 Assert.IsTrue(socket.Choices().Any(c => c.Key == socket.SelectedKey));
-                Assert.AreEqual(Tr.Format("socket.number", ("number", 1)), socket.Label);
-                if (language == "en")
-                {
-                    var name = SkillCatalog.Shared.Names.First();
-                    Assert.AreEqual(name.Value[0], ItemCatalog.Shared.KnowledgeName(name.Key));
-                }
             }
+            Tr.SetLanguage("en");
+            var name = SkillCatalog.Shared.Names.First();
+            Assert.AreEqual(name.Value[0], ItemCatalog.Shared.KnowledgeName(name.Key));
         }
         finally { Tr.SetLanguage(previous); }
     }

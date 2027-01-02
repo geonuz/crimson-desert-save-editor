@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- The **Dressing Room** no longer offers the five competition weapons and shields of duels, an unfinished cloak for Damiane, or the Animal Spirit, which is not equipment.
+
 ## [1.13.0]
 
 ### New

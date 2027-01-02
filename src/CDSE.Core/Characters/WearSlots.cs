@@ -25,11 +25,15 @@ public sealed class WearSlots
         slots = Tribes.Keys.ToDictionary(character => character, character => ClientTables.EquipSlots(sets[character], kinds));
         var worn = slots.Values.SelectMany(s => Shown.Where(i => i < s.Length).SelectMany(i => s[i])).ToHashSet();
         var lanterns = slots.Values.Where(s => s.Length > Lantern).SelectMany(s => s[Lantern]).ToHashSet();
+        // All proper equipment. What is left out is for duels or was never finished.
+        var equipment = ClientTables.ItemGroups(game.Tables("itemgroupinfo")).Values.Where(g => g.Internal == "ItemGroup_Equip").SelectMany(g => g.Items).ToHashSet();
+        if (equipment.Count == 0) throw new InvalidDataException("The equipment group is missing.");
         var names = new Dictionary<uint, string>();
         foreach (var (key, record) in ClientTables.Records(game.Tables("stringinfo"), emptyNames: true))
             if (new ClientReader(record.Bytes, record.Prefix).Text().ToLowerInvariant() is var name && (Tribes.ContainsValue(name) || TribeEndings.Any(e => name.EndsWith(e, StringComparison.Ordinal)))) names[key] = name;
         foreach (var (key, record) in ClientTables.Records(game.Tables("iteminfo")))
         {
+            if (!equipment.Contains(key)) continue;
             uint type = ClientTables.ItemU32(record, ClientTables.ItemEquipType);
             var fields = record.Bytes.Span[record.Prefix..];
             // Lanterns can be carried without the mark that says so.

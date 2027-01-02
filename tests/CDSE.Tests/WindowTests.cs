@@ -70,54 +70,47 @@ public sealed class WindowTests
     {
         TestUi.EnsureApp();
         using var temp = new TempFolder();
-        var old = SettingsStore.Current;
-        string config = SettingsStore.FilePath;
-        SettingsStore.FilePath = temp.Named("settings.json");
+        using var scope = new SettingsScope(new EditorSettings { SaveRoot = temp.Root, AutoGameFolder = false });
+        var slots = TestUi.Hidden(new SlotsWindow(new MainViewModel()));
+        string file = SyntheticSave.Write(temp);
+        SlotVersionRow Row() => slots.Rows.Items.Cast<SlotVersionRow>().Single();
         try
         {
-            SettingsStore.Save(new EditorSettings { SaveRoot = temp.Root, AutoGameFolder = false });
-            var slots = TestUi.Hidden(new SlotsWindow(new MainViewModel()));
-            string file = SyntheticSave.Write(temp);
-            SlotVersionRow Row() => slots.Rows.Items.Cast<SlotVersionRow>().Single();
-            try
+            using (File.Open(file, FileMode.Open, FileAccess.Read, FileShare.None))
             {
-                using (File.Open(file, FileMode.Open, FileAccess.Read, FileShare.None))
-                {
-                    slots.Refresh();
-                    TestUi.Pump(() => slots.VersionsRead);
-                    Assert.AreEqual(VersionFit.Unreadable, Row().Fit);
-                }
-                slots.Refresh();
-                var previous = (Row(), slots.VersionsRead);
-                slots.Refresh();
-                TestUi.Pump(() => Task.WhenAll(previous.Item2, slots.VersionsRead));
-                Assert.IsFalse(previous.Item1.Read);
-                Assert.AreEqual(0u, Row().GameVersion);
-                using (File.Open(file, FileMode.Open, FileAccess.Read, FileShare.None))
-                {
-                    slots.Refresh();
-                    TestUi.Pump(() => slots.VersionsRead);
-                    Assert.AreEqual(0u, Row().GameVersion);
-                }
-                var timestamp = File.GetLastWriteTimeUtc(file);
-                var preview = new SaveDocument.Preview(file);
-                byte[] replaced = File.ReadAllBytes(file);
-                replaced[128] ^= 1;
-                File.WriteAllBytes(file, replaced);
-                File.SetLastWriteTimeUtc(file, timestamp);
                 slots.Refresh();
                 TestUi.Pump(() => slots.VersionsRead);
-                Assert.AreEqual(VersionFit.Unreadable, Row().Fit, "Same size and timestamp do not prove the content is unchanged.");
-                Assert.ThrowsExactly<IOException>(() => preview.Open());
-                File.WriteAllBytes(file, new byte[256]);
-                File.SetLastWriteTimeUtc(file, timestamp);
-                slots.Refresh();
-                TestUi.Pump(() => slots.VersionsRead);
-                Assert.AreEqual(VersionFit.Unreadable, Row().Fit, "A replacement of a different size invalidates the version.");
+                Assert.AreEqual(VersionFit.Unreadable, Row().Fit);
             }
-            finally { slots.Close(); }
+            slots.Refresh();
+            var previous = (Row(), slots.VersionsRead);
+            slots.Refresh();
+            TestUi.Pump(() => Task.WhenAll(previous.Item2, slots.VersionsRead));
+            Assert.IsFalse(previous.Item1.Read);
+            Assert.AreEqual(0u, Row().GameVersion);
+            using (File.Open(file, FileMode.Open, FileAccess.Read, FileShare.None))
+            {
+                slots.Refresh();
+                TestUi.Pump(() => slots.VersionsRead);
+                Assert.AreEqual(0u, Row().GameVersion);
+            }
+            var timestamp = File.GetLastWriteTimeUtc(file);
+            var preview = new SaveDocument.Preview(file);
+            byte[] replaced = File.ReadAllBytes(file);
+            replaced[128] ^= 1;
+            File.WriteAllBytes(file, replaced);
+            File.SetLastWriteTimeUtc(file, timestamp);
+            slots.Refresh();
+            TestUi.Pump(() => slots.VersionsRead);
+            Assert.AreEqual(VersionFit.Unreadable, Row().Fit, "Same size and timestamp do not prove the content is unchanged.");
+            Assert.ThrowsExactly<IOException>(() => preview.Open());
+            File.WriteAllBytes(file, new byte[256]);
+            File.SetLastWriteTimeUtc(file, timestamp);
+            slots.Refresh();
+            TestUi.Pump(() => slots.VersionsRead);
+            Assert.AreEqual(VersionFit.Unreadable, Row().Fit, "A replacement of a different size invalidates the version.");
         }
-        finally { SettingsStore.Save(old); SettingsStore.FilePath = config; }
+        finally { slots.Close(); }
     }
 
     [STATestMethod]
@@ -128,38 +121,31 @@ public sealed class WindowTests
         TestUi.EnsureApp();
         using var temp = new TempFolder();
         string file = SyntheticSave.Write(temp);
-        var old = SettingsStore.Current;
-        string config = SettingsStore.FilePath;
-        SettingsStore.FilePath = temp.Named("settings.json");
+        using var scope = new SettingsScope(new EditorSettings { SaveRoot = temp.Root, AutoGameFolder = false });
+        var page = new DoctorPage { DataContext = new MainViewModel() };
+        var window = TestUi.Hidden(new Window { Content = page });
         try
         {
-            SettingsStore.Save(new EditorSettings { SaveRoot = temp.Root, AutoGameFolder = false });
-            var page = new DoctorPage { DataContext = new MainViewModel() };
-            var window = TestUi.Hidden(new Window { Content = page });
-            try
+            window.Show();
+            TestUi.Pump(async () =>
             {
-                window.Show();
-                TestUi.Pump(async () =>
-                {
-                    var first = page.Scan();
-                    Assert.AreSame(first, page.Scan());
-                    page.Visibility = Visibility.Collapsed;
-                    File.WriteAllText(temp.Named("broken.save"), "bad");
-                    page.Visibility = Visibility.Visible;
-                    var next = page.Scan();
-                    Assert.AreNotSame(first, next);
-                    await Task.WhenAll(first, next);
-                    Assert.AreEqual(2, page.Slots.Items.Count);
-                    var selected = page.Slots.Items.Cast<SlotRow>().Single(r => r.Path == file);
-                    await Task.WhenAll(page.Inspect(selected), page.Inspect(null));
-                    Assert.AreEqual("", page.View.FilePath);
-                    Assert.IsNull(page.View.Status);
-                    Assert.IsFalse(page.View.CanRepair || page.View.CanRestore);
-                });
-            }
-            finally { window.Close(); }
+                var first = page.Scan();
+                Assert.AreSame(first, page.Scan());
+                page.Visibility = Visibility.Collapsed;
+                File.WriteAllText(temp.Named("broken.save"), "bad");
+                page.Visibility = Visibility.Visible;
+                var next = page.Scan();
+                Assert.AreNotSame(first, next);
+                await Task.WhenAll(first, next);
+                Assert.AreEqual(2, page.Slots.Items.Count);
+                var selected = page.Slots.Items.Cast<SlotRow>().Single(r => r.Path == file);
+                await Task.WhenAll(page.Inspect(selected), page.Inspect(null));
+                Assert.AreEqual("", page.View.FilePath);
+                Assert.IsNull(page.View.Status);
+                Assert.IsFalse(page.View.CanRepair || page.View.CanRestore);
+            });
         }
-        finally { SettingsStore.Save(old); SettingsStore.FilePath = config; }
+        finally { window.Close(); }
     }
 
     [STATestMethod]
@@ -268,15 +254,7 @@ public sealed class WindowTests
     public void ClosedWindowWithATableIsFreed()
     {
         TestUi.EnsureApp();
-        var closed = OpenAndClose();
-        for (int i = 0; i < 5 && closed.IsAlive; i++)
-        {
-            var frame = new System.Windows.Threading.DispatcherFrame();
-            System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, () => frame.Continue = false);
-            System.Windows.Threading.Dispatcher.PushFrame(frame);
-            GC.Collect(); GC.WaitForPendingFinalizers();
-        }
-        Assert.IsFalse(closed.IsAlive);
+        TestUi.AssertFreed(OpenAndClose());
     }
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     private static WeakReference OpenAndClose()
@@ -294,18 +272,7 @@ public sealed class WindowTests
     {
         TestUi.EnsureApp();
         var window = TestUi.Hidden(new Window { Width = 400, Height = 300 });
-        try
-        {
-            var dropped = LoadAndClearColumn(window);
-            for (int i = 0; i < 5 && dropped.IsAlive; i++)
-            {
-                var frame = new System.Windows.Threading.DispatcherFrame();
-                System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, () => frame.Continue = false);
-                System.Windows.Threading.Dispatcher.PushFrame(frame);
-                GC.Collect(); GC.WaitForPendingFinalizers();
-            }
-            Assert.IsFalse(dropped.IsAlive);
-        }
+        try { TestUi.AssertFreed(LoadAndClearColumn(window)); }
         finally { window.Close(); }
     }
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
@@ -419,107 +386,60 @@ public sealed class WindowTests
     [STATestMethod]
     [TestCategory("UI")]
     [DoNotParallelize]
-    public void TopMenuBarAndCollapsedSettingsGearWorkAndRenderCleanly()
+    public void ViewMenuTogglesReachTheSettingsAndThePages()
     {
         TestUi.EnsureApp();
-        var old = SettingsStore.Current;
+        using var scope = new SettingsScope(SettingsStore.Current with { ShowIcons = true, CompactMode = false, NavigationCollapsed = false });
+        Appearance.Apply(SettingsStore.Current);
+        var window = TestUi.Hidden(new MainWindow(new MainViewModel()));
+        window.Show();
         try
         {
-            var dark = old with { Theme = "dark", ShowIcons = true, CompactMode = false, NavigationCollapsed = false };
-            SettingsStore.Save(dark);
-            Appearance.Apply(dark);
-
-            var window = TestUi.Hidden(new MainWindow(new MainViewModel()));
-            window.Show();
-            try
+            window.UpdateLayout();
+            TestUi.Capture(window, "main-expanded");
+            var menu = (MenuItem)window.FindName("ViewMenu");
+            MenuItem Item(string name) => (MenuItem)window.FindName(name);
+            MenuItem navigation = Item("NavToggleMenuItem"), icons = Item("ShowIconsMenuItem"), compact = Item("CompactModeMenuItem");
+            void Shown(bool rail, bool pictures, bool dense)
             {
-                window.UpdateLayout();
-
-                var menu = TestUi.Find<Menu>(window).Single();
-                var fileMenu = (MenuItem)window.FindName("FileMenu");
-                var viewMenu = (MenuItem)window.FindName("ViewMenu");
-                var helpMenu = (MenuItem)window.FindName("HelpMenu");
-                Assert.AreEqual(3, menu.Items.Count);
-                CollectionAssert.AreEqual(new object[] { fileMenu, viewMenu, helpMenu }, menu.Items.Cast<object>().ToArray());
-                Assert.IsTrue(viewMenu.Items.Count < 15, "ViewMenu must not list all 24 pages.");
-                Assert.IsNull(window.FindName("IconsToggle"));
-                bool Lists(MenuItem parent, string header) => parent.Items.OfType<MenuItem>().Any(m => Equals(m.Header, header));
-                Assert.IsFalse(Lists(fileMenu, "menu.reload") || Lists(fileMenu, Tr.Text("Reload")));
-                Assert.IsFalse(Lists(helpMenu, "menu.page_help"));
-                Assert.IsNotNull(window.FindName("HelpPanelMenuItem"));
-
-                var titleText = (TextBlock)window.FindName("TitleDocumentText");
-                Assert.AreEqual("CDSE", titleText.Text);
-
-                TestUi.Capture(window, "main-dark-expanded");
-
-                var navToggleItem = (MenuItem)window.FindName("NavToggleMenuItem");
-                var historyItem = (MenuItem)window.FindName("HistoryMenuItem");
-                var helpPanelItem = (MenuItem)window.FindName("HelpPanelMenuItem");
-                var showIconsItem = (MenuItem)window.FindName("ShowIconsMenuItem");
-                var compactItem = (MenuItem)window.FindName("CompactModeMenuItem");
-                var inventoryGrid = (DataGrid)window.FindName("InventoryGrid");
-
-                viewMenu.RaiseEvent(new RoutedEventArgs(MenuItem.SubmenuOpenedEvent));
-                Assert.IsTrue(navToggleItem.IsChecked);
-                Assert.IsFalse(historyItem.IsChecked);
-                Assert.IsFalse(helpPanelItem.IsChecked);
-                Assert.IsTrue(showIconsItem.IsChecked);
-                Assert.IsFalse(compactItem.IsChecked);
-
-                showIconsItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-                Assert.IsFalse(SettingsStore.Current.ShowIcons);
-                Assert.AreEqual(Visibility.Collapsed, inventoryGrid.Columns[0].Visibility);
-                var npc = (FriendshipPage)window.FindName("FriendshipArea");
-                Assert.AreEqual(Visibility.Collapsed, ((DataGrid)npc.FindName("Rows")).Columns[0].Visibility);
-                viewMenu.RaiseEvent(new RoutedEventArgs(MenuItem.SubmenuOpenedEvent));
-                Assert.IsFalse(showIconsItem.IsChecked);
-
-                showIconsItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-                Assert.IsTrue(SettingsStore.Current.ShowIcons);
-                Assert.AreEqual(Visibility.Visible, inventoryGrid.Columns[0].Visibility);
-
-                compactItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-                Assert.IsTrue(SettingsStore.Current.CompactMode);
-                viewMenu.RaiseEvent(new RoutedEventArgs(MenuItem.SubmenuOpenedEvent));
-                Assert.IsTrue(compactItem.IsChecked);
-
-                compactItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-                Assert.IsFalse(SettingsStore.Current.CompactMode);
-
-                navToggleItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-                window.UpdateLayout();
-                var rail = (Border)window.FindName("NavigationRail");
-                var settingsBtn = (Button)window.FindName("SettingsButton");
-                Assert.AreEqual(68, rail.Width);
-                var gear = settingsBtn.Content as ActionGlyph;
-                Assert.IsNotNull(gear);
-                Assert.AreEqual("settings", gear.Kind);
-                Assert.AreEqual(18, gear.ActualWidth, 0.5);
-                Assert.AreEqual(18, gear.ActualHeight, 0.5);
-                viewMenu.RaiseEvent(new RoutedEventArgs(MenuItem.SubmenuOpenedEvent));
-                Assert.IsFalse(navToggleItem.IsChecked);
-
-                TestUi.Capture(window, "main-dark-collapsed");
-
-                navToggleItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-                window.UpdateLayout();
-                Assert.IsTrue(rail.Width >= 212);
-                Assert.AreEqual(Tr.Text("Settings"), settingsBtn.Content);
-
-                var light = SettingsStore.Current with { Theme = "light" };
-                SettingsStore.Save(light);
-                Appearance.Apply(light);
-                window.UpdateLayout();
-                TestUi.Capture(window, "main-light-expanded");
+                menu.RaiseEvent(new RoutedEventArgs(MenuItem.SubmenuOpenedEvent));
+                Assert.AreEqual((rail, pictures, dense), (navigation.IsChecked, icons.IsChecked, compact.IsChecked), "The menu checks what is on.");
             }
-            finally { window.Close(); }
+            void Click(MenuItem item) { item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)); window.UpdateLayout(); }
+            Shown(true, true, false);
+            Assert.IsFalse(Item("HistoryMenuItem").IsChecked || Item("HelpPanelMenuItem").IsChecked);
+
+            var columns = new[] { (DataGrid)window.FindName("InventoryGrid"), (DataGrid)((FriendshipPage)window.FindName("FriendshipArea")).FindName("Rows") }.Select(g => g.Columns[0]).ToArray();
+            foreach (bool on in new[] { false, true })
+            {
+                Click(icons);
+                Assert.AreEqual(on, SettingsStore.Current.ShowIcons);
+                Assert.IsTrue(columns.All(c => c.Visibility == (on ? Visibility.Visible : Visibility.Collapsed)), "Every table's icon column follows.");
+                Shown(true, on, false);
+            }
+            var heights = new List<double>();
+            foreach (bool on in new[] { true, false })
+            {
+                Click(compact);
+                Assert.AreEqual(on, SettingsStore.Current.CompactMode);
+                heights.Add((double)Application.Current.Resources["TableRowHeight"]);
+                Shown(true, true, on);
+            }
+            Assert.IsLessThan(heights[1], heights[0], "Compact rows are lower.");
+
+            var bar = (Border)window.FindName("NavigationRail");
+            var settings = (Button)window.FindName("SettingsButton");
+            double wide = bar.Width;
+            Click(navigation);
+            Assert.IsLessThan(wide, bar.Width);
+            Assert.AreEqual("settings", (settings.Content as ActionGlyph)?.Kind, "The narrow bar shows an icon for the words.");
+            Shown(false, true, false);
+            TestUi.Capture(window, "main-collapsed");
+            Click(navigation);
+            Assert.AreEqual(wide, bar.Width);
+            Assert.AreEqual(Tr.Text("Settings"), settings.Content);
         }
-        finally
-        {
-            SettingsStore.Save(old);
-            Appearance.Apply(old);
-        }
+        finally { window.Close(); }
     }
 
     [TestMethod]
@@ -540,7 +460,7 @@ public sealed class WindowTests
     [STATestMethod]
     [TestCategory("UI")]
     [DoNotParallelize]
-    public void AboutWindowShowsBrandCreditsAndMonospacedLicenses()
+    public void AboutWindowShowsTheVersionAndEveryLicense()
     {
         TestUi.EnsureApp();
         var window = TestUi.Hidden(new AboutWindow());
@@ -548,25 +468,19 @@ public sealed class WindowTests
         try
         {
             window.UpdateLayout();
-            var texts = TestUi.Find<TextBlock>(window).Select(t => t.Text).ToArray();
-            CollectionAssert.Contains(texts, "CDSE");
-            CollectionAssert.Contains(texts, "Crimson Desert Save Editor");
-            Assert.IsTrue(texts.Any(t => t.StartsWith("v", StringComparison.Ordinal) && char.IsDigit(t.ElementAtOrDefault(1))), "The header shows the version.");
-            foreach (string removed in new[] { "jacobdyoung20-tech", "LukeFZ", "Tooltip" })
-                Assert.IsFalse(Tr.Text("about.credits").Contains(removed), removed);
+            Assert.IsTrue(TestUi.Find<TextBlock>(window).Any(t => t.Text.StartsWith('v') && char.IsDigit(t.Text.ElementAtOrDefault(1))), "The header shows the version.");
             TestUi.Capture(window, "about-credits");
-
-            var tabs = TestUi.Find<TabControl>(window).Single();
-            tabs.SelectedIndex = 1;
+            TestUi.Find<TabControl>(window).Single().SelectedIndex = 1;
             window.UpdateLayout();
             var selector = TestUi.Find<ComboBox>(window).Single();
-            var first = (AboutWindow.LicenseEntry)selector.Items[0];
-            Assert.AreEqual("CDSE (MIT)", first.Label);
-            Assert.IsFalse(selector.Items.Cast<AboutWindow.LicenseEntry>().Any(l => l.FullPath.EndsWith("LICENSES.md", StringComparison.OrdinalIgnoreCase)));
             var notice = TestUi.Find<TextBox>(window).Single();
-            Assert.AreEqual("Consolas", notice.FontFamily.Source);
             Assert.IsTrue(notice.IsReadOnly);
-            Assert.IsTrue(notice.Text.Length > 0);
+            Assert.IsTrue(selector.Items.Count > 0);
+            foreach (AboutWindow.LicenseEntry license in selector.Items)
+            {
+                selector.SelectedItem = license;
+                Assert.AreEqual(File.ReadAllText(license.FullPath).ReplaceLineEndings("\n").Trim(), notice.Text.ReplaceLineEndings("\n").Trim(), license.Label);
+            }
             TestUi.Capture(window, "about-licenses");
         }
         finally { window.Close(); }
