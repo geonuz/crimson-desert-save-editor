@@ -23,7 +23,7 @@ public sealed record ChallengeCatalog(ChallengeGroup[] Groups, Dictionary<uint, 
         Completion.Missions.Keys.All(Shared.Missions.ContainsKey) &&
         Completion.Roots.All(r => Shared.Descendants(r).All(Completion.Missions.ContainsKey)));
     private static readonly HashSet<uint> usedTags = [.. Completion.UsedTags ?? []];
-    private const uint StartTag = 0x872571C6, CompleteTag = 0x599D2AA7;
+    internal const uint StartTag = 0x872571C6, CompleteTag = 0x599D2AA7;
     // Only tags a reference save holds before the complete tag: the game adds new patch tags after it, on load.
     // The empty string's tag 0xEAC5E173 stays out: only the 1.x game wrote it.
     internal static uint[] CompletedTags(uint mission) =>
@@ -53,6 +53,12 @@ public sealed record ChallengeState(IReadOnlyDictionary<uint, JournalRecord> Que
     public bool Matches(ChallengeState other) =>
         Quest.OrderBy(p => p.Key).SequenceEqual(other.Quest.OrderBy(p => p.Key)) &&
         Mission.OrderBy(p => p.Key).SequenceEqual(other.Mission.OrderBy(p => p.Key));
+    /// <summary>The save's own latest time, which completed rows take.</summary>
+    internal static ulong LatestTime(IEnumerable<JournalRecord> rows)
+    {
+        ulong time = rows.SelectMany(r => new[] { r.Completed ?? 0, r.Branched ?? 0 }).DefaultIfEmpty().Max();
+        return time is > 0 and < 1UL << 63 ? time : throw new InvalidDataException("No usable quest timestamp.");
+    }
     internal static ChallengeState Read(byte[] raw, SaveObject block)
     {
         Dictionary<uint, JournalRecord> ReadList(bool mission)
@@ -89,15 +95,8 @@ public sealed partial class SaveDocument
                 tags[BinaryPrimitives.ReadUInt32LittleEndian(key.Span)] = UsedTags(values);
         return tags;
     }
-    // [0][count][u32 tags]
-    private static uint[] UsedTags(Dictionary<string, ReadOnlyMemory<byte>> values)
-    {
-        if (!values.TryGetValue("_usedTagList", out var list)) return [];
-        var span = list.Span;
-        if (span.Length < 5 || span[0] != 0 || (span.Length - 5) % 4 != 0 || BinaryPrimitives.ReadUInt32LittleEndian(span[1..]) != (span.Length - 5) / 4)
-            throw new InvalidDataException("Unsupported used tag list.");
-        return MemoryMarshal.Cast<byte, uint>(span[5..]).ToArray();
-    }
+    private static uint[] UsedTags(Dictionary<string, ReadOnlyMemory<byte>> values) =>
+        values.TryGetValue("_usedTagList", out var list) ? MemoryMarshal.Cast<byte, uint>(RecordLists.Elements(list.Span, 4)).ToArray() : [];
 
     public (ChallengeState State, int Completed) CompleteChallenges(uint[] roots, uint[]? checkpoints = null)
     {
@@ -132,8 +131,7 @@ public sealed partial class SaveDocument
         var before = ChallengeState.Read(raw, block);
         uint[] pending = keys.Where(k => before.Mission.GetValueOrDefault(k)?.State != 5).ToArray();
         if (pending.Length == 0) return ([], before, 0);
-        ulong timestamp = before.Quest.Values.Concat(before.Mission.Values).SelectMany(r => new[] { r.Completed ?? 0, r.Branched ?? 0 }).DefaultIfEmpty().Max();
-        if (timestamp == 0 || timestamp >= 1UL << 63) throw new InvalidDataException("No usable quest timestamp.");
+        ulong timestamp = ChallengeState.LatestTime(before.Quest.Values.Concat(before.Mission.Values));
         var missions = new Dictionary<uint, JournalRecord>(before.Mission);
         var quests = new Dictionary<uint, JournalRecord>(before.Quest);
         var changes = new Dictionary<uint, Dictionary<string, ScalarValue>>();

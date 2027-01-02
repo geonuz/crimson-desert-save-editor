@@ -10,16 +10,11 @@ public enum RecoveryBlock { None, NotInCatalog, Dlc, DamagedRows, QuestNotInProg
 public sealed record CheckpointPlan(CheckpointAction Action, uint Quest, uint Mission,
     uint[] StartedMissions, uint[] ClosedMissions, uint[] DeletedMissions,
     uint[] StartedStages, uint[] AddedStages, uint[] ClosedStages, uint[] DeletedStages, uint[] KeptStages,
-    uint[] HeldMissions, bool ReopensQuest, bool StartsQuest = false, bool StartsUnstarted = false)
-{
-    public int MissionCount => StartedMissions.Length + ClosedMissions.Length + DeletedMissions.Length;
-    public int StageCount => StartedStages.Length + AddedStages.Length + ClosedStages.Length + DeletedStages.Length;
-}
+    uint[] HeldMissions, bool ReopensQuest, bool StartsQuest = false, bool StartsUnstarted = false);
 
 // Only the journal rows change: the game's scripts and world flags are not run again or undone.
 public static class QuestRecovery
 {
-    private const uint StartTag = 0x872571C6, CompleteTag = 0x599D2AA7;
     private static QuestCatalog Catalog => QuestCatalog.Shared;
 
     public static (CheckpointPlan? Plan, RecoveryBlock Block) Plan(QuestJournalState journal, CheckpointAction action, uint quest, uint mission)
@@ -191,7 +186,7 @@ public static class QuestRecovery
         var fields = new Dictionary<string, ScalarValue>
         {
             ["_key"] = new("MissionKey", 4, key), ["_state"] = new("QuestStateType", 1, 2), ["_uiState"] = new("MissionUIState", 1, 1),
-            ["_usedTagList"] = new("StringInfoKey", 4, 0, [StartTag]),
+            ["_usedTagList"] = new("StringInfoKey", 4, 0, [ChallengeCatalog.StartTag]),
             ["_completedTime"] = ScalarValue.Remove, ["_delayedTime"] = ScalarValue.Remove, ["_delayedFromMissionKey"] = ScalarValue.Remove, ["_completeCount"] = ScalarValue.Remove
         };
         if (branch || used is null) { fields["_branchedTime"] = new("uint64", 8, timestamp); fields["_newAlarm"] = new("bool", 1, 0); }
@@ -205,7 +200,7 @@ public static class QuestRecovery
             ["_key"] = new("MissionKey", 4, key), ["_state"] = new("QuestStateType", 1, 5), ["_completedTime"] = new("uint64", 8, timestamp),
             ["_delayedTime"] = ScalarValue.Remove, ["_delayedFromMissionKey"] = ScalarValue.Remove
         };
-        uint[] tags = (used ?? []).Union([StartTag, CompleteTag]).ToArray();
+        uint[] tags = (used ?? []).Union([ChallengeCatalog.StartTag, ChallengeCatalog.CompleteTag]).ToArray();
         if (used is null || tags.Length != used.Length) fields["_usedTagList"] = new("StringInfoKey", 4, 0, tags);
         if (used is null) { fields["_uiState"] = new("MissionUIState", 1, 1); fields["_branchedTime"] = new("uint64", 8, timestamp); fields["_newAlarm"] = new("bool", 1, 0); }
         return fields;
@@ -235,7 +230,7 @@ public static class QuestRecovery
     // Relocate takes no insertion where the next field's replacement starts.
     internal static List<(int Start, int End, Func<int, byte[]> Encode)> StageRegions(byte[] raw, ParcLayout layout, SaveField list, CheckpointPlan plan, ulong timestamp)
     {
-        if (!list.Present) throw new InvalidDataException("Missing quest stage list.");
+        RecordLists.RequireRows(raw, list);
         var rows = list.Elements("StageStateData");
         var needed = plan.StartedStages.Concat(plan.ClosedStages).Concat(plan.DeletedStages).ToHashSet();
         var found = new Dictionary<uint, SaveField>();
@@ -258,8 +253,6 @@ public static class QuestRecovery
         foreach (uint key in plan.DeletedStages) touched[found[key].StartOffset] = (found[key], null);
         var added = plan.AddedStages.Select(k => NewStage(k, timestamp)).ToArray();
         var regions = new List<(int, int, Func<int, byte[]>)>();
-        if (added.Length > 0 && (rows.Length > 0 ? rows[^1].EndOffset : list.StartOffset + ParcReader.ListHeaderSize) != list.EndOffset)
-            throw new InvalidDataException("Invalid quest stage list.");
         if (added.Length > 0 && rows.Length > 0 && !touched.ContainsKey(rows[^1].StartOffset))
         {
             // An untouched body is left to Relocate, so nested pointers move without a JSON round trip.
@@ -276,7 +269,6 @@ public static class QuestRecovery
             return output.ToArray();
         }
         int count = rows.Length + added.Length - plan.DeletedStages.Length;
-        if (raw[list.StartOffset] != 0 || BinaryPrimitives.ReadInt32LittleEndian(raw.AsSpan(list.StartOffset + 1)) != rows.Length) throw new InvalidDataException("Invalid quest stage list.");
         if (count != rows.Length)
         {
             int end = rows.Length == 0 ? list.EndOffset : list.StartOffset + 5;
@@ -307,8 +299,7 @@ public sealed partial class SaveDocument
         var block = SaveRecords.Read(blob, Layout, "QuestSaveData");
         var before = QuestJournalState.Read(blob, Layout, block);
         var plan = QuestRecovery.Require(before, action, quest, mission);
-        ulong timestamp = before.Quests.Values.Concat(before.Missions.Values).SelectMany(r => new[] { r.Completed ?? 0, r.Branched ?? 0 }).DefaultIfEmpty().Max();
-        if (timestamp == 0 || timestamp >= 1UL << 63) throw new InvalidDataException("No usable quest timestamp.");
+        ulong timestamp = ChallengeState.LatestTime(before.Quests.Values.Concat(before.Missions.Values));
 
         var type = Layout.Types[Layout.TypeIndex("MissionStateData")];
         var rows = block.Fields.Named("_missionStateList").ListElements.ToDictionary(r => checked((uint)r.ChildFields.Named("_key").Scalar(blob, "MissionKey", 4)));

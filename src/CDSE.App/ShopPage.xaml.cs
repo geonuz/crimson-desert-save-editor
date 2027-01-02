@@ -68,7 +68,7 @@ public partial class ShopPage : UserControl
     private async void OnExport(object sender, RoutedEventArgs e)
     {
         if (Selected is not { Record.Decorations: > 0 } row) return;
-        var dialog = new SaveFileDialog { Filter = Tr.Text("shop.export_filter"), DefaultExt = CdseFiles.Extension, AddExtension = true, FileName = row.Name + CdseFiles.Extension, OverwritePrompt = true };
+        var dialog = new SaveFileDialog { Filter = Tr.Text("shop.export_filter"), DefaultExt = CdseFiles.Extension, AddExtension = true, FileName = Ui.FileName(row.Name) + CdseFiles.Extension, OverwritePrompt = true };
         if (dialog.ShowDialog(Window.GetWindow(this)) == true) await Model.ExportShopAsync(row.Key, dialog.FileName);
     }
     private async void OnImport(object sender, RoutedEventArgs e)

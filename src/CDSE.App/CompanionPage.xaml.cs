@@ -8,7 +8,7 @@ using CDSE.Core.Saves;
 
 namespace CDSE.App;
 
-public sealed partial record CompanionRow(Companion Record, CompanionDetail? Detail = null)
+public sealed partial record CompanionRow(Companion Record)
 {
     public string Role => Tr.Text("companion.role." + CompanionTypes.Shared.Characters.GetValueOrDefault(Record.Key));
     public string Skills => SkillText(Record.Key);
@@ -47,8 +47,8 @@ public partial class CompanionPage : UserControl
 {
     private sealed record Choice(string Key, string Label) { public override string ToString() => Label; }
     private bool updating;
-    private Dictionary<ulong, CompanionDetail> details = [];
-    private HashSet<ulong> factionWorkers = [];
+    private (IReadOnlySet<ulong> Assigned, IReadOnlySet<ulong> Named)? inUse;
+    private string inUseProblem = "";
     private HashSet<ulong>? questLinked;
     private MainViewModel Model => (MainViewModel)DataContext;
     public bool Pets { get; set; }
@@ -78,9 +78,9 @@ public partial class CompanionPage : UserControl
         Rows.SetResourceReference(DataGrid.RowHeightProperty, Pets ? "PictureRowHeight" : "TableRowHeight");
         if (!Pets) Rows.Resources["PictureSize"] = 32d;
         Rows.CanUserSortColumns = !Pets;
-        details = []; factionWorkers = []; questLinked = null;
-        try { if (!Pets && Model.Companions is not null) { details = Model.CompanionDetails(); factionWorkers = Model.FactionWorkers(); } }
-        catch (InvalidDataException) { }
+        inUse = null; inUseProblem = ""; questLinked = null;
+        try { if (!Pets && Model.Companions is not null) inUse = Model.WorkersInUse(); }
+        catch (InvalidDataException error) { inUseProblem = Tr.Text(error.Message); }
         int Count(string g) => Model.Companions?.Count(c => InTab(c) && InGroup(c, g)) ?? 0;
         if (Pets)
         {
@@ -94,7 +94,7 @@ public partial class CompanionPage : UserControl
         ulong? selected = (Rows.SelectedItem as CompanionRow)?.Record.Number;
         string group = Tab;
         string query = Pets ? "" : Search.Text.Trim();
-        Ui.SetRows(Rows, (Model.Companions ?? []).Where(c => InTab(c) && InGroup(c, group)).Select(c => new CompanionRow(c, details.GetValueOrDefault(c.Number)))
+        Ui.SetRows(Rows, (Model.Companions ?? []).Where(c => InTab(c) && InGroup(c, group)).Select(c => new CompanionRow(c))
             .Where(r => $"{r.Record.Key} {r.Record.Number} {r.Name} {r.Skills} {r.Role} {r.Category}".Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray());
         Rows.SelectedItem = Rows.Items.Cast<CompanionRow>().FirstOrDefault(r => r.Record.Number == selected);
         Count.Text = Model.Companions is null ? Tr.Text("ui.load_prompt") : Tr.Count(Model.Companions.Count(c => InTab(c) && InGroup(c, group)), Rows.Items.Count);
@@ -143,9 +143,9 @@ public partial class CompanionPage : UserControl
         if (guestsFull) Header.Notice.Show(Tr.Format("companion.guest_limit_reached", ("limit", SaveDocument.GuestWorkerLimit.ToString("N0"))), info: true);
         else Header.Notice.Show(Model.Companions is not null && !Model.CanAddWorkers ? Tr.Text("companion.robot_first") : "");
         AddRobot.ToolTip = Header.Notice.Text.Length == 0 ? null : Header.Notice.Text;
-        string? block = row is null ? null : SaveDocument.RemoveBlock(row.Record, row.Detail, factionWorkers);
-        RemoveRobot.IsEnabled = row is not null && block is null;
-        RemoveReason.Text = block is null ? "" : Tr.Text("companion.remove_block." + block);
+        string? block = row is not null && inUse is { } workers ? SaveDocument.RemoveBlock(row.Record, workers) : null;
+        RemoveRobot.IsEnabled = row is not null && inUse is not null && block is null;
+        RemoveReason.Text = block is not null ? Tr.Text("companion.remove_block." + block) : row is not null ? inUseProblem : "";
         bool dresses = row is not null && SaveDocument.Dresses(row.Record);
         Outfit.ItemsSource = dresses ? Model.OutfitOf(row!.Record).Select(s => new GearRow(s, Model.OutfitChoices(row.Record, s.Number).Length > 0, Look: true)).ToArray() : [];
         Ui.Show(row is not null, OutfitPanel);

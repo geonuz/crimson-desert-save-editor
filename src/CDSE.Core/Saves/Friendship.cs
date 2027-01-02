@@ -19,7 +19,6 @@ public sealed partial class SaveDocument
 {
     // Affinity lists are positional, one entry per playable in this order.
     private static readonly uint[] Playables = [Playable.Kliff, Playable.Oongka, Playable.Damiane];
-    // Love-story missions are left alone: the game completes a stage from the bond itself on the next talk.
 
     private static NpcFriendship[] ReadFriendship(byte[] raw, ParcLayout layout)
     {
@@ -81,6 +80,7 @@ public sealed partial class SaveDocument
     public NpcFriendship[] SetFriendship(uint key, ulong expectedValue, int value) => SetGauge(key, null, expectedValue, value);
     public NpcFriendship[] SetAffinity(uint key, uint playable, ulong expectedValue, int value) => SetGauge(key, playable, expectedValue, value);
 
+    // Love-story missions are left alone: the game completes a stage from the bond itself on the next talk.
     private NpcFriendship[] SetGauge(uint key, uint? playable, ulong expectedValue, int value)
     {
         if (value is < 0 or > 100) throw new ArgumentOutOfRangeException(nameof(value));

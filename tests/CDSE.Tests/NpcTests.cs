@@ -1,3 +1,4 @@
+using System.IO;
 using CDSE.App;
 using CDSE.Core.Saves;
 
@@ -47,10 +48,27 @@ public sealed class NpcTests
         Assert.AreEqual(5, devan.Length); Assert.AreEqual(1004213u, devan[0]);
         Assert.IsTrue(CompanionTypes.Shared.Characters.Where(p => p.Value == 73).All(p => CompanionTypes.Shared.Skills.ContainsKey(p.Key)));
         var worker = new Companion(1, SaveDocument.RobotWorker, null);
-        Assert.IsNull(SaveDocument.RemoveBlock(worker, null, new HashSet<ulong>()));
-        Assert.AreEqual("workplace", SaveDocument.RemoveBlock(worker, new CompanionDetail(null, null, null, null, null, false, false, 1), new HashSet<ulong>()));
+        HashSet<ulong> none = [], one = [1];
+        Assert.IsNull(SaveDocument.RemoveBlock(worker, (none, none)));
+        Assert.AreEqual("workplace", SaveDocument.RemoveBlock(worker, (one, none)));
         // A camp spawn record names a worker without a workplace; removal refuses it the same way as a workplace operator.
-        Assert.AreEqual("spawn", SaveDocument.RemoveBlock(worker, null, new HashSet<ulong> { 1 }));
+        Assert.AreEqual("spawn", SaveDocument.RemoveBlock(worker, (none, one)));
+    }
+
+    // The worker's own record names the workplace here and nothing else does, so the save must refuse it by itself, not only the page.
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void RemovingAWorkerAssignedToAWorkplaceIsRefusedBySaveDocument()
+    {
+        using var temp = new TempFolder();
+        string path = temp.Named("workers.save");
+        File.WriteAllBytes(path, SaveContainer.Encode(SyntheticSave.Header(), SyntheticSave.Workers(SaveDocument.RobotWorker)));
+        var document = SaveDocument.Open(path);
+        var (free, assigned) = (document.ReadCompanions()[0], document.ReadCompanions()[1]);
+        string before = document.BlobSha256;
+        Assert.ThrowsExactly<InvalidOperationException>(() => document.RemoveWorker(assigned));
+        Assert.AreEqual(before, document.BlobSha256);
+        CollectionAssert.AreEqual(new[] { assigned }, document.RemoveWorker(free));
     }
 
     [TestMethod]

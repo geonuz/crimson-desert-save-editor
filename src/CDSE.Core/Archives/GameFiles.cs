@@ -30,37 +30,30 @@ public sealed class GameFiles(string game, CancellationToken cancel = default)
     {
         yield return ("", Read(group, path));
         int dot = path.IndexOf('.', path.LastIndexOf('/') + 1);
-        foreach (string dlc in Dlcs)
-        {
-            string variant = dot < 0 ? path + "." + dlc : path[..dot] + "." + dlc + path[dot..];
-            if (Layer(dlc, group) is { } archive && archive.Index.Entries.ContainsKey(variant))
-            {
-                cancel.ThrowIfCancellationRequested();
-                yield return ("." + dlc, archive.Extract(variant));
-            }
-        }
+        foreach (var (tag, files) in Overlays(group, tag => [path.Insert(dot < 0 ? path.Length : dot, tag)])) yield return (tag, files[0]);
     }
     public IEnumerable<(string Tag, byte[] Data)> Misc(string name)
     {
         string root = $"gamedata/binarystaticinfo__/bin/misc/{name}";
         yield return ("", Read("0008", root + ".base.staticinfomisc"));
-        foreach (string dlc in Dlcs)
-            if (Layer(dlc, "0008") is { } archive && archive.Index.Entries.ContainsKey($"{root}.{dlc}.staticinfomisc"))
-            {
-                cancel.ThrowIfCancellationRequested();
-                yield return ("." + dlc, archive.Extract($"{root}.{dlc}.staticinfomisc"));
-            }
+        foreach (var (tag, files) in Overlays("0008", tag => [$"{root}{tag}.staticinfomisc"])) yield return (tag, files[0]);
     }
     public IEnumerable<(string Tag, byte[] Header, byte[] Body)> Tables(string name)
     {
         string root = $"gamedata/binarystaticinfo__/bin/{name}";
         yield return ("", Read("0008", root + ".staticinfoheader"), Read("0008", root + ".staticinfobody"));
+        foreach (var (tag, files) in Overlays("0008", tag => [$"{root}{tag}.staticinfoheader", $"{root}{tag}.staticinfobody"])) yield return (tag, files[0], files[1]);
+    }
+    // Each DLC that holds every named file. The tag is the infix, dot included.
+    private IEnumerable<(string Tag, byte[][] Files)> Overlays(string group, Func<string, string[]> paths)
+    {
         foreach (string dlc in Dlcs)
-            if (Layer(dlc, "0008") is { } archive && archive.Index.Entries.ContainsKey($"{root}.{dlc}.staticinfoheader") &&
-                archive.Index.Entries.ContainsKey($"{root}.{dlc}.staticinfobody"))
-            {
-                cancel.ThrowIfCancellationRequested();
-                yield return ("." + dlc, archive.Extract($"{root}.{dlc}.staticinfoheader"), archive.Extract($"{root}.{dlc}.staticinfobody"));
-            }
+        {
+            string tag = "." + dlc;
+            string[] names = paths(tag);
+            if (Layer(dlc, group) is not { } archive || !names.All(archive.Index.Entries.ContainsKey)) continue;
+            cancel.ThrowIfCancellationRequested();
+            yield return (tag, Array.ConvertAll(names, archive.Extract));
+        }
     }
 }

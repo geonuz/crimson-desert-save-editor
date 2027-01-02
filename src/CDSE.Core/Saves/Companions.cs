@@ -113,24 +113,9 @@ public sealed partial class SaveDocument
     }
 }
 
-public sealed record CompanionDetail(uint? Level, ulong? Experience, ulong? SkillPoints, ulong? Health, ulong? Mana, bool Main, bool Dead, uint? Workplace);
-
 public sealed partial class SaveDocument
 {
     public const uint RobotWorker = 1000006;
-
-    public Dictionary<ulong, CompanionDetail> ReadCompanionDetails() => MercenaryList(blob, Layout).Elements("MercenarySaveData").ToDictionary(r => r.ChildFields.Named("_mercenaryNo").Scalar(blob, "MercenaryNo", 8), r => Detail(r.ChildFields));
-
-    private CompanionDetail Detail(SaveField[] row)
-    {
-        ulong? Value(string name, string type, int size) => row.Named(name).ScalarOrNull(blob, type, size);
-        var level = row.Named("_levelData");
-        var levels = level.Present ? level.ChildFields : [];
-        return new(levels.FirstOrDefault(f => f.Name == "_level" && f.Present)?.Scalar(blob, "TLevel", 4) is ulong l ? (uint)l : null,
-            levels.FirstOrDefault(f => f.Name == "_exp" && f.Present)?.Scalar(blob, "TExperience", 8),
-            Value("_remainSkillPoint", "TSkillPoint", 2), Value("_currentHp", "TStat", 8), Value("_currentMp", "TStat", 8),
-            Value("_isMainMercenary", "bool", 1) == 1, Value("_isDead", "bool", 1) == 1, (uint?)Value("_workPlaceFactionNodeKey", "FactionNodeKey", 4));
-    }
 
     // Matthias joins through a quest, not a festival.
     private const uint QuestGuestWorker = 50901;
@@ -146,8 +131,10 @@ public sealed partial class SaveDocument
         var present = all.Select(c => c.Key).ToHashSet();
         return [RobotWorker, .. CompanionTypes.Shared.Characters.Keys.Where(k => !DlcContent.Hidden && k != RobotWorker && IsWorker(k) && !present.Contains(k)).Order()];
     }
-    /// <summary>Removing a worker FactionSaveData names (workplace operators, camp spawns) would leave a dangling reference.</summary>
-    public HashSet<ulong> FactionWorkers() => ObjectNumbers(["FactionSaveData"], "_mercenaryNo");
+    /// <summary>Workers assigned to a workplace, and those FactionSaveData names (workplace operators, camp spawns): removing either would leave a dangling reference.</summary>
+    public (IReadOnlySet<ulong> Assigned, IReadOnlySet<ulong> Named) WorkersInUse() =>
+        (MercenaryList(blob, Layout).Elements("MercenarySaveData").Where(r => r.ChildFields.Named("_workPlaceFactionNodeKey").ScalarOrNull(blob, "FactionNodeKey", 4) is not null)
+            .Select(r => r.ChildFields.Named("_mercenaryNo").Scalar(blob, "MercenaryNo", 8)).ToHashSet(), ObjectNumbers(["FactionSaveData"], "_mercenaryNo"));
     private HashSet<ulong> ObjectNumbers(string[] blocks, params string[] names)
     {
         var found = new HashSet<ulong>();
@@ -162,10 +149,10 @@ public sealed partial class SaveDocument
             foreach (var f in SaveRecords.ReadObjects(blob, Layout, block).SelectMany(o => o.Fields)) Visit(f);
         return found;
     }
-    public static string? RemoveBlock(Companion worker, CompanionDetail? detail, IReadOnlySet<ulong> factionWorkers) =>
+    public static string? RemoveBlock(Companion worker, (IReadOnlySet<ulong> Assigned, IReadOnlySet<ulong> Named) inUse) =>
         !IsWorker(worker.Key) ? "quest"
-        : detail?.Workplace is not null ? "workplace"
-        : factionWorkers.Contains(worker.Number) ? "spawn" : null;
+        : inUse.Assigned.Contains(worker.Number) ? "workplace"
+        : inUse.Named.Contains(worker.Number) ? "spawn" : null;
     public Companion[] AddWorker(uint key, bool allowOverLimit = false) => EditWorkers(key, null, allowOverLimit);
     public Companion[] RemoveWorker(Companion worker) => EditWorkers(0, worker);
 
@@ -176,7 +163,6 @@ public sealed partial class SaveDocument
     private SaveField? Home(string group) => MercenaryList(blob, Layout).Elements("MercenarySaveData").LastOrDefault(r =>
         CompanionTypes.Shared.Group((uint)r.ChildFields.Named("_characterKey").Scalar(blob, "CharacterKey", 4)) == group &&
         SpawnFields.All(n => r.ChildFields.Named(n) is { Present: true, MetaKind: 0 or 2 }));
-    public bool CanAddPets => CanAddWorkers && Home("pet") is not null;
     public static uint[] PetChoices(IEnumerable<Companion> roster, bool allowOverLimit = false)
     {
         var present = roster.Select(c => c.Key).ToHashSet();
@@ -255,7 +241,7 @@ public sealed partial class SaveDocument
             if (!CanAddWorkers) throw new InvalidOperationException("This save's format has no room for a new worker yet. Recruit one in game first.");
             return AppendCompanion(before, WorkerRecord(add, NewNumbers(1)[0], FieldTime())!, "Worker verification failed.");
         }
-        if (FactionWorkers().Contains(remove.Number)) throw new InvalidOperationException("A workplace or camp spawn record still names this worker, so it cannot be removed.");
+        if (RemoveBlock(remove, WorkersInUse()) is not null) throw new InvalidOperationException("A workplace or camp spawn record still names this worker, so it cannot be removed.");
         return CommitCompanions(RecordLists.RewriteRegions(blob, EditBuffer, RosterRegions([], remove)), before.Where(c => c.Number != remove.Number).ToArray(), "Worker verification failed.");
     }
 

@@ -51,12 +51,8 @@ public sealed partial class SaveDocument
         (int Offset, byte[] Bytes) Array(string name, string type, int size)
         {
             var f = parent.ChildFields.Named(name);
-            if (!f.Present || f.TypeName != type || f.MetaKind != 3 || f.MetaSize != size ||
-                f.StartOffset <= 0 || f.EndOffset > raw.Length || f.EndOffset - f.StartOffset < 5 || raw[f.StartOffset] != 0)
-                throw new InvalidDataException("Unsupported fog array.");
-            uint count = BinaryPrimitives.ReadUInt32LittleEndian(raw.AsSpan(f.StartOffset + 1));
-            if (count == 0 || count * size != f.EndOffset - f.StartOffset - 5) throw new InvalidDataException("Invalid fog length.");
-            return (f.StartOffset + 5, raw.AsSpan(f.StartOffset + 5, (int)count * size).ToArray());
+            byte[] bytes = RecordLists.Elements(raw, f, type, size).ToArray();
+            return bytes.Length > 0 ? (f.StartOffset + 5, bytes) : throw new InvalidDataException("Unsupported fog array.");
         }
         var jumps = Array("_jumpingTable", "uint32", 4);
         var codes = Array("_codeList", "uint8", 1);

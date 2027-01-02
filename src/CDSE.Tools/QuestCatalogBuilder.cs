@@ -16,7 +16,7 @@ public static class QuestCatalogBuilder
     private const int FactionGroupOffset = 2, FactionKnowledgeOffset = 18, FactionCardsOffset = 50;
     private const uint RegionNameMember = 532, KnowledgeNameMember = 0x490;
     private sealed record Quest(uint Key, string Internal, string Label, uint Group, int Category, uint Faction, bool Image);
-    private sealed record Branch(uint Target, uint Condition, bool Delay, bool OnStart);
+    private sealed record Branch(uint Target, uint Condition, bool OnStart);
     private sealed record Mission(uint Key, string Internal, uint Quest, uint[] Children, uint[] Stages, Branch[] Branches, string Label);
     private sealed record Card(uint Knowledge, uint[] Quests);
     private sealed record Faction(uint Key, string Internal, uint Region, uint Knowledge, Card[] Cards);
@@ -33,7 +33,7 @@ public static class QuestCatalogBuilder
             uint target = r.U32(), condition = r.U32(), from = r.U32(), to = r.U32();
             byte delay = r.U8(), loading = r.U8(), start = r.U8();
             if (delay > 1 || loading > 1 || start > 1 || !missions.Contains(target)) return [];
-            branches[i] = new(target, condition, delay == 1 || from != 0 || to != 0, start == 1);
+            branches[i] = new(target, condition, start == 1);
         }
         return branches;
     }
@@ -185,7 +185,7 @@ public static class QuestCatalogBuilder
                 row["children"] = Keys(m.Children); row["stages"] = Keys(m.Stages);
                 row["branches"] = new JsonArray(m.Branches.Select(b => (JsonNode)new JsonObject
                 {
-                    ["target"] = b.Target, ["condition"] = b.Condition, ["onStart"] = b.OnStart, ["hasDelay"] = b.Delay
+                    ["target"] = b.Target, ["condition"] = b.Condition, ["onStart"] = b.OnStart
                 }).ToArray());
                 missionRows[m.Key.ToString(CultureInfo.InvariantCulture)] = row;
             }

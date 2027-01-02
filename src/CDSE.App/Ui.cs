@@ -97,6 +97,7 @@ internal static class Ui
         view.GroupDescriptions.Add(grouping);
         return view;
     }
+    public static string FileName(string name) => string.Concat(name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
     public static string? PickSave(Window owner)
     {
         var dialog = new Microsoft.Win32.OpenFileDialog { Title = Tr.Text("Open Save File"), Filter = "Save Files (*.save)|*.save|All Files (*.*)|*.*", CheckFileExists = true };

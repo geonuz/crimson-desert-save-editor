@@ -35,7 +35,7 @@ internal sealed class ParcReader
     }
 
     internal static SaveObject Read(byte[] raw, ParcLayout layout, ParcBlock block)
-        => new() { ClassName = block.Name, Fields = new ParcReader(raw, layout, build: true).Block(block) };
+        => new() { Fields = new ParcReader(raw, layout, build: true).Block(block) };
 
     // A pointer no record accounts for means this reader missed something.
     internal static (int[] Pointers, int[] Sizes, int DamagedRows) Validate(byte[] raw, ParcLayout layout)

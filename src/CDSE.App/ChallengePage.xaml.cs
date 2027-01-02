@@ -1,23 +1,9 @@
 using System.Windows;
 using System.Windows.Controls;
-using CommunityToolkit.Mvvm.ComponentModel;
 using CDSE.Core.Saves;
 
 namespace CDSE.App;
 
-public partial class ChallengeNode(string identity, string name, uint? root, uint[] roots, ChallengeNode[] children) : ObservableObject
-{
-    public string Identity { get; } = identity;
-    public string Name { get; } = name;
-    public uint? Root { get; } = root;
-    public uint[] Roots { get; } = roots;
-    public ChallengeNode[] Children { get; } = children;
-    public bool Expanded { get; set; }
-    public bool Selected { get; set; }
-    [ObservableProperty] private string count = "";
-    [ObservableProperty] private string status = "";
-    [ObservableProperty] private bool done;
-}
 public sealed record ChallengeRow(uint Key, string Role, string Name, string InternalName, string Status, string Progress, bool Done);
 
 public partial class ChallengePage : UserControl
@@ -26,8 +12,8 @@ public partial class ChallengePage : UserControl
     private static uint[] AllRoots => Catalog.Groups.SelectMany(g => g.Quests).SelectMany(q => Catalog.Quests[q].Missions!).Where(Visible).ToArray();
     private static bool Visible(uint root) => !DlcContent.Hidden || !DlcContent.Shared.Missions.Contains(root);
     private MainViewModel Model => (MainViewModel)DataContext;
-    private ChallengeNode[] nodes = [];
-    private ChallengeNode? selected;
+    private JournalNode[] nodes = [];
+    private JournalNode? selected;
     private ChallengeState? previous;
     private bool updating;
     private string language = Tr.Language;
@@ -42,11 +28,9 @@ public partial class ChallengePage : UserControl
         bool membership = Incomplete.IsChecked == true && AllRoots.Any(k =>
             (previous?.Mission.GetValueOrDefault(k)?.State == 5) != (Model.Challenges?.Mission.GetValueOrDefault(k)?.State == 5));
         if (previous is null || Model.Challenges is null || membership || language != Tr.Language) { language = Tr.Language; Populate(); }
-        else { foreach (var node in All(nodes)) UpdateNode(node); ShowDetails(); }
+        else { foreach (var node in JournalNode.All(nodes)) UpdateNode(node); ShowDetails(); }
         previous = Model.Challenges;
     }
-    private static IEnumerable<ChallengeNode> All(IEnumerable<ChallengeNode> source)
-        => source.SelectMany(n => new[] { n }.Concat(All(n.Children)));
     private static string DisplayName(string korean, string english, string fallback) => GameText.Display(Tr.Language == "ko" && korean.Length > 0 ? korean : english.Length > 0 ? english : fallback);
     // Translated names keep the game's raw {StaticInfo:...} references too, so they resolve after the lookup.
     private static string DisplayName(ChallengeMission m) => GameText.Display(Tr.Name("missions", m.Key.ToString(), DisplayName(m.NameKo, m.Name, m.InternalName)));
@@ -60,11 +44,11 @@ public partial class ChallengePage : UserControl
             Model.Challenges!.Mission.GetValueOrDefault(rule.Artifact)?.State == 2) return Tr.Text("challenge.await_artifact");
         return Tr.Text(record is null || record.State is <= 4 ? "challenge.unfinished" : "challenge.unknown_state");
     }
-    private void UpdateNode(ChallengeNode node)
+    private void UpdateNode(JournalNode node)
     {
-        node.Count = node.Root.HasValue ? "" : $"{node.Roots.Count(Done)} / {node.Roots.Length}";
-        node.Done = node.Root is uint key ? Done(key) : node.Roots.Length > 0 && node.Roots.All(Done);
-        node.Status = node.Root is uint root ? State(root) : Tr.Text(node.Done ? "Completed" : "challenge.unfinished");
+        node.Count = node.Key.HasValue ? "" : $"{node.Keys.Count(Done)} / {node.Keys.Length}";
+        node.Done = node.Key is uint key ? Done(key) : node.Keys.Length > 0 && node.Keys.All(Done);
+        node.Status = node.Key is uint root ? State(root) : Tr.Text(node.Done ? "Completed" : "challenge.unfinished");
     }
     private Dictionary<uint, string>? searchText;
     private string searchLanguage = "";
@@ -78,19 +62,17 @@ public partial class ChallengePage : UserControl
     private void Populate()
     {
         if (Tree is null || updating) return;
-        var old = All(nodes).ToDictionary(n => n.Identity);
-        string? identity = selected?.Identity;
         string search = Search.Text.Trim();
         bool Matches(string value) => value.Contains(search, StringComparison.OrdinalIgnoreCase);
-        var groups = new List<ChallengeNode>();
+        var groups = new List<JournalNode>();
         if (Model.Challenges is not null)
             foreach (var group in Catalog.Groups)
             {
-                var quests = new List<ChallengeNode>();
+                var quests = new List<JournalNode>();
                 foreach (uint key in group.Quests)
                 {
                     var quest = Catalog.Quests[key];
-                    var roots = new List<ChallengeNode>();
+                    var roots = new List<JournalNode>();
                     foreach (uint root in quest.Missions!)
                     {
                         if (!Visible(root) || Incomplete.IsChecked == true && Done(root)) continue;
@@ -105,24 +87,20 @@ public partial class ChallengePage : UserControl
         updating = true;
         try
         {
+            var old = nodes;
             nodes = groups.ToArray();
-            foreach (var node in All(nodes))
-            {
-                UpdateNode(node);
-                if (old.TryGetValue(node.Identity, out var prior)) node.Expanded |= prior.Expanded;
-                node.Selected = node.Identity == identity;
-            }
-            selected = All(nodes).FirstOrDefault(n => n.Selected);
+            foreach (var node in JournalNode.All(nodes)) UpdateNode(node);
+            selected = JournalNode.Restore(nodes, old, selected);
             Tree.ItemsSource = nodes;
         }
         finally { updating = false; }
-        Count.Text = Model.Challenges is null ? Tr.Text("challenge.load_prompt") : Tr.Count(AllRoots.Length, All(nodes).Count(n => n.Root.HasValue));
+        Count.Text = Model.Challenges is null ? Tr.Text("challenge.load_prompt") : Tr.Count(AllRoots.Length, JournalNode.All(nodes).Count(n => n.Key.HasValue));
         ShowDetails();
     }
     private void ShowDetails()
     {
         uint[] selection = Rows.SelectedItems.Cast<ChallengeRow>().Select(r => r.Key).ToArray();
-        uint[] roots = selected is null ? [] : selected.Root is uint root ? Catalog.Descendants(root) : All(selected.Children).Where(n => n.Root.HasValue).Select(n => n.Root!.Value).ToArray();
+        uint[] roots = selected is null ? [] : selected.Key is uint root ? Catalog.Descendants(root) : JournalNode.All(selected.Children).Where(n => n.Key.HasValue).Select(n => n.Key!.Value).ToArray();
         updating = true;
         try
         {
@@ -133,7 +111,7 @@ public partial class ChallengePage : UserControl
                 var record = Model.Challenges!.Mission.GetValueOrDefault(key);
                 uint target = mission.ObjectiveEdit?.Target ?? 0;
                 string progress = target > 0 && (record?.Count is not null || Done(key)) ? $"{(Done(key) ? target : record!.Count)} / {target}" : "—";
-                return new ChallengeRow(key, Tr.Text(selected!.Root is null || selected.Root == key ? "challenge.parent" : "challenge.checkpoint"),
+                return new ChallengeRow(key, Tr.Text(selected!.Key is null || selected.Key == key ? "challenge.parent" : "challenge.checkpoint"),
                     DisplayName(mission), mission.InternalName, State(key), progress, Done(key));
             }).ToArray();
             foreach (var row in Rows.Items.Cast<ChallengeRow>().Where(r => selection.Contains(r.Key))) Rows.SelectedItems.Add(row);
@@ -148,12 +126,12 @@ public partial class ChallengePage : UserControl
         uint[] keys = Rows.SelectedItems.Cast<ChallengeRow>().Select(r => r.Key).ToArray();
         if (checkpoints)
         {
-            uint[] leaves = keys.Where(k => selected.Root is uint root && Completable(root) && k != root && Catalog.Missions[k].Children.Length == 0 && !Done(k)).ToArray();
-            return leaves.Length > 0 ? ([selected.Root!.Value], leaves) : ([], null);
+            uint[] leaves = keys.Where(k => selected.Key is uint root && Completable(root) && k != root && Catalog.Missions[k].Children.Length == 0 && !Done(k)).ToArray();
+            return leaves.Length > 0 ? ([selected.Key!.Value], leaves) : ([], null);
         }
-        return ((selected.Root is uint r ? new[] { r } : keys).Where(k => Completable(k) && Catalog.Descendants(k).Any(child => !Done(child))).ToArray(), null);
+        return ((selected.Key is uint r ? new[] { r } : keys).Where(k => Completable(k) && Catalog.Descendants(k).Any(child => !Done(child))).ToArray(), null);
     }
-    private uint[] EveryTarget() => Model.Challenges is null ? [] : All(nodes).Where(n => n.Root is uint root && Completable(root) && Catalog.Descendants(root).Any(k => !Done(k))).Select(n => n.Root!.Value).Distinct().ToArray();
+    private uint[] EveryTarget() => Model.Challenges is null ? [] : JournalNode.All(nodes).Where(n => n.Key is uint root && Completable(root) && Catalog.Descendants(root).Any(k => !Done(k))).Select(n => n.Key!.Value).Distinct().ToArray();
     private void UpdateActions()
     {
         if (updating) return;
@@ -163,15 +141,15 @@ public partial class ChallengePage : UserControl
         CompleteEvery.IsEnabled = every > 0;
         CompleteEvery.Content = Tr.Text("challenge.complete_every") + (every > 0 ? $" ({every:N0})" : "");
         CompleteAll.IsEnabled = all.Roots.Length > 0;
-        CompleteAll.Content = Tr.Text(selected?.Root is null ? "challenge.complete_challenges" : "challenge.complete_all") +
-            (selected?.Root is null && all.Roots.Length > 0 ? $" ({all.Roots.Length})" : "");
-        Ui.Show(selected?.Root is not null, CompleteSelected);
+        CompleteAll.Content = Tr.Text(selected?.Key is null ? "challenge.complete_challenges" : "challenge.complete_all") +
+            (selected?.Key is null && all.Roots.Length > 0 ? $" ({all.Roots.Length})" : "");
+        Ui.Show(selected?.Key is not null, CompleteSelected);
         CompleteSelected.IsEnabled = leaves.Checkpoints?.Length > 0;
         CompleteSelected.Content = Tr.Text("challenge.complete_selected") + (leaves.Checkpoints?.Length > 0 ? $" ({leaves.Checkpoints.Length})" : "");
-        bool viewOnly = selected?.Root is uint root && !Completable(root);
+        bool viewOnly = selected?.Key is uint root && !Completable(root);
         EditNote.Text = viewOnly ? Tr.Text("challenge.view_only") : "";
     }
-    private void OnSelected(object sender, RoutedPropertyChangedEventArgs<object> e) { if (!updating) { selected = e.NewValue as ChallengeNode; ShowDetails(); } }
+    private void OnSelected(object sender, RoutedPropertyChangedEventArgs<object> e) { if (!updating) { selected = e.NewValue as JournalNode; ShowDetails(); } }
     private void OnRowsSelected(object sender, SelectionChangedEventArgs e) => UpdateActions();
     private void OnFilter(object sender, RoutedEventArgs e) { if (DataContext is MainViewModel) Populate(); }
     private async void OnCompleteAll(object sender, RoutedEventArgs e) { var targets = Targets(false); await Model.CompleteChallengesAsync(targets.Roots); }

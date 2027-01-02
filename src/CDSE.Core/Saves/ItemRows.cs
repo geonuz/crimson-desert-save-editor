@@ -166,8 +166,9 @@ public sealed partial class SaveDocument
         var regions = patches.Select(p => (p.Start, p.End, (Func<int, byte[]>)(_ => p.Value))).Concat(others ?? []).ToList();
         ulong[] numbers = rows.Count == 0 ? [] : NewNumbers(rows.Count);
         int next = 0;
+        byte[] pushed = Bytes((ulong)DateTimeOffset.UtcNow.ToUnixTimeSeconds(), 8);
         foreach (var bag in rows.GroupBy(r => r.Bag))
-            regions.AddRange(AppendRegions(bag.Key, bag.Select(r => With(r.Row, ("_itemNo", Bytes(numbers[next++], 8)))).ToArray()));
+            regions.AddRange(AppendRegions(bag.Key, bag.Select(r => With(r.Row, ("_itemNo", Bytes(numbers[next++], 8)), ("_timeWhenPushItem", pushed))).ToArray()));
         var before = Items.Where(i => i.Source == ItemSource.Inventory).GroupBy(i => (i.Bag, i.Key)).ToDictionary(g => g.Key, g => g.Count());
         var added = rows.GroupBy(r => (r.Bag, Key: BinaryPrimitives.ReadUInt32LittleEndian((byte[])r.Row.Values["_itemKey"]))).ToDictionary(g => g.Key, g => g.Count());
         var patched = regions.Select(r => r.Item1).ToHashSet();
@@ -178,15 +179,16 @@ public sealed partial class SaveDocument
             verify?.Invoke(candidate, layout, numbers);
             var inventory = items.Where(i => i.Source == ItemSource.Inventory).ToArray();
             var after = inventory.GroupBy(i => (i.Bag, i.Key)).ToDictionary(g => g.Key, g => g.Count());
+            var copies = inventory.CountBy(i => i.Number).ToDictionary();
             if (after.Keys.Union(before.Keys).Any(k => after.GetValueOrDefault(k) != before.GetValueOrDefault(k) + added.GetValueOrDefault(k)) ||
-                numbers.Length > 0 && numbers.Any(n => inventory.Count(i => i.Number == n) != 1) ||
+                numbers.Any(n => copies.GetValueOrDefault(n) != 1) ||
                 added.Keys.Select(k => k.Bag).Distinct().Any(b => inventory.Where(i => i.Bag == b).GroupBy(i => i.Slot).Any(g => g.Count() > 1)))
                 throw new InvalidDataException("New item verification failed.");
         });
     }
 
     // A bag that was never used holds no list at all.
-    private (int Start, int End, Func<int, byte[]> Encode)[] AppendRegions(ushort bagKey, RecordLists.Nested[] rows)
+    private IEnumerable<(int Start, int End, Func<int, byte[]> Encode)> AppendRegions(ushort bagKey, RecordLists.Nested[] rows)
     {
         var bag = Bag(bagKey) ?? throw new InvalidOperationException("This save does not have that bag yet.");
         var list = bag.ChildFields.Named("_itemList");
@@ -194,12 +196,8 @@ public sealed partial class SaveDocument
         var used = present.Select(SlotOf).ToHashSet();
         ulong[] slots = Enumerable.Range(0, ushort.MaxValue).Select(i => (ulong)i).Where(s => !used.Contains(s)).Take(rows.Length).ToArray();
         if (slots.Length != rows.Length) throw new InvalidOperationException("The bag does not have enough empty slots.");
-        ulong pushed = (ulong)DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-        var placed = rows.Select((row, i) => With(row, ("_slotNo", Bytes(slots[i], 2)), ("_timeWhenPushItem", Bytes(pushed, 8)))).ToArray();
-        if (!list.Present) return ListRegions(bag, list, placed);
-        if ((present.Length > 0 ? present[^1].EndOffset : list.StartOffset + ParcReader.ListHeaderSize) != list.EndOffset) throw new InvalidDataException("Item list does not end with its last row.");
-        byte[] count = BitConverter.GetBytes(present.Length + rows.Length);
-        return [(list.StartOffset + 1, list.StartOffset + 5, _ => count), (list.EndOffset, list.EndOffset, start => RowsBytes(placed, start))];
+        var placed = rows.Select((row, i) => With(row, ("_slotNo", Bytes(slots[i], 2)))).ToArray();
+        return list.Present ? RecordLists.ReplaceRows(blob, list, [], placed.Length, start => RowsBytes(placed, start)) : ListRegions(bag, list, placed);
     }
     private byte[] RowsBytes(IReadOnlyList<RecordLists.Nested> rows, int start)
     {

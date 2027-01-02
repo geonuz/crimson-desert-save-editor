@@ -43,19 +43,8 @@ public sealed partial class SaveDocument
         CommitCompanions(RecordLists.RewriteRegions(blob, EditBuffer, RosterRegions([record], null)),
             [.. before, new Companion(BitConverter.ToUInt64((byte[])record.Values["_mercenaryNo"]), BitConverter.ToUInt32((byte[])record.Values["_characterKey"]), null)], failure);
 
-    private List<(int Start, int End, Func<int, byte[]> Encode)> RosterRegions(RecordLists.Nested[] add, Companion? remove)
-    {
-        var list = MercenaryList(blob, Layout);
-        // [0][count] must head the list and its last row end it, or the count and the new rows would land elsewhere.
-        if (!list.Present || blob[list.StartOffset] != 0 || BitConverter.ToInt32(blob, list.StartOffset + 1) != list.ListElements.Length ||
-            (list.ListElements.Length > 0 ? list.ListElements[^1].EndOffset : list.StartOffset + ParcReader.ListHeaderSize) != list.EndOffset)
-            throw new InvalidDataException("Unsupported companion list.");
-        byte[] count = BitConverter.GetBytes(list.ListElements.Length + add.Length - (remove is null ? 0 : 1));
-        List<(int Start, int End, Func<int, byte[]> Encode)> regions = [(list.StartOffset + 1, list.StartOffset + 5, _ => count)];
-        if (remove is not null && CompanionRow(remove) is var row) regions.Add((row.StartOffset, row.EndOffset, _ => []));
-        if (add.Length > 0) regions.Add((list.EndOffset, list.EndOffset, start => RowsBytes(add, start)));
-        return regions;
-    }
+    private List<(int Start, int End, Func<int, byte[]> Encode)> RosterRegions(RecordLists.Nested[] add, Companion? remove) =>
+        RecordLists.ReplaceRows(blob, MercenaryList(blob, Layout), remove is null ? [] : [CompanionRow(remove)], add.Length, add.Length == 0 ? null : start => RowsBytes(add, start));
 
     private SaveField CompanionRow(Companion companion) => MercenaryList(blob, Layout).Elements("MercenarySaveData")
         .Single(r => r.ChildFields.Named("_mercenaryNo").Scalar(blob, "MercenaryNo", 8) == companion.Number);

@@ -11,8 +11,7 @@ public partial class MainViewModel
     [ObservableProperty] private Companion[]? companions;
     [RelayCommand(CanExecute = nameof(CanSave))]
     private Task LoadCompanionsAsync() => LoadPageAsync(doc => doc.ReadCompanions(), value => Companions = value, "companion.loading");
-    public Dictionary<ulong, CompanionDetail> CompanionDetails() => document?.ReadCompanionDetails() ?? [];
-    public HashSet<ulong> FactionWorkers() => document?.FactionWorkers() ?? [];
+    public (IReadOnlySet<ulong> Assigned, IReadOnlySet<ulong> Named)? WorkersInUse() => document?.WorkersInUse();
     public async Task EditWorkersAsync(uint add, Companion? remove, bool allowOverLimit = false)
     {
         if (!CanSave() || Companions is null) return;

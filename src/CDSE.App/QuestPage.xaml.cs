@@ -1,24 +1,10 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using CommunityToolkit.Mvvm.ComponentModel;
 using CDSE.Core.Saves;
 
 namespace CDSE.App;
 
-public partial class QuestNode(string identity, string name, uint? quest, uint[] quests, QuestNode[] children) : ObservableObject
-{
-    public string Identity { get; } = identity;
-    public string Name { get; } = name;
-    public uint? Quest { get; } = quest;
-    public uint[] Quests { get; } = quests;
-    public QuestNode[] Children { get; } = children;
-    [ObservableProperty] private bool expanded;
-    [ObservableProperty] private bool selected;
-    [ObservableProperty] private string count = "";
-    [ObservableProperty] private string status = "";
-    [ObservableProperty] private bool done;
-}
 public sealed record QuestRow(uint Key, string Role, string Name, string InternalName, string Status, string Stages, bool Done, bool IsChild = false, bool Dim = false)
 {
     public string DisplayName => IsChild ? "   └  " + Name : Name;
@@ -34,8 +20,8 @@ public partial class QuestPage : UserControl
     public string Kind { get; set; } = "main";
     private bool Main => Kind == "main";
     private uint[] AllQuests => Catalog.Quests.Values.Where(q => q.IsMain == Main && Visible(q.Key)).Select(q => q.Key).ToArray();
-    private QuestNode[] nodes = [];
-    private QuestNode? selected;
+    private JournalNode[] nodes = [];
+    private JournalNode? selected;
     private bool updating;
     public QuestPage()
     {
@@ -45,12 +31,11 @@ public partial class QuestPage : UserControl
         Ui.Follow(this, nameof(MainViewModel.QuestJournal), Populate);
         Ui.Follow(this, nameof(MainViewModel.QuestRecoveryUnlocked), UpdateActions);
     }
-    private static IEnumerable<QuestNode> All(IEnumerable<QuestNode> source) => source.SelectMany(n => new[] { n }.Concat(All(n.Children)));
     private bool Done(uint quest) => Journal?.Quest(quest) == QuestStatus.Completed;
     private bool MissionDone(uint mission) => Journal?.Mission(mission) == QuestStatus.Completed;
-    private void UpdateNode(QuestNode node)
+    private void UpdateNode(JournalNode node)
     {
-        if (node.Quest is uint quest)
+        if (node.Key is uint quest)
         {
             uint[] missions = Catalog.Tree(quest).ToArray();
             node.Count = $"{missions.Count(MissionDone)} / {missions.Length}";
@@ -58,10 +43,10 @@ public partial class QuestPage : UserControl
             node.Status = QuestText.Status(Journal!.Quest(quest));
             return;
         }
-        int done = node.Quests.Count(Done);
-        node.Count = $"{done} / {node.Quests.Length}";
-        node.Done = node.Quests.Length > 0 && done == node.Quests.Length;
-        node.Status = Tr.Text(node.Done ? "Completed" : node.Quests.Any(q => Journal!.Quest(q) != QuestStatus.NotStarted) ? "quest.status_in_progress" : "quest.status_not_started");
+        int done = node.Keys.Count(Done);
+        node.Count = $"{done} / {node.Keys.Length}";
+        node.Done = node.Keys.Length > 0 && done == node.Keys.Length;
+        node.Status = Tr.Text(node.Done ? "Completed" : node.Keys.Any(q => Journal!.Quest(q) != QuestStatus.NotStarted) ? "quest.status_in_progress" : "quest.status_not_started");
     }
     private bool Shown(uint quest, string search)
     {
@@ -78,16 +63,14 @@ public partial class QuestPage : UserControl
         return $"{q.Key} {QuestText.Quest(quest)} {q.Name} {q.NameKo} {q.InternalName}".Contains(search, StringComparison.OrdinalIgnoreCase) ||
             Catalog.Tree(quest).Any(k => $"{k} {QuestText.Mission(k)} {Catalog.Missions[k].InternalName}".Contains(search, StringComparison.OrdinalIgnoreCase));
     }
-    private QuestNode[] QuestNodes(IEnumerable<uint> quests, string search) =>
-        quests.Where(q => Visible(q) && Shown(q, search)).Select(q => new QuestNode($"q{q}", QuestText.Quest(q), q, [q], [])).ToArray();
+    private JournalNode[] QuestNodes(IEnumerable<uint> quests, string search) =>
+        quests.Where(q => Visible(q) && Shown(q, search)).Select(q => new JournalNode($"q{q}", QuestText.Quest(q), q, [q], [])).ToArray();
     private void Populate()
     {
         if (Tree is null || updating || DataContext is not MainViewModel) return;
         TreeTitle.Text = Tr.Text(Main ? "quest.chapters" : "quest.regions");
-        var old = All(nodes).ToDictionary(n => n.Identity);
-        string? identity = selected?.Identity;
         string search = Search.Text.Trim();
-        var groups = new List<QuestNode>();
+        var groups = new List<JournalNode>();
         if (Journal is not null && Main)
             foreach (var chapter in Catalog.Chapters)
             {
@@ -97,7 +80,7 @@ public partial class QuestPage : UserControl
         else if (Journal is not null)
             foreach (var region in Catalog.Regions)
             {
-                var sections = new List<QuestNode>();
+                var sections = new List<JournalNode>();
                 foreach (var section in region.Sections)
                 {
                     var quests = QuestNodes(section.Quests, search);
@@ -109,19 +92,15 @@ public partial class QuestPage : UserControl
         updating = true;
         try
         {
+            var old = nodes;
             nodes = groups.ToArray();
-            foreach (var node in All(nodes))
-            {
-                UpdateNode(node);
-                if (old.TryGetValue(node.Identity, out var prior)) node.Expanded |= prior.Expanded;
-                node.Selected = node.Identity == identity;
-            }
-            selected = All(nodes).FirstOrDefault(n => n.Selected);
+            foreach (var node in JournalNode.All(nodes)) UpdateNode(node);
+            selected = JournalNode.Restore(nodes, old, selected);
             Tree.ItemsSource = nodes;
         }
         finally { updating = false; }
         Count.Text = Journal is null ? Tr.Text("quest.load_prompt") : Tr.Format("quest.count",
-            ("shown", All(nodes).Count(n => n.Quest.HasValue).ToString("N0")), ("total", AllQuests.Length.ToString("N0")),
+            ("shown", JournalNode.All(nodes).Count(n => n.Key.HasValue).ToString("N0")), ("total", AllQuests.Length.ToString("N0")),
             ("done", AllQuests.Count(Done).ToString("N0")), ("active", AllQuests.Count(q => Journal.Quest(q) == QuestStatus.InProgress).ToString("N0")));
         ShowDetails();
     }
@@ -131,7 +110,7 @@ public partial class QuestPage : UserControl
         updating = true;
         try
         {
-            bool group = selected is { Quest: null } && Journal is not null;
+            bool group = selected is { Key: null } && Journal is not null;
             Ui.Show(!group, Rows, ActionButtons);
             Ui.Show(group, GroupQuests);
             if (group)
@@ -140,7 +119,7 @@ public partial class QuestPage : UserControl
                 return;
             }
             GroupQuests.ItemsSource = Array.Empty<QuestGroupRow>();
-            if (selected?.Quest is not uint quest || Journal is null)
+            if (selected?.Key is not uint quest || Journal is null)
             {
                 Title.Text = Tr.Text(Journal is null ? "quest.load_prompt" : "quest.select");
                 Summary.Text = "";
@@ -164,9 +143,9 @@ public partial class QuestPage : UserControl
         }
         finally { updating = false; UpdateActions(); }
     }
-    private void ShowGroup(QuestNode group)
+    private void ShowGroup(JournalNode group)
     {
-        var quests = All(group.Children).Where(n => n.Quest.HasValue).Select(n => n.Quest!.Value).ToArray();
+        var quests = JournalNode.All(group.Children).Where(n => n.Key.HasValue).Select(n => n.Key!.Value).ToArray();
         int done = quests.Count(Done), active = quests.Count(q => Journal!.Quest(q) == QuestStatus.InProgress);
         Title.Text = group.Name;
         Summary.Text = Tr.Format("quest.group_summary", ("total", quests.Length.ToString("N0")), ("done", done.ToString("N0")), ("active", active.ToString("N0")))
@@ -187,7 +166,7 @@ public partial class QuestPage : UserControl
         updating = true;
         try
         {
-            foreach (var node in All(nodes).Where(n => n.Selected)) node.Selected = false;
+            foreach (var node in JournalNode.All(nodes).Where(n => n.Selected)) node.Selected = false;
             foreach (var node in path[..^1]) node.Expanded = true;
             path[^1].Selected = true;
         }
@@ -197,16 +176,16 @@ public partial class QuestPage : UserControl
         Tree.UpdateLayout();
         if (Container(Tree, path) is { } item) item.BringIntoView();
     }
-    private static QuestNode[]? Path(IEnumerable<QuestNode> level, uint quest)
+    private static JournalNode[]? Path(IEnumerable<JournalNode> level, uint quest)
     {
         foreach (var node in level)
         {
-            if (node.Quest == quest) return [node];
+            if (node.Key == quest) return [node];
             if (Path(node.Children, quest) is { } below) return [node, .. below];
         }
         return null;
     }
-    private static TreeViewItem? Container(ItemsControl parent, IEnumerable<QuestNode> path)
+    private static TreeViewItem? Container(ItemsControl parent, IEnumerable<JournalNode> path)
     {
         TreeViewItem? item = null;
         foreach (var node in path)
@@ -227,7 +206,7 @@ public partial class QuestPage : UserControl
         e.Handled = true;
         OpenQuest(row.Key);
     }
-    private (uint Quest, uint Mission)? Target => selected?.Quest is uint quest && Rows.SelectedItem is QuestRow row ? (quest, row.Key) : null;
+    private (uint Quest, uint Mission)? Target => selected?.Key is uint quest && Rows.SelectedItem is QuestRow row ? (quest, row.Key) : null;
     private ((CheckpointPlan? Plan, RecoveryBlock Block) Reset, (CheckpointPlan? Plan, RecoveryBlock Block) Complete)? Plans =>
         Journal is not null && Target is var (quest, mission)
             ? (QuestRecovery.ResolveReset(Journal, quest, mission), QuestRecovery.Plan(Journal, CheckpointAction.Skip, quest, mission)) : null;
@@ -245,7 +224,7 @@ public partial class QuestPage : UserControl
                 : block == RecoveryBlock.None ? Tr.Text(hint) : QuestText.Block(block.Value);
         }
     }
-    private void OnSelected(object sender, RoutedPropertyChangedEventArgs<object> e) { if (!updating) { selected = e.NewValue as QuestNode; ShowDetails(); } }
+    private void OnSelected(object sender, RoutedPropertyChangedEventArgs<object> e) { if (!updating) { selected = e.NewValue as JournalNode; ShowDetails(); } }
     private void OnRowsSelected(object sender, SelectionChangedEventArgs e) => UpdateActions();
     private void OnFilter(object sender, RoutedEventArgs e) => Populate();
 

@@ -8,7 +8,7 @@ public sealed record JournalQuest(uint Key, string InternalName, string Name, st
 {
     public bool IsMain => Kind == "main";
 }
-public sealed record QuestBranch(uint Target, uint Condition, bool OnStart, bool HasDelay);
+public sealed record QuestBranch(uint Target, uint Condition, bool OnStart);
 public sealed record JournalMission(uint Key, uint Quest, string InternalName, string Name, string NameKo, Dictionary<string, string>? Names,
     uint? Parent, uint[] Children, uint[] Stages, QuestBranch[] Branches);
 public sealed record QuestCatalog(QuestChapter[] Chapters, QuestRegion[] Regions, Dictionary<uint, JournalQuest> Quests,

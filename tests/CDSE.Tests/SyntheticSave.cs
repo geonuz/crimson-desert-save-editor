@@ -152,6 +152,24 @@ internal static class SyntheticSave
         return blob.Finish();
     }
 
+    /// <summary>Two workers of one kind, numbers 1 and 2; only the second is assigned to a workplace.</summary>
+    internal static byte[] Workers(uint key)
+    {
+        const ushort row = 9;
+        var blob = new BlobWriter([0, 4, 5, 6, 7], [.. Types,
+            ("MercenarySaveData", [("_mercenaryNo", "MercenaryNo", 0, 8), ("_equipItemList", "ItemSaveData", 6, 0), ("_inventoryItemList", "ItemSaveData", 6, 0), ("_mercenaryName", "staticstringA", 1, 1),
+                ("_characterKey", "CharacterKey", 0, 4), ("_workPlaceFactionNodeKey", "FactionNodeKey", 0, 4)])]);
+        foreach (int _ in new[] { 0, 4, 5 }) blob.Block([1], () => blob.List(0));
+        blob.Block([1], () =>
+        {
+            blob.List(2);
+            blob.Object(row, [0b01_0001], () => blob.U64(1).Bytes(1, 1).U32(key));
+            blob.Object(row, [0b11_0001], () => blob.U64(2).Bytes(1, 1).U32(key).U32(77));
+        });
+        blob.Block([1], () => blob.List(0));
+        return blob.Finish();
+    }
+
     internal static byte[] Header(ushort version = 2)
     {
         byte[] header = new byte[128];

@@ -24,7 +24,7 @@ public sealed class SaveContainerTests
         Assert.ThrowsExactly<InvalidDataException>(() => SaveDocument.Open(path));
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         Assert.IsLessThan(1L << 20, allocated, $"Opening a bad header allocated {allocated} bytes.");
-        Assert.IsNull(SaveDocument.ReadGameVersion(path));
+        Assert.ThrowsExactly<InvalidDataException>(() => new SaveDocument.Preview(path));
         Assert.AreEqual(CheckStatus.Error, SaveCheckup.Run(path, "2.07.01").Single(c => c.Id == "container").Status);
         Assert.ThrowsExactly<InvalidDataException>(() => SaveDocument.Repair(path, new HashSet<SaveFix> { SaveFix.Integrity }));
         Assert.AreEqual(1, Directory.GetFiles(temp.Root).Length);
