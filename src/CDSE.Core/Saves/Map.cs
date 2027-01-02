@@ -62,7 +62,7 @@ public sealed partial class SaveDocument
         var codes = Array("_codeList", "uint8", 1);
         var lengths = Array("_lengthList", "uint8", 1);
         if (codes.Bytes.Length != lengths.Bytes.Length || lengths.Bytes.Contains((byte)0)) throw new InvalidDataException("Invalid fog runs.");
-        // Slot k holds the cells expanded after (k+1) x stride runs. The game strides 64; another editor writes 1024 slots.
+        // Slot k holds the cells expanded after (k+1) x stride runs. The game strides 64, or wider where 1024 slots would not reach the end.
         int slots = jumps.Bytes.Length / 4, stride = slots <= lengths.Bytes.Length ? lengths.Bytes.Length / slots : 0;
         if (stride == 0) throw new InvalidDataException("Invalid fog jump table.");
         // As long: a damaged list's runs could wrap to a size that looks right.

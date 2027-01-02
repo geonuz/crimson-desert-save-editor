@@ -2,9 +2,14 @@
 
 ## [Unreleased]
 
+### Neu
+
+- Auf der Seite **Herausforderungen** lassen sich jetzt auch die vier Herausforderungen unter **Sea Legends** abschließen.
+
 ### Behoben
 
 - Die **Umkleide** bietet die fünf Wettkampfwaffen und -schilde für Duelle, einen unfertigen Umhang für Damiane und den Tiergeist, der keine Ausrüstung ist, nicht mehr an.
+- Auf der Seite **Haus** ließen sich die exportierten Dateien mancher in 2.07 gebauter Häuser nicht wieder importieren, weil sie als beschädigt galten. Bereits exportierte Dateien funktionieren jetzt ebenfalls.
 
 ## [1.13.0]
 

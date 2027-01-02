@@ -2,9 +2,14 @@
 
 ## [Unreleased]
 
+### Nouveautés
+
+- La page **Défis** permet désormais de terminer aussi les quatre défis **Sea Legends**.
+
 ### Corrections
 
 - La **Cabine d’essayage** ne propose plus les cinq armes et boucliers de compétition des duels, une cape inachevée pour Damiane, ni l’Esprit animal, qui n’est pas un équipement.
+- Page **Maison** : les fichiers exportés de certaines maisons construites en 2.07 ne pouvaient pas être réimportés, car ils étaient jugés endommagés. Les fichiers déjà exportés peuvent désormais être importés.
 
 ## [1.13.0]
 

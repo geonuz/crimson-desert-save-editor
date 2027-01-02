@@ -2,9 +2,14 @@
 
 ## [Unreleased]
 
+### New
+
+- On the **Challenges** page, the four challenges under **Sea Legends** can now be completed. (#6)
+
 ### Fixed
 
 - The **Dressing Room** no longer offers the five competition weapons and shields of duels, an unfinished cloak for Damiane, or the Animal Spirit, which is not equipment. (#4)
+- On the **House** page, files exported from some houses built in 2.07 could not be imported again (“The house file is damaged.”). Files you already exported can now be imported. (#6)
 
 ## [1.13.0]
 

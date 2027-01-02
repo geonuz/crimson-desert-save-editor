@@ -13,7 +13,8 @@ public sealed record DyeTarget(DyeEntry Entry, InventoryItem? Item, string? Prob
 
 public sealed partial class SaveDocument
 {
-    private const string DyeList = "_itemDyeDataList", DyeType = "ItemDyeSaveData", LegacyDyeSlot = "_dyeSlotNo", PaletteDyeSlot = "_dyeSlotNoOrGroupNo";
+    internal const string DyeType = "ItemDyeSaveData";
+    private const string DyeList = "_itemDyeDataList", LegacyDyeSlot = "_dyeSlotNo", PaletteDyeSlot = "_dyeSlotNoOrGroupNo";
     private static readonly (string Name, string Type, int Kind, int Size)[] DyeFields =
         [(LegacyDyeSlot, "int8", 0, 1), ("_dyeColorR", "uint8", 0, 1), ("_dyeColorG", "uint8", 0, 1), ("_dyeColorB", "uint8", 0, 1), ("_dyeColorA", "uint8", 0, 1),
          ("_grimeOpacity", "int8", 0, 1), ("_dyeColorGroupInfoKey", "DyeColorGroupInfoKey", 0, 4), ("_texturePalleteKey", "PartPrefabDyeTexturePalleteKey", 0, 2), ("_disableSymbol", "int8", 0, 1)];
@@ -23,9 +24,10 @@ public sealed partial class SaveDocument
     private const uint PaletteVersion = 2 << 16 | 7 << 8;
     private static readonly string[] OwnedBlocks = ["InventorySaveData", "EquipmentSaveData", "MercenaryClanSaveData"];
 
+    internal static bool IsDyeType(ParcType type) => type.Name == DyeType && (type.Is(DyeFields) || type.Is(PaletteDyeFields));
     private bool HasDyeType => Layout.Types.Any(t => t.Name == DyeType);
     // Where nothing was ever dyed there is no such type, and the game version tells which one it would be.
-    public bool CanDye => Layout.Types.FirstOrDefault(t => t.Name == DyeType) is { } type ? type.Is(DyeFields) || type.Is(PaletteDyeFields) : SavedGameVersion(blob, Layout) != 0;
+    public bool CanDye => Layout.Types.FirstOrDefault(t => t.Name == DyeType) is { } type ? IsDyeType(type) : SavedGameVersion(blob, Layout) != 0;
     private string DyePartField => Layout.Types.First(t => t.Name == DyeType).Fields.Any(f => f.Name == PaletteDyeSlot) ? PaletteDyeSlot : LegacyDyeSlot;
 
     public DyedItem[] ReadDyes()

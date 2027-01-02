@@ -47,7 +47,7 @@ public static class HouseFiles
 
     internal const int MaxRows = 50_000;
     private static readonly HashSet<string> PartTypes = SaveDocument.KnownHouseTypes.Select(t => t.Name).Where(n => n is not "CustomHouseSaveData" and not "CustomHouseElementSaveData").ToHashSet(StringComparer.Ordinal);
-    private static bool HouseTypeName(string name) => PartTypes.Contains(name) || name.EndsWith("SaveData", StringComparison.Ordinal) &&
+    private static bool HouseTypeName(string name) => PartTypes.Contains(name) || name == SaveDocument.DyeType || name.EndsWith("SaveData", StringComparison.Ordinal) &&
         (name.EndsWith("HousingObjectSaveData", StringComparison.Ordinal) || name.StartsWith("CustomHouse", StringComparison.Ordinal));
 
     private static void CheckContent(HouseLayout layout)
@@ -110,7 +110,10 @@ public static class HouseFiles
                 if (!Name(field) || !Name(type) || !shape || list.Any(x => x.Name == field)) throw new InvalidDataException("The house file is damaged.");
                 list.Add(new(field, type, kind, size, a[4]!.GetValue<uint>(), list.Count));
             }
-            result.Add(new(name, list));
+            var made = new ParcType(name, list);
+            // Item dyes use this type too, so a save without it takes only a definition the game uses.
+            if (name == SaveDocument.DyeType && !SaveDocument.IsDyeType(made)) throw new InvalidDataException("The house file is damaged.");
+            result.Add(made);
         }
         return result.ToArray();
     }
