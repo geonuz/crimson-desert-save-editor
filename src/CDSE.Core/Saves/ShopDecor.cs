@@ -1,4 +1,4 @@
-using System.Buffers.Binary;
+using System.Runtime.InteropServices;
 using System.Text.Json.Nodes;
 
 namespace CDSE.Core.Saves;
@@ -25,13 +25,7 @@ public sealed partial class SaveDocument
         if (!field.Present) yield break;
         if (field.TypeName == GimmickKeyType && field.MetaKind == 0) yield return (uint)field.Scalar(raw, GimmickKeyType, 4);
         if (field.TypeName == GimmickKeyType && field.MetaKind == 3)
-        {
-            // [0][count][keys]
-            int count = field.EndOffset - field.StartOffset >= 5 ? BinaryPrimitives.ReadInt32LittleEndian(raw.AsSpan(field.StartOffset + 1)) : -1;
-            if (raw[field.StartOffset] != 0 || field.MetaSize != 4 || count < 0 || 5 + 4L * count != field.EndOffset - field.StartOffset)
-                throw new InvalidDataException("Unsupported gimmick key list.");
-            for (int i = 0; i < count; i++) yield return BinaryPrimitives.ReadUInt32LittleEndian(raw.AsSpan(field.StartOffset + 5 + 4 * i));
-        }
+            foreach (uint key in MemoryMarshal.Cast<byte, uint>(RecordLists.Elements(raw, field, GimmickKeyType, 4)).ToArray()) yield return key;
         foreach (var child in field.ChildFields) foreach (uint key in KeyReferences(raw, child)) yield return key;
         foreach (var element in field.ListElements) foreach (uint key in KeyReferences(raw, element)) yield return key;
     }
@@ -135,20 +129,13 @@ public sealed partial class SaveDocument
         foreach (var row in rows) BookPlacement(row);
 
         var list = target.List;
-        var old = existing?.Rows ?? [];
-        byte[] count = BitConverter.GetBytes(list.ListElements.Length - old.Length + rows.Length);
-        var regions = new List<(int Start, int End, Func<int, byte[]> Encode)>
-        {
-            (list.StartOffset + 1, list.StartOffset + 5, _ => count),
-            (misc.StartOffset, misc.EndOffset, _ => BitConverter.GetBytes(last + (uint)rows.Length)),
-        };
-        regions.AddRange(old.Select(r => (r.StartOffset, r.EndOffset, (Func<int, byte[]>)(_ => []))));
-        regions.Add((list.EndOffset, list.EndOffset, start =>
+        var regions = RecordLists.ReplaceRows(blob, list, existing?.Rows ?? [], rows.Length, start =>
         {
             using var output = new MemoryStream();
             foreach (var row in rows) output.Write(GimmickBytes(Layout, row, checked(start + (int)output.Length)));
             return output.ToArray();
-        }));
+        });
+        regions.Add((misc.StartOffset, misc.EndOffset, _ => BitConverter.GetBytes(last + (uint)rows.Length)));
         byte[] candidate = RecordLists.RewriteRegions(blob, EditBuffer, regions);
         var wanted = JsonNode.Parse(new JsonArray(rows.Select(r => r.DeepClone()).ToArray()).ToJsonString())!;
         ShopState[] after = [];
@@ -289,57 +276,13 @@ public static class ShopFiles
             var root = JsonNode.Parse(bytes) as JsonObject ?? throw new InvalidDataException("Not a shop file.");
             CdseFiles.Expect(root, Format, Version, "Not a shop file.", "This shop file needs a newer CDSE.");
             var rows = root["rows"] as JsonArray ?? throw new InvalidDataException("The shop file is damaged.");
-            int objects = 0;
-            void Walk(JsonNode? node)
-            {
-                switch (node)
-                {
-                    case JsonObject o:
-                        if (++objects > MaxRows * 8) throw new InvalidDataException("The shop file holds too much.");
-                        if (o["$type"] is not JsonValue v || !v.TryGetValue<string>(out var type) || !GameTypeName(type)) throw new InvalidDataException("The shop file is damaged.");
-                        foreach (var (_, value) in o) Walk(value);
-                        break;
-                    case JsonArray a: foreach (var item in a) Walk(item); break;
-                    case JsonValue value when value.TryGetValue<double>(out double number) && !double.IsFinite(number): throw new InvalidDataException("The shop file holds a value out of range.");
-                }
-            }
-            if (rows.Count > MaxRows) throw new InvalidDataException("The shop file holds too much.");
-            Walk(rows);
-            var typeList = root["types"] as JsonObject ?? throw new InvalidDataException("The shop file is damaged.");
-            if (typeList.Count > MaxTypes) throw new InvalidDataException("The shop file is damaged.");
-            var types = typeList.Select(p => Type(p.Key, p.Value)).ToArray();
+            const string tooMuch = "The shop file holds too much.", damaged = "The shop file is damaged.";
+            if (rows.Count > MaxRows) throw new InvalidDataException(tooMuch);
+            CdseFiles.CheckRows(rows, MaxRows * 8, CdseFiles.GameName, tooMuch, damaged, "The shop file holds a value out of range.");
+            var types = CdseFiles.ReadTypes(root["types"], 256, CdseFiles.GameName, (kind, size) => kind <= 7 && (kind is not (0 or 2 or 3) || size > 0), damaged);
             return new(root["shop"]!.GetValue<ushort>(), root["trigger"]!.GetValue<uint>(), root["field"]!.GetValue<uint>(), root["gameVersion"]?.GetValue<string>(),
                 (JsonArray)rows.DeepClone(), types);
         }
         catch (Exception e) when (e is not InvalidDataException and not OutOfMemoryException) { throw new InvalidDataException("The shop file is damaged.", e); }
-    }
-
-    private static bool GameTypeName(string? name) => name is { Length: > 0 and <= 128 } && name.All(c => char.IsAsciiLetterOrDigit(c) || c == '_');
-    private const int MaxTypes = 256;
-
-    private static ParcType Type(string name, JsonNode? node)
-    {
-        if (!GameTypeName(name) || node is not JsonArray { Count: > 0 and <= 256 } fields) throw new InvalidDataException("The shop file is damaged.");
-        var list = new List<ParcField>();
-        foreach (var f in fields)
-        {
-            if (f is not JsonArray { Count: 5 } d || !Text(d[0], out var field) || !Text(d[1], out var type) || !Number(d[2], out ushort kind) ||
-                !Number(d[3], out ushort size) || d[4] is not JsonValue a || !a.TryGetValue<uint>(out uint auxiliary) ||
-                !GameTypeName(field) || !GameTypeName(type) || kind > 7 || kind is 0 or 2 or 3 && size == 0 || list.Any(x => x.Name == field))
-                throw new InvalidDataException("The shop file is damaged.");
-            list.Add(new(field, type, kind, size, auxiliary, list.Count));
-        }
-        return new(name, list);
-
-        static bool Text(JsonNode? n, out string value)
-        {
-            value = n is JsonValue v && v.TryGetValue<string>(out var text) ? text : "";
-            return value.Length > 0;
-        }
-        static bool Number(JsonNode? n, out ushort value)
-        {
-            value = 0;
-            return n is JsonValue v && v.TryGetValue(out value);
-        }
     }
 }

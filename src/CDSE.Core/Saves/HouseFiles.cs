@@ -54,27 +54,9 @@ public static class HouseFiles
     {
         var lists = SaveDocument.KnownHouseTypes.Single(t => t.Name == "CustomHouseElementSaveData").Fields.Where(f => f.Kind == 6).Select(f => f.Name).ToHashSet(StringComparer.Ordinal);
         var defined = layout.Types?.Select(t => t.Name).Where(n => n is not "CustomHouseSaveData" and not "CustomHouseElementSaveData").ToHashSet(StringComparer.Ordinal) ?? [];
-        int rows = 0;
-        void Walk(JsonNode? node)
-        {
-            switch (node)
-            {
-                case JsonObject o:
-                    if (++rows > MaxRows) throw new InvalidDataException("The house file holds too many parts.");
-                    if (o["$type"] is not JsonValue v || !v.TryGetValue<string>(out var type) || !(PartTypes.Contains(type) || defined.Contains(type)))
-                        throw new InvalidDataException("The house file holds something that is not a house part.");
-                    foreach (var (_, value) in o) Walk(value);
-                    break;
-                case JsonArray a: foreach (var item in a) Walk(item); break;
-                case JsonValue value when value.TryGetValue<double>(out double number) && !double.IsFinite(number):
-                    throw new InvalidDataException("The house file holds a value out of range.");
-            }
-        }
-        foreach (var (name, value) in layout.House)
-        {
-            if (!lists.Contains(name) || value is not JsonArray list) throw new InvalidDataException("The house file is damaged.");
-            Walk(list);
-        }
+        if (layout.House.Any(p => !lists.Contains(p.Key) || p.Value is not JsonArray)) throw new InvalidDataException("The house file is damaged.");
+        CdseFiles.CheckRows(layout.House, MaxRows, type => PartTypes.Contains(type) || defined.Contains(type), "The house file holds too many parts.",
+            "The house file holds something that is not a house part.", "The house file holds a value out of range.");
     }
 
     private static HouseLayout ReadOwn(byte[] bytes)
@@ -90,32 +72,12 @@ public static class HouseFiles
     private static ParcType[]? Types(JsonNode? node)
     {
         if (node is null) return null;
-        var types = node as JsonObject ?? throw new InvalidDataException("The house file is damaged.");
-        if (types.Count > 64) throw new InvalidDataException("The house file is damaged.");
-        static bool Name(string? s) => s is { Length: > 0 and <= 128 } && (char.IsAsciiLetter(s[0]) || s[0] == '_') && s.All(c => char.IsAsciiLetterOrDigit(c) || c == '_');
-        var result = new List<ParcType>();
-        foreach (var (name, value) in types)
-        {
-            var fields = value as JsonArray;
-            // A file must not define other game records. CheckContent keeps the block and row types out of the rows.
-            if (!Name(name) || !HouseTypeName(name) || fields is null || fields.Count is 0 or > 64)
-                throw new InvalidDataException("The house file is damaged.");
-            var list = new List<ParcField>();
-            foreach (var f in fields)
-            {
-                if (f is not JsonArray { Count: 5 } a) throw new InvalidDataException("The house file is damaged.");
-                string field = a[0]!.GetValue<string>(), type = a[1]!.GetValue<string>();
-                ushort kind = a[2]!.GetValue<ushort>(), size = a[3]!.GetValue<ushort>();
-                bool shape = kind switch { 0 or 2 or 3 => size is > 0 and <= 64, 4 => size == 8, 6 => size == 0, _ => false };
-                if (!Name(field) || !Name(type) || !shape || list.Any(x => x.Name == field)) throw new InvalidDataException("The house file is damaged.");
-                list.Add(new(field, type, kind, size, a[4]!.GetValue<uint>(), list.Count));
-            }
-            var made = new ParcType(name, list);
-            // Item dyes use this type too, so a save without it takes only a definition the game uses.
-            if (name == SaveDocument.DyeType && !SaveDocument.IsDyeType(made)) throw new InvalidDataException("The house file is damaged.");
-            result.Add(made);
-        }
-        return result.ToArray();
+        // A file must not define other game records. CheckContent keeps the block and row types out of the rows.
+        const string damaged = "The house file is damaged.";
+        var types = CdseFiles.ReadTypes(node, 64, HouseTypeName, (kind, size) => kind switch { 0 or 2 or 3 => size is > 0 and <= 64, 4 => size == 8, 6 => size == 0, _ => false }, damaged);
+        // Item dyes use this type too, so a save without it takes only a definition the game uses.
+        if (types.Any(t => t.Name == SaveDocument.DyeType && !SaveDocument.IsDyeType(t))) throw new InvalidDataException(damaged);
+        return types;
     }
 }
 

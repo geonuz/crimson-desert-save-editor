@@ -25,10 +25,6 @@ public sealed class WindowTests
         Assert.AreEqual(VersionFit.Differs, SlotVersionRow.FitOf(0), "A save that does not record its version is a warning.");
         Assert.AreEqual(VersionFit.Unsupported, SlotVersionRow.FitOf(69120));
         Assert.AreEqual(VersionFit.Unreadable, SlotVersionRow.FitOf(null));
-        using var temp = new TempFolder();
-        File.WriteAllBytes(temp.Named("broken.save"), new byte[256]);
-        Assert.IsNull(SaveDocument.ReadGameVersion(temp.Named("broken.save")));
-        Assert.IsNull(SaveDocument.ReadGameVersion(temp.Named("missing.save")));
     }
 
     [STATestMethod]

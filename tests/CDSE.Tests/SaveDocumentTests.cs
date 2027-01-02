@@ -98,12 +98,12 @@ public sealed class SaveDocumentTests
         document.SetQuantity(Row(document, Stone), 10);
         document.SetQuantity(Row(document, Stone), 20);
         string copy = temp.Named("copy.save");
-        document.SaveCopy(copy);
+        document.SaveTo(copy);
         string saved = document.BlobSha256;
         Assert.AreEqual(2, document.SavedPosition);
         Assert.IsFalse(document.IsDirty);
         Assert.AreEqual(20UL, Row(SaveDocument.Open(copy), Stone).Quantity);
-        Assert.ThrowsExactly<IOException>(() => document.SaveCopy(copy), "A copy never replaces a file.");
+        Assert.ThrowsExactly<IOException>(() => document.SaveTo(temp.Named("synthetic.save")), "Another file is not replaced unless its content was checked.");
 
         document.Undo();
         Assert.AreEqual((1, 2), (document.Position, document.SavedPosition));

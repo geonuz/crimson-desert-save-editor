@@ -1,4 +1,4 @@
-using System.Buffers.Binary;
+using System.Runtime.InteropServices;
 
 namespace CDSE.Core.Saves;
 
@@ -12,14 +12,7 @@ public sealed partial class SaveDocument
         => layout.Has(MiscBlock) && layout.Types.Any(t => t.Name == "PlayerHouseSaveData") &&
            SaveRecords.Read(raw, layout, MiscBlock).Fields.FirstOrDefault(f => f.Name == "_playerHouseList") is { Present: true } list ? list : null;
 
-    private static uint[] PhaseKeys(byte[] raw, SaveField field)
-    {
-        if (field.MetaKind != 3 || field.MetaSize != 4 || field.TypeName != "GamePlayTriggerInfoKey") throw new InvalidDataException("Unsupported activated contents list.");
-        if (!field.Present) return [];
-        int count = BinaryPrimitives.ReadInt32LittleEndian(raw.AsSpan(field.StartOffset + 1));
-        if (count < 0 || field.EndOffset - field.StartOffset != 5 + 4L * count) throw new InvalidDataException("Invalid activated contents list.");
-        return Enumerable.Range(0, count).Select(i => BinaryPrimitives.ReadUInt32LittleEndian(raw.AsSpan(field.StartOffset + 5 + 4 * i))).ToArray();
-    }
+    private static uint[] PhaseKeys(byte[] raw, SaveField field) => MemoryMarshal.Cast<byte, uint>(RecordLists.Elements(raw, field, "GamePlayTriggerInfoKey", 4)).ToArray();
 
     private static Dictionary<uint, bool> Variables(byte[] raw, SaveField list)
         => list.Elements("GamePlayVariableElementSaveData").ToDictionary(r => (uint)r.ChildFields.Named("_gamePlayVariableKey").Scalar(raw, "GamePlayVariableKey", 4),
@@ -62,18 +55,12 @@ public sealed partial class SaveDocument
         var paths = NewLearnPaths(knowledge, levels, learned, SkillState.Read(blob, knowledge).Follow);
         if (learned.Count > 0) edits.AddRange(KnowledgeEdits(knowledge, levels, learned, paths));
 
-        // An absent array also needs its presence bit.
         uint[] phaseAfter = [.. phaseBefore, .. sites.Select(p => p.Key).Where(k => !phaseBefore.Contains(k))];
         var regions = RecordLists.Regions(blob, Layout, edits).ToList();
         if (phaseAfter.Length != phaseBefore.Length)
         {
             regions.Add((phase.StartOffset, phase.EndOffset, _ => RecordLists.ArrayBytes(phaseAfter)));
-            if (!phase.Present)
-            {
-                int bit = Layout.Blocks.Single(b => b.Name == MiscBlock).Offset + 2 + phase.FieldIndex / 8;
-                byte mask = (byte)(blob[bit] | (1 << (phase.FieldIndex % 8)));
-                regions.Add((bit, bit + 1, _ => [mask]));
-            }
+            if (!phase.Present) regions.Add(RecordLists.Presence(blob, Layout, MiscBlock, phase));
         }
         byte[] candidate = RecordLists.RewriteRegions(blob, EditBuffer, regions);
         Transact(candidate, [MiscBlock, VariableBlock, KnowledgeBlock], (written, _) =>

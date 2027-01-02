@@ -79,13 +79,10 @@ public sealed partial class SaveDocument
         static int NonZeroCells(byte[] data, SaveField grid)
         {
             if (Field(grid, "_placedHousingObjectKeyList") is not { Present: true, MetaKind: 3, MetaSize: > 0 } f) return 0;
-            var bytes = data.AsSpan(f.StartOffset, f.EndOffset - f.StartOffset);
-            if (bytes.Length < 5 || bytes[0] != 0) throw new InvalidDataException("Unsupported array field.");
-            int count = BinaryPrimitives.ReadInt32LittleEndian(bytes[1..]);
-            if (5L + (long)count * f.MetaSize != bytes.Length) throw new InvalidDataException("Array field size mismatch.");
+            var cells = RecordLists.Elements(data.AsSpan(f.StartOffset, f.EndOffset - f.StartOffset), f.MetaSize);
             int filled = 0;
-            for (int i = 0; i < count; i++)
-                if (bytes.Slice(5 + i * f.MetaSize, f.MetaSize).ContainsAnyExcept((byte)0)) filled++;
+            for (int i = 0; i < cells.Length; i += f.MetaSize)
+                if (cells.Slice(i, f.MetaSize).ContainsAnyExcept((byte)0)) filled++;
             return filled;
         }
 

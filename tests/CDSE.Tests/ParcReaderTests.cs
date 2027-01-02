@@ -439,4 +439,22 @@ public sealed class ParcReaderTests
         bad = (JsonObject)reparsed.DeepClone(); bad["_ascii"] = "가";
         Assert.ThrowsExactly<InvalidDataException>(() => SaveDocument.ObjectBytes(layout, bad, rec.StartOffset, "shop", texts: true));
     }
+
+    // Every array the editor reads goes through the first check, every list it grows or cuts through the second.
+    [TestMethod]
+    [TestCategory("Unit")]
+    public void ArraysAndListsAreRefusedUnlessTheirCountAndEndFit()
+    {
+        CollectionAssert.AreEqual(new byte[] { 7, 0, 8, 0 }, RecordLists.Elements([0, 2, 0, 0, 0, 7, 0, 8, 0], 2).ToArray());
+        foreach (byte[] bad in new byte[][] { [], [1], [1, 1, 0, 0, 0, 7, 0], [0, 2, 0, 0, 0, 7, 0], [0, 1, 0, 0, 0, 7], [0, 255, 255, 255, 255] })
+            Assert.ThrowsExactly<InvalidDataException>(() => _ = RecordLists.Elements(bad, 2).Length, Convert.ToHexString(bad));
+
+        byte[] raw = new byte[40];
+        raw[1] = 1;
+        var row = new SaveField { Present = true, StartOffset = ParcReader.ListHeaderSize, EndOffset = 30 };
+        static SaveField List(int end, params SaveField[] rows) => new() { Present = true, StartOffset = 0, EndOffset = end, ListElements = rows };
+        Assert.HasCount(3, RecordLists.ReplaceRows(raw, List(30, row), [row], 1, _ => [1]));
+        Assert.ThrowsExactly<InvalidDataException>(() => RecordLists.ReplaceRows(raw, List(31, row), []), "Bytes follow the last row.");
+        Assert.ThrowsExactly<InvalidDataException>(() => RecordLists.ReplaceRows(raw, List(30, row, row), []), "The count differs.");
+    }
 }

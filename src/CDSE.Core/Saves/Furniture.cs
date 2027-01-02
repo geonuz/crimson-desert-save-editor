@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Runtime.InteropServices;
 
 namespace CDSE.Core.Saves;
 
@@ -29,14 +30,7 @@ public sealed partial class SaveDocument
     private static SaveField? FurnitureField(byte[] raw, ParcLayout layout)
         => HasFurnitureList(layout) ? SaveRecords.Read(raw, layout, MiscBlock).Fields.Named(FurnitureList) : null;
 
-    private static ushort[] FurnitureKeys(byte[] raw, SaveField field)
-    {
-        if (field.MetaKind != 3 || field.MetaSize != 2 || field.TypeName != "HousingObjectKey") throw new InvalidDataException("Unsupported housing book list.");
-        if (!field.Present) return [];
-        int count = BinaryPrimitives.ReadInt32LittleEndian(raw.AsSpan(field.StartOffset + 1));
-        if (count < 0 || field.EndOffset - field.StartOffset != 5 + 2L * count) throw new InvalidDataException("Invalid housing book list.");
-        return Enumerable.Range(0, count).Select(i => BinaryPrimitives.ReadUInt16LittleEndian(raw.AsSpan(field.StartOffset + 5 + 2 * i))).ToArray();
-    }
+    private static ushort[] FurnitureKeys(byte[] raw, SaveField field) => MemoryMarshal.Cast<byte, ushort>(RecordLists.Elements(raw, field, "HousingObjectKey", 2)).ToArray();
 
     public FurnitureState[] ReadFurniture()
     {
@@ -58,12 +52,7 @@ public sealed partial class SaveDocument
         BinaryPrimitives.WriteInt32LittleEndian(list.AsSpan(1), after.Length);
         for (int i = 0; i < after.Length; i++) BinaryPrimitives.WriteUInt16LittleEndian(list.AsSpan(5 + 2 * i), after[i]);
         var regions = new List<(int Start, int End, Func<int, byte[]> Encode)> { (field.StartOffset, field.EndOffset, _ => list) };
-        // An absent list also needs its presence bit.
-        if (!field.Present)
-        {
-            int bit = Layout.Blocks.Single(b => b.Name == MiscBlock).Offset + 2 + field.FieldIndex / 8;
-            regions.Add((bit, bit + 1, _ => [(byte)(blob[bit] | (1 << (field.FieldIndex % 8)))]));
-        }
+        if (!field.Present) regions.Add(RecordLists.Presence(blob, Layout, MiscBlock, field));
         byte[] candidate = RecordLists.RewriteRegions(blob, EditBuffer, regions);
         Transact(candidate, [MiscBlock], (written, _) =>
         {

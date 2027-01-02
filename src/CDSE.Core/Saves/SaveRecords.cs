@@ -59,7 +59,6 @@ internal sealed class SaveField
 
 internal sealed class SaveObject
 {
-    public string ClassName { get; set; } = "";
     public SaveField[] Fields { get; set; } = [];
 }
 

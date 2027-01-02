@@ -29,11 +29,9 @@ public sealed partial class SaveDocument
 
     private static JsonArray ArrayJson(ReadOnlySpan<byte> bytes, string type, int size)
     {
-        if (bytes.Length < 5 || bytes[0] != 0) throw new InvalidDataException("Unsupported array field.");
-        int count = BinaryPrimitives.ReadInt32LittleEndian(bytes[1..]);
-        if (5L + (long)count * size != bytes.Length) throw new InvalidDataException("Array field size mismatch.");
+        var elements = RecordLists.Elements(bytes, size);
         var a = new JsonArray();
-        for (int i = 0; i < count; i++) a.Add(ScalarJson(bytes.Slice(5 + i * size, size), type));
+        for (int i = 0; i < elements.Length; i += size) a.Add(ScalarJson(elements.Slice(i, size), type));
         return a;
     }
 

@@ -124,12 +124,6 @@ public sealed partial class SaveDocument
         }
     }
 
-    public static uint? ReadGameVersion(string path)
-    {
-        try { return new Preview(path).Version; }
-        catch (Exception error) when (error is not OutOfMemoryException) { return null; }
-    }
-
     // (major << 16) | (minor << 8) | patch, 0 when absent.
     internal static uint SavedGameVersion(byte[] raw, ParcLayout layout)
     {
@@ -323,16 +317,6 @@ public sealed partial class SaveDocument
                     throw new InvalidDataException("Socket value verification failed.");
             }
         });
-    }
-
-    public void SaveCopy(string destination)
-    {
-        destination = Path.GetFullPath(destination);
-        if (File.Exists(destination) || destination.Equals(SourcePath, StringComparison.OrdinalIgnoreCase))
-            throw new IOException("Choose a new file name. Existing saves are preserved.");
-        SaveContainer.Write(originalFile, blob, destination);
-        savedBlob = blob;
-        SavedPosition = Position;
     }
 
     public (string Source, string Backup)? LobbyBackup { get; private set; }

@@ -75,6 +75,47 @@ internal static class RecordLists
         return cursor == end ? values : null;
     }
 
+    /// <summary>The elements of a fixed-size array: [0][u32 count][elements]. None when the field is absent.</summary>
+    internal static ReadOnlySpan<byte> Elements(byte[] raw, SaveField field, string type, int size)
+    {
+        if (field.TypeName != type || field.MetaKind != 3 || field.MetaSize != size) throw new InvalidDataException($"Unsupported array field: {field.Name}");
+        return field.Present ? Elements(raw.AsSpan(field.StartOffset, field.EndOffset - field.StartOffset), size) : [];
+    }
+
+    internal static ReadOnlySpan<byte> Elements(ReadOnlySpan<byte> array, int size)
+    {
+        if (array.Length < 5 || array[0] != 0) throw new InvalidDataException("Unsupported array field.");
+        if (5L + BinaryPrimitives.ReadUInt32LittleEndian(array[1..]) * size != array.Length) throw new InvalidDataException("Array field size mismatch.");
+        return array[5..];
+    }
+
+    // A block field that was absent also needs its bit in the block's mask.
+    internal static (int Start, int End, Func<int, byte[]> Encode) Presence(byte[] raw, ParcLayout layout, string block, SaveField field)
+    {
+        int at = layout.Blocks.Single(b => b.Name == block).Offset + 2 + field.FieldIndex / 8;
+        byte mask = (byte)(raw[at] | 1 << (field.FieldIndex % 8));
+        return (at, at + 1, _ => [mask]);
+    }
+
+    // The count must head the list and the last row end it, or the count and the new rows would land elsewhere.
+    internal static void RequireRows(byte[] raw, SaveField list)
+    {
+        var rows = list.ListElements;
+        if (!list.Present || raw[list.StartOffset] != 0 || BinaryPrimitives.ReadInt32LittleEndian(raw.AsSpan(list.StartOffset + 1)) != rows.Length ||
+            (rows.Length > 0 ? rows[^1].EndOffset : list.StartOffset + ParcReader.ListHeaderSize) != list.EndOffset)
+            throw new InvalidDataException($"{list.Name} does not end with its last row.");
+    }
+
+    /// <summary>Takes rows out of a present list and adds others after the last one; the rows between stay as they are.</summary>
+    internal static List<(int Start, int End, Func<int, byte[]> Encode)> ReplaceRows(byte[] raw, SaveField list, IReadOnlyCollection<SaveField> remove, int added = 0, Func<int, byte[]>? encode = null)
+    {
+        RequireRows(raw, list);
+        byte[] count = BitConverter.GetBytes(list.ListElements.Length - remove.Count + added);
+        List<(int Start, int End, Func<int, byte[]> Encode)> regions = [(list.StartOffset + 1, list.StartOffset + 5, _ => count), .. remove.Select(r => (r.StartOffset, r.EndOffset, (Func<int, byte[]>)(_ => [])))];
+        if (encode is not null) regions.Add((list.EndOffset, list.EndOffset, encode));
+        return regions;
+    }
+
     internal static byte[] ArrayBytes(uint[] elements)
     {
         byte[] bytes = new byte[5 + elements.Length * 4];

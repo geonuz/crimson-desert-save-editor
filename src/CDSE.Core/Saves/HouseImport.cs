@@ -75,27 +75,15 @@ public sealed partial class SaveDocument
             foreach (var (_, list) in GimmickLists(grown, grownLayout))
             {
                 var gone = list.ListElements.Where(r => RowTrigger(grown, r) == plot).ToArray();
-                if (gone.Length == 0) continue;
-                regions.Add((list.StartOffset + 1, list.StartOffset + 5, _ => BitConverter.GetBytes(list.ListElements.Length - gone.Length)));
-                regions.AddRange(gone.Select(r => (r.StartOffset, r.EndOffset, (Func<int, byte[]>)(_ => []))));
+                if (gone.Length > 0) regions.AddRange(RecordLists.ReplaceRows(grown, list, gone));
             }
         if (HouseRow(grown, grownLayout, plot) is { } existing)
             regions.Add((existing.StartOffset, existing.EndOffset, start => HouseRowBytes(grownLayout, plot, house, start)));
         else if (hadBlock)
         {
-            var houseBlock = grownLayout.Blocks.Single(b => b.Name == HouseBlock);
             var list = SaveRecords.Read(grown, grownLayout, HouseBlock).Fields.Named(HouseRows);
-            if (list.Present)
-            {
-                regions.Add((list.StartOffset + 1, list.StartOffset + 5, _ => BitConverter.GetBytes(list.ListElements.Length + 1)));
-                regions.Add((list.EndOffset, list.EndOffset, start => HouseRowBytes(grownLayout, plot, house, start)));
-            }
-            else
-            {
-                int bit = houseBlock.Offset + 2 + list.FieldIndex / 8;
-                regions.Add((bit, bit + 1, _ => [(byte)(grown[bit] | (1 << (list.FieldIndex % 8)))]));
-                regions.Add((list.StartOffset, list.EndOffset, start => HouseListBytes(grownLayout, plot, house, start)));
-            }
+            if (list.Present) regions.AddRange(RecordLists.ReplaceRows(grown, list, [], 1, start => HouseRowBytes(grownLayout, plot, house, start)));
+            else regions.AddRange([RecordLists.Presence(grown, grownLayout, HouseBlock, list), (list.StartOffset, list.EndOffset, start => HouseListBytes(grownLayout, plot, house, start))]);
         }
         byte[] candidate = RecordLists.RewriteRegions(grown, EditBuffer, regions);
         if (!hadBlock)
@@ -129,11 +117,9 @@ public sealed partial class SaveDocument
     private static byte[] HouseListBytes(ParcLayout layout, uint plot, JsonObject house, int start)
         => [.. RecordLists.ListHeader(1), .. HouseRowBytes(layout, plot, house, start + ParcReader.ListHeaderSize)];
 
-    public string[] AddedHouseTypes(HouseLayout layout) => HouseTypes(layout).Added.Select(t => t.Name).Where(n => n is not HouseBlock and not "CustomHouseElementSaveData").ToArray();
-
     public string[] UnknownHouseTypes(HouseLayout layout) => HouseTypes(layout).Unknown;
 
-    private (ParcType[] Added, string[] Unknown) HouseTypes(HouseLayout layout)
+    internal (ParcType[] Added, string[] Unknown) HouseTypes(HouseLayout layout)
     {
         var added = new List<ParcType>(); var unknown = new List<string>();
         foreach (string name in new[] { HouseBlock, "CustomHouseElementSaveData" }.Concat(UsedTypes(layout.House)))

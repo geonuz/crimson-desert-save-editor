@@ -133,13 +133,11 @@ public partial class HousePage : UserControl
 
     private async void OnRotate(object sender, RoutedEventArgs e) { if (Single is { } row && Rotate.IsEnabled) await Model.RotateHouseAsync(row.Key, SettingsStore.Current.HousingLimitsUnlocked); }
 
-    private static string FileName(string name) => string.Concat(name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
-
     private async void OnExport(object sender, RoutedEventArgs e)
     {
         if (Single is not { Record.FreeBuild: true } row) return;
         var dialog = new SaveFileDialog { Filter = Tr.Text("housing.export_filter"), DefaultExt = CdseFiles.Extension, AddExtension = true,
-            FileName = FileName(row.Name) + CdseFiles.Extension, OverwritePrompt = true };
+            FileName = Ui.FileName(row.Name) + CdseFiles.Extension, OverwritePrompt = true };
         if (dialog.ShowDialog() == true) await Model.ExportHouseAsync(row.Key, dialog.FileName);
     }
 
