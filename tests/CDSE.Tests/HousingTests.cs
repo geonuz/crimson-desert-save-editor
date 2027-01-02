@@ -136,6 +136,14 @@ public sealed class HousingTests
         // The 2.07.01 house schema added _navigationHintSplineList on CustomHouseElementSaveData and _dyeDataList on HousingObjectSaveData.
         Assert.AreEqual(0, HouseFiles.Read(File("""{"_navigationHintSplineList":[]}""")).Counts.Total);
         Assert.IsTrue(SaveDocument.KnownHouseTypes.Single(t => t.Name == "HousingObjectSaveData").Fields.Any(f => f.Name == "_dyeDataList"));
+        // Parts hold dye rows since 2.07. A file brings their type only as the game defines it, since item dyes use it too.
+        const string dyed = """{"_housingObjectSaveDataList":[{"$type":"HousingObjectSaveData","_dyeDataList":[{"$type":"ItemDyeSaveData","_grimeOpacity":0}]}]}""";
+        const string dyeFields = """
+            ["_dyeSlotNoOrGroupNo","int8",0,1,0],["_dyeColorR","uint8",0,1,0],["_dyeColorG","uint8",0,1,0],["_dyeColorB","uint8",0,1,0],["_dyeColorA","uint8",0,1,0],
+            ["_grimeOpacity","int8",0,1,0],["_dyeColorGroupInfoKey","DyeColorGroupInfoKey",0,4,0],["_texturePalleteKey","PartPrefabDyeTexturePalleteKey",0,2,0],["_disableSymbol","int8",0,1,0]
+            """;
+        Assert.AreEqual(1, HouseFiles.Read(File(dyed, """{"ItemDyeSaveData":[""" + dyeFields + """,["_dyeingColorPalleteInfoKey","DyeingColorPalleteInfoKey",0,2,0]]}""")).Counts.Parts);
+        Assert.ThrowsExactly<InvalidDataException>(() => HouseFiles.Read(File(dyed, """{"ItemDyeSaveData":[""" + dyeFields + "]}")));
         string many = string.Join(",", Enumerable.Repeat("""{"$type":"HousingObjectSaveData"}""", HouseFiles.MaxRows + 1));
         Assert.ThrowsExactly<InvalidDataException>(() => HouseFiles.Read(File("""{"_housingObjectSaveDataList":[""" + many + "]}")));
     }

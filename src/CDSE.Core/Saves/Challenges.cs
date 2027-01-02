@@ -10,8 +10,7 @@ public sealed record ChallengeObjective(uint Target, uint Artifact, uint[]? Goal
 public sealed record ChallengeMission(uint Key, uint Quest, string Name, string NameKo, string InternalName, uint[] Children, ChallengeObjective? ObjectiveEdit, uint[]? Tags = null);
 public sealed record ChallengeShape(bool Branched,
     [property: JsonPropertyName("_completeCount")] uint? Count,
-    [property: JsonPropertyName("_uiState")] byte? Ui,
-    bool? EmptyTag = null);
+    [property: JsonPropertyName("_uiState")] byte? Ui);
 public sealed record ChallengeCompletion(uint[] Roots, Dictionary<uint, ChallengeShape> Missions, Dictionary<uint, byte> Quests, Dictionary<string, string> ClientSources, uint[]? UsedTags = null);
 public sealed record ChallengeCatalog(ChallengeGroup[] Groups, Dictionary<uint, ChallengeQuest> Quests,
     Dictionary<uint, ChallengeMission> Missions, Dictionary<string, string> SourceSha256)
@@ -24,12 +23,12 @@ public sealed record ChallengeCatalog(ChallengeGroup[] Groups, Dictionary<uint, 
         Completion.Missions.Keys.All(Shared.Missions.ContainsKey) &&
         Completion.Roots.All(r => Shared.Descendants(r).All(Completion.Missions.ContainsKey)));
     private static readonly HashSet<uint> usedTags = [.. Completion.UsedTags ?? []];
-    private const uint StartTag = 0x872571C6, EmptyTag = 0xEAC5E173, CompleteTag = 0x599D2AA7;
-    // Tags no reference save holds stay out: the game adds new patch tags to completed rows on load.
+    private const uint StartTag = 0x872571C6, CompleteTag = 0x599D2AA7;
+    // Only tags a reference save holds before the complete tag: the game adds new patch tags after it, on load.
+    // The empty string's tag 0xEAC5E173 stays out: only the 1.x game wrote it.
     internal static uint[] CompletedTags(uint mission) =>
     [
-        StartTag, .. Completion.Missions.GetValueOrDefault(mission)?.EmptyTag == false ? Array.Empty<uint>() : [EmptyTag],
-        .. (Shared.Missions.GetValueOrDefault(mission)?.Tags ?? []).Where(usedTags.Contains), CompleteTag
+        StartTag, .. (Shared.Missions.GetValueOrDefault(mission)?.Tags ?? []).Where(usedTags.Contains), CompleteTag
     ];
     public uint[] Descendants(uint root)
     {

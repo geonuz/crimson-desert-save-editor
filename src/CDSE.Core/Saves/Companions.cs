@@ -208,7 +208,7 @@ public sealed partial class SaveDocument
         var record = WorkerRecord(key, number, FieldTime())!;
         var values = new Dictionary<string, object>(record.Values);
         foreach (string name in SpawnFields) { var f = home.ChildFields.Named(name); values[name] = blob[f.StartOffset..f.EndOffset]; }
-        if (group == "fish" && !CompanionTypes.Shared.Residents[key].Unique &&
+        if (group is "fish" or "insect" && !CompanionTypes.Shared.Residents[key].Unique &&
             Layout.Types[Layout.TypeIndex("MercenarySaveData")].Fields.Any(f => (f.Name, f.TypeName, f.Kind, f.Size) == (NextFeedTime, "uint64", 0, 8)))
             values[NextFeedTime] = values["_lastPaidTime"];
         return AppendCompanion(before, record with { Values = values }, "Companion verification failed.");

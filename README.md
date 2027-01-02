@@ -124,7 +124,7 @@ The editor checks the structure of your save before and after editing. Keep a se
 
 - **Knowledge**: Learn/unlearn selected entries, set the level of a learned entry, or apply maximum levels in bulk. Each entry shows how the save recorded it was learned (the game's code and what it means); unlearning clears that record, so learning the entry again records it anew.
 - **Main Quests and Faction Quests** show progress by chapter, region and faction. For a stuck quest, select a mission or checkpoint, choose **Reset Progress** or **Complete**, then review the changes. Recovery only edits the journal. Skipping events can leave rewards missing or block later quests, especially if the quest has never started.
-- **Challenges**: Complete whole challenges, several at once, or selected checkpoints. The four under Sea Legends are view-only for now, because no save with them completed has been checked yet.
+- **Challenges**: Complete whole challenges, several at once, or selected checkpoints.
 - **Fishing**: Learn fish knowledge and set the size of a recorded catch (requires at least one fish caught in-game).
 
 </details>

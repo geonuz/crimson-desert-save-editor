@@ -2,9 +2,14 @@
 
 ## [Unreleased]
 
+### Novidades
+
+- Na página **Desafios** já dá para concluir também os quatro desafios de **Sea Legends**.
+
 ### Correções
 
 - O **Provador** não oferece mais as cinco armas e escudos de competição dos duelos, uma capa inacabada para Damiane nem o Espírito Animal, que não é equipamento.
+- Na página **Casa**, os arquivos exportados de algumas casas construídas na 2.07 não podiam ser importados de novo, porque eram considerados danificados. Os arquivos já exportados agora também podem ser importados.
 
 ## [1.13.0]
 
