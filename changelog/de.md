@@ -1,10 +1,10 @@
 # Änderungsprotokoll
 
-## [Unreleased]
+## [1.13.1]
 
 ### Behoben
 
-- Die **Umkleide** bietet die fünf Wettkampfwaffen und -schilde für Duelle und einen unfertigen Umhang für Damiane nicht mehr an.
+- Die **Umkleide** bietet die fünf Wettkampfwaffen und -schilde für Duelle, einen unfertigen Umhang für Damiane und den Tiergeist, der keine Ausrüstung ist, nicht mehr an.
 
 ## [1.13.0]
 

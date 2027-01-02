@@ -1,10 +1,10 @@
 # Registro de cambios
 
-## [Unreleased]
+## [1.13.1]
 
 ### Correcciones
 
-- El **Probador** ya no ofrece las cinco armas y escudos de competición de los duelos ni una capa sin terminar para Damiane.
+- El **Probador** ya no ofrece las cinco armas y escudos de competición de los duelos, una capa sin terminar para Damiane ni el Espíritu animal, que no es equipo.
 
 ## [1.13.0]
 
