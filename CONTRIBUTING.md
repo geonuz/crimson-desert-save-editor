@@ -121,8 +121,8 @@ headings, `- ` bullets (a wrapped line continues its bullet), `**bold**` and
 `` `code` ``; other markdown shows as written, so entries keep to these.
 
 A push to `main` runs `.github/workflows/release.yml`. When the version in
-`Directory.Build.props` is already released, it stops there without building or testing, so
-run the tests before merging. Otherwise it tests, builds and
+`Directory.Build.props` is already released, it only builds and runs the tests that need
+no installed game. Otherwise it tests, builds and
 publishes a GitHub release tagged `v<version>-<commit>` with two packages:
 `CDSE-<version>-windows-x64.zip` (updates itself from GitHub) and
 `CDSE-<version>-windows-x64_manual-update.zip` (no online updates; named

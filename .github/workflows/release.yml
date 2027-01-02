@@ -78,8 +78,9 @@ jobs:
           # Changes gather on main until one raises the version. A run started by hand still releases the same version again.
           $published = $releases | Where-Object { $_.StartsWith("v$version-") -and ($_ -split "`t")[1] -eq 'false' }
           if ($env:GITHUB_EVENT_NAME -eq 'push' -and $published) {
-            Write-Output "::notice::CDSE $version is already released; raise Version in Directory.Build.props to release."
+            Write-Output "::notice::CDSE $version is already released; this run only builds and tests."
             'publish=false' >> $env:GITHUB_OUTPUT
+            'check=true' >> $env:GITHUB_OUTPUT
             exit 0
           }
           $existing = $releases | Where-Object { ($_ -split "`t")[0] -eq $tag }
@@ -96,6 +97,11 @@ jobs:
           }
           "draft=$([bool]$existing)" >> $env:GITHUB_OUTPUT
           'publish=true' >> $env:GITHUB_OUTPUT
+      - name: Build and test without a release
+        if: steps.release.outputs.check == 'true'
+        run: |
+          if (!(Test-Path shaders/Build.ps1)) { throw 'The shaders of the dressing room are missing' }
+          ./scripts/Build.ps1 -Test
       - name: Build, test and publish the packages
         if: steps.release.outputs.publish == 'true'
         env:
